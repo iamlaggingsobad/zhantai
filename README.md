@@ -290,7 +290,8 @@ then it is tagged `vX.Y.Z`. See the comments at the top of the workflows.
 If CI is red on `main`, `.github/workflows/ci-autofix.yml` re-runs the failed jobs once; still red, Claude fixes it
 from a trimmed page of the errors (`scripts/ci-failure-summary.mjs`) as one commit on `main`, or opens an issue
 (needs the `CLAUDE_CODE_OAUTH_TOKEN` secret; at most two tries per red push). Cheaper ways first: a failure already
-in an open issue gets a comment, a runner or network failure only re-runs, a lint-only failure gets `eslint --fix`;
+in an open issue gets a comment, a runner or network failure only re-runs, a lint-only failure gets `eslint --fix`, a screenshot-only failure goes straight to an issue (baselines are never
+changed automatically);
 a fix that turns CI green is remembered by its failure's signature (`.github/autofix-known.tsv`, newest 50) and
 shown to Claude as a hint if that failure comes back.
 Other workflows: CodeQL code scanning (`codeql.yml`, each release push and weekly), Dependabot (`.github/dependabot.yml`, one
