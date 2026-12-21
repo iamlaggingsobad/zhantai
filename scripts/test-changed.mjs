@@ -33,6 +33,7 @@ export const SRC = {
   "home": ["shell", "line", "deck-list", "lang"],
   "ios-tip": ["ios-tip"],
   "landmarks": ["trip", "metro"],
+  "stamp-art": ["trip", "finish"],
   "main": ["shell", "pwa", "whats-new"],
   "measure-words": ["measure-words"],
   "metro": ["metro", "line", "trip"],

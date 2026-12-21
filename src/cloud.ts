@@ -568,6 +568,7 @@ async function cloudSync(quiet?: boolean) {
     await clPullRevs();
     LS.set("clInit", "1");
     LS.set("clLast", String(Date.now()));
+    void artSync();
     paintAcct();
     unbanner("sync");
     const busy = !$("quiz").classList.contains("hid") || !$("tn").classList.contains("hid");
@@ -594,6 +595,7 @@ async function cloudSync(quiet?: boolean) {
 
 function clForget() {
   unbanner("sync");
+  void artClear();
   ["clTok", "clUser", "clCode", "clSince", "clSent", "clInit", "clLast", "clDecks", "clSkew", "clRevSince", "clRevFull"].forEach(k => {
     try {
       localStorage.removeItem(k);

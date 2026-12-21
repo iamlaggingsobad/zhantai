@@ -282,7 +282,9 @@ function stampCell(o: Stamp, big?: boolean) {
 }
 
 /* ---------- the Stamps tab 紀念章: a chip per line, its stations as a grid of stamps, then the milestones ----------
-   A station's stamp is its landmark drawing in the line's colour (the 第N站 ring stamp while it has none), with the
+   A book's line shows every one of its stations (lineStops: 136 over the six lines), in ride order; a station with no
+   lesson yet stays an empty slot. A station's stamp is its real stamp (stamp-art.ts) when this account has the art,
+   else its landmark drawing in the line's colour (the 第N站 ring stamp while it has none), with the
    red 滿分 seal when a ride on it got every word right (stamp id "M:<book>:<lesson>"). A station not stamped yet is a
    dashed ring with its station code (R15). Nothing earned at all: the empty book, with a way to the first station. */
 const fmtShort = (k: string | undefined) => k ? new Date(k + "T12:00:00").toLocaleDateString("en", { month: "short", day: "numeric" }) : "";
@@ -315,9 +317,9 @@ function msSlot(o: Stamp) {
 function bkCell(o: Stamp, li: number | null, got: Record<string, string>, i: number, next = false, dk?: Deck) {
   const d = document.createElement("div");
   const own = !!got[o.id] || o.ok;
-  const station = li != null && o.id.startsWith("L:");
+  const station = li != null && isStop(o);
   // a station on the map goes by its name (淡水), with "Next stop" under the next one and "Lesson N" under the rest
-  const sp = station ? deckStop(dk, o.id.split(":").pop()!) : null;
+  const sp = !station ? null : o.id.startsWith("S:") ? stopAtCode(li!, o.id.slice(2)) : deckStop(dk, o.id.split(":").pop()!);
   d.className = "bkcell stg" + (own ? "" : " no") + (next ? (station ? " nx" : " mnx") : "");
   d.style.setProperty("--i", String(i));
   const name = sp ? sp.zh : station ? (o.label || "").replace(/^Book \d+ · /, "") : o.label;
@@ -328,7 +330,7 @@ function bkCell(o: Stamp, li: number | null, got: Record<string, string>, i: num
     // the line's stamp ink: its colour, a deeper shade for the two yellow lines on white paper (--l4-st, --l5-st)
     const ink = "var(--l" + (li! + 1) + "-st, var(--l" + (li! + 1) + "))";
     st.innerHTML = station
-      ? lmStamp(sp, ink, stationBig(o.num || 0), o.rot) || stampSVG({ shape: "circle", ink, big: stationBig(o.num || 0), label: name, rot: o.rot })
+      ? realStamp(sp, ink, o.rot) || lmStamp(sp, ink, stationBig(o.num || 0), o.rot) || stampSVG({ shape: "circle", ink, big: stationBig(o.num || 0), label: name, rot: o.rot })
       : stampSVG({ ...o, label: "", date: o.shape === "circle" ? fmtD(got[o.id] || o.date) : "" });
     if (seal) {
       st.insertAdjacentHTML("beforeend", '<span class="bk-seal" aria-hidden="true"><span lang="zh-TW">滿</span><span lang="zh-TW">分</span></span>');
@@ -344,13 +346,30 @@ function bkCell(o: Stamp, li: number | null, got: Record<string, string>, i: num
   d.insertAdjacentHTML("beforeend", "<b></b><small></small>");
   d.querySelector("b")!.textContent = name;
   const day = got[o.id] || o.date;
-  d.querySelector("small")!.textContent = own ? (fmtShort(day) + (seal ? " · 滿分" : "")) : sp ? (next ? "Next stop" : "Lesson " + (o.num || i + 1)) : (next && !station ? "Next · " : "") + (o.hint || (o.prog && (o.prog.l || next) ? o.prog.l + " of " + o.prog.n + (o.id.startsWith("streak") ? " days" : o.id.startsWith("ans") ? "" : " learned") : station ? "" : "Not yet"));
+  d.querySelector("small")!.textContent = own ? (fmtShort(day) + (seal ? " · 滿分" : "")) : sp ? (next ? "Next stop" : o.num ? "Lesson " + o.num : "No lesson yet") : (next && !station ? "Next · " : "") + (o.hint || (o.prog && (o.prog.l || next) ? o.prog.l + " of " + o.prog.n + (o.id.startsWith("streak") ? " days" : o.id.startsWith("ans") ? "" : " learned") : station ? "" : "Not yet"));
   d.setAttribute("role", "img");
   if (sp) {
     d.querySelector("b")!.lang = "zh-TW";
   }
-  d.setAttribute("aria-label", (station ? "Station " + (o.num || i + 1) + ", " : "") + (sp ? sp.zh + " " + sp.en : name) + (own ? ": stamped " + fmtShort(day) + (seal ? ", with the 滿分 seal" : "") : ": not yet" + (o.prog && o.prog.l ? ", " + o.prog.l + " of " + o.prog.n : "")));
+  d.setAttribute("aria-label", (station ? (o.num ? "Station " + o.num : "Stop " + (sp ? sp.code : i + 1)) + ", " : "") + (sp ? sp.zh + " " + sp.en : name) + (own ? ": stamped " + fmtShort(day) + (seal ? ", with the 滿分 seal" : "") : ": not yet" + (o.prog && o.prog.l ? ", " + o.prog.l + " of " + o.prog.n : "")));
   return d;
+}
+
+/** a station of a line: a lesson's stamp (L:<deck>:B1L05), or a stop with no lesson yet (S:R22A) */
+const isStop = (o: Stamp) => o.id.startsWith("L:") || o.id.startsWith("S:");
+
+/** a group's stamps for its page: for a book, every station of its line in ride order (its lessons' stamps where it has
+    them, an empty stop elsewhere), then the rest (the whole-book stamp); any other deck: as they are */
+function lineSeq(items: Stamp[], d: Deck | undefined, li: number | null): Stamp[] {
+  if (!d || li == null || acicc(d) < 0 || !lineStops(li).length) {
+    return items;
+  }
+  const ls = items.filter(o => o.id.startsWith("L:"));
+  return [
+    ...lineStops(li).map(p => ls.find(o => p.lesson && o.num === p.lesson)
+      || { id: "S:" + p.code, shape: "circle", ink: "", label: METRO_STATIONS[p.st].zh, ok: false, num: p.lesson || undefined } as Stamp),
+    ...items.filter(o => !o.id.startsWith("L:")),
+  ];
 }
 
 let bookFrom = "home";
@@ -381,7 +400,7 @@ async function openBook(target?: string | null) {
     const d = byName.get(o.grp!);
     return !d || acicc(d) < 0;
   }).length;
-  const total = METRO_BOOKS.reduce((a, b) => a + b.stations.length, 0) + own_;
+  const total = METRO_BOOKS.reduce((a, _, i) => a + lineStops(i).length, 0) + own_;
   /* the count of every stamp, over the lines (it was in the header, which now holds the streak, the cloud and the theme) */
   const [hn, ht] = stations.length ? [nSt, total] : [cat.filter(own).length, cat.length];
   $("bkn").innerHTML = "<b>" + hn + "</b> of " + ht + " stamps" + (stations.length && nSeal ? '<span> · ' + nSeal + ' with a <span lang="zh-TW">滿分</span> seal</span>' : "");
@@ -404,11 +423,11 @@ async function openBook(target?: string | null) {
     bkSel = g;
     const d = byName.get(g);
     const li = d ? deckLines.get(d.id) ?? 0 : null;
-    const items = cat.filter(o => o.grp === g);
-    const st = items.filter(o => o.id.startsWith("L:"));
+    const items = lineSeq(cat.filter(o => o.grp === g), d, li);
+    const st = items.filter(isStop);
     const n = (st.length ? st : items).filter(own).length;
     const of = (st.length ? st : items).length;
-    const nx = st.find(o => !own(o));
+    const nx = st.find(o => o.id.startsWith("L:") && !own(o));
     // milestones: the one you're closest to, by how far along it is; with none started, the first still to earn
     const near = (o: Stamp) => o.prog && o.prog.n ? o.prog.l / o.prog.n : 0;
     const mnx = st.length ? undefined : items.filter(o => !own(o)).sort((a, b) => near(b) - near(a))[0];
@@ -428,7 +447,7 @@ async function openBook(target?: string | null) {
     $("bkhn").textContent = n + " of " + of;
     $("bkhp").style.width = (of ? 100 * n / of : 0) + "%";
     box.textContent = "";
-    items.forEach((o, i) => box.appendChild(bkCell(o, o.id.startsWith("L:") ? li : null, got, i, o === nx || o === mnx, d)));
+    items.forEach((o, i) => box.appendChild(bkCell(o, isStop(o) ? li : null, got, i, o === nx || o === mnx, d)));
     box.setAttribute("aria-label", d ? OB_LINES[li!].en + ", " + prettyDeck(g) : "Milestones");
     view(true);
   };
@@ -443,8 +462,8 @@ async function openBook(target?: string | null) {
   };
   groups.forEach(g => {
     const d = byName.get(g);
-    const items = cat.filter(o => o.grp === g);
-    const st = items.filter(o => o.id.startsWith("L:"));
+    const items = lineSeq(cat.filter(o => o.grp === g), d, d ? deckLines.get(d.id) ?? 0 : null);
+    const st = items.filter(isStop);
     const all = st.length ? st : items;
     const n = all.filter(own).length;
     const c = document.createElement("button");
@@ -488,7 +507,7 @@ async function openBook(target?: string | null) {
         return e;
       };
       const latest = [...st].reverse().find(own);
-      const nx = st.find(o => !own(o));
+      const nx = st.find(o => o.id.startsWith("L:") && !own(o));
       if (latest && nx) {
         sub.append("Latest ", name(latest), " · next ", name(nx));
       } else if (nx) {

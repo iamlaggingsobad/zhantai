@@ -294,6 +294,68 @@ function metroStopAt(li: number, n: number): MetroStop | null {
   };
 }
 
+/* ---------- every station of a book's line, each with its official stamp (plan/BOOKS.md §4) ----------
+   A line's stops are all its stations by their official code, in the order you ride the book (its first lesson to its
+   last). A branch's stations come right after the station they leave from: 北投 R22 → 新北投 R22A, 七張 G03 → 小碧潭
+   G03A, 大橋頭 O12 → O50…O54 (蘆洲). Today a stop holds a lesson or nothing yet; later plans fill every stop (review,
+   transfer and side-trip stops), so code keyed by stop needs no change then. */
+interface LineStop {
+  /** the official code: R22A */
+  code: string;
+  /** station id in METRO_STATIONS */
+  st: string;
+  /** the lesson at this stop, 1-based; 0: none yet */
+  lesson: number;
+}
+
+/* stations off the main line whose code has no letter: their branch leaves from this station */
+const BRANCH_FROM: Record<string, string> = { O50: "O12", O51: "O12", O52: "O12", O53: "O12", O54: "O12" };
+const lineStopsMemo: LineStop[][] = [];
+
+function lineStops(li: number): LineStop[] {
+  if (lineStopsMemo[li]) {
+    return lineStopsMemo[li];
+  }
+  const l = METRO_LINES[li];
+  const b = METRO_BOOKS[li];
+  if (!l || !b) {
+    return [];
+  }
+  // "R" must not take "BR10"
+  const re = new RegExp("^" + l.code + "(\\d+)([A-Z]?)$");
+  const all: { code: string; st: string; n: number; from: string }[] = [];
+  Object.entries(METRO_STATIONS).forEach(([st, s]) => s.codes.forEach(code => {
+    const m = re.exec(code);
+    if (m) {
+      all.push({ code, st, n: +m[1], from: m[2] ? l.code + m[1] : BRANCH_FROM[code] || "" });
+    }
+  }));
+  const codeOf = (st: string) => all.find(x => x.st === st && !x.from)?.n ?? 0;
+  const down = codeOf(b.stations[0]) > codeOf(b.stations[b.stations.length - 1]);
+  const out: LineStop[] = [];
+  const stop = (x: { code: string; st: string }) => out.push({ code: x.code, st: x.st, lesson: b.stations.indexOf(x.st) + 1 });
+  all.filter(x => !x.from).sort((x, y) => down ? y.n - x.n : x.n - y.n).forEach(x => {
+    stop(x);
+    all.filter(y => y.from === x.code).sort((p, q) => p.n - q.n || p.code.localeCompare(q.code)).forEach(stop);
+  });
+  return (lineStopsMemo[li] = out);
+}
+
+/** any stop of a book's line as a MetroStop: its lesson's (metroStopAt) when it has one, else the station alone (n 0) */
+function stopAtCode(li: number, code: string): MetroStop | null {
+  const p = lineStops(li).find(x => x.code === code);
+  if (!p) {
+    return null;
+  }
+  if (p.lesson) {
+    return metroStopAt(li, p.lesson);
+  }
+  const l = METRO_LINES[li];
+  const b = METRO_BOOKS[li];
+  const s = METRO_STATIONS[p.st];
+  return { id: p.st, zh: s.zh, en: s.en, code, head: l.code, num: code.slice(l.code.length), no: "", title: "", to: METRO_STATIONS[b.stations[b.stations.length - 1]], li, n: 0 };
+}
+
 /** how big a station's Chinese name may be, as a factor for --sz: it never breaks over two lines (no 忠孝復 / 興), so
     long names shrink a step instead (5 characters: 88%, 6 or more: 76%); the English goes on its own line when it
     doesn't fit beside */

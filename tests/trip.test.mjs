@@ -348,14 +348,14 @@ test("Stamps: a card per line, its stations with the 滿分 seal, milestones; ev
   const { page, context, errors } = await app0({ stamps: JSON.stringify(got), lastDeck: "d1" }, lessonOneDone());
   await page.tap("#tbbook");
   await page.waitForTimeout(400);
-  assert.equal(await page.innerText("#bkn"), "1 of 74 stamps · 1 with a 滿分 seal");
+  assert.equal(await page.innerText("#bkn"), "1 of 136 stamps · 1 with a 滿分 seal", "every station of the six lines counts");
   assert.equal(await page.locator("#book header #hdi #syc").count(), 1, "the header holds the streak, the cloud and the theme");
   assert.equal(await page.isVisible("#bkx"), false, "not the empty book");
   const lines = page.locator("#bkl .bkln");
   assert.equal(await lines.count(), 2, "the line and the milestones");
   assert.match(await lines.nth(0).innerText(), /淡水信義線\s*Book 1/);
   assert.match(await lines.nth(0).innerText(), /Latest 淡水 · next 紅樹林/);
-  assert.match(await lines.nth(0).innerText(), /1\s*\/\s*6/);
+  assert.match(await lines.nth(0).innerText(), /1\s*\/\s*29/, "all 29 stations of the red line");
   assert.equal(await lines.nth(0).locator(".bk-row i.ok").count(), 1);
   assert.equal(await lines.nth(0).locator(".bk-row i.nx").count(), 1, "the next stop is ringed");
   assert.match(await lines.nth(1).innerText(), /Next: .+ · \d+ of \d+/, "milestones name the next one");
@@ -369,12 +369,24 @@ test("Stamps: a card per line, its stations with the 滿分 seal, milestones; ev
   await lines.nth(0).click();
   assert.equal(await page.isVisible("#bkl"), false);
   assert.equal(await page.isVisible("#bkr"), false, "the latest stamps stay with all lines");
-  assert.match(await page.innerText("#bkhd"), /淡水信義線\s+Tamsui-Xinyi Line · Book 1\s+1 of 6/);
-  assert.equal(await page.locator("#bkb .bkcell").count(), 7, "6 stations and the whole book");
+  assert.match(await page.innerText("#bkhd"), /淡水信義線\s+Tamsui-Xinyi Line · Book 1\s+1 of 29/);
+  assert.equal(await page.locator("#bkb .bkcell").count(), 30, "29 stations and the whole book");
   assert.equal(await page.locator("#bkb .bkcell:not(.no)").count(), 1);
   assert.equal(await page.locator("#bkb .bkcell").first().locator(".bk-seal").count(), 1, "滿分 seal on station 1");
   assert.match(await page.locator("#bkb .bkcell").first().innerText(), /淡水\s+Dec 1 · 滿分/);
   assert.match(await page.locator("#bkb .bkcell:nth-child(2)").innerText(), /R27\s+紅樹林\s+Next stop/);
+  /* stations between lessons are stops of their own, empty for now; the branch comes after the station it leaves */
+  assert.match(await page.locator("#bkb .bkcell:nth-child(3)").innerText(), /R26\s+竹圍\s+No lesson yet/);
+  assert.match(await page.locator("#bkb .bkcell:nth-child(8)").innerText(), /R22A\s+新北投\s+No lesson yet/);
+  /* with the real stamps on this device (stamp-art.ts), an earned station shows its own stamp instead of the drawing */
+  assert.equal(await page.locator("#bkb .bkcell").first().locator("svg.rs").count(), 0);
+  await page.evaluate(async () => {
+    artUrls.set("stamps/R28", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGP4DwABAQEAWk1v8QAAAABJRU5ErkJggg==");
+    await openBook("ACICC_Book1");
+  });
+  assert.equal(await page.locator("#bkb .bkcell").first().locator("svg.rs image").count(), 1, "R28's real stamp");
+  assert.equal(await page.locator("#bkb .bkcell").first().locator(".bk-seal").count(), 1, "still with its seal");
+  await page.evaluate(() => artClear());
   /* every stamp the catalog says is earned shows earned in its group */
   const want = await page.evaluate(async () => {
     const g = stampsGot();

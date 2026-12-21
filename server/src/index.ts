@@ -14,11 +14,14 @@
      POST   /sync/push       send this device's changes
      GET    /sync/pull       get changes made elsewhere
      GET    /sync/reviews    get the review log from the other devices
+     GET    /art             the private art this account may see (only ART_USERS; see art.ts)
+     GET    /art/<key>       one file of it, e.g. stamps/R28
      POST   /errors          an error report from the app (no sign-in needed; see errors.ts)
      POST   /feedback        a message from Settings › Send feedback (no sign-in needed; see feedback.ts)
    Too many requests in a minute get 429 with Retry-After (see signedIn below).                                                  */
 
 import type { ErrorResult, OkResult } from "../../shared/api";
+import { artFile, artList } from "./art";
 import { deleteAccount, me, requireUser, signInWithGoogle, signOut } from "./auth";
 import { changeCode, linkGoogle, newCodeAccount, removeCode, signInWithCode } from "./code";
 import { reportErrors } from "./errors";
@@ -42,6 +45,15 @@ async function signedIn(req: Request, env: Env) {
 async function route(req: Request, env: Env): Promise<Response> {
   const url = new URL(req.url);
   const key = `${req.method} ${url.pathname.replace(/\/+$/, "") || "/"}`;
+  if (key.startsWith("GET /art/")) {
+    let k: string;
+    try {
+      k = decodeURIComponent(key.slice("GET /art/".length));
+    } catch {
+      throw new HttpError(404, "not found");
+    }
+    return artFile(req, env, (await signedIn(req, env)).userId, k);
+  }
   switch (key) {
     case "GET /health":
       return json({ ok: true } satisfies OkResult);
@@ -72,6 +84,8 @@ async function route(req: Request, env: Env): Promise<Response> {
       return pull(url, env, (await signedIn(req, env)).userId);
     case "GET /sync/reviews":
       return pullReviews(url, env, (await signedIn(req, env)).userId);
+    case "GET /art":
+      return artList(env, (await signedIn(req, env)).userId);
     case "POST /errors":
       await rateLimit(env.ERROR_LIMIT, `ip:${clientIp(req)}`);
       return reportErrors(req, env);

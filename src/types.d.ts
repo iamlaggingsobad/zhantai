@@ -15,6 +15,7 @@ type ReviewsResult = import("../shared/api").ReviewsResult;
 type SignInBody = import("../shared/api").SignInBody;
 type SignInResult = import("../shared/api").SignInResult;
 type AccountUser = import("../shared/api").AccountUser;
+type ArtList = import("../shared/api").ArtList;
 type NewCodeBody = import("../shared/api").NewCodeBody;
 type NewCodeResult = import("../shared/api").NewCodeResult;
 type CodeBody = import("../shared/api").CodeBody;

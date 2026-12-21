@@ -119,7 +119,7 @@ async function finishSession(o: SessionResult) {
   const stInk = sp && sp.li < METRO_LINES.length ? "var(--l" + (sp.li + 1) + "-st, var(--l" + (sp.li + 1) + "))" : "var(--ln)";
   ds.className = "dstamp" + (arrived ? " arr" : "");
   ds.innerHTML = arrived
-    ? lmStamp(sp, stInk, stationBig(num || 0), -8) || stampSVG({ shape: "circle", ink: stInk, big: stationBig(num || 0), label: sp ? sp.zh : stn, date: fmtD(today()), rot: -8 })
+    ? realStamp(sp, stInk, -8) || lmStamp(sp, stInk, stationBig(num || 0), -8) || stampSVG({ shape: "circle", ink: stInk, big: stationBig(num || 0), label: sp ? sp.zh : stn, date: fmtD(today()), rot: -8 })
     : stampSVG({ shape: "circle", ink: "var(--ink)", big: "乘", label: "Zhàntái", date: fmtD(today()), rot: -6 });
   if (perfect) {
     const sl = document.createElement("span");

@@ -119,6 +119,11 @@ export interface PullResult {
   stamps?: SyncStamp[];
 }
 
+/** GET /art: the private art this account may download (server/src/art.ts), with each file's hash */
+export interface ArtList {
+  items: { key: string; etag: string }[];
+}
+
 export interface ReviewsResult {
   now: number;
   reviews: SyncReview[];
