@@ -121,7 +121,8 @@ export interface PullResult {
 
 /** GET /art: the private art this account may download (server/src/art.ts), with each file's hash */
 export interface ArtList {
-  items: { key: string; etag: string }[];
+  /** type and body (base64) only when asked for with ?keys= */
+  items: { key: string; etag: string; type?: string; body?: string }[];
 }
 
 export interface ReviewsResult {

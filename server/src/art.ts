@@ -13,10 +13,22 @@ function allowedUser(env: Env, userId: string): void {
   if (!ids.includes(userId)) throw new HttpError(403, "not available for this account");
 }
 
-/** GET /art */
-export async function artList(env: Env, userId: string): Promise<Response> {
+/** files one GET /art?keys= may ask for: about 1.5 MB of answer */
+export const ART_BATCH = 40;
+
+/** GET /art: the list. GET /art?keys=stamps/R28,stamps/R27: those files too (body in base64), so the app gets everything
+    in a few requests instead of one per file (which the per-user rate limit would cut off) */
+export async function artList(url: URL, env: Env, userId: string): Promise<Response> {
   allowedUser(env, userId);
-  const r = await env.DB.prepare("SELECT key, etag FROM art WHERE etag != '' ORDER BY key").all<{ key: string; etag: string }>();
+  const want = (url.searchParams.get("keys") ?? "").split(",").filter(Boolean);
+  if (!want.length) {
+    const r = await env.DB.prepare("SELECT key, etag FROM art WHERE etag != '' ORDER BY key").all<{ key: string; etag: string }>();
+    return json({ items: r.results ?? [] } satisfies ArtList);
+  }
+  if (want.length > ART_BATCH || !want.every((k) => ART_KEY.test(k))) throw new HttpError(400, `keys: at most ${ART_BATCH} valid keys`);
+  const r = await env.DB.prepare(`SELECT key, etag, type, body FROM art WHERE etag != '' AND key IN (${want.map(() => "?").join(",")}) ORDER BY key`)
+    .bind(...want)
+    .all<{ key: string; etag: string; type: string; body: string }>();
   return json({ items: r.results ?? [] } satisfies ArtList);
 }
 

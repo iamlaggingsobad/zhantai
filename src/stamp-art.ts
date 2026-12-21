@@ -66,23 +66,27 @@ async function artSync() {
     const tags = JSON.parse(LS.get("artTags", "{}")) as Record<string, string>;
     const c = await caches.open(ART_CACHE);
     let changed = false;
-    for (const it of items) {
-      if (tags[it.key] === it.etag && artUrls.has(it.key)) {
-        continue;
-      }
-      const f = await get("/art/" + it.key);
+    // what is new or changed, 40 files a request (one request each would run into the per-user rate limit)
+    const need = items.filter(it => tags[it.key] !== it.etag || !artUrls.has(it.key)).map(it => it.key);
+    for (let i = 0; i < need.length; i += 40) {
+      const f = await get("/art?keys=" + need.slice(i, i + 40).map(encodeURIComponent).join(","));
       if (!f.ok) {
-        continue;
+        break;
       }
-      const blob = await f.blob();
-      await c.put(artReq(it.key), new Response(blob, { headers: { "Content-Type": blob.type } }));
-      const old = artUrls.get(it.key);
-      if (old) {
-        URL.revokeObjectURL(old);
+      for (const it of (await f.json() as ArtList).items) {
+        if (!it.body) {
+          continue;
+        }
+        const blob = new Blob([Uint8Array.from(atob(it.body), ch => ch.charCodeAt(0))], { type: it.type || "image/png" });
+        await c.put(artReq(it.key), new Response(blob, { headers: { "Content-Type": blob.type } }));
+        const old = artUrls.get(it.key);
+        if (old) {
+          URL.revokeObjectURL(old);
+        }
+        artUrls.set(it.key, URL.createObjectURL(blob));
+        tags[it.key] = it.etag;
+        changed = true;
       }
-      artUrls.set(it.key, URL.createObjectURL(blob));
-      tags[it.key] = it.etag;
-      changed = true;
     }
     // taken off the server: off the device too
     const keep = new Set(items.map(it => it.key));

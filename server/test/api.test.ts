@@ -841,6 +841,11 @@ test("art: only ART_USERS get the list and the files, with ETag and 304", async 
     const list = await call("GET", "/art", undefined, tok);
     assert.equal(list.status, 200);
     assert.deepEqual(list.body.items, [{ key: "stamps/R28", etag: "abc123" }]);
+    const both = await call("GET", "/art?keys=stamps/R28,stamps/R27", undefined, tok);
+    assert.equal(both.status, 200);
+    assert.deepEqual(both.body.items, [{ key: "stamps/R28", etag: "abc123", type: "image/png", body: btoa(String.fromCharCode(...png)) }], "the files asked for, in one answer");
+    assert.equal((await call("GET", "/art?keys=../users", undefined, tok)).status, 400);
+    assert.equal((await call("GET", "/art?keys=" + Array.from({ length: 41 }, (_, i) => "stamps/R" + i).join(","), undefined, tok)).status, 400);
     const f = await worker.fetch(new Request("https://api.test/art/stamps/R28", { headers: { Origin: ORIGIN, Authorization: `Bearer ${tok}` } }), env);
     assert.equal(f.status, 200);
     assert.equal(f.headers.get("Content-Type"), "image/png");
