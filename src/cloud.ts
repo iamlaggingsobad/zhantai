@@ -593,9 +593,12 @@ async function cloudSync(quiet?: boolean) {
 
 /* ---- signing in and out ---- */
 
-function clForget() {
+/* keepArt: the sandbox signs out only for a while (sandbox.ts): the real stamps stay for when it signs back in */
+function clForget(keepArt = false) {
   unbanner("sync");
-  void artClear();
+  if (!keepArt) {
+    void artClear();
+  }
   ["clTok", "clUser", "clCode", "clSince", "clSent", "clInit", "clLast", "clDecks", "clSkew", "clRevSince", "clRevFull"].forEach(k => {
     try {
       localStorage.removeItem(k);

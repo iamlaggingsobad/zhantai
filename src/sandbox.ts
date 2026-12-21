@@ -312,7 +312,7 @@ async function sbxEnter(): Promise<boolean> {
       return false;
     }
     localStorage.setItem("sbxAcct", JSON.stringify({ clTok: LS.get("clTok", ""), clUser: LS.get("clUser", ""), clCode: LS.get("clCode", "") }));
-    clForget();
+    clForget(true);
   }
   localStorage.setItem("sbxOn", "1");
   return true;
@@ -324,7 +324,7 @@ async function sbxDropTest() {
     await api("DELETE", "/me").catch(() => undefined);
   }
   if (sbxLs("sbxTest")) {
-    clForget();
+    clForget(true);
     localStorage.removeItem("sbxTest");
   }
 }
@@ -347,7 +347,7 @@ async function sbxLeave() {
     localStorage.removeItem(k);
   }
   if (acct) {
-    clForget();
+    clForget(true);
     for (const k of ["clTok", "clUser", "clCode"]) {
       if (acct[k]) {
         localStorage.setItem(k, acct[k]);

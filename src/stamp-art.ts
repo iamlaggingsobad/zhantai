@@ -22,9 +22,9 @@ function artRepaint() {
   }
 }
 
-/** at start: the art kept on this device */
+/** at start: the art kept on this device (also in the sandbox, while it holds the real account aside) */
 async function artOpen() {
-  if (!artOk() || !clSignedIn()) {
+  if (!artOk() || !(clSignedIn() || (typeof sbxOn === "function" && sbxOn() && !!localStorage.getItem("sbxAcct")))) {
     return;
   }
   try {
