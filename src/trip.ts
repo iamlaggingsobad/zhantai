@@ -1735,7 +1735,8 @@ function openStation(sid: string, pick = -1) {
       + `<span class="tp-ring${x.ok ? " ok" : ""}" aria-hidden="true" lang="zh-TW">第${x.n}站</span></div>`
       + '<dl class="tp-dl">' + (x.title ? `<div><dt>Lesson</dt><dd lang="zh-TW">${escH(x.title)}</dd></div>` : "") + `<div><dt>Words</dt><dd>${x.words}</dd></div>`
       + `<div class="w"><dt>Stamp</dt><dd>${x.ok ? "Stamped" : "Finish this lesson to stamp it."}</dd></div></dl>`
-      + '<div class="tp-b"><button class="btn tp-go" type="button">Depart from here</button><button class="btn2 tp-ln" type="button">Line page</button></div>';
+      + '<div class="tp-b"><button class="btn tp-go" type="button">Depart from here</button><button class="btn2 tp-ln" type="button">Line page</button></div>'
+      + (bpHas(x.g) ? '<button class="btn2 tp-bp" type="button"><span lang="zh-TW">書</span> Book pages</button>' : "");
   } else {
     h += `${xf ? `<span class="tp-no2">${xf}</span>` : ""}</div></div><p class="tp-no">${ls.map(x => ALL_LINES[x].en).join(", ")}. ${ml ? "New · no lesson." : "Not a lesson of yours."}</p>`;
   }
@@ -1748,6 +1749,10 @@ function openStation(sid: string, pick = -1) {
   if (ml && i >= 0) {
     pan.querySelector<HTMLElement>(".tp-go")!.onclick = () => departFrom(ml.id, ml.les[i].g);
     pan.querySelector<HTMLElement>(".tp-ln")!.onclick = () => openDeck(ml.id);
+    const pages = pan.querySelector<HTMLElement>(".tp-bp");
+    if (pages) {
+      pages.onclick = () => openPages(ml.les[i].g);
+    }
   }
   drawMap();
   clearOfSheet(sid);

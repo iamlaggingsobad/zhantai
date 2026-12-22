@@ -24,7 +24,8 @@ export async function startApi(allowedOrigin) {
   const pub = await crypto.subtle.exportKey("jwk", keys.publicKey);
   setCertFetcher(async () => ({ keys: [{ ...pub, kid: "k1" }], maxAge: 3600 }));
   const db = new D1Shim(join(ROOT, "server", "migrations"));
-  const env = { DB: db, GOOGLE_CLIENT_ID: CLIENT_ID, ALLOWED_ORIGINS: allowedOrigin.replace(/\/$/, "") };
+  const books = new D1Shim(join(ROOT, "server", "migrations-books"));
+  const env = { DB: db, BOOKS: books, GOOGLE_CLIENT_ID: CLIENT_ID, ALLOWED_ORIGINS: allowedOrigin.replace(/\/$/, "") };
 
   const server = createServer(async (req, res) => {
     const chunks = [];
@@ -59,6 +60,8 @@ export async function startApi(allowedOrigin) {
     rows: (table) => db.db.prepare(`SELECT * FROM ${table}`).all(),
     /** runs one SQL statement on the test database (for setting up states that are hard to reach through the API) */
     exec: (sql, ...args) => db.db.prepare(sql).run(...args),
+    /** the same on the book pages' database */
+    execBooks: (sql, ...args) => books.db.prepare(sql).run(...args),
     /** the Worker's settings, change them for one test, then put them back */
     env,
     close: () => new Promise((ok) => server.close(ok)),

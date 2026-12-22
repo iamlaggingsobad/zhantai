@@ -22,8 +22,8 @@ const departText = (b: HTMLElement, zh: string) => {
   b.replaceChildren(s);
 };
 /* the screens; a ride (a session, a drill, its end), the first run and the error screen hide the tab bar */
-const SCREENS = ["home", "trip", "imp", "dk", "quiz", "done", "tn", "mw", "book", "ob", "crash"];
-const NO_TABS = ["quiz", "done", "tn", "mw", "ob", "crash"];
+const SCREENS = ["home", "trip", "imp", "dk", "quiz", "done", "tn", "mw", "book", "bp", "ob", "crash"];
+const NO_TABS = ["bp", "quiz", "done", "tn", "mw", "ob", "crash"];
 /* which tab a screen belongs to: a book and Add a deck sit under Trip */
 const TAB_OF: Record<string, string> = { home: "home", trip: "trip", dk: "trip", imp: "trip", book: "book" };
 const show_ = (id: string) => {

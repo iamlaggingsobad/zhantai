@@ -27,6 +27,9 @@ You need Node.js 20 or newer, a free Cloudflare account and a Google account.
    npm run db:migrate
    ```
 
+   Optional: the `BOOKS` database in `wrangler.toml` (book pages, `src/books.ts`). Without it, take that block out:
+   everything else works.
+
 3. **Get a Google sign-in client ID** at https://console.cloud.google.com
    - Create a project (any name, e.g. LearnTW).
    - Open **Google Auth Platform** (called "OAuth consent screen" in some versions). Choose **External**, fill in the app name and your email.

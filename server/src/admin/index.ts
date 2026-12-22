@@ -10,7 +10,7 @@
            GET  /api/users/:id/recovery   what only the owner would know, to check a lost-code request (logged)
            GET  /api/sandbox-link        a link that opens the app's sandbox on Next for this device (sandbox.ts)
            GET  /api/feedback?open=1     messages from Settings › Send feedback; /api/feedback/:id/image its screenshot
-           POST /api/users/:id/:action    reset-code, unlink-google, delete, undelete, block, unblock, signout
+           POST /api/users/:id/:action    reset-code, unlink-google, delete, undelete, block, unblock, books-on, books-off, signout
            POST /api/junk/remove          { ids }
            POST /api/flags                { syncPaused }
            POST /api/feedback/:id/:action done, reopen, delete

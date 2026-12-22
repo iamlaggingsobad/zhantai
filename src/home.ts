@@ -887,6 +887,7 @@ function renderDeck() {
   mwPaint();
   paintLineHead();
   paintLessonStrip();
+  bpRow();
   {
     /* this line's numbers (S1): due now, right, learned and mastered on Today's board, then its words by stage */
     let tom = 0;

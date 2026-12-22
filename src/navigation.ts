@@ -3,7 +3,7 @@
 /* ================= system back button (Android, browser back) ================= */
 
 /* one extra history entry acts as a guard: back pops it, the app steps back one screen and puts the guard back */
-const cur_ = () => ["quiz", "tn", "mw", "done", "book", "dk", "imp", "trip", "ob", "crash", "home"].find(x => !$(x)!.classList.contains("hid"));
+const cur_ = () => ["bp", "quiz", "tn", "mw", "done", "book", "dk", "imp", "trip", "ob", "crash", "home"].find(x => !$(x)!.classList.contains("hid"));
 let exitArm = 0;
 
 function toast(t: string, ms?: number) {
@@ -56,6 +56,9 @@ async function appBack() {
       if (await uiConfirm("End this session?", "Answers so far are saved.", { ok: "End session", cancel: "Keep going", zi: "止" })) {
         $("quit").click();
       }
+      return true;
+    case "bp":
+      closePages();
       return true;
     case "tn":
       $("tq").click();

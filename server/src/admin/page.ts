@@ -372,7 +372,7 @@ async function recoverOne(id) {
 function userTable(list, withActions) {
   return table(["Account", "Sign-in", "Created", "Last seen", "App", "Cards", "Storage", withActions ? "Actions" : ""], list.map((u) => {
     const email = h("span", { cls: "mut" }, u.email || "");
-    const tags = [u.google && h("span", { cls: "tag" }, "Google"), u.code && h("span", { cls: "tag" }, "code"), u.blocked && h("span", { cls: "tag bad" }, "blocked"), u.deleted && h("span", { cls: "tag bad" }, "deleted " + ago(u.deleted))];
+    const tags = [u.google && h("span", { cls: "tag" }, "Google"), u.code && h("span", { cls: "tag" }, "code"), u.books && h("span", { cls: "tag" }, "books"), u.blocked && h("span", { cls: "tag bad" }, "blocked"), u.deleted && h("span", { cls: "tag bad" }, "deleted " + ago(u.deleted))];
     return h("tr", {},
       h("td", {}, h("b", {}, u.nickname || u.name || "(no name)"), " ", u.email ? h("button", { cls: "act", title: "Show the full email (logged)", onclick: async () => { try { email.textContent = (await api("/api/users/" + u.id + "/email")).email; } catch (e) { toast(e.message); } } }, email) : null, h("div", { cls: "mut" }, u.id)),
       h("td", {}, tags, h("div", { cls: "mut" }, u.sessions + " devices")), h("td", {}, date(u.created)), h("td", {}, ago(u.seen)), h("td", {}, u.app || "–", u.channel && u.channel !== "live" ? h("div", { cls: "mut" }, u.channel) : null),
@@ -388,6 +388,7 @@ function actions(u) {
   return [
     b("New sync code", "reset-code", "Make a new sync code for " + who + "? The old code stops working and devices signed in with it are signed out.", false, !!u.deleted),
     u.google && b("Unlink Google", "unlink-google", "Unlink Google from " + who + "? They then sign in with the sync code only.", false, !u.code),
+    u.books ? b("Remove books", "books-off", "Stop " + who + " from opening the book pages?") : b("Allow books", "books-on", "Let " + who + " open the book pages?", false, !!u.deleted),
     b("Sign out everywhere", "signout", "Sign " + who + " out on all " + u.sessions + " devices?", false, !u.sessions),
     u.blocked ? b("Unblock", "unblock", "Unblock " + who + "?") : b("Block", "block", null, true),
     u.deleted ? b("Undo delete", "undelete", "Restore " + who + "?") : b("Delete", "delete", "Delete " + who + " and all their progress? Wiped for good in " + ME.graceDays + " days; until then you can undo it.", true),

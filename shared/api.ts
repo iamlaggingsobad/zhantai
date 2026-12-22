@@ -125,6 +125,32 @@ export interface ArtList {
   items: { key: string; etag: string; type?: string; body?: string }[];
 }
 
+/** part of a volume: a lesson (n), or something else (contents, word index) with its names; pages count from 1 */
+export interface BookSection {
+  n?: number;
+  zh?: string;
+  en?: string;
+  from: number;
+  to: number;
+}
+
+export interface BookVolume {
+  /** changes when its pages do */
+  rev: string;
+  pages: number;
+  sections: BookSection[];
+}
+
+/** GET /books: volumes by id, b1t = book 1 textbook, b1w = its workbook; none when the account isn't allowed */
+export interface BooksResult {
+  vols: Record<string, BookVolume>;
+}
+
+/** GET /books/pages?keys=b1t/051,b1t/052: WebP in base64 */
+export interface BookPages {
+  pages: Record<string, string>;
+}
+
 export interface ReviewsResult {
   now: number;
   reviews: SyncReview[];

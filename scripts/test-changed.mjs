@@ -18,6 +18,7 @@ export const SRC = {
   "anki-import": ["data-safety", "word-info"],
   "answer-help": ["help", "practice"],
   "answer": ["practice", "study", "review-log"],
+  "book-pages": ["book-pages"],
   "cloud": ["sync", "sync-code", "failures"],
   "config": ["sync", "failures"],
   "core": ["shell", "study", "settings-and-backup", "lang"],

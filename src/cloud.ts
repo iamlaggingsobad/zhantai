@@ -569,6 +569,7 @@ async function cloudSync(quiet?: boolean) {
     LS.set("clInit", "1");
     LS.set("clLast", String(Date.now()));
     void artSync();
+    void bpSync();
     paintAcct();
     unbanner("sync");
     const busy = !$("quiz").classList.contains("hid") || !$("tn").classList.contains("hid");
@@ -594,8 +595,9 @@ async function cloudSync(quiet?: boolean) {
 /* ---- signing in and out ---- */
 
 function clForget() {
+  bpTried = false;
   unbanner("sync");
-  ["clTok", "clUser", "clCode", "clSince", "clSent", "clInit", "clLast", "clDecks", "clSkew", "clRevSince", "clRevFull"].forEach(k => {
+  ["clTok", "clUser", "clCode", "clSince", "clSent", "clInit", "clLast", "clDecks", "clSkew", "clRevSince", "clRevFull", "books"].forEach(k => {
     try {
       localStorage.removeItem(k);
     }
@@ -1028,6 +1030,7 @@ $("acout").onclick = async () => {
   catch (e) {
   }
   clForget();
+  void bpClear();
   paintAcct("Signed out.");
   updSync();
 };
@@ -1038,6 +1041,7 @@ $("acdel").onclick = async () => {
   try {
     await api<OkResult>("DELETE", "/me");
     clForget();
+    void bpClear();
     paintAcct("Account deleted.");
   }
   catch (e: any) {

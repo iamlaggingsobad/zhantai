@@ -115,6 +115,7 @@ css/              styles, loaded in this order
   stamps.css        stamps, Stamps tab, Trip map, end-of-session screen
   overlays.css      stroke order, dialogs, toasts, Settings pages, beginner tips and guide
   shell.css         tabs (bottom bar, PC sidebar), banners, loading screen, first run, error screen
+  books.css         the Book pages reader
   type.css          which font goes where (Source Serif 4, Source Sans 3, Noto Serif TC; files in fonts/)
 
 src/              app code in TypeScript; the build makes js/<name>.js of each, loaded in this order (later files
@@ -153,6 +154,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   save-file.ts      export / import save files
   deck-install.ts   installing the books: the list from decks/index.json, the files from the site
   cloud.ts          accounts (Sign in with Google, or a sync code with its QR link) and syncing progress with the server
+  book-pages.ts     Book pages: a lesson's book pages, for accounts the admin allowed; kept offline once opened
   feedback.ts       Settings › Send feedback: message, screenshot, app details; waits offline, sent to the server's /feedback
   (changelog.js     every version's changes, for What's new: made by the build from CHANGELOG.md)
   whats-new.ts      the "Updated to …" note after an update, and Settings › What's new

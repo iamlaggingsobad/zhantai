@@ -16,6 +16,8 @@
      GET    /sync/reviews    get the review log from the other devices
      GET    /art             the real station stamps (no sign-in; ?keys=… with the files; see art.ts)
      GET    /art/<key>       one file of it, e.g. stamps/R28
+     GET    /books           the book pages this account may read (see books.ts)
+     GET    /books/pages     some of those pages (?keys=…)
      POST   /errors          an error report from the app (no sign-in needed; see errors.ts)
      POST   /feedback        a message from Settings › Send feedback (no sign-in needed; see feedback.ts)
    Too many requests in a minute get 429 with Retry-After (see signedIn below).                                                  */
@@ -23,6 +25,7 @@
 import type { ErrorResult, OkResult } from "../../shared/api";
 import { artFile, artList } from "./art";
 import { deleteAccount, me, requireUser, signInWithGoogle, signOut } from "./auth";
+import { bookList, bookPages } from "./books";
 import { changeCode, linkGoogle, newCodeAccount, removeCode, signInWithCode } from "./code";
 import { reportErrors } from "./errors";
 import { sendFeedback } from "./feedback";
@@ -85,6 +88,10 @@ async function route(req: Request, env: Env): Promise<Response> {
       return pull(url, env, (await signedIn(req, env)).userId);
     case "GET /sync/reviews":
       return pullReviews(url, env, (await signedIn(req, env)).userId);
+    case "GET /books":
+      return bookList(env, (await signedIn(req, env)).userId);
+    case "GET /books/pages":
+      return bookPages(url, env, (await signedIn(req, env)).userId);
     case "GET /art":
       await rateLimit(env.IP_LIMIT, `ip:${clientIp(req)}`);
       return artList(url, env);

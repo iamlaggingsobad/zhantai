@@ -104,8 +104,8 @@ self.addEventListener("message", (e: ExtendableMessageEvent) => {
   }
 });
 self.addEventListener("activate", (e: ExtendableEvent) => {
-  // zt-art: the real station stamps (stamp-art.ts), kept by the page across versions
-  const keep = [VERSION, LIBS, FONTS, DL, "zt-art"];
+  // zt-art: the real station stamps (stamp-art.ts), zt-books: book pages (book-pages.ts), kept by the page across versions
+  const keep = [VERSION, LIBS, FONTS, DL, "zt-art", "zt-books"];
   e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => !keep.includes(x)).map(x => caches.delete(x)))));
   self.clients.claim();
 });

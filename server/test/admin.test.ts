@@ -289,6 +289,35 @@ test("block: signed out, can't sign in or sync; unblock restores", async () => {
   assert.equal((await google("carol")).status, 200);
 });
 
+test("book pages: only for accounts the admin allowed, in batches, and never a half-uploaded volume", async () => {
+  const s = await google("reader");
+  const id = await idOf("reader");
+  const get = (path: string, token = s.body.token) => call("GET", path, undefined, token);
+  const books = new D1Shim(join(here, "..", "migrations-books"));
+  const info = { pages: 2, sections: [{ n: 1, from: 1, to: 2 }] };
+  for (const [key, part, body] of [["b1t/001", 1, "BBBB"], ["b1t/001", 0, "AAAA"], ["b1t/002", 0, "CCCC"], ["b2t/001", 0, "DDDD"]]) books.db.prepare("INSERT INTO page_parts VALUES (?, ?, ?)").run(key, part, body);
+  books.db.prepare("INSERT INTO volumes VALUES ('b1t', 'r1', ?)").run(JSON.stringify(info));
+
+  assert.deepEqual((await get("/books")).body, { vols: {} }, "a server without the book database");
+  env.BOOKS = books;
+  assert.equal((await call("GET", "/books")).status, 401, "signed out");
+  assert.equal((await call("GET", "/books/pages?keys=b1t/001")).status, 401);
+  assert.deepEqual((await get("/books")).body, { vols: {} }, "not allowed: nothing listed");
+  assert.equal((await get("/books/pages?keys=b1t/001")).status, 403);
+
+  assert.equal((await adm("POST", `/api/users/${id}/books-on`, {})).status, 200);
+  assert.ok((await adm("GET", "/api/users?q=" + id)).body.users[0].books);
+  assert.equal((await adm("GET", "/api/log")).body.log[0].action, "books-on");
+  assert.deepEqual((await get("/books")).body, { vols: { b1t: { ...info, rev: "r1" } } }, "b2t has no volume row yet");
+  assert.deepEqual((await get("/books/pages?keys=b1t/001,b1t/002")).body, { pages: { "b1t/001": "AAAABBBB", "b1t/002": "CCCC" } });
+  for (const bad of ["", "?keys=", "?keys=../users", "?keys=b7t/001", "?keys=" + Array.from({ length: 7 }, (_, i) => "b1t/00" + i).join(",")]) assert.equal((await get("/books/pages" + bad)).status, 400, bad);
+
+  assert.equal((await adm("POST", `/api/users/${id}/books-off`, {})).status, 200);
+  assert.equal((await get("/books/pages?keys=b1t/001")).status, 403);
+  assert.deepEqual((await get("/books")).body, { vols: {} });
+  delete env.BOOKS;
+});
+
 test("sign out everywhere ends every session", async () => {
   const s = await google("dave");
   const id = await idOf("dave");

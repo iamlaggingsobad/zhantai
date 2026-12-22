@@ -44,13 +44,14 @@ interface Row {
   app_channel: string | null;
   blocked_at: number | null;
   deleted_at: number | null;
+  books_at: number | null;
   last_used: number | null;
   sessions: number;
   cards: number;
 }
 
 const USER_SQL = `SELECT u.id, u.google_sub, u.email, u.name, u.nickname, u.code_hash, u.code_at, u.created_at, u.used, u.seen_at,
-    u.app_version, u.app_build, u.app_channel, u.blocked_at, u.deleted_at,
+    u.app_version, u.app_build, u.app_channel, u.blocked_at, u.deleted_at, u.books_at,
     (SELECT MAX(last_used) FROM sessions WHERE user_id = u.id) AS last_used,
     (SELECT COUNT(*) FROM sessions WHERE user_id = u.id) AS sessions,
     (SELECT COUNT(*) FROM cards WHERE user_id = u.id) AS cards
@@ -74,6 +75,7 @@ const userOut = (r: Row) => ({
   sessions: r.sessions,
   blocked: r.blocked_at,
   deleted: r.deleted_at,
+  books: r.books_at,
 });
 
 async function getUser(env: Env, id: string): Promise<Row> {
@@ -276,6 +278,10 @@ export async function action(req: Request, env: Env & { APP_URL?: string }, admi
     }
     case "unblock":
       await db.batch([log(env, admin, "unblock", id), db.prepare("UPDATE users SET blocked_at = NULL WHERE id = ?").bind(id)]);
+      return json({ ok: true });
+    case "books-on":
+    case "books-off":
+      await db.batch([log(env, admin, what, id), db.prepare("UPDATE users SET books_at = ? WHERE id = ?").bind(what === "books-on" ? now : null, id)]);
       return json({ ok: true });
     case "signout":
       await db.batch([log(env, admin, "signout", id, `${u.sessions} sessions`), killAll]);

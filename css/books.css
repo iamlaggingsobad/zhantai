@@ -1,0 +1,29 @@
+/* Zhàntái · Book pages: the scanned textbooks and workbooks (src/book-pages.ts) */
+/* over the whole screen, so the page gets all the room; the scans stay white paper in dark mode */
+#bp{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;background:var(--paper)}
+.bp-h{display:flex;align-items:center;gap:var(--bp-2);padding:calc(env(safe-area-inset-top) + var(--bp-1)) var(--bp-2) var(--bp-1);border-bottom:3px solid var(--ln)}
+#bp{--bp-1:4px;--bp-2:8px;--bp-r:8px}
+#bp .ib{border:0;background:none;color:var(--ink)}
+#bp .ib:disabled{color:var(--empty);cursor:default}
+#bp :is(button,select):focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+.bp-l{flex:1;min-width:0;height:44px;padding:0 var(--bp-2);border:1px solid var(--rule);border-radius:var(--bp-r);background:var(--card);color:var(--ink);font:700 1rem/1.25 var(--sans);text-overflow:ellipsis}
+.bp-k{display:flex;flex:none;border:1px solid var(--rule);border-radius:var(--bp-r);overflow:hidden}
+.bp-k button{min-width:52px;min-height:44px;padding:0 var(--bp-2);border:0;background:var(--card);color:var(--ink);font:700 .875rem/1.15 var(--tc);cursor:pointer}
+.bp-k small{display:block;font:400 .75rem/1.15 var(--sans);color:var(--mut)}
+.bp-k button[aria-pressed=true]{background:var(--ln);color:var(--on-ln)}
+.bp-k button[aria-pressed=true] small{color:inherit}
+/* the pages side by side, one at a time; each scrolls inside itself once zoomed */
+.bp-s{--z:1;flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-x pan-y}
+.bp-s::-webkit-scrollbar{display:none}
+.bp-p{flex:0 0 100%;height:100%;overflow:auto;scroll-snap-align:start;scroll-snap-stop:always;display:grid;justify-content:safe center;align-content:safe center;justify-items:center;gap:var(--bp-2)}
+.bp-p p{margin:0;padding:0 24px;color:var(--mut);text-align:center}
+/* a whole page on the screen at zoom 1: as wide as the screen, or as tall on a computer */
+.bp-p img{display:block;width:calc(min(100vw,(100dvh - 128px)*.707)*var(--z));height:auto;max-width:none;background:#fff;user-select:none;-webkit-user-select:none}
+.bp-s.zoomed .bp-p{overscroll-behavior-x:contain}
+.bp-f{display:flex;align-items:center;justify-content:center;gap:var(--bp-2);padding:var(--bp-1) var(--bp-2) calc(env(safe-area-inset-bottom) + var(--bp-1));border-top:1px solid var(--rule)}
+.bp-f output{min-width:72px;text-align:center;font:700 1rem/1.25 var(--sans);font-variant-numeric:tabular-nums}
+.bp-f .bp-g{width:16px}
+#bpp svg{transform:rotate(180deg)}
+.trp.bpgo .zi{background:var(--ln-soft);color:var(--ln-tx)}
+.tp-bp{width:100%;margin-top:8px;gap:8px}
+.tp-bp [lang]{font-family:var(--tc);color:var(--ln-tx)}
