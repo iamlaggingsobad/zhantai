@@ -170,12 +170,38 @@ test("practice: typed, picked and ordered answers are checked, kept, and finish 
   await context.close();
 });
 
+test("answers: 一 and 不 as said or as in the dictionary, 妳 as 你; True and False keep their places", async () => {
+  const { page, context, errors } = await open("tones");
+  const r = await page.evaluate(() => {
+    Object.assign(ls.l.words, { 一: ["yī", "one", "N"], 個: ["ge", "(measure)", "M"], 杯: ["bēi", "cup", "M"], 塊: ["kuài", "dollar", "M"], 樓: ["lóu", "floor", "M"] });
+    const it = (...a) => ({ id: "x", k: "type", a });
+    const row = (o) => [...lsItem({ id: "y", k: "pick", q: "", o }, () => {}).querySelectorAll(".ls-op")].map((b) => b.textContent);
+    return {
+      yi: ["個", "杯", "塊", "樓", undefined].map((n) => lsPin("一", n)),
+      grade: [["yí kuài", "一 塊"], ["yī kuài", "一 塊"], ["bú shì", "不 是"], ["bù shì", "不 是"], ["妳來", "你 來"], ["yǐ kuài", "一 塊"]].map(([v, a]) => lsGrade(it(a), v)),
+      en: lsZh("Where is the pin?").textContent,
+      tf: [row(["False", "True"]), row(["True", "False"])],
+    };
+  });
+  assert.deepEqual(r.yi, ["yí", "yì", "yí", "yī", "yī"]);
+  assert.deepEqual(r.grade.slice(0, 5), ["ok", "ok", "ok", "ok", "ok"]);
+  assert.notEqual(r.grade[5], "ok", "a wrong tone is still wrong");
+  assert.equal(r.en, "Where is the pin?");
+  assert.deepEqual(r.tf, [["True", "False"], ["True", "False"]]);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("the checker finds a word without pinyin and an id used twice; lessons become a volume", async () => {
   assert.deepEqual(checkLesson(LESSON), []);
   const l = structuredClone(LESSON);
   l.parts[0].lines[0].zh = "你 好 。";
   l.parts[2].sets[0].items[1].id = "w.1";
   assert.equal(checkLesson(l).length, 2);
+  const o = structuredClone(LESSON);
+  o.parts[2].sets[0].read = ["你 來 。", "他 來 。"];
+  o.parts[2].sets[1].items[0].a.push("你 不 來");
+  assert.equal(checkLesson(o).length, 2, "a word in a reading, and answers from different tiles");
   const dir = await mkdtemp(join(tmpdir(), "zt-les-"));
   assert.deepEqual(lessonVols(dir), {});
   await mkdir(join(dir, "b1"));

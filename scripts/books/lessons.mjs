@@ -25,6 +25,17 @@ export function checkLesson(l) {
       }
     }
   };
+  /** tiles are cut into words as the app does (lsCut) */
+  const cut = t => {
+    let out = "";
+    for (let i = 0, n; i < t.length; i += n) {
+      for (n = t.length - i; n > 1 && !l.words[t.slice(i, i + n)];) {
+        n--;
+      }
+      out += " " + t.slice(i, i + n);
+    }
+    return out.trim();
+  };
   const pic = (p, at) => {
     if (p && !(p.alt && /^b\d[tw]$/.test(p.vol) && p.page > 0 && p.box?.length === 4 && p.box[0] < p.box[2] && p.box[1] < p.box[3] && p.box.every(v => v >= 0 && v <= 1))) {
       bad.push(`${at}: bad picture`);
@@ -37,7 +48,7 @@ export function checkLesson(l) {
     p.words?.forEach(w => zh(w, p.id));
     for (const s of p.sets ?? []) {
       zh(s.zh ?? "", s.en);
-      zh(s.read ?? "", s.en);
+      [s.read ?? []].flat().forEach(x => zh(x, s.en));
       pic(s.pic, s.en);
       s.ex?.forEach(x => zh(x[0], s.en));
       for (const i of s.items) {
@@ -51,8 +62,11 @@ export function checkLesson(l) {
           i.o.forEach(o => zh(o, i.id));
         } else if (!["type", "order", "free"].includes(i.k) || !i.a?.length) {
           bad.push(`${i.id}: unknown kind, or no answer`);
-        } else if (i.k !== "order") {
-          i.a.forEach(a => zh(a, i.id));
+        } else {
+          i.a.forEach(a => zh(i.k === "order" ? cut(a.replaceAll(" ", "")) : a, i.id));
+          if (i.k === "order" && new Set(i.a.map(a => a.split(" ").sort().join())).size > 1) {
+            bad.push(`${i.id}: its answers use different tiles`);
+          }
         }
       }
     }

@@ -24,7 +24,7 @@ interface LsItem {
   note?: string;
   pic?: LsPic;
 }
-interface LsSet { zh?: string; en: string; vol: string; page: number; text?: string[]; ex?: [string, string][]; read?: string; ask?: string; pic?: LsPic; items: LsItem[] }
+interface LsSet { zh?: string; en: string; vol: string; page: number; text?: string[]; ex?: [string, string][]; read?: string | string[]; ask?: string; pic?: LsPic; items: LsItem[] }
 interface LsPart {
   id: string;
   type: "text" | "vocab" | "sets";
@@ -180,19 +180,28 @@ function lsEl(tag: string, cls: string, ...kids: (Node | string)[]) {
 }
 const LS_HAN = /[\u3400-\u9fff]/;
 
-/** a word's pinyin where it stands: 不 is said bú before a fourth tone */
+/** a word's pinyin where it stands: 不 is said bú before a fourth tone; 一 yí before a fourth tone or 個, else yì,
+    but yī as a number in order (一樓, 一號) */
 function lsPin(w: string, next?: string) {
   const p = ls.l!.words[w]?.[0] || "";
-  if (w !== "不" || !next) {
+  const n = (w === "不" || w === "一") && next ? pySyls(ls.l!.words[next]?.[0] || "")[0] : undefined;
+  if (!n || (w === "一" && /^[樓月號]/.test(next!))) {
     return p;
   }
-  const n = pySyls(ls.l!.words[next]?.[0] || "")[0];
-  return n && n.t === 4 ? "bú" : p;
+  if (w === "不") {
+    return n.t === 4 ? "bú" : p;
+  }
+  return n.t === 4 || next === "個" ? "yí" : "yì";
 }
 
 /** "我 很 好 。" → a line of words to tap, pinyin above when it is on */
 function lsZh(t: string, tap = true) {
   const box = lsEl("span", "ls-zh");
+  if (!LS_HAN.test(t)) {
+    // a question in English
+    box.append(lsEl("span", "ls-pt", t));
+    return box;
+  }
   box.lang = "zh-TW";
   const a = t.split(" ");
   let last: HTMLElement | null = null;
@@ -468,7 +477,7 @@ function lsSet(s: LsSet, p: LsPart, at: number) {
     s.text?.forEach(x => body.append(lsEl("p", "", ...zhRuns(x))));
     s.ex?.forEach(x => body.append(lsLine(x[0], x[1])));
     if (s.read) {
-      body.append(lsLine(s.read, ""));
+      body.append(...[s.read].flat().map(x => lsLine(x, "")));
     }
     if (s.pic) {
       body.append(lsPic(s.pic));
@@ -499,8 +508,8 @@ function lsSet(s: LsSet, p: LsPart, at: number) {
 }
 
 /* ---------- questions ---------- */
-/** an answer as it is compared: one spelling of variant characters, 她 as 他, no spaces or punctuation */
-const lsNorm = (t: string) => hzVar(normS(t)).replace(/她/g, "他");
+/** an answer as it is compared: one spelling of variant characters, 她 as 他, 妳 as 你, no spaces or punctuation */
+const lsNorm = (t: string) => hzVar(normS(t)).replace(/她/g, "他").replace(/妳/g, "你");
 
 /** "warn": right, but typed in pinyin without its tones */
 function lsGrade(it: LsItem, v: string): Res {
@@ -514,12 +523,15 @@ function lsGrade(it: LsItem, v: string): Res {
   let best: Res = "bad";
   for (const a of it.a!) {
     const w = a.split(" ");
-    const r = pyGrade(v, w.map((x, i) => lsPin(x, w[i + 1])).join(" "), lsPlain(a));
-    if (r === "ok") {
-      return r;
-    }
-    if (r === "warn") {
-      best = r;
+    // as it is said (bú shì), or as the dictionary has it (bù shì)
+    for (const p of [w.map((x, i) => lsPin(x, w[i + 1])), w.map(x => lsPin(x))]) {
+      const r = pyGrade(v, p.join(" "), lsPlain(a));
+      if (r === "ok") {
+        return r;
+      }
+      if (r === "warn") {
+        best = r;
+      }
     }
   }
   return best;
@@ -570,7 +582,8 @@ function lsItem(it: LsItem, done: () => void) {
   const was = lsDone(it.id);
   if (it.k === "pick") {
     const row = lsEl("div", "ls-o");
-    lsMix(it.o!).forEach(o => {
+    // True and False keep their places
+    (it.py || LS_HAN.test(it.o![0]) ? lsMix(it.o!) : [...it.o!].sort().reverse()).forEach(o => {
       const b = lsBtn("ls-op", "", () => {
         const ok = o === it.o![0];
         row.querySelectorAll(".ls-op").forEach(x => x.classList.remove("ok", "bad"));

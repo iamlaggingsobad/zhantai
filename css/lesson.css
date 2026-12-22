@@ -40,6 +40,7 @@
 button.ls-c{min-height:44px;cursor:pointer}
 .ls-c.on{background:color-mix(in srgb,var(--ln) 20%,var(--paper))}
 .ls-pt{padding-bottom:2px;margin-left:-3px}
+.ls-pt:first-child{margin-left:3px}
 .ls-py{font:400 var(--f2)/1.25 var(--sans)}
 #ls .ls-en{margin:var(--p1) 0 0;color:var(--mut)}
 .ls-snd{display:grid;place-items:center;flex:none;width:44px;height:44px;border:0;border-radius:var(--r);background:none;color:var(--ln-tx);cursor:pointer}
