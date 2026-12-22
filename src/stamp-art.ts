@@ -27,9 +27,10 @@ async function artOpen() {
     return;
   }
   try {
-    const c = await caches.open(ART_CACHE);
-    for (const r of await c.keys()) {
-      const res = await c.match(r);
+    // open() would create an empty cache on a device that never downloaded any art
+    const c = await caches.has(ART_CACHE) ? await caches.open(ART_CACHE) : null;
+    for (const r of c ? await c.keys() : []) {
+      const res = await c!.match(r);
       const key = r.url.slice(r.url.indexOf("/art/") + 5);
       if (res && key && !artUrls.has(key)) {
         artUrls.set(key, URL.createObjectURL(await res.blob()));
