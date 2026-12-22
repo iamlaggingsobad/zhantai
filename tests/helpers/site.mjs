@@ -175,7 +175,8 @@ export async function openSite(site, { device = null, onlyFrom = null, init = nu
 }
 
 /** the names of the page's caches, sorted */
-export const cacheNames = (page) => page.evaluate(async () => (await caches.keys()).sort());
+/* the page's own stamp cache (zt-art, stamp-art.ts) is left out: it is no version's and the service worker keeps it */
+export const cacheNames = (page) => page.evaluate(async () => (await caches.keys()).filter((k) => k !== "zt-art").sort());
 
 /** waits until `names` are exactly the page's caches (removing old ones finishes a little after the new version takes over) */
 export async function waitForCaches(page, names, ms = 10000) {
