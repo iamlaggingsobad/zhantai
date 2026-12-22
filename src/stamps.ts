@@ -36,6 +36,11 @@ interface Stamp extends StampLook {
   hint?: string;
   prog?: { l: number; n: number };
   num?: number;
+  /** a station of a book that fills its line: its code (R25) and what it is */
+  code?: string;
+  plan?: StopPlan;
+  /** its lesson, "B1L05"; none at a review */
+  g?: string;
 }
 
 /** what the home screen has already read, so the stamp book doesn't read it again */
@@ -204,6 +209,53 @@ function lessonStamps(d: Deck, p: Pick<Prog, "c" | "m">) {
   });
 }
 
+/** a deck's stops in ride order. A book that fills its line (Book 1): its lessons, the first half of a long lesson (its own
+    stamp S:R21, earned with that half's words, or with the whole lesson), the reviews, the side trip and the book review
+    (S:R25, earned on their own page). Any other deck: its lessons */
+function lineStamps(d: Deck, p: Pick<Prog, "c" | "m">): (Stamp & { g: string })[] {
+  const ls: (Stamp & { g: string })[] = lessonStamps(d, p);
+  const li = acicc(d);
+  if (li < 0 || !METRO_BOOKS[li]?.stops) {
+    return ls;
+  }
+  const L = learnedSet(p);
+  const got = stampsGot();
+  const out: (Stamp & { g: string })[] = [];
+  for (const { code, st, plan } of lineStops(li)) {
+    if (!plan) {
+      continue;
+    }
+    const id = "S:" + code;
+    if (plan.k !== "les") {
+      if (!(plan.k === "book" ? ls.length >= plan.b : ls.some(x => x.num! >= plan.a && x.num! <= plan.b))) {
+        // a deck without those lessons has nothing to review
+        continue;
+      }
+      const k = stopKind(plan);
+      out.push({ id, code, plan, g: "", shape: "circle", ink: "", big: k.zh, label: METRO_STATIONS[st].zh, ok: false, hint: k.en + " · " + stopSpan(plan) });
+      continue;
+    }
+    const o = ls.find(x => x.num === plan.a);
+    if (!o) {
+      continue;
+    }
+    const mine = d.cards.flatMap((c, i) => c.g === o.g ? [i] : []);
+    const w = plan.half ? Math.min(lineStops(li).find(x => x.plan?.half === 1 && x.lesson === plan.a)!.plan!.w!, Math.ceil(mine.length * .6)) : 0;
+    const part = plan.half === 1 ? mine.slice(0, w) : mine.slice(w);
+    const l = part.filter(i => L.has(i)).length;
+    if (plan.half === 1) {
+      out.push({ ...o, id, code, plan, ok: o.ok || !!got[o.id] || (part.length > 0 && l >= part.length), prog: { n: part.length, l } });
+    } else {
+      out.push({ ...o, code, plan, prog: plan.half ? { n: part.length, l } : o.prog });
+    }
+  }
+  return out;
+}
+/** a stop's station: by its own code when it has one, else its lesson's */
+const stampStop = (d: Deck | null | undefined, o: Stamp) => o.code ? stopAtCode(acicc(d!), o.code) : deckStop(d, o.g || o.id.split(":").pop());
+/** the next stop to stamp: the next lesson, and once those are done the first review left (a side trip is never next) */
+const nextStop = <T extends Stamp>(ls: T[], done: (o: T) => boolean): T | undefined => ls.find(o => (!o.plan || o.plan.k === "les") && !done(o)) || ls.find(o => o.plan?.k !== "side" && !done(o));
+
 async function stampCatalog(pre?: StampPre) {
   const m = pre && pre.m || await logs();
   const ds = pre && pre.ds || await dbAll("decks");
@@ -223,7 +275,7 @@ async function stampCatalog(pre?: StampPre) {
   add("Milestones", { id: "tone", shape: "circle", ink: "ochre", big: "聲", label: "Perfect tone drill", ok: !!got.tone, hint: "15 of 15 in the tone drill" });
   for (const d of ds.slice().sort((a, b) => a.name.localeCompare(b.name))) {
     const p = (pre && pre.P && pre.P.get(d.id)) || (await dbGet("prog", d.id)) || { c: {} };
-    lessonStamps(d, p).forEach(o => add(d.name, o));
+    lineStamps(d, p).forEach(o => add(d.name, o));
     const all = d.cards.length;
     const l = learnedSet(p).size;
     add(d.name, { id: "D:" + d.name, shape: "square", ink: "plum", big: "全冊", label: "Whole deck", ok: all > 0 && l >= all, prog: { n: all, l } });
@@ -240,14 +292,21 @@ async function checkStamps(pre?: StampPre) {
   const cat = await stampCatalog(pre);
   const got = stampsGot();
   const nw: Stamp[] = [];
+  let old = false;
   for (const o of cat) {
     if (o.ok && !got[o.id]) {
-      got[o.id] = today();
+      // the first half of a lesson stamped before it had two stops: the same day, and not news
+      const was = o.plan?.half === 1 ? got["L:" + o.grp + ":" + o.g] : undefined;
+      got[o.id] = was || today();
       o.date = got[o.id];
-      nw.push(o);
+      if (was) {
+        old = true;
+      } else {
+        nw.push(o);
+      }
     }
   }
-  if (nw.length) {
+  if (nw.length || old) {
     LS.set("stamps", JSON.stringify(got));
     LS.set("lastEdit", String(Date.now()));
   }
@@ -319,7 +378,7 @@ function bkCell(o: Stamp, li: number | null, got: Record<string, string>, i: num
   const own = !!got[o.id] || o.ok;
   const station = li != null && isStop(o);
   // a station on the map goes by its name (淡水), with "Next stop" under the next one and "Lesson N" under the rest
-  const sp = !station ? null : o.id.startsWith("S:") ? stopAtCode(li!, o.id.slice(2)) : deckStop(dk, o.id.split(":").pop()!);
+  const sp = !station ? null : o.id.startsWith("S:") && !o.code ? stopAtCode(li!, o.id.slice(2)) : stampStop(dk, o);
   d.className = "bkcell stg" + (own ? "" : " no") + (next ? (station ? " nx" : " mnx") : "");
   d.style.setProperty("--i", String(i));
   const name = sp ? sp.zh : station ? (o.label || "").replace(/^Book \d+ · /, "") : o.label;
@@ -330,7 +389,7 @@ function bkCell(o: Stamp, li: number | null, got: Record<string, string>, i: num
     // the line's stamp ink: its colour, a deeper shade for the two yellow lines on white paper (--l4-st, --l5-st)
     const ink = "var(--l" + (li! + 1) + "-st, var(--l" + (li! + 1) + "))";
     st.innerHTML = station
-      ? realStamp(sp, ink, o.rot) || lmStamp(sp, ink, stationBig(o.num || 0), o.rot) || stampSVG({ shape: "circle", ink, big: stationBig(o.num || 0), label: name, rot: o.rot })
+      ? realStamp(sp, ink, o.rot) || lmStamp(sp, ink, o.num ? stationBig(o.num) : o.big || stationBig(0), o.rot) || stampSVG({ shape: "circle", ink, big: o.num ? stationBig(o.num) : o.big || stationBig(0), label: name, rot: o.rot })
       : stampSVG({ ...o, label: "", date: o.shape === "circle" ? fmtD(got[o.id] || o.date) : "" });
     if (seal) {
       st.insertAdjacentHTML("beforeend", '<span class="bk-seal" aria-hidden="true"><span lang="zh-TW">滿</span><span lang="zh-TW">分</span></span>');
@@ -346,7 +405,7 @@ function bkCell(o: Stamp, li: number | null, got: Record<string, string>, i: num
   d.insertAdjacentHTML("beforeend", "<b></b><small></small>");
   d.querySelector("b")!.textContent = name;
   const day = got[o.id] || o.date;
-  d.querySelector("small")!.textContent = own ? (fmtShort(day) + (seal ? " · 滿分" : "")) : sp ? (next ? "Next stop" : o.num ? "Lesson " + o.num : "No lesson yet") : (next && !station ? "Next · " : "") + (o.hint || (o.prog && (o.prog.l || next) ? o.prog.l + " of " + o.prog.n + (o.id.startsWith("streak") ? " days" : o.id.startsWith("ans") ? "" : " learned") : station ? "" : "Not yet"));
+  d.querySelector("small")!.textContent = own ? (fmtShort(day) + (seal ? " · 滿分" : "")) : sp ? (next ? "Next stop" : o.num ? "Lesson " + o.num : o.hint || "No lesson yet") : (next && !station ? "Next · " : "") + (o.hint || (o.prog && (o.prog.l || next) ? o.prog.l + " of " + o.prog.n + (o.id.startsWith("streak") ? " days" : o.id.startsWith("ans") ? "" : " learned") : station ? "" : "Not yet"));
   d.setAttribute("role", "img");
   if (sp) {
     d.querySelector("b")!.lang = "zh-TW";
@@ -355,7 +414,7 @@ function bkCell(o: Stamp, li: number | null, got: Record<string, string>, i: num
   return d;
 }
 
-/** a station of a line: a lesson's stamp (L:<deck>:B1L05), or a stop with no lesson yet (S:R22A) */
+/** a station of a line: a lesson's stamp (L:<deck>:B1L05), or any other stop's (S:R22A) */
 const isStop = (o: Stamp) => o.id.startsWith("L:") || o.id.startsWith("S:");
 
 /** a group's stamps for its page: for a book, every station of its line in ride order (its lessons' stamps where it has
@@ -364,11 +423,11 @@ function lineSeq(items: Stamp[], d: Deck | undefined, li: number | null): Stamp[
   if (!d || li == null || acicc(d) < 0 || !lineStops(li).length) {
     return items;
   }
-  const ls = items.filter(o => o.id.startsWith("L:"));
+  const ls = items.filter(isStop);
   return [
-    ...lineStops(li).map(p => ls.find(o => p.lesson && o.num === p.lesson)
+    ...lineStops(li).map(p => ls.find(o => o.code ? o.code === p.code : p.lesson && o.num === p.lesson)
       || { id: "S:" + p.code, shape: "circle", ink: "", label: METRO_STATIONS[p.st].zh, ok: false, num: p.lesson || undefined } as Stamp),
-    ...items.filter(o => !o.id.startsWith("L:")),
+    ...items.filter(o => !isStop(o)),
   ];
 }
 
@@ -391,7 +450,7 @@ async function openBook(target?: string | null) {
   const groups = [...new Set(cat.map(o => o.grp!))].filter(g => g !== "Milestones" && byName.has(g))
     .sort((a, b) => (deckLines.get(byName.get(a)!.id) ?? 0) - (deckLines.get(byName.get(b)!.id) ?? 0) || a.localeCompare(b));
   groups.push("Milestones");
-  const stations = cat.filter(o => o.id.startsWith("L:"));
+  const stations = cat.filter(isStop);
   const nSt = stations.filter(own).length;
   const nSeal = stations.filter(o => own(o) && got["M:" + o.id.slice(2)]).length;
   const any = cat.some(own);
@@ -427,7 +486,7 @@ async function openBook(target?: string | null) {
     const st = items.filter(isStop);
     const n = (st.length ? st : items).filter(own).length;
     const of = (st.length ? st : items).length;
-    const nx = st.find(o => o.id.startsWith("L:") && !own(o));
+    const nx = nextStop(st.filter(o => o.plan || o.id.startsWith("L:")), own);
     // milestones: the one you're closest to, by how far along it is; with none started, the first still to earn
     const near = (o: Stamp) => o.prog && o.prog.n ? o.prog.l / o.prog.n : 0;
     const mnx = st.length ? undefined : items.filter(o => !own(o)).sort((a, b) => near(b) - near(a))[0];
@@ -497,8 +556,8 @@ async function openBook(target?: string | null) {
         t.textContent = prettyDeck(g);
       }
       const name = (o: Stamp | undefined) => {
-        const g2 = o ? o.id.split(":").pop()! : "";
-        const sp = deckStop(d, g2);
+        const g2 = o ? o.g || o.id.split(":").pop()! : "";
+        const sp = o ? stampStop(d, o) : null;
         const e = document.createElement("b");
         e.textContent = sp ? sp.zh : (lessonName(g2, d) || "").replace(/^Book \d+ · /, "");
         if (sp) {
@@ -507,7 +566,7 @@ async function openBook(target?: string | null) {
         return e;
       };
       const latest = [...st].reverse().find(own);
-      const nx = st.find(o => o.id.startsWith("L:") && !own(o));
+      const nx = nextStop(st.filter(o => o.plan || o.id.startsWith("L:")), own);
       if (latest && nx) {
         sub.append("Latest ", name(latest), " · next ", name(nx));
       } else if (nx) {
@@ -540,7 +599,7 @@ async function openBook(target?: string | null) {
   rg.textContent = "";
   const day = (o: Stamp) => got[o.id] || o.date || "";
   cat.filter(own).filter(o => day(o)).sort((a, b) => day(b).localeCompare(day(a))).slice(0, 4).forEach((o, i) => {
-    const d = o.id.startsWith("L:") ? byName.get(o.grp!) : undefined;
+    const d = isStop(o) ? byName.get(o.grp!) : undefined;
     rg.appendChild(bkCell(o, d ? deckLines.get(d.id) ?? 0 : null, got, i, false, d));
   });
   $("bkall").onclick = () => {
@@ -624,19 +683,16 @@ function paintLessonStrip() {
   if (!deck) {
     return;
   }
-  const ls = lessonStamps(deck, prog!);
+  const ls = lineStamps(deck, prog!);
   const got = stampsGot();
-  const gOf = (o: { id: string }) => o.id.split(":").pop()!;
   const one = !!lr && lr[0] === lr[1];
-  let cur = one ? lr![0] : "";
-  if (!cur) {
-    const nx = ls.find(o => !stamped(o, got));
-    cur = nx ? gOf(nx) : ls.length ? gOf(ls[ls.length - 1]) : "";
-  }
-  const ci = Math.max(0, ls.findIndex(o => gOf(o) === cur));
+  // the lesson picked, at the half of it still to stamp; else the next stop
+  const of = one ? ls.filter(o => o.g === lr![0]) : [];
+  const cur = of.find(o => !stamped(o, got)) || of[of.length - 1] || nextStop(ls, o => stamped(o, got)) || ls[ls.length - 1];
+  const ci = Math.max(0, ls.indexOf(cur));
   const n = ls.length;
   const st = Math.max(0, Math.min(ci - 2, n - 5));
-  const s0 = n ? deckStop(deck, gOf(ls[0])) : null;
+  const s0 = n ? stampStop(deck, ls[0]) : null;
   const d = $("lrtd");
   d.textContent = "";
   if (s0) {
@@ -658,15 +714,15 @@ function paintLessonStrip() {
   };
   let curEl: HTMLElement | null = null;
   ls.forEach((o, i) => {
-    const g = gOf(o);
+    const g = o.g;
     const ok = stamped(o, got);
-    const sp = deckStop(deck!, g);
+    const sp = stampStop(deck!, o);
     const far = i < st || i >= st + 5;
     const b = document.createElement("button");
     b.type = "button";
-    b.className = "lm" + (sp ? "" : " nost") + (ok ? " ok" : i > ci ? " fut" : "") + (g === cur ? " cur" : "") + (far ? " far" : "") + (i === Math.min(n, st + 5) - 1 ? " end" : "");
+    b.className = "lm" + (sp ? "" : " nost") + (ok ? " ok" : i > ci ? " fut" : "") + (o === cur ? " cur" : "") + (far ? " far" : "") + (i === Math.min(n, st + 5) - 1 ? " end" : "");
     b.innerHTML = (sp ? stopTag(sp, ok ? "ok" : "") : '<span class="rs-n"></span>') + '<span class="lm-t"><span class="st-nm"></span><small></small></span>'
-      + '<span class="lm-k" aria-hidden="true">' + (ok ? stampSVG({ shape: "circle", ink: "var(--ln-tx)", rot: hashRot(o.id), big: zhNum(o.num || 0) }) : g === cur ? '<em class="rs-nx">Next</em>' : "") + "</span>"
+      + '<span class="lm-k" aria-hidden="true">' + (ok ? stampSVG({ shape: "circle", ink: "var(--ln-tx)", rot: hashRot(o.id), big: o.num ? zhNum(o.num) : "到" }) : o === cur ? '<em class="rs-nx">Next</em>' : "") + "</span>"
       + '<i class="lm-d" aria-hidden="true"></i><small class="lm-c" aria-hidden="true"></small>';
     if (!sp) {
       b.querySelector(".rs-n")!.textContent = pad2(o.num || i + 1);
@@ -674,30 +730,34 @@ function paintLessonStrip() {
     // a station on the map goes by its name and code (淡水, R28); other decks by the lesson's name and number
     const nm = sp ? sp.zh + " " + sp.en : lessonName(g, deck!) || o.label;
     stopName(b.querySelector(".st-nm")!, sp, nm.replace(/^Book \d+ · /, ""));
-    const sub = ok ? "Stamped" : o.prog ? (o.prog.l ? o.prog.l + " of " + o.prog.n + " words" : o.prog.n + " words") : "";
+    const sub = ok ? "Stamped" : o.prog ? (o.prog.l ? o.prog.l + " of " + o.prog.n + " words" : o.prog.n + " words") : o.plan ? stopSpan(o.plan) : "";
     b.querySelector(".lm-t small")!.textContent = sp ? [sp.no, sp.title, sub].filter(Boolean).join(" · ") : sub;
     b.querySelector(".lm-c")!.textContent = sp ? sp.no : "";
     // a computer shows these on a card when the station is pointed at or tabbed to (L3, 2026-12-16)
-    b.dataset.g = g;
+    b.dataset.g = o.id;
     b.dataset.tz = sp ? sp.zh : nm;
     b.dataset.te = sp ? sp.code + " · " + sp.en : "";
     b.dataset.tn = sp ? sp.no : "";
     b.dataset.tt = sp ? sp.title : "";
     b.dataset.ts = sub;
-    b.setAttribute("aria-label", nm + (sp && sp.title ? ", " + sp.no + " " + sp.title : "") + (ok ? ", stamped" : ", " + o.prog.l + " of " + o.prog.n + " learned") + (one && g === cur ? ". Picked: tap for all stations" : ". Ride only this station"));
-    if (g === cur) {
+    b.setAttribute("aria-label", nm + (sp && sp.title ? ", " + sp.no + " " + sp.title : "") + (ok ? ", stamped" : o.prog ? ", " + o.prog.l + " of " + o.prog.n + " learned" : "") + (!g ? ". Open " + o.hint : one && o === cur ? ". Picked: tap for all stations" : ". Ride only this station"));
+    if (o === cur) {
       b.setAttribute("aria-current", "step");
       curEl = b;
     }
     b.onclick = () => {
+      if (!g) {
+        void openStop(o.code!, deck!.id);
+        return;
+      }
       if (!$("lf").querySelector('option[value="' + CSS.escape(g) + '"]')) {
         return;
       }
-      if (one && g === cur) {
+      if (one && lr![0] === g) {
         lmPin = "";
         $("lqa").click();
       } else {
-        lmPin = g;
+        lmPin = o.id;
         pickLesson(g);
       }
       sfx("tick");
@@ -711,7 +771,7 @@ function paintLessonStrip() {
       el.scrollLeft = Math.max(0, c.offsetLeft - el.offsetLeft - el.clientWidth / 2 + c.offsetWidth / 2);
     }
     // a clicked station keeps its card open through the redraw, while it's still the one picked
-    if (lmPin && !(one && cur === lmPin)) {
+    if (lmPin && !(one && ls.some(o => o.id === lmPin && o.g === lr![0]))) {
       lmPin = "";
     }
     lmTip(lmPinned());

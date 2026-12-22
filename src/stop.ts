@@ -1,0 +1,285 @@
+/* ---------- Stop: a review, the side trip or the book review (plan/BOOKS.md §4) ----------
+   A test on the lesson screen, one question at a time. Everyone gets questions made from the deck's own words; whoever may
+   read the books gets the official test of those lessons, or their grammar points where there is none (Lessons 1–3).
+   Only the first try counts, and 80% stamps the stop (S:R25). A test left half way goes on from there. */
+/** a question, with what it goes with: what to do, a text to read, something to hear */
+interface StQ { it: LsItem; ask?: string; read?: string[]; hear?: string }
+interface StRun { code: string; words: Lesson["words"]; qs: StQ[]; at: number; miss: number[]; said: boolean; end: boolean }
+
+const ST_PASS = .8;
+let st: StRun | null = null;
+/** a stamp was earned here: closing redraws the screen behind (closeLesson) */
+let stNew = false;
+
+const stKeep = () => LS.set("stAt", st && !st.end && st.at ? JSON.stringify(st) : "");
+const stSets = (l: Lesson) => l.parts.flatMap(p => p.sets || []);
+const stFrom = (s: LsSet): StQ[] => s.items.map(it => ({ it, ask: s.ask || s.en, read: s.read ? [s.read].flat() : undefined, hear: it.hear || s.hear }));
+
+/** the deck's words a question can be made of: plain characters, and an English without characters in it */
+function stWords(d: Deck, a: number, b: number) {
+  const seen = new Set<string>();
+  return d.cards.filter(c => {
+    const n = +(/L(\d+)/.exec(c.g || "")?.[1] || 0);
+    const ok = n >= a && n <= b && !c.nm && !!c.p && !!c.e && !LS_HAN.test(c.e) && /^[\u3400-\u9fff]{1,6}$/.test(c.h) && !seen.has(c.h);
+    seen.add(c.h);
+    return ok;
+  });
+}
+
+/** n questions on words: what one means, which one it is, which one is said, and one to type */
+function stAsk(ws: Card[], n: number): StQ[] {
+  return lsMix(ws).slice(0, n).map((c, i) => {
+    const same = ws.filter(x => x.e === c.e).map(x => x.h);
+    const far = lsMix(ws.filter(x => x.e !== c.e));
+    const three = (f: (x: Card) => string) => [...new Set(far.map(f))].slice(0, 3);
+    const id = "st." + i;
+    const hs = [c.h, ...three(x => x.h)];
+    if (i % 4 === 0 && far.length) {
+      return { ask: "What does it mean?", it: { id, k: "pick", q: c.h, o: [c.e, ...three(x => x.e)] } };
+    }
+    if (i % 4 === 1 && far.length) {
+      return { ask: "Which word is it?", it: { id, k: "pick", q: c.e, o: hs } };
+    }
+    if (i % 4 === 2 && far.length && c.a) {
+      return { ask: "Which word do you hear?", hear: c.h, it: { id, k: "pick", o: hs } };
+    }
+    return { ask: "Type the word.", it: { id, k: "type", q: c.e, a: [c.h, ...same.filter(h => h !== c.h)] } };
+  });
+}
+
+/** n questions on tones: the same letters with other tones (the tone drill's choices) */
+function stTones(ws: Card[], n: number): StQ[] {
+  const pool = ws.map((c, i) => ({ c, i, w: tnWord({ ...c, a: c.a || "-" }) })).filter(x => x.w) as TnQ[];
+  return lsMix(pool).slice(0, n).map((q, i) => {
+    const o = tnOptions(q, pool).sort((x, y) => +y.ok - +x.ok).map(x => wordText(x.w));
+    return { ask: "Which tones are right?", hear: q.c.a ? q.c.h : undefined, it: { id: "st." + i, k: "pick", q: q.c.h, py: 1, o: [...new Set(o)] } };
+  });
+}
+
+/** a lesson, or an official test (100 + its first lesson); null when it isn't there or can't be read now */
+async function stBook(book: number, n: number): Promise<Lesson | null> {
+  if (!("caches" in window) || !bpVols()[`b${book}m`]?.sections.some(s => s.n === n)) {
+    return null;
+  }
+  try {
+    return JSON.parse(await (await lsPage(`b${book}m`, n)).text()) as Lesson;
+  }
+  catch (e) {
+    toast("Couldn’t load the book’s questions, so these are on its words", 3500);
+    return null;
+  }
+}
+
+async function stMake(d: Deck, li: number, code: string, p: StopPlan): Promise<StRun> {
+  const ws = stWords(d, p.a, p.b);
+  const words: Lesson["words"] = Object.fromEntries(ws.map(c => [c.h, [c.p, c.e, c.ps || ""]]));
+  const run = (qs: StQ[]): StRun => ({ code, words, qs, at: 0, miss: [], said: false, end: false });
+  if (p.k === "side") {
+    return run(stTones(ws, 12));
+  }
+  const test = await stBook(li + 1, 100 + (p.k === "book" ? p.b - 1 : p.a));
+  if (test) {
+    Object.assign(words, test.words);
+    return run([...stSets(test).flatMap(stFrom), ...(p.k === "book" ? stAsk(ws, 12) : [])]);
+  }
+  const qs = stAsk(ws, p.k === "book" ? 25 : 15);
+  for (let n = p.a; p.k === "rev" && n <= p.b; n++) {
+    // no official test: two questions from each lesson's grammar that stand without a picture
+    const l = await stBook(li + 1, n);
+    if (!l) {
+      break;
+    }
+    Object.assign(words, l.words);
+    const plain = stSets({ ...l, parts: l.parts.filter(x => /\.g$/.test(x.id)) }).filter(s => !s.pic && !s.read && s.items.every(i => i.k !== "free" && !i.pic));
+    qs.push(...lsMix(plain.flatMap(stFrom)).slice(0, 2));
+  }
+  return run(qs);
+}
+
+/** opens the stop with this code ("R25") on the line of the installed book did */
+async function openStop(code: string, did: string) {
+  const run = ++ls.run;
+  const from = cur_() || "home";
+  if (from !== "ls") {
+    ls.from = from;
+  }
+  const d = await dbGet("decks", did);
+  const li = d ? acicc(d) : -1;
+  const p = li >= 0 ? METRO_BOOKS[li].stops?.[code] : undefined;
+  const sp = p && stopAtCode(li, code);
+  if (!d || !p || !sp || run !== ls.run) {
+    return;
+  }
+  Object.assign(ls, { g: "", did, half: undefined, test: stSaid, l: { book: li + 1, n: 0, zh: "", en: "", words: {}, parts: [] }, cards: new Map(d.cards.map(c => [c.h, c])) });
+  $("ls").style.cssText = `--ln:${lnFill(li)};--ln-tx:${lnText(li)};--on-ln:${lnOn(li)}`;
+  $("lstag").textContent = code;
+  $("lst1").textContent = sp.zh + " " + stopKind(p).zh;
+  $("lst2").textContent = `${stopKind(p).en} · ${stopSpan(p)}`;
+  $("lsn").replaceChildren();
+  $("lsnx").classList.add("hid");
+  $("lsnx").classList.remove("ls-skip");
+  $("lsm").replaceChildren(lsEl("p", "ls-msg", "Loading…"));
+  lsShut();
+  show_("ls");
+  let was: StRun | null = null;
+  try {
+    was = JSON.parse(LS.get("stAt", "")) as StRun;
+  }
+  catch (e) {
+    // nothing kept
+  }
+  const next = was?.code === code ? was : await stMake(d, li, code, p);
+  if (run !== ls.run) {
+    return;
+  }
+  st = next;
+  ls.l!.words = st.words;
+  if (!st.qs.length) {
+    $("lsm").replaceChildren(lsEl("p", "ls-msg", "This deck has no words for this stop."));
+  } else if (p.k === "side" && !st.at) {
+    stTips();
+  } else {
+    stDraw();
+  }
+}
+
+/** the side trip starts with the tones, in short */
+function stTips() {
+  const row = (hs: string, py: string, en: string) => {
+    const b = lsEl("b", "", hs);
+    b.lang = "zh-TW";
+    return lsEl("div", "ls-wd", b, lsEl("span", "", pyNode(py), lsEl("small", "", en)), lsSnd(hs));
+  };
+  const h = (zh: string, en: string) => {
+    const e = lsEl("h2", "", zh + " ", Object.assign(lsEl("small", "", en), { lang: "en" }));
+    e.lang = "zh-TW";
+    return lsEl("div", "ls-bar", e);
+  };
+  $("lsm").replaceChildren(lsEl("div", "ls-w",
+    h("聲調", "Four tones"),
+    row("媽", "mā", "1st: high and flat"), row("麻", "má", "2nd: goes up, like asking “what?”"), row("馬", "mǎ", "3rd: stays low"), row("罵", "mà", "4th: falls, short and firm"), row("嗎", "ma", "No tone: light and short"),
+    h("變調", "Tones that change"),
+    row("你好", "ní hǎo", "Two 3rd tones: the first one goes up"), row("不是", "bú shì", "不 goes up before a 4th tone"), row("一個", "yí ge", "一 goes up before 個 and a 4th tone"), row("一杯", "yì bēi", "一 falls before the other tones")));
+  $("lsnx").textContent = `Start: ${st!.qs.length} words`;
+  $("lsnx").classList.remove("hid");
+  st!.at = -1;
+}
+
+/** a Chinese voice, as far as this device says (some list theirs only later) */
+function stVoice() {
+  const vs = "speechSynthesis" in window ? speechSynthesis.getVoices() : null;
+  return !!vs && (!vs.length || vs.some(v => /^zh[-_](?!HK)/i.test(v.lang)));
+}
+
+function stDraw() {
+  const { qs, at } = st!;
+  const q = qs[at];
+  st!.said = false;
+  stKeep();
+  lsHush();
+  lsShut();
+  const bar = lsEl("div", "ls-pg", lsEl("i", ""));
+  bar.setAttribute("aria-hidden", "true");
+  (bar.firstChild as HTMLElement).style.width = 100 * at / qs.length + "%";
+  $("lsn").replaceChildren(bar);
+  const box = lsEl("div", "ls-w", lsEl("p", "ls-no", `${at + 1} of ${qs.length}`), lsEl("h2", "ls-qh", ...zhRuns(q.ask || "")));
+  if (q.hear) {
+    const t = lsPlain(q.hear);
+    const b = lsBtn("btn2 ls-hear", "", () => void lsSay(t));
+    b.innerHTML = ic("volume") + "Listen";
+    box.append(b);
+    const words = lsEl("div", "ls-said" + (stVoice() || ls.cards.get(t)?.a ? " hid" : ""), lsLine(q.hear, ""));
+    box.append(words);
+    void lsSay(t);
+  }
+  q.read?.forEach(x => box.append(lsLine(x, "")));
+  box.append(lsItem(q.it, () => undefined));
+  $("lsm").replaceChildren(box);
+  $("lsm").scrollTop = 0;
+  $("lsnx").textContent = "Skip";
+  $("lsnx").classList.add("ls-skip");
+  $("lsnx").classList.remove("hid");
+}
+
+/** an answer was checked: the first one counts */
+function stSaid(ok: boolean) {
+  if (!st || st.said) {
+    return;
+  }
+  st.said = true;
+  if (!ok) {
+    st.miss.push(st.at);
+  }
+  document.querySelector("#ls .ls-said")?.classList.remove("hid");
+  $("lsnx").classList.remove("ls-skip");
+  $("lsnx").textContent = st.at < st.qs.length - 1 ? "Next" : "See the result";
+}
+
+function stNext() {
+  if (!st || st.end) {
+    closeLesson();
+    return;
+  }
+  if (st.at >= 0 && !st.said) {
+    st.miss.push(st.at);
+  }
+  st.at++;
+  if (st.at < st.qs.length) {
+    stDraw();
+    $("lsm").focus({ preventScroll: true });
+    return;
+  }
+  stDone();
+}
+
+function stDone() {
+  const { qs, miss, code } = st!;
+  const li = ls.l!.book - 1;
+  const n = qs.length - miss.length;
+  const need = Math.ceil(qs.length * ST_PASS);
+  const pass = n >= need;
+  const id = "S:" + code;
+  const had = !!stampsGot()[id];
+  st!.end = true;
+  stKeep();
+  lsHush();
+  lsShut();
+  if (pass && award(id)) {
+    stNew = true;
+    sfx("press", .2);
+    void cloudSync(true);
+  }
+  const sp = stopAtCode(li, code)!;
+  const ink = `var(--l${li + 1}-st, var(--l${li + 1}))`;
+  const box = lsEl("div", "ls-w ls-end");
+  if (pass) {
+    const s = lsEl("div", "ls-stamp");
+    s.innerHTML = realStamp(sp, ink) || lmStamp(sp, ink, stopKind(sp.plan!).zh) || stampSVG({ shape: "circle", ink, big: stopKind(sp.plan!).zh, label: sp.zh });
+    box.append(s);
+  }
+  const h = lsEl("h2", "", pass ? had ? "Still got it" : "Stamped" : "Not yet");
+  box.append(h, lsEl("p", "", `${n} of ${qs.length} right first try. ${pass ? "" : `${need} stamps it.`}`));
+  if (miss.length) {
+    box.append(lsEl("p", "ls-ask", "Look at these again"));
+    miss.forEach(i => {
+      const { it, hear } = qs[i];
+      const a = (it.o || it.a)![0];
+      const d = lsEl("div", "ls-again");
+      if (hear || it.q) {
+        d.append(lsZh(hear && hear.length < 80 && !it.q ? hear : it.q || ""));
+      }
+      const r = lsEl("div", "ls-ans", "→ ");
+      r.append(it.py && it.o ? pyNode(a) : lsZh(it.k === "order" ? lsCut(lsPlain(a)).join(" ") : a));
+      d.append(r);
+      box.append(d);
+    });
+  }
+  box.append(lsBtn("btn2 ls-q", pass ? "Do it again" : "Try again", () => void openStop(code, ls.did)));
+  $("lsn").replaceChildren();
+  $("lsm").replaceChildren(box);
+  $("lsm").scrollTop = 0;
+  $("lsnx").classList.remove("ls-skip");
+  $("lsnx").textContent = "Done";
+  h.tabIndex = -1;
+  h.focus({ preventScroll: true });
+}

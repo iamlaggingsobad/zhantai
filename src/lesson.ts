@@ -16,15 +16,18 @@ interface LsItem {
   re?: string;
   /** type: only characters will do */
   hz?: 1;
-  /** pick: the choices are pinyin */
+  /** pick: the choices are pinyin; type: only pinyin will do */
   py?: 1;
+  /** said aloud, never shown before the answer (a stop's test, stop.ts) */
+  hear?: string;
   /** order: the closing punctuation */
   end?: string;
   tip?: string;
   note?: string;
   pic?: LsPic;
 }
-interface LsSet { zh?: string; en: string; vol: string; page: number; text?: string[]; ex?: [string, string][]; read?: string | string[]; ask?: string; pic?: LsPic; items: LsItem[] }
+/** half: of a long lesson over two stops, 1 when it goes with the first; hear: as an item's, for all its questions */
+interface LsSet { zh?: string; en: string; vol?: string; page?: number; half?: 1; hear?: string; text?: string[]; ex?: [string, string][]; read?: string | string[]; ask?: string; pic?: LsPic; items: LsItem[] }
 interface LsPart {
   id: string;
   type: "text" | "vocab" | "sets";
@@ -37,7 +40,8 @@ interface LsPart {
   words?: string[];
   sets?: LsSet[];
 }
-interface Lesson { book: number; n: number; zh: string; en: string; words: Record<string, [string, string, string]>; parts: LsPart[] }
+/** to: an official test's last lesson (n its first) */
+interface Lesson { book: number; n: number; to?: number; zh: string; en: string; words: Record<string, [string, string, string]>; parts: LsPart[] }
 
 /** the words the next session keeps to, and the lesson it goes back to (start() in session.ts) */
 let lsWords: Set<string> | null = null;
@@ -46,6 +50,10 @@ let lsRet = "";
 const ls = {
   from: "dk",
   g: "",
+  /** a long lesson over two stops: which half is open */
+  half: undefined as 1 | 2 | undefined,
+  /** a stop's test is open (stop.ts): told of each answer; nothing is kept as done */
+  test: null as ((ok: boolean) => void) | null,
   /** the installed book, for its word audio and practice */
   did: "",
   l: null as Lesson | null,
@@ -62,8 +70,19 @@ const lsMap = (k: string): Record<string, number> => {
     return {};
   }
 };
-const lsDone = (id: string) => !!lsMap("lsOk")[id];
-const lsMark = (id: string) => LS.set("lsOk", JSON.stringify({ ...lsMap("lsOk"), [id]: 1 }));
+const lsDone = (id: string) => !ls.test && !!lsMap("lsOk")[id];
+const lsMark = (id: string) => {
+  if (!ls.test) {
+    LS.set("lsOk", JSON.stringify({ ...lsMap("lsOk"), [id]: 1 }));
+  }
+};
+/** exercises are done by their answers, so half a lesson's and the whole one's agree */
+const lsPartDone = (p: LsPart) => p.sets ? p.sets.every(s => lsOkSet(s) === s.items.length) : lsDone(p.id);
+/** the half of a lesson that is one stop: its dialogue, words and grammar; the practice comes with the second */
+function lsHalf(l: Lesson, half: 1 | 2): Lesson {
+  const parts = l.parts.map(p => /\.g$/.test(p.id) ? { ...p, sets: p.sets!.filter(s => (s.half === 1) === (half === 1)) } : p);
+  return { ...l, parts: parts.filter(p => p.sets ? p.sets.length && (half === 2 || /\.g$/.test(p.id)) : p.id.endsWith(String(half))) };
+}
 const lsPy = () => LS.get("lsPy", "1") === "1";
 const lsEn = () => LS.get("lsEn", "0") === "1";
 
@@ -96,8 +115,8 @@ async function lsPage(vol: string, page: number): Promise<Blob> {
   return b;
 }
 
-/** opens a lesson, "B1L01", of the installed book did, at the part last read */
-async function openLesson(g: string, did: string) {
+/** opens a lesson, "B1L01", of the installed book did, at the part last read; half: only that stop's part of it */
+async function openLesson(g: string, did: string, half?: 1 | 2) {
   const m = /^B(\d+)L(\d+)$/.exec(g);
   if (!m || !lsHas(g)) {
     return;
@@ -109,10 +128,12 @@ async function openLesson(g: string, did: string) {
   }
   ls.g = g;
   ls.did = did;
+  ls.half = half;
+  ls.test = null;
   ls.l = null;
   const li = +m[1] - 1;
   $("ls").style.cssText = `--ln:${lnFill(li)};--ln-tx:${lnText(li)};--on-ln:${lnOn(li)}`;
-  $("lstag").textContent = metroStopAt(li, +m[2])?.code || "L" + +m[2];
+  $("lstag").textContent = (half ? lineStops(li).find(p => p.lesson === +m[2] && p.plan?.half === half) : metroStopAt(li, +m[2]))?.code || "L" + +m[2];
   $("lst1").textContent = METRO_BOOKS[li].titles[+m[2] - 1] || "";
   $("lst2").textContent = `Lesson ${+m[2]}`;
   $("lsn").replaceChildren();
@@ -132,9 +153,9 @@ async function openLesson(g: string, did: string) {
         ls.cards.set(c.h, c);
       }
     }
-    ls.l = l;
-    $("lst2").textContent = `Lesson ${l.n} · ${l.en}`;
-    lsGo(Math.min(lsMap("lsAt")[g] || 0, l.parts.length - 1));
+    ls.l = half ? lsHalf(l, half) : l;
+    $("lst2").textContent = `Lesson ${l.n}${half ? ", part " + half : ""} · ${l.en}`;
+    lsGo(Math.min(lsMap("lsAt")[g + (half || "")] || 0, ls.l.parts.length - 1));
   }
   catch (e) {
     if (run !== ls.run) {
@@ -143,7 +164,7 @@ async function openLesson(g: string, did: string) {
     const p = document.createElement("p");
     p.className = "ls-msg";
     p.textContent = navigator.onLine ? "Couldn’t load this lesson: " + (e as Error).message + "." : "You’re offline, and this lesson isn’t on this device yet.";
-    const b = lsBtn("btn2", "Try again", () => void openLesson(g, did));
+    const b = lsBtn("btn2", "Try again", () => void openLesson(g, did, half));
     $("lsm").replaceChildren(p, b);
   }
 }
@@ -152,6 +173,13 @@ function closeLesson() {
   ls.run++;
   lsHush();
   $("lsm").replaceChildren();
+  ls.test = null;
+  if (stNew) {
+    // a stamp was earned: the screen behind shows it
+    stNew = false;
+    void (ls.from === "dk" ? openDeck(ls.did) : home(ls.from === "trip" ? "trip" : undefined));
+    return;
+  }
   show_(ls.from);
 }
 
@@ -160,7 +188,7 @@ async function lsReturn() {
   const g = lsRet;
   lsRet = "";
   await openDeck(ls.did);
-  await openLesson(g, ls.did);
+  await openLesson(g, ls.did, ls.half);
 }
 
 /* ---------- small builders ---------- */
@@ -356,22 +384,22 @@ const lsOkSet = (s: LsSet) => s.items.filter(i => lsDone(i.id)).length;
 function lsNav() {
   const l = ls.l!;
   $("lsn").replaceChildren(...l.parts.map((p, i) => {
-    const b = lsBtn(lsDone(p.id) ? "ls-dn" : "", p.zh, () => lsGo(i));
+    const b = lsBtn(lsPartDone(p) ? "ls-dn" : "", p.zh, () => lsGo(i));
     b.lang = "zh-TW";
-    b.setAttribute("aria-label", p.en + (lsDone(p.id) ? ", done" : ""));
+    b.setAttribute("aria-label", p.en + (lsPartDone(p) ? ", done" : ""));
     if (i === ls.at) {
       b.setAttribute("aria-current", "step");
     }
     return b;
   }));
   const next = l.parts[ls.at + 1];
-  $("lsnx").classList.remove("hid");
+  $("lsnx").classList.remove("hid", "ls-skip");
   $("lsnx").textContent = next ? "Next: " + next.en : "Finish lesson";
 }
 
 function lsGo(i: number) {
   ls.at = i;
-  LS.set("lsAt", JSON.stringify({ ...lsMap("lsAt"), [ls.g]: i }));
+  LS.set("lsAt", JSON.stringify({ ...lsMap("lsAt"), [ls.g + (ls.half || "")]: i }));
   lsHush();
   lsShut();
   lsDraw();
@@ -487,11 +515,13 @@ function lsSet(s: LsSet, p: LsPart, at: number) {
     }
     body.append(...s.items.map(i => lsItem(i, () => {
       paint();
-      if (p.sets!.every(x => lsOkSet(x) === x.items.length)) {
-        lsMark(p.id);
+      if (lsPartDone(p)) {
         lsNav();
       }
-    })), lsBook(s.vol, s.page));
+    })));
+    if (s.vol && s.page) {
+      body.append(lsBook(s.vol, s.page));
+    }
   };
   if (d.open) {
     fill();
@@ -514,6 +544,9 @@ const lsNorm = (t: string) => hzVar(normS(t)).replace(/她/g, "他").replace(/�
 /** "warn": right, but typed in pinyin without its tones */
 function lsGrade(it: LsItem, v: string): Res {
   if (LS_HAN.test(v)) {
+    if (it.py) {
+      return "bad";
+    }
     const x = lsNorm(v);
     return it.a!.some(a => lsNorm(a) === x) || (it.re && new RegExp(it.re).test(x)) ? "ok" : "bad";
   }
@@ -551,9 +584,13 @@ function lsItem(it: LsItem, done: () => void) {
   box.dataset.id = it.id;
   const fb = lsEl("p", "ls-fb");
   fb.setAttribute("aria-live", "polite");
-  const say = (ok: boolean, t: string) => {
+  /** count false: not an answer yet, so a stop's test doesn't count it */
+  const say = (ok: boolean, t: string, count = true) => {
     fb.className = "ls-fb " + (ok ? "ok" : "bad");
     fb.replaceChildren((ok ? "✓ " : "✗ ") + "", ...zhRuns(t));
+    if (count) {
+      ls.test?.(ok);
+    }
     if (ok) {
       lsMark(it.id);
       done();
@@ -647,7 +684,7 @@ function lsItem(it: LsItem, done: () => void) {
   inp.className = "ls-in";
   inp.id = "ls-" + it.id.replace(/\W/g, "-");
   inp.setAttribute("aria-label", "Your answer");
-  inp.placeholder = it.hz || it.k === "free" ? "Type Chinese" : "Type Chinese or pinyin";
+  inp.placeholder = it.hz || it.k === "free" ? "Type Chinese" : it.py ? "Type pinyin" : "Type Chinese or pinyin";
   inp.autocomplete = "off";
   inp.spellcheck = false;
   inp.setAttribute("autocapitalize", "off");
@@ -665,12 +702,13 @@ function lsItem(it: LsItem, done: () => void) {
     show.classList.add("hid");
     const check = () => {
       if (!inp.value.trim()) {
-        say(false, "Type your answer first.");
+        say(false, "Type your answer first.", false);
         return;
       }
       const r = lsGrade(it, inp.value);
       if (r === "bad") {
-        say(false, it.hz && !LS_HAN.test(inp.value) ? "This one needs characters." : "Not yet. " + (it.tip || "Try again, or look at the answer."));
+        const kind = it.hz && !LS_HAN.test(inp.value) ? "This one needs characters." : it.py && LS_HAN.test(inp.value) ? "This one needs pinyin." : "";
+        say(false, kind || "Not yet. " + (it.tip || "Try again, or look at the answer."), !kind);
         show.classList.remove("hid");
         return;
       }
@@ -699,6 +737,10 @@ function lsItem(it: LsItem, done: () => void) {
 $("lsb").onclick = closeLesson;
 $("lsgo").onclick = () => void openLesson($("lsgo").dataset.g!, deck!.id);
 $("lsnx").onclick = () => {
+  if (ls.test) {
+    stNext();
+    return;
+  }
   const p = ls.l!.parts[ls.at];
   // read and words are done by moving on; exercises only by their answers
   if (p.type !== "sets") {
@@ -709,7 +751,7 @@ $("lsnx").onclick = () => {
     $("lsm").focus({ preventScroll: true });
     return;
   }
-  const left = ls.l!.parts.filter(x => !lsDone(x.id));
+  const left = ls.l!.parts.filter(x => !lsPartDone(x));
   toast(left.length ? "Still to finish: " + left.map(x => x.en).join(", ") : `Lesson ${ls.l!.n} finished`, 3500);
   closeLesson();
 };

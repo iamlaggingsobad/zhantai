@@ -51,15 +51,17 @@ export function checkLesson(l) {
       [s.read ?? []].flat().forEach(x => zh(x, s.en));
       pic(s.pic, s.en);
       s.ex?.forEach(x => zh(x[0], s.en));
+      zh(s.hear ?? "", s.en);
       for (const i of s.items) {
         id(i.id);
         pic(i.pic, i.id);
         zh(i.q ?? "", i.id);
+        zh(i.hear ?? "", i.id);
         if (i.k === "pick") {
           if (!(i.o?.length > 1) || new Set(i.o).size !== i.o.length) {
             bad.push(`${i.id}: needs different choices`);
           }
-          i.o.forEach(o => zh(o, i.id));
+          i.py || i.o.forEach(o => zh(o, i.id));
         } else if (!["type", "order", "free"].includes(i.k) || !i.a?.length) {
           bad.push(`${i.id}: unknown kind, or no answer`);
         } else {
@@ -86,9 +88,11 @@ export function lessonVols(dir = resolve("plan/lessons")) {
   for (const b of books) {
     const pages = {};
     const hash = createHash("sha256");
-    const ns = readdirSync(join(dir, b)).filter(f => /^\d\d\.json$/.test(f)).sort().map(f => +f.slice(0, 2));
-    for (const n of ns) {
-      const l = JSON.parse(readFileSync(join(dir, b, String(n).padStart(2, "0") + ".json"), "utf8"));
+    // a lesson is its own number; the official test of lessons 4 and 5 (t04.json) is 104
+    const fs = readdirSync(join(dir, b)).filter(f => /^t?\d\d\.json$/.test(f)).sort();
+    const ns = fs.map(f => f[0] === "t" ? 100 + +f.slice(1, 3) : +f.slice(0, 2));
+    for (const [i, n] of ns.entries()) {
+      const l = JSON.parse(readFileSync(join(dir, b, fs[i]), "utf8"));
       const bad = checkLesson(l);
       if (bad.length) {
         throw new Error(`${b} lesson ${n}:\n  ${bad.join("\n  ")}`);

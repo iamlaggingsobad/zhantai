@@ -17,11 +17,22 @@
 
 /** a line of yours on the map: the deck riding it and its lessons on this line, in order (g: "B1L03"), each with its
     station (sid), its number in the deck (n) and the book's title for it, if any */
+interface MapStop {
+  g: string;
+  words: number;
+  ok: boolean;
+  sid: string;
+  n: number;
+  title: string;
+  /** a book that fills its line: the stop's code and what it is (a review has no lesson: g "" and n 0) */
+  code?: string;
+  plan?: StopPlan;
+}
 interface MapLine {
   li: number;
   id: string;
   name: string;
-  les: { g: string; words: number; ok: boolean; sid: string; n: number; title: string }[];
+  les: MapStop[];
   /** the next lesson to stamp (the last one when all are stamped) */
   at: number;
 }
@@ -1099,7 +1110,7 @@ function whPick(sid: string) {
   const v = wh.net.st[sid];
   const ml = tm.lines.get(wh.li);
   const i = ml ? ml.les.findIndex(x => x.sid === sid) : -1;
-  const st = !ml || i < 0 ? "No lesson here" : "Lesson " + (i + 1) + " of " + ml.les.length + (ml.les[i].ok ? " · stamped" : i === ml.at ? " · next" : "");
+  const st = !ml || i < 0 ? "No lesson here" : (ml.les[i].plan ? stopSays(ml.les[i]) : "Lesson " + (i + 1) + " of " + ml.les.length) + (ml.les[i].ok ? " · stamped" : i === ml.at ? " · next" : "");
   c.innerHTML = `<div><b lang="zh-TW">${escH(v.zh)}</b><span>${escH(v.en)}</span><small>${st}</small></div>`
     + `<button class="lnk" type="button">Open in Trip</button><button class="ib" type="button" aria-label="Close" title="Close">${ic("x")}</button>`;
   const li = wh.li;
@@ -1426,6 +1437,11 @@ function xferAt(sid: string, li: number) {
   return t ? `<span class="tp-xf" lang="zh-TW">⇄ ${t}</span>` : "";
 }
 
+/** what a stop is, in a few words: "Lesson 6, part 1", "Review, lessons 1–3" */
+const stopSays = (x: MapStop) => x.n ? "Lesson " + x.n + (x.plan?.half ? ", part " + x.plan.half : "") : x.plan ? stopKind(x.plan).en + ", " + stopSpan(x.plan).toLowerCase() : "";
+/** rides a stop: its lesson, or its own page */
+const goStop = (ml: MapLine, x: MapStop) => x.g ? departFrom(ml.id, x.g) : openStop(x.code!, ml.id);
+
 /** shows the map line li is drawn on, if another is on show */
 function netFor(li: number) {
   const net = netOf(li);
@@ -1472,7 +1488,7 @@ function openLine(li: number) {
         }
         const x = ml.les[i];
         const nxt = i === ml.at && !x.ok;
-        const sub = [l.short + String(x.n).padStart(2, "0"), x.title ? `<span lang="zh-TW">${escH(x.title)}</span>` : "", x.words + " words", xf].filter(Boolean).join(" · ");
+        const sub = !x.g ? `<span lang="zh-TW">${stopKind(x.plan!).zh}</span> ${stopKind(x.plan!).en} · ${stopSpan(x.plan!)}` : [l.short + String(x.n).padStart(2, "0") + (x.plan?.half ? " (" + x.plan.half + "/2)" : ""), x.title ? `<span lang="zh-TW">${escH(x.title)}</span>` : "", x.words + " words", xf].filter(Boolean).join(" · ");
         return `<li class="tp-r${x.ok ? " ok" : ""}${nxt ? " nx" : ""}"><button type="button" data-st="${sid}"><span class="tp-rail" aria-hidden="true"></span>${rowTag(sid, li, x.ok ? "done" : "todo")}`
           + `<span class="tp-n"><span><b lang="zh-TW">${s.zh}</b> <small>${escH(s.en)}</small></span><small>${sub}</small></span>`
           + `${x.ok ? '<span class="tp-s">Stamped</span>' : nxt ? '<span class="tp-s nx">Next</span>' : ""}</button></li>`;
@@ -1490,7 +1506,7 @@ function openLine(li: number) {
   }
   const go = pan.querySelector<HTMLElement>(".tp-go");
   if (go && ml) {
-    go.onclick = () => departFrom(ml.id, ml.les[ml.at].g);
+    go.onclick = () => goStop(ml, ml.les[ml.at]);
     pan.querySelector<HTMLElement>(".tp-ln")!.onclick = () => openDeck(ml.id);
   }
   lnRowOn(ml ? ml.id : "");
@@ -1731,13 +1747,22 @@ function openStation(sid: string, pick = -1) {
   if (ml && i >= 0) {
     const x = ml.les[i];
     const bk = li < METRO_LINES.length ? /^B(\d+)L/.exec(x.g) : null;
-    h += `<span class="tp-no2">${ALL_LINES[li].short}${String(x.n).padStart(2, "0")} · ${bk ? "Book " + +bk[1] : escH(ml.name)}, lesson ${x.n}${xf ? " · " + xf : ""}</span></div>`
+    if (!x.g) {
+      const k = stopKind(x.plan!);
+      h += `<span class="tp-no2">Book ${li + 1} · <span lang="zh-TW">${k.zh}</span> ${k.en}</span></div>`
+        + `<span class="tp-ring${x.ok ? " ok" : ""}" aria-hidden="true" lang="zh-TW">${k.zh}</span></div>`
+        + `<dl class="tp-dl"><div class="w"><dt>Goes over</dt><dd>${stopSpan(x.plan!)}</dd></div>`
+        + `<div class="w"><dt>Stamp</dt><dd>${x.ok ? "Stamped" : "Get 80% right first try to stamp it."}</dd></div></dl>`
+        + `<div class="tp-b"><button class="btn tp-go" type="button">${x.ok ? "Do it again" : "Start"}</button><button class="btn2 tp-ln" type="button">Line page</button></div>`;
+    } else {
+      h += `<span class="tp-no2">${ALL_LINES[li].short}${String(x.n).padStart(2, "0")} · ${bk ? "Book " + +bk[1] : escH(ml.name)}, lesson ${x.n}${x.plan?.half ? ", part " + x.plan.half + " of 2" : ""}${xf ? " · " + xf : ""}</span></div>`
       + `<span class="tp-ring${x.ok ? " ok" : ""}" aria-hidden="true" lang="zh-TW">第${x.n}站</span></div>`
       + '<dl class="tp-dl">' + (x.title ? `<div><dt>Lesson</dt><dd lang="zh-TW">${escH(x.title)}</dd></div>` : "") + `<div><dt>Words</dt><dd>${x.words}</dd></div>`
-      + `<div class="w"><dt>Stamp</dt><dd>${x.ok ? "Stamped" : "Finish this lesson to stamp it."}</dd></div></dl>`
+      + `<div class="w"><dt>Stamp</dt><dd>${x.ok ? "Stamped" : x.plan?.half === 1 ? "Learn these words to stamp it." : "Finish this lesson to stamp it."}</dd></div></dl>`
       + '<div class="tp-b"><button class="btn tp-go" type="button">Depart from here</button><button class="btn2 tp-ln" type="button">Line page</button></div>'
       + (lsHas(x.g) ? '<button class="btn2 tp-bp tp-les" type="button"><span lang="zh-TW">課</span> Lesson</button>' : "")
       + (bpHas(x.g) ? '<button class="btn2 tp-bp tp-pg" type="button"><span lang="zh-TW">書</span> Book pages</button>' : "");
+    }
   } else {
     h += `${xf ? `<span class="tp-no2">${xf}</span>` : ""}</div></div><p class="tp-no">${ls.map(x => ALL_LINES[x].en).join(", ")}. ${ml ? "New · no lesson." : "Not a lesson of yours."}</p>`;
   }
@@ -1748,11 +1773,11 @@ function openStation(sid: string, pick = -1) {
   showPanel();
   pan.querySelector<HTMLElement>(".tp-x")!.onclick = () => tm.selLine >= 0 ? openLine(tm.selLine) : closePanel();
   if (ml && i >= 0) {
-    pan.querySelector<HTMLElement>(".tp-go")!.onclick = () => departFrom(ml.id, ml.les[i].g);
+    pan.querySelector<HTMLElement>(".tp-go")!.onclick = () => goStop(ml, ml.les[i]);
     pan.querySelector<HTMLElement>(".tp-ln")!.onclick = () => openDeck(ml.id);
     const les = pan.querySelector<HTMLElement>(".tp-les");
     if (les) {
-      les.onclick = () => void openLesson(ml.les[i].g, ml.id);
+      les.onclick = () => void openLesson(ml.les[i].g, ml.id, ml.les[i].plan?.half);
     }
     const pages = pan.querySelector<HTMLElement>(".tp-pg");
     if (pages) {

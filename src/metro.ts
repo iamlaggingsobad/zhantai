@@ -41,11 +41,26 @@ type MetroPoint = string | [number, number];
 interface MetroBook {
   /** the line's code */
   line: string;
-  /** one station id per lesson, in lesson order (strict line order) */
+  /** one station id per lesson, in lesson order (strict line order); a lesson over two stops: its first */
   stations: string[];
+  /** what every station of the line is, when the book fills them all (plan/BOOKS.md §4) */
+  stops?: Record<string, StopPlan>;
   /** the book's lesson titles, one per lesson */
   titles: string[];
 }
+
+/** what a stop is for. les: lesson a, or its half (1: its first dialogue and words, w of them; 2: the rest); rev: a review
+    of lessons a to b; side: a side trip off the line; book: the review of the whole book at its last station */
+interface StopPlan {
+  k: "les" | "rev" | "side" | "book";
+  a: number;
+  b: number;
+  half?: 1 | 2;
+  /** half 1: how many of the lesson's words, in the deck's order, are its own */
+  w?: number;
+}
+const lesStop = (a: number, half?: 1 | 2, w?: number): StopPlan => ({ k: "les", a, b: a, half, w });
+const revStop = (a: number, b: number): StopPlan => ({ k: "rev", a, b });
 
 const METRO_LINES: MetroLine[] = [
   { code: "R", zh: "淡水信義線", en: "Tamsui-Xinyi Line", short: "紅", fill: "#E3002C", text: "#C8102E", fillDark: "#F0324B", textDark: "#FF5468", inkOn: false },
@@ -207,7 +222,13 @@ const METRO_ROUTES: Record<string, MetroPoint[][]> = {
 const METRO_BOOKS: MetroBook[] = [
   {
     line: "R",
-    stations: ["tamsui", "hongshulin", "beitou", "shilin", "jiantan", "yuanshan", "zhongshan", "taipeimain", "cks", "dongmen", "daanpark", "daan", "taipei101", "xiangshan", "guangci"],
+    stations: ["tamsui", "hongshulin", "zhuwei", "zhongyi", "fuxinggang", "qiyan", "shipai", "shilin", "jiantan", "minquanw", "shuanglian", "taipeimain", "cks", "daan", "taipei101"],
+    stops: {
+      R28: lesStop(1), R27: lesStop(2), R26: lesStop(3), R25: revStop(1, 3), R24: lesStop(4), R23: lesStop(5), R22: revStop(4, 5), R22A: { k: "side", a: 1, b: 5 },
+      R21: lesStop(6, 1, 23), R20: lesStop(6, 2), R19: lesStop(7, 1, 17), R18: lesStop(7, 2), R17: revStop(6, 7), R16: lesStop(8), R15: lesStop(9), R14: revStop(8, 9),
+      R13: lesStop(10), R12: lesStop(11), R11: revStop(10, 11), R10: lesStop(12, 1, 22), R09: lesStop(12, 2), R08: lesStop(13, 1, 23), R07: lesStop(13, 2), R06: revStop(12, 13),
+      R05: lesStop(14, 1, 18), R04: lesStop(14, 2), R03: lesStop(15, 1, 21), R02: lesStop(15, 2), R01: { k: "book", a: 1, b: 15 },
+    },
     titles: ["歡迎你來臺灣！", "我的家人", "週末做什麼？", "請問一共多少錢？", "牛肉麵真好吃", "他們學校在山上", "早上九點去KTV", "坐火車去臺南", "放假去哪裡玩？", "臺灣的水果很好吃", "我要租房子", "你在臺灣學多久的中文？", "生日快樂", "天氣這麼冷！", "我很不舒服"],
   },
   {
@@ -258,6 +279,7 @@ interface MetroStop {
   li: number;
   /** lesson number, 1-based */
   n: number;
+  plan?: StopPlan;
 }
 
 /** "B1L05" (a lesson group of an ACICC book) → its station, or null for other decks and lessons past the line */
@@ -274,6 +296,11 @@ function metroStopAt(li: number, n: number): MetroStop | null {
   const id = b ? b.stations[n - 1] : undefined;
   if (!b || !id) {
     return null;
+  }
+  if (b.stops) {
+    // a lesson over two stops is at its first until that one is stamped
+    const [one, two] = lineStops(li).filter(p => p.lesson === n);
+    return stopAtCode(li, two && stampsGot()["S:" + one.code] ? two.code : one.code);
   }
   const l = METRO_LINES[li];
   const s = METRO_STATIONS[id];
@@ -294,18 +321,23 @@ function metroStopAt(li: number, n: number): MetroStop | null {
   };
 }
 
+/** what a stop that isn't a lesson says it is, short (複習 Review 1–3) and which lessons it goes over */
+const stopKind = (p: StopPlan) => p.k === "rev" ? { zh: "複習", en: "Review" } : p.k === "side" ? { zh: "支線", en: "Side trip" } : { zh: "總複習", en: "Book review" };
+const stopSpan = (p: StopPlan) => p.k === "book" ? "The whole book" : p.k === "side" ? "Tones" : "Lessons " + p.a + "–" + p.b;
+
 /* ---------- every station of a book's line, each with its official stamp (plan/BOOKS.md §4) ----------
    A line's stops are all its stations by their official code, in the order you ride the book (its first lesson to its
    last). A branch's stations come right after the station they leave from: 北投 R22 → 新北投 R22A, 七張 G03 → 小碧潭
-   G03A, 大橋頭 O12 → O50…O54 (蘆洲). Today a stop holds a lesson or nothing yet; later plans fill every stop (review,
-   transfer and side-trip stops), so code keyed by stop needs no change then. */
+   G03A, 大橋頭 O12 → O50…O54 (蘆洲). A book with stops (Book 1) fills them all: lessons, halves of a long lesson, reviews, a side trip; the
+   other books' stops hold a lesson or nothing yet. */
 interface LineStop {
   /** the official code: R22A */
   code: string;
   /** station id in METRO_STATIONS */
   st: string;
-  /** the lesson at this stop, 1-based; 0: none yet */
+  /** the lesson at this stop, 1-based; 0: none */
   lesson: number;
+  plan?: StopPlan;
 }
 
 /* stations off the main line whose code has no letter: their branch leaves from this station */
@@ -333,7 +365,10 @@ function lineStops(li: number): LineStop[] {
   const codeOf = (st: string) => all.find(x => x.st === st && !x.from)?.n ?? 0;
   const down = codeOf(b.stations[0]) > codeOf(b.stations[b.stations.length - 1]);
   const out: LineStop[] = [];
-  const stop = (x: { code: string; st: string }) => out.push({ code: x.code, st: x.st, lesson: b.stations.indexOf(x.st) + 1 });
+  const stop = (x: { code: string; st: string }) => {
+    const plan = b.stops?.[x.code];
+    out.push({ code: x.code, st: x.st, lesson: !b.stops ? b.stations.indexOf(x.st) + 1 : plan?.k === "les" ? plan.a : 0, plan });
+  };
   all.filter(x => !x.from).sort((x, y) => down ? y.n - x.n : x.n - y.n).forEach(x => {
     stop(x);
     all.filter(y => y.from === x.code).sort((p, q) => p.n - q.n || p.code.localeCompare(q.code)).forEach(stop);
@@ -347,13 +382,15 @@ function stopAtCode(li: number, code: string): MetroStop | null {
   if (!p) {
     return null;
   }
-  if (p.lesson) {
-    return metroStopAt(li, p.lesson);
-  }
   const l = METRO_LINES[li];
   const b = METRO_BOOKS[li];
   const s = METRO_STATIONS[p.st];
-  return { id: p.st, zh: s.zh, en: s.en, code, head: l.code, num: code.slice(l.code.length), no: "", title: "", to: METRO_STATIONS[b.stations[b.stations.length - 1]], li, n: 0 };
+  const n = p.lesson;
+  const end = b.stops ? lineStops(li)[lineStops(li).length - 1].st : b.stations[b.stations.length - 1];
+  return {
+    id: p.st, zh: s.zh, en: s.en, code, head: l.code, num: code.slice(l.code.length), to: METRO_STATIONS[end], li, n, plan: p.plan,
+    no: n ? l.short + String(n).padStart(2, "0") : "", title: n ? b.titles[n - 1] || "" : p.plan ? stopKind(p.plan).zh : "",
+  };
 }
 
 /** how big a station's Chinese name may be, as a factor for --sz: it never breaks over two lines (no 忠孝復 / 興), so

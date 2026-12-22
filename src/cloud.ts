@@ -838,7 +838,7 @@ async function codeDone() {
   }
   catch (e) {
   }
-  const st = Object.keys(stampsGot()).filter(k => k.startsWith("L:")).length;
+  const st = Object.keys(stampsGot()).filter(k => /^[LS]:/.test(k)).length;
   $("sydp").textContent = "Your progress is on this device now: " + plural(lines, "line") + ", " + plural(st, "stamp") + ".";
   setPage("done");
 }

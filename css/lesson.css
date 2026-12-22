@@ -80,3 +80,17 @@ textarea.ls-in{min-height:112px;resize:vertical}
 .ls-sr{display:flex;align-items:center;gap:var(--p3)}
 .ls-sr b{font-size:var(--f6);line-height:1.25}
 .ls-x{margin-left:auto}
+/* a stop's test: one question at a time (src/stop.ts) */
+.ls-pg{height:8px;margin:var(--p1) 0 var(--p2);border-radius:4px;background:color-mix(in srgb,var(--ln) 20%,var(--paper));overflow:hidden;flex:1}
+.ls-pg i{display:block;height:100%;background:var(--ln)}
+#ls .ls-no{margin:0;font-size:var(--f2);color:var(--mut);font-variant-numeric:tabular-nums}
+.ls-qh{margin:0 0 var(--p3);font-weight:900;font-size:var(--f5);line-height:1.25}
+/* no answer yet: Skip is the quiet way on */
+.ls-f .ls-skip{border:1px solid var(--rule);background:var(--card);color:var(--ink)}
+.ls-hear{gap:var(--p2);width:100%;margin-bottom:var(--p3)}
+.ls-end{text-align:center}
+.ls-end h2{font-weight:900;font-size:var(--f6);line-height:1.25;outline:none}
+.ls-stamp{width:160px;margin:0 auto var(--p3)}
+.ls-stamp svg{display:block;width:100%;height:auto}
+.ls-again{padding:var(--p3) 0;border-top:1px solid var(--rule);text-align:left}
+.ls-ans{display:flex;align-items:flex-end;gap:var(--p2);margin-top:var(--p1);color:var(--logo)}

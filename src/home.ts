@@ -385,7 +385,7 @@ $("tdmpo").onclick = () => trip();
 /* the stations of a book as a route: done ones carry their stamp, the next one waits for it */
 function paintRoute(d: Deck, p: Prog, g: string, li: number) {
   const box = $("tdrt");
-  const ls = lessonStamps(d, p);
+  const ls = lineStamps(d, p);
   const got = stampsGot();
   const l = OB_LINES[li];
   const done = (o: { ok: boolean; id: string }) => stamped(o, got);
@@ -416,9 +416,13 @@ function paintRoute(d: Deck, p: Prog, g: string, li: number) {
     return;
   }
   rl.classList.remove("hid");
-  let ci = g ? ls.findIndex(o => o.id.endsWith(":" + g)) : -1;
+  let ci = g ? ls.findIndex(o => o.g === g && !done(o)) : -1;
+  if (ci < 0 && g) {
+    ci = ls.findIndex(o => o.g === g);
+  }
   if (ci < 0) {
-    ci = ls.findIndex(o => !done(o));
+    const nx = nextStop(ls, done);
+    ci = nx ? ls.indexOf(nx) : -1;
   }
   if (ci < 0) {
     ci = ls.length - 1;
@@ -428,13 +432,13 @@ function paintRoute(d: Deck, p: Prog, g: string, li: number) {
   ls.slice(st, st + 4).forEach((o, j) => {
     const i = st + j;
     const ok = done(o);
-    const s = deckStop(d, o.g);
+    const s = stampStop(d, o);
     const li_ = document.createElement("li");
     /* the station you ride is marked whether or not it has its stamp yet (a redo), so a computer and a phone match */
     li_.className = "rs " + (ok ? "rs-ok" : i === ci ? "" : "rs-fut") + (i === ci ? " rs-cur" : "");
     /* the station's code sits on the line; its stamp, or an empty slot for it, on the right (the next one says Next) */
     li_.innerHTML = (s ? stopTag(s, ok ? "ok" : "") : '<span class="rs-n"></span>') + '<span class="rs-t"><span class="st-nm"></span><small></small></span>'
-      + (ok ? stampSVG({ shape: "circle", ink: "var(--ln-tx)", rot: hashRot(o.id), big: zhNum(o.num || 0) }) : '<span class="rs-r" aria-hidden="true">' + (i === ci ? '<em class="rs-nx">Next</em>' : "") + "</span>");
+      + (ok ? stampSVG({ shape: "circle", ink: "var(--ln-tx)", rot: hashRot(o.id), big: o.num ? zhNum(o.num) : "到" }) : '<span class="rs-r" aria-hidden="true">' + (i === ci ? '<em class="rs-nx">Next</em>' : "") + "</span>");
     if (!s) {
       li_.querySelector(".rs-n")!.textContent = pad2(o.num || i + 1);
     }
@@ -442,6 +446,17 @@ function paintRoute(d: Deck, p: Prog, g: string, li: number) {
     /* short, so the lesson's title still fits on a phone: how many words, and how many learned once you've started */
     const sub = ok ? "Stamped" : o.prog ? (o.prog.l ? o.prog.l + " of " + o.prog.n + " words" : o.prog.n + " words") : "";
     li_.querySelector("small")!.replaceChildren(...(s ? [zhSpan([s.no, s.title].filter(Boolean).join(" · ")), sub ? " · " + sub : ""] : [sub]));
+    if (o.plan && o.plan.k !== "les" && !ok) {
+      // a review, or the side trip: its own page, open any time
+      li_.querySelector("small")!.append(" · " + stopSpan(o.plan));
+      const go = document.createElement("button");
+      go.type = "button";
+      go.className = "btn2 rs-go";
+      go.textContent = "Open";
+      go.setAttribute("aria-label", "Open " + o.hint);
+      go.onclick = () => void openStop(o.code!, d.id);
+      li_.querySelector(".rs-r")!.replaceWith(go);
+    }
     if (i === ci) {
       li_.setAttribute("aria-current", "step");
     }
@@ -601,7 +616,8 @@ async function home(to?: "trip") {
     /* a line in the list: its badge, line name, book and the line in English, how far along (stamps, or words mastered
        when the deck has no lessons) */
     const li = deckLines.get(d.id) ?? 0;
-    const ls = lessonStamps(d, p);
+    // a book moved to another line's colour keeps only its lessons there
+    const ls: (Stamp & { g: string })[] = acicc(d) === li ? lineStamps(d, p) : lessonStamps(d, p);
     const dn = ls.filter(o => stamped(o, gotS)).length;
     const n0 = ls.length ? dn : s.m;
     const n1 = ls.length ? ls.length : s.tot || 0;
@@ -650,20 +666,23 @@ async function home(to?: "trip") {
     const r = deckRoute(d);
     const gs = r ? deckGroups(d) : [];
     ls.forEach((o, i) => {
-      const h: Hop | undefined = r ? r[gs.indexOf(o.g)] : METRO_BOOKS[li] && METRO_BOOKS[li].stations[i] ? [li, METRO_BOOKS[li].stations[i]] : undefined;
+      const h: Hop | undefined = o.code ? [li, stopAtCode(li, o.code)!.id] : r ? r[gs.indexOf(o.g)] : METRO_BOOKS[li] && METRO_BOOKS[li].stations[i] ? [li, METRO_BOOKS[li].stations[i]] : undefined;
       if (!h) {
         return;
       }
-      const n = r ? gs.indexOf(o.g) + 1 : i + 1;
-      const x = { g: o.g, words: o.prog.n, ok: stamped(o, gotS), sid: h[1], n, title: r ? "" : METRO_BOOKS[li].titles[i] || "" };
+      const n = r ? gs.indexOf(o.g) + 1 : o.code ? o.num || 0 : i + 1;
+      const x: MapStop = { g: o.g, words: o.prog?.n || 0, ok: stamped(o, gotS), sid: h[1], n, title: r || !n ? "" : METRO_BOOKS[li].titles[n - 1] || "", code: o.code, plan: o.plan };
       byLine.set(h[0], [...(byLine.get(h[0]) || []), x]);
-      if (d.id === lastId && !x.ok && nextLine < 0) {
+      if (d.id === lastId && x.g && !x.ok && nextLine < 0) {
         nextLine = h[0];
       }
     });
     byLine.forEach((les, k) => {
       if (!mapL.has(k) || d.id === lastId) {
-        const at = les.findIndex(x => !x.ok);
+        let at = les.findIndex(x => x.g && !x.ok);
+        if (at < 0) {
+          at = les.findIndex(x => x.plan?.k !== "side" && !x.ok);
+        }
         mapL.set(k, { li: k, id: d.id, name: prettyDeck(d.name), les, at: at < 0 ? les.length - 1 : at });
       }
     });
@@ -815,9 +834,8 @@ async function home(to?: "trip") {
   }
   if ($("ticket").classList.contains("hid")) {
     /* all done: the last stamp earned, when the next train is, and (when only today's limit stops it) a few more words */
-    const ls = lessonStamps(rideD, P.get(rideD.id)!);
     const got = stampsGot();
-    const lst = ls.filter(o => stamped(o, got)).pop();
+    const lst = lessonStamps(rideD, P.get(rideD.id)!).filter(o => stamped(o, got)).pop();
     const more = !!last && N === 0;
     $("today").innerHTML = '<div class="td-done"><span class="td-ds"></span><b>All done for today</b><p></p>' + (more ? '<button class="btn2" id="tdx" type="button">Ride 5 extra new words</button>' : "") + "</div>";
     $("today").querySelector(".td-ds")!.innerHTML = lst ? stampSVG({ shape: "circle", ink: "var(--ln-tx)", rot: hashRot(lst.id), big: zhNum(lst.num || 0) }) : stampSVG({ shape: "circle", ink: "var(--ln)", rot: -6, big: "到" });
@@ -1158,7 +1176,7 @@ function paintLineHead() {
   $("de").textContent = OB_LINES[li].en;
   ziSet($("dsq"), li);
   $("dt").textContent = prettyDeck(deck.name);
-  const ls = lessonStamps(deck, prog!);
+  const ls = lineStamps(deck, prog!);
   const got = stampsGot();
   $("dsb").textContent = (ls.length ? ls.filter(o => stamped(o, got)).length + " of " + ls.length + " stamps · " : "") + deck.cards.length + " words";
   swatches($("dcol"), li, i => {
@@ -1545,7 +1563,7 @@ function impDone(d: Deck, upd: boolean) {
   setLine($("imp"), li);
   $("impk").classList.add("hid");
   $("map").classList.add("hid");
-  const st = lessonStamps(d, { c: {} }).length;
+  const st = lineStamps(d, { c: {} }).length;
   $("imdp").textContent = d.cards.length + " word" + (d.cards.length === 1 ? "" : "s") + (st ? ", " + st + " station" + (st === 1 ? "" : "s") : "") + (upd ? ". Your progress is kept." : ".");
   const k = Math.max(1, Math.min(st, 6));
   $("imrt").innerHTML = '<span class="imz" lang="zh-TW"></span>' + '<i></i><span class="d"></span>'.repeat(k);

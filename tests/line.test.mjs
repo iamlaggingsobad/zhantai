@@ -25,8 +25,8 @@ async function line(opts = {}) {
 test("the line page: header, stations, ticket with Depart above the side trips on one phone screen", async () => {
   const { page, context, errors } = await line();
   assert.match(await page.innerText("#dz"), /淡水信義線/);
-  assert.match(await page.innerText("#dsb"), /0 of 6 stamps · 40 words/);
-  assert.equal(await page.locator("#lst .lm").count(), 6);
+  assert.match(await page.innerText("#dsb"), /0 of 11 stamps · 40 words/);
+  assert.equal(await page.locator("#lst .lm").count(), 11);
   assert.equal(await page.getAttribute("#lst .lm.cur", "aria-current"), "step");
   assert.match(await page.innerText("#dkt"), /淡水/);
   assert.match(await page.innerText("#dken"), /Tamsui/);
@@ -167,7 +167,7 @@ test("a station tap rides only that station; a second tap goes back to all", asy
   await page.click("#lst .lm >> nth=2");
   await page.waitForTimeout(200);
   assert.deepEqual(await page.evaluate(() => lr), ["B1L03", "B1L03"]);
-  assert.match(await page.innerText("#dkt"), /北投/, "Book 1 lesson 3 is 北投");
+  assert.match(await page.innerText("#dkt"), /竹圍/, "Book 1 lesson 3 is 竹圍");
   assert.match(await page.innerText("#dkk"), /your ride/i);
   await page.click("#lst .lm.cur");
   await page.waitForTimeout(200);

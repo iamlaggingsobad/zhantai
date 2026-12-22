@@ -36,7 +36,7 @@ test("Trip: the metro map with your stations, and the list of lines", async () =
   assert.equal(await page.locator("#tmap .mm-pl.here").count(), 1, "the station you're at sits on its plate");
   // every name stays at full strength, also under the map's buttons (2026-12-17: never hide station names)
   assert.equal(await page.locator("#tmap .mm-under").count(), 0, "no name faded under the buttons");
-  assert.match(await page.getAttribute("#tmap svg", "aria-label"), /Your lines: Tamsui-Xinyi Line \(ACICC Book 1\)\. You are at station 2 of 6, Hongshulin, on the Tamsui-Xinyi Line\./);
+  assert.match(await page.getAttribute("#tmap svg", "aria-label"), /Your lines: Tamsui-Xinyi Line \(ACICC Book 1\)\. You are at station 2 of 11, Hongshulin, on the Tamsui-Xinyi Line\./);
   /* Trip A: the map runs from the header down to Your lines, shut in a bar over the tabs with your lines' squares */
   const box = (s) => page.locator(s).boundingBox();
   const [mp, dk, tb] = [await box("#tmap"), await box("#trl"), await box("#tabs")];
@@ -56,7 +56,7 @@ test("Trip: the metro map with your stations, and the list of lines", async () =
   await page.waitForFunction(() => /淡水信義線/.test(document.querySelector("#decks .deck")?.innerText ?? ""));
   assert.match(await row.innerText(), /淡水信義線/);
   assert.match(await row.innerText(), /淡水信義線\s*Book 1/);
-  assert.match(await row.innerText(), /1\/6/);
+  assert.match(await row.innerText(), /1\/11/);
   /* pulling the bar down shuts it, and the pull doesn't count as a tap that opens it again */
   const h = await box("#trltg");
   await page.mouse.move(h.x + 20, h.y + h.height / 2);
@@ -198,9 +198,9 @@ test("Trip map: a line's panel, a station's card, and Depart from here", async (
   assert.equal(await listFonts(), fonts0, "the Trip page's buttons keep their size with a line open");
   assert.equal(await leaked(), 0, "the line's rows keep their small text in place");
   assert.match(await pan.innerText(), /淡水信義線\s+Tamsui-Xinyi Line · ACICC Book 1/);
-  assert.match(await pan.innerText(), /1 of 6 stamped/);
+  assert.match(await pan.innerText(), /1 of 11 stamped/);
   assert.match(await pan.locator(".tp-go").innerText(), /Depart ·\s+紅樹林\s+R27/);
-  assert.equal(await pan.locator(".tp-r").count(), 6, "one row per lesson");
+  assert.equal(await pan.locator(".tp-r").count(), 11, "one row per stop");
   assert.match(await pan.locator(".tp-r").nth(0).innerText(), /淡水[\s\S]*紅01 · 歡迎你來臺灣！ · 7 words[\s\S]*Stamped/);
   assert.match(await pan.locator(".tp-r").nth(1).innerText(), /Next/);
   assert.equal(await page.locator("#tmap .mm-glow").count() > 0, true, "the line is lit on the map");
@@ -245,22 +245,22 @@ test("Trip map: a line's panel, a station's card, and Depart from here", async (
   await page.waitForTimeout(350);
   /* a row opens its station; its close goes back to the line */
   await pan.locator(".tp-r button").nth(2).tap();
-  assert.match(await pan.innerText(), /北投\s+Beitou\s+紅03 · Book 1, lesson 3/);
+  assert.match(await pan.innerText(), /竹圍\s+Zhuwei\s+紅03 · Book 1, lesson 3/);
   assert.equal(await listFonts(), fonts0, "and with a station open");
   assert.equal(await page.locator("#tmap .mm-pl").count(), 2, "two plates: the station picked and where you are");
-  assert.equal(await page.locator('#tmap .mm-st[data-st="beitou"] .mm-pl:not(.here)').count(), 1, "the picked one in its own look");
+  assert.equal(await page.locator('#tmap .mm-st[data-st="zhuwei"] .mm-pl:not(.here)').count(), 1, "the picked one in its own look");
   assert.equal(await page.locator("#tmap .mm-pl.here").count(), 1, "and one, in the line's colour, where you are");
   /* the picked station's tag is lifted onto its plate, which hugs it: no ring or oval round it */
   // the line opened whole, zoomed out past the tags: come in close on the station to see its tag
-  await page.evaluate(() => viewAt(...mmXY("beitou"), 1));
+  await page.evaluate(() => viewAt(...mmXY("zhuwei"), 1));
   const fit = await page.evaluate(() => {
     const pl = document.querySelector("#tmap .mm-pl .mm-pl-b").getBoundingClientRect();
-    const tg = document.querySelector('#tmap .mm-st[data-st="beitou"] g[transform] rect').getBoundingClientRect();
+    const tg = document.querySelector('#tmap .mm-st[data-st="zhuwei"] g[transform] rect').getBoundingClientRect();
     return [pl.width / tg.width, pl.height / tg.height];
   });
   assert.ok(fit.every((n) => n > 1.05 && n < 1.6), "the plate is a little bigger than the tag all round: " + fit);
   await pan.locator(".tp-x").tap();
-  assert.match(await pan.innerText(), /1 of 6 stamped/, "back to the line");
+  assert.match(await pan.innerText(), /1 of 11 stamped/, "back to the line");
   await pan.locator(".tp-gr").tap();
   await page.waitForTimeout(350);
   await pan.locator(".tp-r button").nth(2).tap();
@@ -285,7 +285,7 @@ test("Trip on a computer: opening a station's card keeps the map and header in p
     return { map: y("#tmap").top + scrollY, hd: y("#trip header").bottom + scrollY, trw: grid(), mapH: y("#tmap").height, pan: y("#tpan").bottom - y("#tmap").bottom, doc: document.documentElement.scrollHeight };
   });
   const a = await where();
-  // a station with a lesson (the tallest card), then one with none
+  // a station with a lesson (the tallest card), then a side trip
   for (const sid of ["hongshulin", "xinbeitou"]) {
     await page.evaluate((s) => openStation(s), sid);
     await page.waitForTimeout(100);
@@ -375,9 +375,9 @@ test("Stamps: a card per line, its stations with the 滿分 seal, milestones; ev
   assert.equal(await page.locator("#bkb .bkcell").first().locator(".bk-seal").count(), 1, "滿分 seal on station 1");
   assert.match(await page.locator("#bkb .bkcell").first().innerText(), /淡水\s+Dec 1 · 滿分/);
   assert.match(await page.locator("#bkb .bkcell:nth-child(2)").innerText(), /R27\s+紅樹林\s+Next stop/);
-  /* stations between lessons are stops of their own, empty for now; the branch comes after the station it leaves */
-  assert.match(await page.locator("#bkb .bkcell:nth-child(3)").innerText(), /R26\s+竹圍\s+No lesson yet/);
-  assert.match(await page.locator("#bkb .bkcell:nth-child(8)").innerText(), /R22A\s+新北投\s+No lesson yet/);
+  /* a review or side trip is a stop of its own; the branch comes after the station it leaves */
+  assert.match(await page.locator("#bkb .bkcell:nth-child(3)").innerText(), /R26\s+竹圍\s+Lesson 3/);
+  assert.match(await page.locator("#bkb .bkcell:nth-child(8)").innerText(), /R22A\s+新北投\s+Side trip · Tones/);
   /* with the real stamps on this device (stamp-art.ts), an earned station shows its own stamp instead of the drawing */
   assert.equal(await page.locator("#bkb .bkcell").first().locator("svg.rs").count(), 0);
   await page.evaluate(async () => {

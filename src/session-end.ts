@@ -58,12 +58,14 @@ async function finishSession(o: SessionResult) {
   }
   const nw = await checkStamps();
   const lid = d && g ? "L:" + d.name + ":" + g : "";
-  const arrived = !!lid && nw.some(x => x.id === lid);
-  const ls = d && prog ? lessonStamps(d, prog) : [];
-  const here = ls.find(x => x.id === lid);
+  /* a long lesson over two stops: its first half has a stamp of its own */
+  const half = nw.some(x => x.id === lid) ? undefined : nw.find(x => x.plan?.half === 1 && x.g === g);
+  const arrived = !!lid && (!!half || nw.some(x => x.id === lid));
+  const ls = d && prog ? lineStamps(d, prog) : [];
+  const sp = drill ? null : half ? stampStop(d, half) : deckStop(d, g);
+  const here = ls.find(x => x.g === g && (!sp || !x.code || x.code === sp.code));
   const stn = (g && lessonName(g, d)) || (d ? prettyDeck(d.name) : "");
   /* the station on the map (an ACICC book): the ticket gets the line strip, the code tag and the station's name */
-  const sp = drill ? null : deckStop(d, g);
   /* the heading and the ticket */
   const h = $("dm");
   h.textContent = "";
@@ -104,7 +106,7 @@ async function finishSession(o: SessionResult) {
     tt.textContent = drill ? (o.kind === "tone" ? "Tone drill" : "Measure words") : stn;
   }
   const ds_ = $("dts");
-  ds_.textContent = drill ? (o.title || "") : arrived ? (num ? "Lesson " + num + " done" : "Station done") + (sp ? " · " + fmtD(today()) : "")
+  ds_.textContent = drill ? (o.title || "") : arrived ? (num ? "Lesson " + num + (half ? ", part 1" : "") + " done" : "Station done") + (sp ? " · " + fmtD(today()) : "")
     : here && here.prog ? here.prog.l + " of " + here.prog.n + " words learned" : tot ? o.right + " of " + tot + " right first try" : "";
   if (sp && sp.title) {
     const ti = document.createElement("span");
@@ -158,7 +160,7 @@ async function finishSession(o: SessionResult) {
   /* the next station, after an arrival */
   const nx = $("dnext");
   const nn = !drill && d && prog ? nextNew(d, prog, LS.get("mode", "h")) : null;
-  const ng = nn && nn.g !== g ? nn.g : "";
+  const ng = half ? g : nn && nn.g !== g ? nn.g : "";
   nx.classList.toggle("hid", !arrived || !ng);
   const sn = ng ? deckStop(d, ng) : null;
   if (arrived && ng && sn) {
@@ -285,13 +287,13 @@ async function finishSession(o: SessionResult) {
   const dn = $("dnew");
   dn.textContent = "";
   /* other new stamps (milestones, a whole book); the station's own is the big one on the ticket */
-  const all = nw.filter(x => x.id !== lid);
+  const all = nw.filter(x => x.id !== lid && x !== half);
   const gt = stampsGot();
   if (all.length) {
     const t0 = perfect ? FIN.seal + .5 : FIN.at + .6;
     all.slice(0, 6).forEach((x, k) => {
       /* a station's stamp is its ring stamp in the line's colour, as in the Stamps tab */
-      const stn_ = x.id.startsWith("L:");
+      const stn_ = isStop(x);
       const c = stampCell({ ...x, ok: true, date: gt[x.id] || today(), ...(stn_ ? { shape: "circle", ink: "var(--ln)", big: stationBig(x.num || 0), rot: hashRot(x.id) } : {}) });
       if (stn_) {
         c.querySelector("b")!.textContent = (x.label || "").replace(/^Book \d+ · /, "");
