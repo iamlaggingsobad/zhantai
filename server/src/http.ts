@@ -10,8 +10,6 @@ export interface Env {
   IP_LIMIT?: RateLimit;
   ERROR_LIMIT?: RateLimit;
   FEEDBACK_LIMIT?: RateLimit;
-  /* user ids that may download the private art (art.ts), comma-separated; a secret, unset = nobody */
-  ART_USERS?: string;
 }
 
 /** An error with an HTTP status. Anything else that is thrown becomes a 500 with no details leaked. */

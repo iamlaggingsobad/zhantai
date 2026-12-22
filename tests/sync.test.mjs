@@ -379,35 +379,27 @@ test("review log: signing in to an account sends the whole log once", async () =
   assert.deepEqual(A.errors, []);
 });
 
-test("real station stamps: only an allowed account downloads them, in a few requests, and signing out forgets them", async () => {
+test("real station stamps: every device downloads them, signed in or not, in a few requests, and keeps them offline", async () => {
   // a 1×1 PNG for 50 stations: more than one batch of 40
   const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGP4DwABAQEAWk1v8QAAAABJRU5ErkJggg==";
   for (let i = 1; i <= 50; i++) {
     api.exec("INSERT INTO art (key, type, body, etag, updated) VALUES (?, 'image/png', ?, ?, 1) ON CONFLICT (key) DO NOTHING", "stamps/T" + i, png, "e" + i);
   }
-  const A = await device("artist");
-  const B = await device("not-artist");
-  const id = api.rows("users").find((u) => u.google_sub === "artist").id;
-  api.env.ART_USERS = id;
-  try {
-    let n = 0;
-    A.page.on("request", (r) => r.url().includes("/art") && n++);
-    await A.page.evaluate(async () => {
-      artTried = false;
-      await artSync();
-    });
-    assert.equal(await A.page.evaluate(() => artUrls.size), 50, "every stamp is on the device");
-    assert.ok(n <= 4, "the list and two batches, not a request per file: " + n);
-    assert.equal(await A.page.evaluate(async () => (await (await caches.open("zt-art")).keys()).length), 50, "kept for offline use");
-    await B.page.evaluate(async () => {
-      artTried = false;
-      await artSync();
-    });
-    assert.equal(await B.page.evaluate(() => artUrls.size), 0, "another account gets none");
-    await A.page.evaluate(() => artClear());
-    assert.equal(await A.page.evaluate(async () => artUrls.size + (await caches.keys()).filter((k) => k === "zt-art").length), 0, "signing out forgets them");
-    assert.deepEqual([...A.errors, ...B.errors], []);
-  } finally {
-    delete api.env.ART_USERS;
-  }
+  const A = await openApp(app, { cloud: { api: api.url, googleClientId: api.clientId } });
+  await seed(A.page, { cards });
+  await A.page.evaluate(() => artClear());
+  let n = 0;
+  A.page.on("request", (r) => r.url().includes("/art") && n++);
+  await A.page.evaluate(() => artSync());
+  assert.equal(await A.page.evaluate(() => clSignedIn()), false, "signed out");
+  assert.equal(await A.page.evaluate(() => artUrls.size), 50, "every stamp is on the device");
+  assert.ok(n <= 4, "the list and two batches, not a request per file: " + n);
+  assert.equal(await A.page.evaluate(async () => (await (await caches.open("zt-art")).keys()).length), 50, "kept for offline use");
+  n = 0;
+  await A.page.evaluate(() => {
+    artTried = false;
+    return artSync();
+  });
+  assert.equal(n, 1, "nothing new: only the list");
+  assert.deepEqual(A.errors, []);
 });

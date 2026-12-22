@@ -826,38 +826,26 @@ test("feedback: at most FEEDBACK_NEW_PER_DAY a day; screenshots only on the newe
   assert.ok(rows[rows.length - 1].image, "the newest keeps its screenshot");
 });
 
-test("art: only ART_USERS get the list and the files, with ETag and 304", async () => {
-  const tok = await signIn("artie");
-  const other = await signIn("bob-art");
-  const row = await env.DB.prepare("SELECT id FROM users WHERE google_sub = ?").bind("artie").first();
+test("art: the stamps for everyone, no sign-in; files in batches, with ETag and 304", async () => {
   const png = new Uint8Array([137, 80, 78, 71, 1, 2, 3]);
   await env.DB.prepare("INSERT INTO art (key, type, body, etag, updated) VALUES (?, ?, ?, ?, ?)").bind("stamps/R28", "image/png", btoa(String.fromCharCode(...png)), "abc123", 1).run();
-  assert.equal((await call("GET", "/art")).status, 401, "signed out");
-  assert.equal((await call("GET", "/art", undefined, tok)).status, 403, "nobody is allowed while ART_USERS is unset");
-  env.ART_USERS = ` ${row.id} , someone-else`;
-  try {
-    assert.equal((await call("GET", "/art", undefined, other)).status, 403);
-    assert.equal((await call("GET", "/art/stamps/R28", undefined, other)).status, 403);
-    const list = await call("GET", "/art", undefined, tok);
-    assert.equal(list.status, 200);
-    assert.deepEqual(list.body.items, [{ key: "stamps/R28", etag: "abc123" }]);
-    const both = await call("GET", "/art?keys=stamps/R28,stamps/R27", undefined, tok);
-    assert.equal(both.status, 200);
-    assert.deepEqual(both.body.items, [{ key: "stamps/R28", etag: "abc123", type: "image/png", body: btoa(String.fromCharCode(...png)) }], "the files asked for, in one answer");
-    assert.equal((await call("GET", "/art?keys=../users", undefined, tok)).status, 400);
-    assert.equal((await call("GET", "/art?keys=" + Array.from({ length: 41 }, (_, i) => "stamps/R" + i).join(","), undefined, tok)).status, 400);
-    const f = await worker.fetch(new Request("https://api.test/art/stamps/R28", { headers: { Origin: ORIGIN, Authorization: `Bearer ${tok}` } }), env);
-    assert.equal(f.status, 200);
-    assert.equal(f.headers.get("Content-Type"), "image/png");
-    assert.equal(f.headers.get("ETag"), '"abc123"');
-    assert.match(f.headers.get("Cache-Control") ?? "", /private/);
-    assert.deepEqual(new Uint8Array(await f.arrayBuffer()), png);
-    const same = await worker.fetch(new Request("https://api.test/art/stamps/R28", { headers: { Origin: ORIGIN, Authorization: `Bearer ${tok}`, "If-None-Match": '"abc123"' } }), env);
-    assert.equal(same.status, 304);
-    for (const bad of ["/art/stamps/R99", "/art/../users", "/art/stamps/%E0%A4%A", "/art/stamps", "/art/x/y/z"]) {
-      assert.equal((await call("GET", bad, undefined, tok)).status, 404, bad);
-    }
-  } finally {
-    delete env.ART_USERS;
+  await env.DB.prepare("INSERT INTO art (key, type, body, etag, updated) VALUES (?, ?, ?, ?, ?)").bind("stamps/R27", "image/png", "AAAA", "", 1).run();
+  const list = await call("GET", "/art");
+  assert.equal(list.status, 200, "signed out too");
+  assert.deepEqual(list.body.items, [{ key: "stamps/R28", etag: "abc123" }], "not one still uploading");
+  const both = await call("GET", "/art?keys=stamps/R28,stamps/R27");
+  assert.equal(both.status, 200);
+  assert.deepEqual(both.body.items, [{ key: "stamps/R28", etag: "abc123", type: "image/png", body: btoa(String.fromCharCode(...png)) }], "the files asked for, in one answer");
+  assert.equal((await call("GET", "/art?keys=../users")).status, 400);
+  assert.equal((await call("GET", "/art?keys=" + Array.from({ length: 41 }, (_, i) => "stamps/R" + i).join(","))).status, 400);
+  const f = await worker.fetch(new Request("https://api.test/art/stamps/R28", { headers: { Origin: ORIGIN } }), env);
+  assert.equal(f.status, 200);
+  assert.equal(f.headers.get("Content-Type"), "image/png");
+  assert.equal(f.headers.get("ETag"), '"abc123"');
+  assert.deepEqual(new Uint8Array(await f.arrayBuffer()), png);
+  const same = await worker.fetch(new Request("https://api.test/art/stamps/R28", { headers: { Origin: ORIGIN, "If-None-Match": '"abc123"' } }), env);
+  assert.equal(same.status, 304);
+  for (const bad of ["/art/stamps/R99", "/art/../users", "/art/stamps/%E0%A4%A", "/art/stamps", "/art/x/y/z"]) {
+    assert.equal((await call("GET", bad)).status, 404, bad);
   }
 });

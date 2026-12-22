@@ -1,8 +1,7 @@
 /* ---------- the real station stamps (車站紀念章, plan/BOOKS.md) ----------
-   Private art: the server gives it only to the accounts allowed to see it (server/src/art.ts, GET /art). It is kept
-   offline in the Cache Storage "zt-art" and shown through blob: URLs, one per station code (stamps/R28). Signed out,
-   on other accounts and in the sandbox nothing is downloaded and the app's own drawings stay (landmarks.ts). Signing
-   out deletes it. */
+   For everyone, signed in or not (server/src/art.ts, GET /art; not in the public repo). Downloaded at start, kept
+   offline in the Cache Storage "zt-art" and shown through blob: URLs, one per station code (stamps/R28). Until it is
+   in (first start offline, or no server set up) the app's own drawings show (landmarks.ts). */
 const ART_CACHE = "zt-art";
 /** stamps/R28 → a blob: URL of its image */
 const artUrls = new Map<string, string>();
@@ -22,9 +21,9 @@ function artRepaint() {
   }
 }
 
-/** at start: the art kept on this device (also in the sandbox, while it holds the real account aside) */
+/** at start: the art kept on this device, then what is new on the server */
 async function artOpen() {
-  if (!artOk() || !(clSignedIn() || (typeof sbxOn === "function" && sbxOn() && !!localStorage.getItem("sbxAcct")))) {
+  if (!artOk()) {
     return;
   }
   try {
@@ -43,30 +42,28 @@ async function artOpen() {
   if (artUrls.size) {
     artRepaint();
   }
+  await artSync();
 }
 
-/** after a sync, once per start: download what is new or changed (most starts: one small list, nothing else) */
+/** once per start (and again after a sync, if that one failed): download what is new or changed (most starts: one
+    small list, nothing else). No account data goes with it, so the sandbox may ask too */
 async function artSync() {
-  if (artTried || !artOk() || !clSignedIn() || !navigator.onLine || (typeof sbxApiOk === "function" && !sbxApiOk())) {
+  if (artTried || !artOk() || !clOn() || !navigator.onLine) {
     return;
   }
   artTried = true;
-  const get = (path: string) => fetch(CL.api + path, { headers: { Authorization: "Bearer " + clTok() } });
+  const get = (path: string) => fetch(CL.api + path);
   try {
     const r = await get("/art");
-    if (r.status === 403) {
-      // not for this account (any more): nothing of it stays on the device
-      await artClear();
-      return;
-    }
     if (!r.ok) {
+      artTried = false;
       return;
     }
     const { items } = await r.json() as ArtList;
     const tags = JSON.parse(LS.get("artTags", "{}")) as Record<string, string>;
     const c = await caches.open(ART_CACHE);
     let changed = false;
-    // what is new or changed, 40 files a request (one request each would run into the per-user rate limit)
+    // what is new or changed, 40 files a request (one request each would run into the rate limit)
     const need = items.filter(it => tags[it.key] !== it.etag || !artUrls.has(it.key)).map(it => it.key);
     for (let i = 0; i < need.length; i += 40) {
       const f = await get("/art?keys=" + need.slice(i, i + 40).map(encodeURIComponent).join(","));
@@ -103,11 +100,12 @@ async function artSync() {
     }
   }
   catch (e) {
-    // offline or the server is away: try again next start
+    // offline or the server is away: try again after the next sync, or next start
+    artTried = false;
   }
 }
 
-/** signing out, or an account without access: forget all of it */
+/** forget all of it (tests; a fresh download next time) */
 async function artClear() {
   artUrls.forEach(u => URL.revokeObjectURL(u));
   artUrls.clear();

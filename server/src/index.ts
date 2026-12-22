@@ -14,7 +14,7 @@
      POST   /sync/push       send this device's changes
      GET    /sync/pull       get changes made elsewhere
      GET    /sync/reviews    get the review log from the other devices
-     GET    /art             the private art this account may see (only ART_USERS; ?keys=… with the files; see art.ts)
+     GET    /art             the real station stamps (no sign-in; ?keys=… with the files; see art.ts)
      GET    /art/<key>       one file of it, e.g. stamps/R28
      POST   /errors          an error report from the app (no sign-in needed; see errors.ts)
      POST   /feedback        a message from Settings › Send feedback (no sign-in needed; see feedback.ts)
@@ -52,7 +52,8 @@ async function route(req: Request, env: Env): Promise<Response> {
     } catch {
       throw new HttpError(404, "not found");
     }
-    return artFile(req, env, (await signedIn(req, env)).userId, k);
+    await rateLimit(env.IP_LIMIT, `ip:${clientIp(req)}`);
+    return artFile(req, env, k);
   }
   switch (key) {
     case "GET /health":
@@ -85,7 +86,8 @@ async function route(req: Request, env: Env): Promise<Response> {
     case "GET /sync/reviews":
       return pullReviews(url, env, (await signedIn(req, env)).userId);
     case "GET /art":
-      return artList(url, env, (await signedIn(req, env)).userId);
+      await rateLimit(env.IP_LIMIT, `ip:${clientIp(req)}`);
+      return artList(url, env);
     case "POST /errors":
       await rateLimit(env.ERROR_LIMIT, `ip:${clientIp(req)}`);
       return reportErrors(req, env);
