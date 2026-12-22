@@ -13,6 +13,7 @@
            POST /api/users/:id/:action    reset-code, unlink-google, delete, undelete, block, unblock, books-on, books-off, signout
            POST /api/junk/remove          { ids }
            POST /api/flags                { syncPaused }
+           POST /api/books-invite        a link that lets one account read the book pages (../books.ts)
            POST /api/feedback/:id/:action done, reopen, delete
    Actions (POST) only work when ADMIN_ACTIONS = "on" (wrangler.admin.toml), so the panel can go live read-only first.
    Cron (daily): wipes accounts deleted DELETE_GRACE_DAYS ago (api.ts). */
@@ -103,6 +104,7 @@ async function route(req: Request, env: AdminEnv): Promise<Response> {
     if (env.ADMIN_ACTIONS !== "on") throw new HttpError(403, "actions are switched off (ADMIN_ACTIONS)");
     if (path === "/api/junk/remove") return api.removeJunk(req, env, admin);
     if (path === "/api/flags") return api.setFlags(req, env, admin);
+    if (path === "/api/books-invite") return api.bookInvite(env, admin);
     const fb = /^\/api\/feedback\/(\d+)\/([a-z]+)$/.exec(path);
     if (fb) return api.feedbackAction(req, env, admin, fb[1], fb[2]);
     const m = /^\/api\/users\/([^/]+)\/([a-z-]+)$/.exec(path);

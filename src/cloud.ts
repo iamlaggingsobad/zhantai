@@ -66,7 +66,7 @@ async function api<T>(method: string, path: string, body?: unknown): Promise<T> 
     paintAcct("You were signed out. Sign in again to keep syncing.");
   }
   if (!r.ok) {
-    throw new Error((j && j.error) || ("the server answered " + r.status));
+    throw Object.assign(new Error((j && j.error) || ("the server answered " + r.status)), { status: r.status });
   }
   return j;
 }
@@ -595,7 +595,7 @@ async function cloudSync(quiet?: boolean) {
 /* ---- signing in and out ---- */
 
 function clForget() {
-  bpTried = false;
+  bpTried = "";
   unbanner("sync");
   ["clTok", "clUser", "clCode", "clSince", "clSent", "clInit", "clLast", "clDecks", "clSkew", "clRevSince", "clRevFull", "books"].forEach(k => {
     try {

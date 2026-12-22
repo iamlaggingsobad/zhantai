@@ -210,6 +210,8 @@ void (async () => {
 
 /* a sync code link (#code=…) */
 void clFromLink();
+/* a friend's invite to the book pages (#books=…) */
+void bpFromLink();
 
 /* account sync: on start, when coming back to the app (at most once a minute), when leaving it with changes, when back online */
 if (clSignedIn()) {

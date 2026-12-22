@@ -236,7 +236,7 @@ const VIEWS = {
     const r = await api("/api/users?q=" + encodeURIComponent(q));
     const box = h("input", { type: "search", placeholder: "Search nickname, name, email or id", value: q,
       onkeydown: (e) => { if (e.key === "Enter") location.hash = "users?q=" + encodeURIComponent(box.value.trim()); } });
-    main(h("p", {}, box, " ", h("span", { cls: "mut" }, r.users.length + " shown (newest first, up to 200)")), userTable(r.users, true));
+    main(h("p", {}, box, " ", h("span", { cls: "mut" }, r.users.length + " shown (newest first, up to 200)")), inviteCard(), userTable(r.users, true));
   },
   async recover() {
     const p = new URLSearchParams(location.hash.split("?")[1] || "");
@@ -367,6 +367,20 @@ async function recoverOne(id) {
       h("button", { cls: "act bad", disabled: !ME.actions || !!u.deleted, onclick: () => act({ id, nickname: u.nickname, name: u.name }, "reset-code", "Make a new sync code for " + who + "? The old code stops working and devices signed in with it are signed out.") }, "Make a new code"),
       ME.actions ? null : h("span", { cls: "mut" }, " (actions are switched off: ADMIN_ACTIONS)")),
   );
+}
+
+/* a link for a friend: the account that opens it first may read the book pages */
+function inviteCard() {
+  const out = h("div", {});
+  const make = async () => {
+    try {
+      const r = await api("/api/books-invite", {});
+      const box = h("input", { type: "search", readonly: true, value: r.link, "aria-label": "Invite link", onfocus: () => box.select() });
+      out.replaceChildren(h("p", {}, box, " ", h("button", { cls: "act", onclick: async () => { try { await navigator.clipboard.writeText(r.link); toast("Link copied"); } catch { box.select(); } } }, "Copy")),
+        h("p", { cls: "mut" }, "For one friend, once, within " + r.days + " days. They sign in and the books appear. Shown only now."));
+    } catch (e) { toast(e.message); }
+  };
+  return h("section", { cls: "card" }, h("p", {}, h("button", { cls: "act", disabled: !ME.actions, onclick: make }, "Invite a friend to the books")), out);
 }
 
 function userTable(list, withActions) {

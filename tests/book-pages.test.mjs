@@ -2,8 +2,12 @@
    the pages are made here (a number on white), never the books' own. */
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { serveApp, openApp, closeBrowser, fixture, seed, PHONE } from "./helpers/app.mjs";
 import { startApi } from "./helpers/api.mjs";
+import { localBooks } from "../scripts/serve.mjs";
 
 let app, api, cards;
 before(async () => {
@@ -49,7 +53,7 @@ async function signedIn(sub, allow, opts = {}) {
   if (allow) {
     await o.page.evaluate((c) => onGoogle({ credential: c }), token);
     api.exec("UPDATE users SET books_at = 1 WHERE email = ?", sub + "@example.com");
-    await o.page.evaluate(() => { bpTried = false; return bpSync(); });
+    await o.page.evaluate(() => { bpTried = ""; return bpSync(); });
   } else {
     await o.page.evaluate((c) => onGoogle({ credential: c }).then(() => bpSync()), token);
   }
@@ -143,7 +147,7 @@ test("an opened lesson works offline; one never opened says so; signing out remo
 
   // the scans were made again: the old copies go, the new ones are fetched
   api.execBooks("UPDATE volumes SET rev = 'bbb' WHERE vol = 'b1t'");
-  await page.evaluate(() => { bpTried = false; return bpSync(); });
+  await page.evaluate(() => { bpTried = ""; return bpSync(); });
   assert.equal(await cached(page), 0);
   await page.click("#bpgo");
   await page.waitForFunction(() => bp.urls.size === 8);
@@ -151,7 +155,7 @@ test("an opened lesson works offline; one never opened says so; signing out remo
 
   // taken off the list by the admin: nothing left on the device
   api.exec("UPDATE users SET books_at = NULL WHERE email = 'offline@example.com'");
-  await page.evaluate(() => { bpTried = false; return bpSync(); });
+  await page.evaluate(() => { bpTried = ""; return bpSync(); });
   assert.equal(await cached(page), 0);
   assert.equal(await page.isVisible("#bpgo"), false);
   assert.deepEqual(errors.filter((e) => !/ERR_INTERNET_DISCONNECTED|offline/i.test(e)), []);
@@ -170,4 +174,68 @@ test("the Trip station card opens its lesson's pages and comes back to the map",
   assert.equal(await page.isVisible("#tpan .tp-bp"), true);
   assert.deepEqual(errors, []);
   await context.close();
+});
+
+test("an invite link: asks to sign in, then opens the books, and works once", async () => {
+  const hash = async (c) => Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("zhantai-books:" + c))).toString("hex");
+  const code = "invite-code-for-a-friend";
+  api.exec("INSERT INTO book_invites (hash, made_at, expires_at) VALUES (?, 1, ?)", await hash(code), Date.now() + 1e9);
+  const visit = async (sub) => {
+    const o = await openApp(app, { cloud: { api: api.url, googleClientId: api.clientId }, device: PHONE });
+    await seed(o.page, { cards });
+    await o.page.goto(app.url + "?i=1#books=" + code);
+    await o.page.click("#dlgo");
+    await o.page.waitForSelector("#set", { state: "visible" });
+    assert.equal(await o.page.evaluate(() => location.hash), "", "the code leaves the address");
+    await o.page.evaluate((c) => onGoogle({ credential: c }), await api.googleToken(sub));
+    await o.page.waitForFunction(() => !localStorage.getItem("bpInv"));
+    return o;
+  };
+  const a = await visit("invited");
+  await a.page.waitForFunction(() => bpHas("B1L01"));
+  assert.deepEqual(a.errors, []);
+  await a.context.close();
+  const b = await visit("latecomer");
+  assert.match(await b.page.innerText("#toast"), /already used or has expired/);
+  assert.equal(await b.page.evaluate(() => bpHas("B1L01")), false);
+  await b.context.close();
+});
+
+test("the sandbox on this PC has the books without an account; the app outside it doesn't", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "zt-books-"));
+  await mkdir(join(dir, "pages", "b1t"), { recursive: true });
+  await writeFile(join(dir, "books.json"), JSON.stringify({ v: 1, vols: { b1t: { pages: 1, sections: [{ n: 1, from: 1, to: 1 }] } } }));
+  await writeFile(join(dir, "pages", "b1t", "001.webp"), Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64"));
+  const pc = await serveApp((u, res) => localBooks(u, res, dir));
+  const plain = await openApp(pc);
+  await seed(plain.page, { cards });
+  await plain.page.evaluate(() => bpSync());
+  assert.equal(await plain.page.evaluate(() => bpHas("B1L01")), false);
+  const { page, errors, context } = await openApp(pc);
+  await seed(page, { cards, local: { sbxT: "1" } });
+  await page.waitForFunction(() => bpHas("B1L01"));
+  await page.evaluate(() => openDeck("d1"));
+  await page.click("#bpgo");
+  await shown(page);
+  assert.deepEqual(errors, []);
+  await context.close();
+  await plain.context.close();
+  await pc.close();
+  await rm(dir, { recursive: true });
+});
+
+test("the sandbox on Next asks with the device's unlock token, not with an account", async () => {
+  const asked = [];
+  const o = await openApp(app, { at: "https://next.zhantai-app.pages.dev/", cloud: { api: "https://next-learntw-api.iamlaggingsobad.workers.dev", googleClientId: "x" }, fake: (route, url) => {
+    if (!url.startsWith("https://next-learntw-api.iamlaggingsobad.workers.dev/books")) return false;
+    asked.push(route.request().headers().authorization);
+    void route.fulfill({ json: { vols: { b1t: { rev: "a", pages: 1, sections: [{ n: 1, from: 1, to: 1 }] } } }, headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Authorization" } });
+    return true;
+  } });
+  await o.page.addInitScript(() => (crypto.subtle.verify = async () => true));
+  const key = "eyJoIjoibmV4dC56aGFudGFpLWFwcC5wYWdlcy5kZXYiLCJleHAiOjk5OTk5OTk5OTk5OTl9." + "A".repeat(86);
+  await seed(o.page, { cards, local: { sbxT: "1", sbxKey: key } });
+  await o.page.waitForFunction(() => bpHas("B1L01"));
+  assert.ok(asked.includes("Sandbox " + key), String(asked));
+  await o.context.close();
 });

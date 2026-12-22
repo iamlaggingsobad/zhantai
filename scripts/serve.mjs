@@ -5,7 +5,7 @@
    to dist/ would break the page being looked at (and stay broken after a typo). A deleted file stays in dist/ until the
    next build of another command. */
 import { watch } from "node:fs";
-import { cp, mkdtemp, rm } from "node:fs/promises";
+import { cp, mkdtemp, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -23,6 +23,37 @@ export function watched(path) {
   return FILES.includes(p) || DIRS.includes(p.split("/")[0]);
 }
 
+/** the book pages for the sandbox on this PC (src/book-pages.ts), from plan/books (private; none without it), answered
+    as the API would (server/src/books.ts). This server listens on 127.0.0.1 only. */
+export async function localBooks(url, res, dir = join(ROOT, "plan", "books")) {
+  if (url.pathname !== "/books" && url.pathname !== "/books/pages") {
+    return false;
+  }
+  const send = (o) => {
+    res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+    res.end(JSON.stringify(o));
+    return true;
+  };
+  const list = join(dir, "books.json");
+  if (url.pathname === "/books") {
+    try {
+      const rev = "l" + Math.floor((await stat(list)).mtimeMs).toString(36);
+      const { vols } = JSON.parse(await readFile(list, "utf8"));
+      return send({ vols: Object.fromEntries(Object.entries(vols).map(([k, v]) => [k, { ...v, rev }])) });
+    } catch {
+      return send({ vols: {} });
+    }
+  }
+  const pages = {};
+  for (const k of (url.searchParams.get("keys") ?? "").split(",").filter((x) => /^b[1-6][tw]\/\d{3}$/.test(x))) {
+    const f = await readFile(join(dir, "pages", k + ".webp")).catch(() => null);
+    if (f) {
+      pages[k] = f.toString("base64");
+    }
+  }
+  return send({ pages });
+}
+
 async function rebuild(out) {
   const t = Date.now();
   await build({ out });
@@ -37,7 +68,7 @@ async function main() {
   process.on("SIGTERM", clean);
   await build();
   const { serveApp } = await import("../tests/helpers/app.mjs");
-  const server = await serveApp();
+  const server = await serveApp(localBooks);
   console.log("Zhàntái at " + server.url + "  (saved changes rebuild; reload the page)");
 
   let timer;

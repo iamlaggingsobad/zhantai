@@ -40,10 +40,11 @@ export const fixture = async (name) => JSON.parse(await readFile(join(ROOT, "tes
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml" };
 
-/** A tiny static file server for the built site, on a random free port. */
-export async function serveApp() {
+/** A tiny static file server for the built site, on a random free port. extra(url, res): answers a request itself (true). */
+export async function serveApp(extra) {
   await builtSite();
   const server = createServer(async (req, res) => {
+    if (extra && await extra(new URL(req.url, "http://x"), res)) return;
     const path = decodeURIComponent(new URL(req.url, "http://x").pathname);
     const file = siteFile(path.endsWith("/") ? path + "index.html" : path);
     if (path.includes("..")) return res.writeHead(403).end();

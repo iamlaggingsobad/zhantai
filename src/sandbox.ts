@@ -1169,6 +1169,8 @@ async function sbxInit() {
   if (SBX_NEXT) {
     markAdmin();
   }
+  /* the book pages, without an account (book-pages.ts) */
+  void bpSync();
   sbxStyle();
   if (sbxOn()) {
     sbxWatchSync();

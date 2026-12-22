@@ -17,6 +17,7 @@
      GET    /art             the real station stamps (no sign-in; ?keys=… with the files; see art.ts)
      GET    /art/<key>       one file of it, e.g. stamps/R28
      GET    /books           the book pages this account may read (see books.ts)
+     POST   /books/join      an invite link lets this account read them
      GET    /books/pages     some of those pages (?keys=…)
      POST   /errors          an error report from the app (no sign-in needed; see errors.ts)
      POST   /feedback        a message from Settings › Send feedback (no sign-in needed; see feedback.ts)
@@ -25,7 +26,7 @@
 import type { ErrorResult, OkResult } from "../../shared/api";
 import { artFile, artList } from "./art";
 import { deleteAccount, me, requireUser, signInWithGoogle, signOut } from "./auth";
-import { bookList, bookPages } from "./books";
+import { SANDBOX, bookList, bookPages, joinBooks, sandboxReader } from "./books";
 import { changeCode, linkGoogle, newCodeAccount, removeCode, signInWithCode } from "./code";
 import { reportErrors } from "./errors";
 import { sendFeedback } from "./feedback";
@@ -43,6 +44,14 @@ async function signedIn(req: Request, env: Env) {
   const s = await requireUser(req, env);
   await rateLimit(env.API_LIMIT, `user:${s.userId}`);
   return s;
+}
+
+/** the book pages: a signed-in account, or the owner's sandbox on Next */
+async function bookReader(req: Request, env: Env) {
+  if (!req.headers.get("Authorization")?.startsWith("Sandbox ")) return (await signedIn(req, env)).userId;
+  await rateLimit(env.IP_LIMIT, `ip:${clientIp(req)}`);
+  if (!(await sandboxReader(req, env))) throw new HttpError(401, "this sandbox unlock isn't valid, open a new link");
+  return SANDBOX;
 }
 
 async function route(req: Request, env: Env): Promise<Response> {
@@ -89,9 +98,12 @@ async function route(req: Request, env: Env): Promise<Response> {
     case "GET /sync/reviews":
       return pullReviews(url, env, (await signedIn(req, env)).userId);
     case "GET /books":
-      return bookList(env, (await signedIn(req, env)).userId);
+      return bookList(env, await bookReader(req, env));
     case "GET /books/pages":
-      return bookPages(url, env, (await signedIn(req, env)).userId);
+      return bookPages(url, env, await bookReader(req, env));
+    case "POST /books/join":
+      await rateLimit(env.AUTH_LIMIT, `ip:${clientIp(req)}`);
+      return joinBooks(req, env, (await signedIn(req, env)).userId);
     case "GET /art":
       await rateLimit(env.IP_LIMIT, `ip:${clientIp(req)}`);
       return artList(url, env);

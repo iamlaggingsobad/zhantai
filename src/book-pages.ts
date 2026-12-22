@@ -1,5 +1,5 @@
 /* ---------- Book pages: the scanned textbooks and workbooks, lesson by lesson (plan/BOOKS.md, step 0) ----------
-   Only for accounts the admin allowed (server/src/books.ts); everyone else never sees a button. A lesson's pages are
+   Only for accounts the admin allowed or invited (server/src/books.ts), and the owner's sandbox; everyone else never sees a button. A lesson's pages are
    downloaded when it is first opened and kept in the Cache Storage "zt-books", so it opens offline after that. */
 const BP_CACHE = "zt-books";
 /* pages per request, as the server allows (PAGE_BATCH) */
@@ -22,12 +22,67 @@ const bp = {
   run: 0,
   urls: new Map<number, string>(),
 };
-let bpTried = false;
+/** whose list was fetched since the start: the account (or sandbox) it was for */
+let bpTried = "";
+
+/* the owner's sandbox reads them without an account: on Next with this device's unlock token, on this PC (npm run
+   serve) straight from plan/books. An account that is signed in outside the sandbox is used as anywhere. */
+const bpLocal = () => SBX && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+const bpSbx = () => SBX && (sbxOn() || !clSignedIn()) ? bpLocal() ? "local" : SBX_NEXT ? sbxLs("sbxKey") || "" : "" : "";
+const bpWho = () => bpSbx() || clTok();
+
+async function bpApi<T>(path: string): Promise<T> {
+  const t = bpSbx();
+  if (!t) {
+    return api<T>("GET", path);
+  }
+  const r = await fetch((t === "local" ? "" : CL.api) + path, { headers: t === "local" ? {} : { Authorization: "Sandbox " + t }, signal: AbortSignal.timeout(CL.ms) });
+  const j = await r.json() as T & { error?: string };
+  if (!r.ok) {
+    throw new Error(j.error || "HTTP " + r.status);
+  }
+  return j;
+}
+
+/** a friend's invite link (#books=…): kept until this device is signed in, then used by bpSync */
+async function bpFromLink() {
+  const m = /[#&]books=([\w-]{10,60})/.exec(location.hash);
+  if (!m) {
+    return;
+  }
+  history.replaceState(history.state, "", location.pathname + location.search);
+  LS.set("bpInv", m[1]);
+  if (!clSignedIn() && clOn() && await uiConfirm("You’re invited to the books", "Sign in, and the textbook and workbook pages appear on each lesson.", { ok: "Sign in", zi: "書" })) {
+    openSettings("sync");
+  }
+}
+
+async function bpJoin() {
+  const code = LS.get("bpInv", "");
+  // never on the sandbox's test account: it would use the link up
+  if (!code || !clSignedIn() || sbxOn()) {
+    return;
+  }
+  try {
+    await api<OkResult>("POST", "/books/join", { code } satisfies BookJoinBody);
+    toast("The books are open: look for Book pages on a lesson", 4000);
+  }
+  catch (e) {
+    const { status, message } = e as Error & { status?: number };
+    // a refused link is done; anything else (offline, signed out, a busy server): again next time
+    if (status !== 400 && status !== 410) {
+      return;
+    }
+    toast("Books invite: " + message, 5000);
+  }
+  localStorage.removeItem("bpInv");
+  bpTried = "";
+}
 
 /** the volumes this account may read, as the server last listed them */
 function bpVols(): BooksResult["vols"] {
   try {
-    return clSignedIn() ? JSON.parse(LS.get("books", "{}")) as BooksResult["vols"] : {};
+    return bpWho() ? JSON.parse(LS.get("books", "{}")) as BooksResult["vols"] : {};
   }
   catch (e) {
     return {};
@@ -45,12 +100,17 @@ function bpHas(g: string | undefined) {
 
 /** once per start, and after signing in: which volumes there are. Pages that changed, or may no longer be read, go */
 async function bpSync() {
-  if (bpTried || !clSignedIn() || !navigator.onLine || !("caches" in window)) {
+  if (!navigator.onLine || !("caches" in window)) {
     return;
   }
-  bpTried = true;
+  await bpJoin();
+  const who = bpWho();
+  if (!who || bpTried === who) {
+    return;
+  }
+  bpTried = who;
   try {
-    const { vols } = await api<BooksResult>("GET", "/books");
+    const { vols } = await bpApi<BooksResult>("/books");
     const had = LS.get("books", "{}");
     LS.set("books", JSON.stringify(vols));
     if (await caches.has(BP_CACHE)) {
@@ -68,13 +128,13 @@ async function bpSync() {
   }
   catch (e) {
     // offline, or a server without books: again after the next sync
-    bpTried = false;
+    bpTried = "";
   }
 }
 
 /** signed out: the pages leave this device too */
 async function bpClear() {
-  bpTried = false;
+  bpTried = "";
   try {
     localStorage.removeItem("books");
     if ("caches" in window) {
@@ -205,7 +265,7 @@ async function bpLoad() {
     for (let i = 0; i < need.length; i += BP_BATCH) {
       const part = need.slice(i, i + BP_BATCH);
       const key = (k: number) => `${vol}/${String(s.from + k).padStart(3, "0")}`;
-      const { pages } = await api<BookPages>("GET", "/books/pages?keys=" + part.map(key).join(","));
+      const { pages } = await bpApi<BookPages>("/books/pages?keys=" + part.map(key).join(","));
       for (const k of part) {
         const b64 = pages[key(k)];
         if (!b64) {

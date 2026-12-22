@@ -289,6 +289,57 @@ test("block: signed out, can't sign in or sync; unblock restores", async () => {
   assert.equal((await google("carol")).status, 200);
 });
 
+test("book invite link: lets one signed-in account in, once, until it expires; logged; only from the panel", async () => {
+  env.APP_URL = "https://app.test";
+  const a = await google("friend-a"), b = await google("friend-b");
+  const join = (code: unknown, token?: string) => call("POST", "/books/join", { code }, token);
+  const allowed = async (sub: string) => (env.DB.db.prepare("SELECT books_at FROM users WHERE id = ?").get(await idOf(sub)) as any).books_at;
+  assert.equal((await adm("POST", "/api/books-invite", {}, { token: null })).status, 401);
+  const make = async () => {
+    const r = await adm("POST", "/api/books-invite", {});
+    assert.equal(r.status, 200);
+    return /\/#books=([\w-]{24})$/.exec(r.body.link)![1];
+  };
+  const code = await make();
+  assert.equal((await adm("GET", "/api/log")).body.log[0].action, "books-invite");
+  assert.ok(!JSON.stringify(env.DB.db.prepare("SELECT * FROM book_invites").all()).includes(code), "only its hash is stored");
+  assert.equal((await join(code)).status, 401, "signed out");
+  assert.equal((await join("x".repeat(24), a.body.token)).status, 410, "a made-up code");
+  assert.equal((await join(code, a.body.token)).status, 200);
+  assert.ok(await allowed("friend-a"));
+  assert.equal((await join(code, b.body.token)).status, 410, "used already");
+  assert.equal(await allowed("friend-b"), null);
+  const next = await make();
+  assert.equal((await join(next, a.body.token)).status, 200, "already in: fine, and the link stays good");
+  env.DB.db.prepare("UPDATE users SET books_at = NULL WHERE id = ?").run(await idOf("friend-a"));
+  assert.equal((await join(code, a.body.token)).status, 410, "removed by the admin: the old link doesn't let them back in");
+  env.DB.db.prepare("UPDATE book_invites SET expires_at = 1 WHERE used_by IS NULL").run();
+  assert.equal((await join(next, b.body.token)).status, 410, "expired");
+  delete env.APP_URL;
+});
+
+test("book pages in the owner's sandbox: a token the panel signed for Next reads them, nothing else does", async () => {
+  const pair = (await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"])) as CryptoKeyPair;
+  const sign = async (claims: object) => {
+    const body = b64urlEncode(new TextEncoder().encode(JSON.stringify(claims)));
+    return body + "." + b64urlEncode(new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, pair.privateKey, new TextEncoder().encode(body))));
+  };
+  const h = "next.zhantai-app.pages.dev", exp = Date.now() + 1e6;
+  const ask = async (t: string) => (await api.fetch(new Request("http://api/books", { headers: { Authorization: "Sandbox " + t } }), env as any)).status;
+  const good = await sign({ h, exp });
+  assert.equal(await ask(good), 401, "no public key set: refused");
+  env.SANDBOX_PUB = JSON.stringify(await crypto.subtle.exportKey("jwk", pair.publicKey));
+  try {
+    assert.equal(await ask(good), 200);
+    assert.equal(await ask(await sign({ h, exp: 1 })), 401, "expired");
+    assert.equal(await ask(await sign({ h: "zhantai-app.pages.dev", exp })), 401, "another site");
+    assert.equal(await ask(good.split(".")[0] + "." + "A".repeat(86)), 401, "a made-up signature");
+    assert.equal((await api.fetch(new Request("http://api/me", { headers: { Authorization: "Sandbox " + good } }), env as any)).status, 401, "opens only the books");
+  } finally {
+    delete env.SANDBOX_PUB;
+  }
+});
+
 test("book pages: only for accounts the admin allowed, in batches, and never a half-uploaded volume", async () => {
   const s = await google("reader");
   const id = await idOf("reader");

@@ -18,6 +18,7 @@ type AccountUser = import("../shared/api").AccountUser;
 type ArtList = import("../shared/api").ArtList;
 type BooksResult = import("../shared/api").BooksResult;
 type BookPages = import("../shared/api").BookPages;
+type BookJoinBody = import("../shared/api").BookJoinBody;
 type NewCodeBody = import("../shared/api").NewCodeBody;
 type NewCodeResult = import("../shared/api").NewCodeResult;
 type CodeBody = import("../shared/api").CodeBody;

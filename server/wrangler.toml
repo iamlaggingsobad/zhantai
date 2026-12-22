@@ -63,3 +63,6 @@ ALLOWED_ORIGINS = "https://zhantai-app.pages.dev,https://next.zhantai-app.pages.
 # The oldest app version that may still sync, e.g. "v1.12.0" (src/app-version.ts); empty: any. Raise it only when a
 # release needs every app to update (older ones are told to).
 MIN_APP = ""
+# The public half of the admin panel's SANDBOX_KEY (same as SBX_PUB in src/sandbox.ts; not a secret): a device the owner
+# unlocked for the sandbox on Next may read the book pages without an account (src/books.ts).
+SANDBOX_PUB = '{"kty":"EC","crv":"P-256","x":"pn04-h0Rc4PsSUZZYMogul9HcqsfxyxvxifE0hj-9WY","y":"3MeXb2ceHaqsXUmJxeI61Rd2KlIEg8dWnr6l6xzeIU0"}'

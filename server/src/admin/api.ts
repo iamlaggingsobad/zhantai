@@ -2,7 +2,8 @@
    same batch as the change, so nothing happens without a record. Card contents and notes are never shown, only counts;
    sync codes can't be shown (only their hash is stored), only replaced. */
 
-import { hasGoogle } from "../auth";
+import { b64urlEncode, hasGoogle } from "../auth";
+import { INVITE_DAYS, inviteHash } from "../books";
 import { codeHash, fmtCode, newCode } from "../code";
 import { DAY_MS, Env, HttpError, json, readJson } from "../http";
 
@@ -236,6 +237,19 @@ export async function exportUser(env: Env, admin: string, id: string): Promise<R
 }
 
 /* ---------------- actions ---------------- */
+
+/** POST /api/books-invite  →  { link, days }: lets the one account that opens it first read the book pages */
+export async function bookInvite(env: Env & { APP_URL?: string }, admin: string): Promise<Response> {
+  if (!env.APP_URL) throw new HttpError(403, "APP_URL is not set");
+  const code = b64urlEncode(crypto.getRandomValues(new Uint8Array(18)));
+  const now = Date.now();
+  await env.DB.batch([
+    log(env, admin, "books-invite", null),
+    env.DB.prepare("DELETE FROM book_invites WHERE used_by IS NULL AND expires_at < ?").bind(now),
+    env.DB.prepare("INSERT INTO book_invites (hash, made_at, expires_at) VALUES (?, ?, ?)").bind(await inviteHash(code), now, now + INVITE_DAYS * DAY_MS),
+  ]);
+  return json({ link: `${env.APP_URL.replace(/\/$/, "")}/#books=${code}`, days: INVITE_DAYS });
+}
 
 export async function action(req: Request, env: Env & { APP_URL?: string }, admin: string, id: string, what: string): Promise<Response> {
   const u = await getUser(env, id);

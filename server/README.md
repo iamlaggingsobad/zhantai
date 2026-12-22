@@ -171,7 +171,8 @@ Google, sign out everywhere, block, delete (undoable for 7 days; a daily cron wi
 export an account's data, and pause sync. "Recover code" helps someone who lost their sync code: find the account by
 nickname, check what only the owner knows (books, practice days, devices; logged), then make a new code with a sign-in
 link (`APP_URL`). "Sandbox on Next" hands out a signed link that unlocks the app's testing panel on Next for the
-owner's device (`src/admin/sandbox.ts`, secret `SANDBOX_KEY`). Every action goes to `admin_log`. `ADMIN_ACTIONS = "off"` makes it
+owner's device (`src/admin/sandbox.ts`, secret `SANDBOX_KEY`); with it the device also reads the book pages
+without an account (`SANDBOX_PUB`). "Invite a friend to the books" makes a link that lets one account read them. Every action goes to `admin_log`. `ADMIN_ACTIONS = "off"` makes it
 read-only. Setup: `plan/OPERATIONS.md` › Admin panel.
 
 **Isolation.** Every table's primary key starts with `user_id`, and every query takes the user id from the

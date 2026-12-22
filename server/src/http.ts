@@ -4,6 +4,8 @@ export interface Env {
   DB: D1Database;
   /** the book pages (books.ts), a database of their own; without it nobody has any */
   BOOKS?: D1Database;
+  /** public half of SANDBOX_KEY (a JWK): lets the owner's unlocked sandbox on Next read them without an account */
+  SANDBOX_PUB?: string;
   GOOGLE_CLIENT_ID: string;
   ALLOWED_ORIGINS: string;
   /* Cloudflare rate limiters (wrangler.toml [[ratelimits]]). Optional so tests and other setups run without them. */

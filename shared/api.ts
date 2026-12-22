@@ -146,6 +146,11 @@ export interface BooksResult {
   vols: Record<string, BookVolume>;
 }
 
+/** POST /books/join: the code of an invite link (#books=…) */
+export interface BookJoinBody {
+  code: string;
+}
+
 /** GET /books/pages?keys=b1t/051,b1t/052: WebP in base64 */
 export interface BookPages {
   pages: Record<string, string>;
