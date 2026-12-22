@@ -4,6 +4,8 @@ export interface Env {
   DB: D1Database;
   /** the book pages (books.ts), a database of their own; without it nobody has any */
   BOOKS?: D1Database;
+  /** the books' recordings, the same tables in one more database: one may hold 500 MB */
+  AUDIO?: D1Database;
   /** public half of SANDBOX_KEY (a JWK): lets the owner's unlocked sandbox on Next read them without an account */
   SANDBOX_PUB?: string;
   GOOGLE_CLIENT_ID: string;

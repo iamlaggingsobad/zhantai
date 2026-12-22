@@ -155,7 +155,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   save-file.ts      export / import save files
   deck-install.ts   installing the books: the list from decks/index.json, the files from the site
   cloud.ts          accounts (Sign in with Google, or a sync code with its QR link) and syncing progress with the server
-  lesson.ts         Lesson: a book lesson one part at a time, with checked answers; same access as Book pages
+  lesson.ts         Lesson: a book lesson one part at a time, with checked answers and the book's recordings; same access as Book pages
   stop.ts           Stop: a review, the side trip or the book review, as a test that stamps the station
   book-pages.ts     Book pages: a lesson's book pages, for accounts the admin allowed or invited; kept offline once opened
   feedback.ts       Settings › Send feedback: message, screenshot, app details; waits offline, sent to the server's /feedback

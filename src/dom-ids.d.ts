@@ -21,6 +21,7 @@ interface DomIds {
   "i-eye": SVGElementTagNameMap["symbol"];
   "i-arrow": SVGElementTagNameMap["symbol"];
   "i-rt": SVGElementTagNameMap["symbol"];
+  "i-stop": SVGElementTagNameMap["symbol"];
   "i-play": SVGElementTagNameMap["symbol"];
   "i-trash": SVGElementTagNameMap["symbol"];
   "i-reset": SVGElementTagNameMap["symbol"];

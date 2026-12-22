@@ -25,7 +25,8 @@ export async function startApi(allowedOrigin) {
   setCertFetcher(async () => ({ keys: [{ ...pub, kid: "k1" }], maxAge: 3600 }));
   const db = new D1Shim(join(ROOT, "server", "migrations"));
   const books = new D1Shim(join(ROOT, "server", "migrations-books"));
-  const env = { DB: db, BOOKS: books, GOOGLE_CLIENT_ID: CLIENT_ID, ALLOWED_ORIGINS: allowedOrigin.replace(/\/$/, "") };
+  const audio = new D1Shim(join(ROOT, "server", "migrations-books"));
+  const env = { DB: db, BOOKS: books, AUDIO: audio, GOOGLE_CLIENT_ID: CLIENT_ID, ALLOWED_ORIGINS: allowedOrigin.replace(/\/$/, "") };
 
   const server = createServer(async (req, res) => {
     const chunks = [];
@@ -62,6 +63,7 @@ export async function startApi(allowedOrigin) {
     exec: (sql, ...args) => db.db.prepare(sql).run(...args),
     /** the same on the book pages' database */
     execBooks: (sql, ...args) => books.db.prepare(sql).run(...args),
+    execAudio: (sql, ...args) => audio.db.prepare(sql).run(...args),
     /** the Worker's settings, change them for one test, then put them back */
     env,
     close: () => new Promise((ok) => server.close(ok)),

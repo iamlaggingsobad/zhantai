@@ -26,6 +26,39 @@ const LESSON = {
   ],
 };
 
+/* lesson 2 has recordings: track 1 is its dialogue and questions, track 2 is missing on the server */
+const LESSON2 = {
+  ...LESSON, n: 2,
+  parts: [
+    { id: "b1.l02.t1", type: "text", zh: "對話一", en: "Dialogue 1", lines: [{ who: "甲", zh: "你 來 。", en: "Come.", au: [1, 0.5, 1.2] }, { who: "乙", zh: "不 來 。", en: "No.", au: [1, 1.5, 2.2] }, { who: "甲", zh: "你 。", en: "You.", au: [2, 1, 2] }] },
+    { id: "b1.l02.h", type: "sets", zh: "聽力", en: "Listening", sets: [
+      { en: "Pictures", au: [1, 3, 6], say: ["你 來 。"], items: [{ id: "h1.1", k: "pick", o: ["blue", "white"], op: [pic, { ...pic, page: 4 }] }] },
+      { en: "Each one", items: [{ id: "h2.1", k: "pick", q: "你 來 。", au: [1, 0.5, 1.2], say: ["你 不 來 。"], o: ["False", "True"] }] }] },
+  ],
+};
+/** 8 s of a quiet tone, as a WAV: browsers tell what it is from the file itself */
+function tone() {
+  const rate = 8000;
+  const n = rate * 8;
+  const b = Buffer.alloc(44 + n, 128);
+  b.write("RIFF", 0);
+  b.writeUInt32LE(36 + n, 4);
+  b.write("WAVEfmt ", 8);
+  b.writeUInt32LE(16, 16);
+  b.writeUInt16LE(1, 20);
+  b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(rate, 24);
+  b.writeUInt32LE(rate, 28);
+  b.writeUInt16LE(1, 32);
+  b.writeUInt16LE(8, 34);
+  b.write("data", 36);
+  b.writeUInt32LE(n, 40);
+  for (let i = 0; i < n; i++) {
+    b[44 + i] = 128 + Math.round(8 * Math.sin(i / 4));
+  }
+  return b.toString("base64");
+}
+
 let app, api, cards;
 before(async () => {
   app = await serveApp();
@@ -41,13 +74,15 @@ before(async () => {
     x.fillRect(0, 0, 700, 990);
     return c.toDataURL("image/png").split(",")[1];
   });
-  const vols = { b1t: { pages: 4, sections: [{ n: 1, from: 1, to: 4 }] }, b1w: { pages: 2, sections: [{ n: 1, from: 1, to: 2 }] }, b1m: { pages: 1, sections: [{ n: 1, from: 1, to: 1 }] } };
+  const vols = { b1t: { pages: 4, sections: [{ n: 1, from: 1, to: 4 }] }, b1w: { pages: 2, sections: [{ n: 1, from: 1, to: 2 }] }, b1m: { pages: 2, sections: [{ n: 1, from: 1, to: 1 }, { n: 2, from: 2, to: 2 }] } };
   for (const [vol, v] of Object.entries(vols)) {
     for (let n = 1; n <= v.pages; n++) {
-      api.execBooks("INSERT INTO page_parts VALUES (?, 0, ?)", `${vol}/${String(n).padStart(3, "0")}`, vol === "b1m" ? Buffer.from(JSON.stringify(LESSON)).toString("base64") : img);
+      api.execBooks("INSERT INTO page_parts VALUES (?, 0, ?)", `${vol}/${String(n).padStart(3, "0")}`, vol === "b1m" ? Buffer.from(JSON.stringify(n === 2 ? LESSON2 : LESSON)).toString("base64") : img);
     }
     api.execBooks("INSERT INTO volumes VALUES (?, 'aaa', ?)", vol, JSON.stringify(v));
   }
+  api.execAudio("INSERT INTO page_parts VALUES ('b1a/001', 0, ?)", tone());
+  api.execAudio("INSERT INTO volumes VALUES ('b1a', 'aaa', ?)", JSON.stringify({ pages: 2, sections: [{ n: 2, from: 1, to: 2 }] }));
   await context.close();
 });
 after(async () => {
@@ -192,6 +227,92 @@ test("answers: 一 and 不 as said or as in the dictionary, 妳 as 你; True and
   await context.close();
 });
 
+test("recordings: a line, the whole dialogue with its line marked, slower, stopped by a tap, and the voice where one is missing", async () => {
+  const { page, context, errors } = await open("listener");
+  await page.evaluate(() => {
+    window.said = [];
+    lsSay = (t) => { window.said.push(t); return Promise.resolve(); };
+    return openLesson("B1L02", "d1");
+  });
+  await page.waitForSelector(".ls-ln");
+  const at = () => page.evaluate(() => ({ t: aud.currentTime, off: aud.paused, rate: aud.playbackRate, blob: aud.src.startsWith("blob:") }));
+  const line = page.locator(".ls-ln .ls-snd");
+  await line.nth(1).click();
+  await page.waitForFunction(() => !aud.paused && aud.currentTime > 1.5);
+  assert.equal(await line.nth(1).getAttribute("aria-label"), "Stop");
+  assert.ok((await at()).blob);
+  await page.waitForFunction(() => aud.paused);
+  const end = (await at()).t;
+  assert.ok(end >= 2.2 && end < 2.6, "stops at the end of the line: " + end);
+  assert.equal(await line.nth(1).getAttribute("aria-label"), "Listen");
+  await line.nth(2).click();
+  await page.waitForFunction(() => window.said.length === 1);
+  assert.deepEqual(await page.evaluate(() => window.said), ["你。"], "its track is missing: the voice says it");
+  await page.click('[data-k="lsSlow"]');
+  await line.nth(0).click();
+  await page.waitForFunction(() => !aud.paused && aud.currentTime > .5);
+  assert.equal((await at()).rate, .75);
+  await line.nth(0).click();
+  assert.equal((await at()).off, true, "a second tap stops it");
+  // the last line is on another track, so there is no button for the whole; without it there is
+  assert.equal(await page.getByText("Play the dialogue").count(), 0);
+  await page.evaluate(() => { ls.l.parts[0].lines.pop(); lsDraw(); });
+  await page.getByText("Play the dialogue").click();
+  await page.waitForFunction(() => document.querySelectorAll(".ls-ln")[0].classList.contains("on"));
+  await page.waitForFunction(() => document.querySelectorAll(".ls-ln")[1].classList.contains("on"));
+  assert.equal(await page.locator(".ls-ln.on").count(), 1);
+  await page.click("#lsnx");
+  assert.equal((await at()).off, true, "leaving the part stops it");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("listening: a recording for the set or the question, picture choices, and its words after the answer", async () => {
+  const { page, context, errors } = await open("hearer");
+  await page.evaluate(() => openLesson("B1L02", "d1"));
+  await page.waitForSelector(".ls-ln");
+  await page.click("#lsnx");
+  assert.equal(await part(page), "聽力");
+  await page.locator(".ls-hear").first().click();
+  await page.waitForFunction(() => !aud.paused && aud.currentTime >= 3);
+  assert.equal((await page.locator(".ls-hear").first().innerText()).trim(), "Stop");
+  await page.locator(".ls-hear").first().click();
+  const pics = item(page, "h1.1").locator(".ls-op");
+  assert.equal(await pics.count(), 2);
+  assert.equal(await pics.locator("canvas").count(), 2);
+  assert.equal(await page.locator(".ls-tx").first().locator(".ls-zh").count(), 0, "its words wait");
+  await page.evaluate(() => { ls.l.parts[1].sets[0].items[0].op[0].alt = "right one"; lsDraw(); });
+  await page.getByRole("button", { name: "right one" }).click();
+  assert.match(await page.locator(".ls-tx").first().innerText(), /來/);
+  await page.locator("#ls summary").nth(1).click();
+  const q = item(page, "h2.1");
+  await q.locator(".ls-op").first().waitFor();
+  assert.deepEqual(await q.locator(".ls-op").allInnerTexts(), ["True", "False"]);
+  await q.getByText("Show the words").click();
+  assert.match(await q.locator(".ls-tx").innerText(), /不/);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("no recordings on the server: no listening part, no Slow, and the voice says a line", async () => {
+  const { page, context, errors } = await open("silent");
+  await page.evaluate(() => {
+    const v = bpVols();
+    delete v.b1a;
+    LS.set("books", JSON.stringify(v));
+    window.said = [];
+    lsSay = (t) => { window.said.push(t); return Promise.resolve(); };
+    return openLesson("B1L02", "d1");
+  });
+  await page.waitForSelector(".ls-ln");
+  assert.equal(await page.locator("#lsn button").count(), 1);
+  assert.equal(await page.locator('[data-k="lsSlow"]').count(), 0);
+  await page.locator(".ls-ln .ls-snd").first().click();
+  assert.deepEqual(await page.evaluate(() => window.said), ["你來。"]);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("the checker finds a word without pinyin and an id used twice; lessons become a volume", async () => {
   assert.deepEqual(checkLesson(LESSON), []);
   const l = structuredClone(LESSON);
@@ -202,6 +323,12 @@ test("the checker finds a word without pinyin and an id used twice; lessons beco
   o.parts[2].sets[0].read = ["你 來 。", "他 來 。"];
   o.parts[2].sets[1].items[0].a.push("你 不 來");
   assert.equal(checkLesson(o).length, 2, "a word in a reading, and answers from different tiles");
+  assert.deepEqual(checkLesson(LESSON2), []);
+  const h = structuredClone(LESSON2);
+  h.parts[0].lines[0].au = [1, 5, 4];
+  h.parts[1].sets[0].items[0].op.pop();
+  h.parts[1].sets[1].items[0].say = ["他 來 。"];
+  assert.equal(checkLesson(h).length, 3, "a place that ends before it starts, a choice without its picture, a word in what is said");
   const dir = await mkdtemp(join(tmpdir(), "zt-les-"));
   assert.deepEqual(lessonVols(dir), {});
   await mkdir(join(dir, "b1"));

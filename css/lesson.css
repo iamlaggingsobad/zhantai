@@ -88,6 +88,15 @@ textarea.ls-in{min-height:112px;resize:vertical}
 /* no answer yet: Skip is the quiet way on */
 .ls-f .ls-skip{border:1px solid var(--rule);background:var(--card);color:var(--ink)}
 .ls-hear{gap:var(--p2);width:100%;margin-bottom:var(--p3)}
+/* the line being said, while the whole dialogue plays */
+.ls-ln.on{margin:0 calc(var(--p2)*-1);padding:0 var(--p2) var(--p3);border-radius:var(--r);background:color-mix(in srgb,var(--ln) 13%,var(--paper))}
+/* what a listening question says: opened after the answer, or by hand */
+.ls-rec{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--p3);margin-bottom:var(--p3)}
+.ls-rec .ls-hear{flex:1;width:auto;margin:0}
+.ls-tx.on{flex-basis:100%;margin-top:var(--p2)}
+.ls-tx .ls-zh{margin-bottom:var(--p2);font-size:var(--f4)}
+.ls-tx .ls-bk{margin:0;padding:0}
+.ls-op .ls-pic{max-height:112px;margin:0}
 .ls-end{text-align:center}
 .ls-end h2{font-weight:900;font-size:var(--f6);line-height:1.25;outline:none}
 .ls-stamp{width:160px;margin:0 auto var(--p3)}

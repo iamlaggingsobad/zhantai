@@ -363,10 +363,20 @@ test("book pages: only for accounts the admin allowed, in batches, and never a h
   assert.deepEqual((await get("/books/pages?keys=b1t/001,b1t/002")).body, { pages: { "b1t/001": "AAAABBBB", "b1t/002": "CCCC" } });
   for (const bad of ["", "?keys=", "?keys=../users", "?keys=b7t/001", "?keys=" + Array.from({ length: 7 }, (_, i) => "b1t/00" + i).join(",")]) assert.equal((await get("/books/pages" + bad)).status, 400, bad);
 
+  const audio = new D1Shim(join(here, "..", "migrations-books"));
+  audio.db.prepare("INSERT INTO page_parts VALUES ('b1a/001', 0, 'EEEE')").run();
+  audio.db.prepare("INSERT INTO volumes VALUES ('b1a', 'r2', ?)").run(JSON.stringify(info));
+  assert.deepEqual((await get("/books/pages?keys=b1a/001,b1t/002")).body, { pages: { "b1t/002": "CCCC" } }, "no audio database yet: the rest still comes");
+  env.AUDIO = audio;
+  assert.deepEqual(Object.keys((await get("/books")).body.vols), ["b1t", "b1a"], "the recordings are listed too");
+  assert.deepEqual((await get("/books/pages?keys=b1a/001,b1t/002")).body, { pages: { "b1a/001": "EEEE", "b1t/002": "CCCC" } });
+
   assert.equal((await adm("POST", `/api/users/${id}/books-off`, {})).status, 200);
   assert.equal((await get("/books/pages?keys=b1t/001")).status, 403);
+  assert.equal((await get("/books/pages?keys=b1a/001")).status, 403);
   assert.deepEqual((await get("/books")).body, { vols: {} });
   delete env.BOOKS;
+  delete env.AUDIO;
 });
 
 test("sign out everywhere ends every session", async () => {

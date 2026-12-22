@@ -43,19 +43,23 @@ export async function localBooks(url, res, dir = join(ROOT, "plan", "books"), le
     try {
       const rev = "l" + Math.floor((await stat(list)).mtimeMs).toString(36);
       const { vols } = JSON.parse(await readFile(list, "utf8"));
+      const audio = join(dir, "audio.json");
+      const heard = await readFile(audio, "utf8").then(JSON.parse, () => ({ vols: {} }));
+      const heardRev = await stat(audio).then((s) => "a" + Math.floor(s.mtimeMs).toString(36), () => "");
+      Object.entries(heard.vols).forEach(([k, v]) => (more[k] = { ...v, rev: heardRev }));
       return send({ vols: { ...Object.fromEntries(Object.entries(vols).map(([k, v]) => [k, { ...v, rev }])), ...more } });
     } catch {
       return send({ vols: more });
     }
   }
   const pages = {};
-  for (const k of (url.searchParams.get("keys") ?? "").split(",").filter((x) => /^b[1-6][twm]\/\d{3}$/.test(x))) {
+  for (const k of (url.searchParams.get("keys") ?? "").split(",").filter((x) => /^b[1-6][twma]\/\d{3}$/.test(x))) {
     const l = les[k.slice(0, 3)]?.pages[k.slice(4)];
     if (l) {
       pages[k] = l.toString("base64");
       continue;
     }
-    const f = await readFile(join(dir, "pages", k + ".webp")).catch(() => null);
+    const f = await readFile(join(dir, "pages", k + (k[2] === "a" ? ".m4a" : ".webp"))).catch(() => null);
     if (f) {
       pages[k] = f.toString("base64");
     }

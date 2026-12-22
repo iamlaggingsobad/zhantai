@@ -2,6 +2,8 @@
    Dialogue, words, grammar, practice, with a Next button. Its text is the book's, so it comes like the scans, from the
    volume b1m of the book database, and only for whoever may read those (book-pages.ts). Answers are checked on the
    device. What is done is kept on this device (lsOk); it is not synced yet. */
+/** a place in the book's recordings (the volume b1a): track, from and to in seconds */
+type LsAu = [number, number, number];
 interface LsPic { vol: string; page: number; box: [number, number, number, number]; alt: string }
 interface LsItem {
   id: string;
@@ -10,6 +12,8 @@ interface LsItem {
   q?: string;
   /** pick: the choices, the right one first */
   o?: string[];
+  /** pick: the choices as pictures, in the order of o, which is then only read out */
+  op?: LsPic[];
   /** type and order: the answers taken as right, the best one first */
   a?: string[];
   /** type: any other answer that is right, in 台 spelling without punctuation */
@@ -20,6 +24,10 @@ interface LsItem {
   py?: 1;
   /** said aloud, never shown before the answer (a stop's test, stop.ts) */
   hear?: string;
+  /** the book's recording of it */
+  au?: LsAu;
+  /** what the recording says, line by line: shown after the answer */
+  say?: string[];
   /** order: the closing punctuation */
   end?: string;
   tip?: string;
@@ -27,7 +35,7 @@ interface LsItem {
   pic?: LsPic;
 }
 /** half: of a long lesson over two stops, 1 when it goes with the first; hear: as an item's, for all its questions */
-interface LsSet { zh?: string; en: string; vol?: string; page?: number; half?: 1; hear?: string; text?: string[]; ex?: [string, string][]; read?: string | string[]; ask?: string; pic?: LsPic; items: LsItem[] }
+interface LsSet { zh?: string; en: string; vol?: string; page?: number; half?: 1; hear?: string; au?: LsAu; say?: string[]; text?: string[]; ex?: [string, string, LsAu?][]; read?: string | string[]; ask?: string; pic?: LsPic; items: LsItem[] }
 interface LsPart {
   id: string;
   type: "text" | "vocab" | "sets";
@@ -36,7 +44,7 @@ interface LsPart {
   vol?: string;
   page?: number;
   pic?: LsPic;
-  lines?: { who: string; zh: string; en: string }[];
+  lines?: { who: string; zh: string; en: string; au?: LsAu }[];
   words?: string[];
   sets?: LsSet[];
 }
@@ -85,6 +93,7 @@ function lsHalf(l: Lesson, half: 1 | 2): Lesson {
 }
 const lsPy = () => LS.get("lsPy", "1") === "1";
 const lsEn = () => LS.get("lsEn", "0") === "1";
+const lsSlow = () => LS.get("lsSlow", "0") === "1";
 
 /** "B1L01" → is there a lesson to open here? */
 function lsHas(g: string | undefined) {
@@ -93,8 +102,19 @@ function lsHas(g: string | undefined) {
   return !!(m && v && v.sections.some(s => s.n === +m[2]));
 }
 
+const lsComing = new Map<string, Promise<Blob>>();
 /** one page of a volume, from this device or the server (then kept, as the reader does) */
-async function lsPage(vol: string, page: number): Promise<Blob> {
+function lsPage(vol: string, page: number): Promise<Blob> {
+  // a recording fetched ahead and asked for meanwhile comes once
+  const key = vol + "/" + page;
+  let p = lsComing.get(key);
+  if (!p) {
+    p = lsFetch(vol, page).finally(() => lsComing.delete(key));
+    lsComing.set(key, p);
+  }
+  return p;
+}
+async function lsFetch(vol: string, page: number): Promise<Blob> {
   const v = bpVols()[vol];
   if (!v) {
     throw new Error("this book isn’t open to you");
@@ -110,7 +130,7 @@ async function lsPage(vol: string, page: number): Promise<Blob> {
   if (!pages[key]) {
     throw new Error("it is missing on the server");
   }
-  const b = new Blob([Uint8Array.from(atob(pages[key]), ch => ch.charCodeAt(0))], { type: vol.endsWith("m") ? "application/json" : "image/webp" });
+  const b = new Blob([Uint8Array.from(atob(pages[key]), ch => ch.charCodeAt(0))], { type: { m: "application/json", a: "audio/mp4" }[vol[2]] || "image/webp" });
   await c.put(url, new Response(b, { headers: { "Content-Type": b.type } })).catch(() => undefined);
   return b;
 }
@@ -154,8 +174,13 @@ async function openLesson(g: string, did: string, half?: 1 | 2) {
       }
     }
     ls.l = half ? lsHalf(l, half) : l;
+    if (!lsRec()) {
+      // listening exercises are nothing without the recordings
+      ls.l = { ...ls.l, parts: ls.l.parts.filter(p => !p.id.endsWith(".h")) };
+    }
     $("lst2").textContent = `Lesson ${l.n}${half ? ", part " + half : ""} · ${l.en}`;
     lsGo(Math.min(lsMap("lsAt")[g + (half || "")] || 0, ls.l.parts.length - 1));
+    void lsAhead(run);
   }
   catch (e) {
     if (run !== ls.run) {
@@ -172,6 +197,8 @@ async function openLesson(g: string, did: string, half?: 1 | 2) {
 function closeLesson() {
   ls.run++;
   lsHush();
+  lsTracks.forEach(u => URL.revokeObjectURL(u));
+  lsTracks.clear();
   $("lsm").replaceChildren();
   ls.test = null;
   if (stNew) {
@@ -272,9 +299,163 @@ function lsCut(t: string) {
 }
 const lsPlain = (t: string) => t.replace(/ /g, "");
 
-/* ---------- sound: the book's own recording of a word, this device's Chinese voice for a sentence ---------- */
+/* ---------- sound: the book's recordings (a place in a track of the volume b1a), the deck's own of a word, and this
+   device's Chinese voice for what neither has ---------- */
+/** the volume of the open book's recordings, when there is one */
+const lsRec = () => {
+  const vol = `b${ls.l ? ls.l.book : 1}a`;
+  return bpVols()[vol] ? vol : "";
+};
+/** tracks ready to play, by volume and page; let go when the lesson closes */
+const lsTracks = new Map<string, string>();
+/** what is playing: its button, and what to undo when it stops */
+let lsNow: { b: HTMLButtonElement; end: () => void } | null = null;
+let lsTurn = 0;
+
+async function lsTrack(page: number) {
+  const run = ls.run;
+  const vol = lsRec();
+  const key = vol + "/" + page;
+  const had = lsTracks.get(key);
+  if (had) {
+    return had;
+  }
+  const url = URL.createObjectURL(await lsPage(vol, page));
+  if (run === ls.run) {
+    lsTracks.set(key, url);
+  }
+  return url;
+}
+
+/** the tracks of an open lesson, one by one, the part being read first: ready when asked for, and offline */
+async function lsAhead(run: number) {
+  const vol = lsRec();
+  if (!vol || (navigator as { connection?: { saveData?: boolean } }).connection?.saveData) {
+    return;
+  }
+  const ps = ls.l!.parts;
+  const au = [...ps.slice(ls.at), ...ps.slice(0, ls.at)].flatMap(p => [...(p.lines || []).map(x => x.au), ...(p.sets || []).flatMap(s => [s.au, ...(s.ex || []).map(x => x[2]), ...s.items.map(i => i.au)])]);
+  for (const page of new Set(au.filter(a => a).map(a => a![0]))) {
+    if (run !== ls.run) {
+      return;
+    }
+    try {
+      await lsPage(vol, page);
+    }
+    catch (e) {
+      // offline: asked for again when it is played
+      return;
+    }
+  }
+}
+
+/** plays a place in a recording; at: told the time as it goes. False when it can't be had */
+async function lsPlay([page, from, to]: LsAu, stop: () => void, at?: (t: number) => void): Promise<boolean> {
+  const turn = lsTurn;
+  let url: string;
+  try {
+    url = await lsTrack(page);
+  }
+  catch (e) {
+    return false;
+  }
+  if (turn !== lsTurn) {
+    return true;
+  }
+  if (aud.src !== url) {
+    aud.src = url;
+    aud.load();
+  }
+  if (aud.readyState < 1) {
+    const ok = await new Promise<boolean>(r => {
+      aud.addEventListener("loadedmetadata", () => r(true), { once: true });
+      aud.addEventListener("error", () => r(false), { once: true });
+      // a phone may wait for play() before it reads anything
+      setTimeout(() => r(true), 1500);
+    });
+    if (turn !== lsTurn) {
+      return true;
+    }
+    if (!ok) {
+      return false;
+    }
+  }
+  aud.currentTime = from;
+  aud.defaultPlaybackRate = aud.playbackRate = lsSlow() ? .75 : 1;
+  aud.preservesPitch = true;
+  try {
+    await aud.play();
+  }
+  catch (e) {
+    if (turn !== lsTurn) {
+      return true;
+    }
+    if ((e as Error).name === "NotAllowedError") {
+      // it took too long to come for the phone to count the tap
+      toast("Ready. Tap again to listen", 2600);
+      stop();
+      return true;
+    }
+    return false;
+  }
+  const tick = setInterval(() => {
+    if (turn !== lsTurn) {
+      clearInterval(tick);
+      return;
+    }
+    at?.(aud.currentTime);
+    if (aud.currentTime >= to || aud.ended) {
+      clearInterval(tick);
+      stop();
+    }
+  }, 40);
+  return true;
+}
+
+/** a button that plays, and stops when tapped again: the recording when there is one, else a voice says t */
+function lsHear(b: HTMLButtonElement, t: string, au?: LsAu, at?: (t: number) => void) {
+  const mine = lsNow?.b === b;
+  lsHush();
+  if (mine) {
+    return;
+  }
+  if (!au || !lsRec()) {
+    void lsSay(t);
+    return;
+  }
+  const icon = b.innerHTML;
+  const name = b.getAttribute("aria-label");
+  b.innerHTML = ic("stop") + (name ? "" : "Stop");
+  if (name) {
+    b.setAttribute("aria-label", "Stop");
+  }
+  lsNow = { b, end: () => {
+    b.innerHTML = icon;
+    if (name) {
+      b.setAttribute("aria-label", name);
+    }
+    at?.(-1);
+  } };
+  void lsPlay(au, lsHush, at).then(ok => {
+    if (!ok && lsNow?.b === b) {
+      lsHush();
+      void lsSay(t);
+    }
+  });
+}
+/** the wide button of a dialogue or a question */
+function lsListen(name: string, t: string, au: LsAu, at?: (t: number) => void) {
+  const b = lsBtn("btn2 ls-hear", "", () => lsHear(b, t, au, at));
+  b.innerHTML = ic("volume") + name;
+  return b;
+}
+
 function lsHush() {
+  lsTurn++;
   aud.pause();
+  const was = lsNow;
+  lsNow = null;
+  was?.end();
   if ("speechSynthesis" in window) {
     speechSynthesis.cancel();
   }
@@ -314,8 +495,8 @@ async function lsSay(t: string) {
   }
   speechSynthesis.speak(u);
 }
-function lsSnd(t: string) {
-  const b = lsBtn("ls-snd", "", () => void lsSay(t));
+function lsSnd(t: string, au?: LsAu) {
+  const b = lsBtn("ls-snd", "", () => lsHear(b, t, au));
   b.innerHTML = ic("volume");
   b.setAttribute("aria-label", "Listen");
   return b;
@@ -414,6 +595,7 @@ function lsDraw() {
     const b = lsBtn("ls-tg", t, () => {
       LS.set(k, on ? "0" : "1");
       const y = $("lsm").scrollTop;
+      lsHush();
       lsShut();
       lsDraw();
       $("lsm").scrollTop = y;
@@ -423,15 +605,34 @@ function lsDraw() {
     b.setAttribute("aria-pressed", String(on));
     return b;
   };
-  const box = lsEl("div", "ls-w", lsEl("div", "ls-bar", h, lsEl("div", "ls-tgs", tg("lsPy", "Pinyin", lsPy()), tg("lsEn", "English", lsEn()))));
+  const rec = lsRec();
+  const tgs = lsEl("div", "ls-tgs", tg("lsPy", "Pinyin", lsPy()), tg("lsEn", "English", lsEn()));
+  if (rec && (p.lines?.some(x => x.au) || p.sets?.some(s => s.au || s.ex?.some(x => x[2]) || s.items.some(i => i.au)))) {
+    tgs.append(tg("lsSlow", "Slow", lsSlow()));
+  }
+  const box = lsEl("div", "ls-w", lsEl("div", "ls-bar", h, tgs));
   if (p.pic) {
     box.append(lsPic(p.pic));
   }
-  for (const x of p.lines || []) {
+  const rows = (p.lines || []).map(x => lsLine(x.zh, x.en, x.au));
+  const first = p.lines?.[0]?.au;
+  const last = p.lines?.at(-1)?.au;
+  if (rec && first && last && first[0] === last[0]) {
+    box.append(lsListen("Play the dialogue", p.lines!.map(x => lsPlain(x.zh)).join(""), [first[0], first[1], last[2]], t => {
+      p.lines!.forEach((x, i) => {
+        const on = !!x.au && t >= x.au[1] && t < x.au[2];
+        if (on && !rows[i].classList.contains("on")) {
+          rows[i].scrollIntoView({ block: "nearest" });
+        }
+        rows[i].classList.toggle("on", on);
+      });
+    }));
+  }
+  p.lines?.forEach((x, i) => {
     const who = lsEl("div", "ls-who", x.who);
     who.lang = "zh-TW";
-    box.append(who, lsLine(x.zh, x.en));
-  }
+    box.append(who, rows[i]);
+  });
   if (p.words) {
     box.append(...p.words.map(w => {
       const [py, en] = ls.l!.words[w];
@@ -451,8 +652,25 @@ function lsDraw() {
   lsNav();
 }
 
-function lsLine(zh: string, en: string) {
-  const d = lsEl("div", "ls-ln", lsEl("div", "", lsZh(zh)), lsSnd(lsPlain(zh)));
+/** what a recording said: behind a button until the question is answered */
+function lsSaid(say: string[], open: boolean) {
+  const box = lsEl("div", "ls-tx");
+  const show = () => {
+    box.classList.add("on");
+    box.replaceChildren(...say.map(x => lsZh(x)));
+  };
+  if (open) {
+    show();
+  } else {
+    box.append(lsBtn("ls-bk", "Show the words", show));
+  }
+  return { box, show };
+}
+
+const lsRow = (...x: (HTMLElement | undefined)[]) => lsEl("div", "ls-rec", ...x.filter(e => !!e));
+
+function lsLine(zh: string, en: string, au?: LsAu) {
+  const d = lsEl("div", "ls-ln", lsEl("div", "", lsZh(zh)), lsSnd(lsPlain(zh), au));
   if (lsEn() && en) {
     d.firstElementChild!.append(lsEl("p", "ls-en", en));
   }
@@ -503,7 +721,7 @@ function lsSet(s: LsSet, p: LsPart, at: number) {
       return;
     }
     s.text?.forEach(x => body.append(lsEl("p", "", ...zhRuns(x))));
-    s.ex?.forEach(x => body.append(lsLine(x[0], x[1])));
+    s.ex?.forEach(x => body.append(lsLine(x[0], x[1], x[2])));
     if (s.read) {
       body.append(...[s.read].flat().map(x => lsLine(x, "")));
     }
@@ -513,8 +731,15 @@ function lsSet(s: LsSet, p: LsPart, at: number) {
     if (s.ask) {
       body.append(lsEl("p", "ls-ask", ...zhRuns(s.ask)));
     }
+    const said = s.say && lsSaid(s.say, lsOkSet(s) === s.items.length);
+    if (s.au || said) {
+      body.append(lsRow(s.au && lsListen("Listen", lsPlain((s.say || []).join("")), s.au), said?.box));
+    }
     body.append(...s.items.map(i => lsItem(i, () => {
       paint();
+      if (lsOkSet(s) === s.items.length) {
+        said?.show();
+      }
       if (lsPartDone(p)) {
         lsNav();
       }
@@ -579,12 +804,22 @@ function lsMix<T>(a: T[]): T[] {
   return b;
 }
 
+/** the choices as they are shown: mixed, but True and False, and numbers or letters, keep their order */
+function lsChoices(it: LsItem) {
+  if (it.py || it.op || it.o!.some(o => LS_HAN.test(o))) {
+    return lsMix(it.o!);
+  }
+  const yes = (o: string) => o === "True" || o === "Yes" ? 0 : 1;
+  return [...it.o!].sort((a, b) => yes(a) - yes(b) || a.localeCompare(b, "en", { numeric: true }));
+}
+
 function lsItem(it: LsItem, done: () => void) {
   const box = lsEl("div", "ls-i");
   box.dataset.id = it.id;
   const fb = lsEl("p", "ls-fb");
   fb.setAttribute("aria-live", "polite");
   /** count false: not an answer yet, so a stop's test doesn't count it */
+  const said = it.say && lsSaid(it.say, lsDone(it.id));
   const say = (ok: boolean, t: string, count = true) => {
     fb.className = "ls-fb " + (ok ? "ok" : "bad");
     fb.replaceChildren((ok ? "✓ " : "✗ ") + "", ...zhRuns(t));
@@ -593,6 +828,7 @@ function lsItem(it: LsItem, done: () => void) {
     }
     if (ok) {
       lsMark(it.id);
+      said?.show();
       done();
     }
   };
@@ -616,11 +852,13 @@ function lsItem(it: LsItem, done: () => void) {
       box.append(lsEl("p", "", lsZh(it.q)));
     }
   }
+  if (said || (it.au && lsRec())) {
+    box.append(lsRow(it.au && lsListen("Listen", lsPlain(it.say ? it.say.join("") : it.hz ? it.a![0] : it.q || ""), it.au), said?.box));
+  }
   const was = lsDone(it.id);
   if (it.k === "pick") {
     const row = lsEl("div", "ls-o");
-    // True and False keep their places
-    (it.py || LS_HAN.test(it.o![0]) ? lsMix(it.o!) : [...it.o!].sort().reverse()).forEach(o => {
+    lsChoices(it).forEach(o => {
       const b = lsBtn("ls-op", "", () => {
         const ok = o === it.o![0];
         row.querySelectorAll(".ls-op").forEach(x => x.classList.remove("ok", "bad"));
@@ -630,6 +868,8 @@ function lsItem(it: LsItem, done: () => void) {
       if (it.py) {
         b.append(pyNode(o));
         b.lang = "zh-Latn-pinyin";
+      } else if (it.op) {
+        b.append(lsPic(it.op[it.o!.indexOf(o)]));
       } else {
         b.append(lsZh(o, false));
       }

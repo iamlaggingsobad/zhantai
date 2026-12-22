@@ -141,7 +141,7 @@ export interface BookVolume {
   sections: BookSection[];
 }
 
-/** GET /books: volumes by id, b1t = book 1 textbook, b1w = its workbook, b1m = its interactive lessons; none when the account isn't allowed */
+/** GET /books: volumes by id, b1t = book 1 textbook, b1w = its workbook, b1m = its interactive lessons, b1a = its recordings; none when the account isn't allowed */
 export interface BooksResult {
   vols: Record<string, BookVolume>;
 }
@@ -151,7 +151,7 @@ export interface BookJoinBody {
   code: string;
 }
 
-/** GET /books/pages?keys=b1t/051,b1t/052: WebP in base64 (b1m/001: lesson 1 as JSON, in base64) */
+/** GET /books/pages?keys=b1t/051,b1t/052: WebP in base64 (b1m/001: lesson 1 as JSON, b1a/001: a recording as M4A, in base64) */
 export interface BookPages {
   pages: Record<string, string>;
 }

@@ -21,6 +21,13 @@ database_name = "zhantai-books"
 database_id = "fef9ba8d-76e3-4bd8-9fb6-282e589b0775"
 migrations_dir = "migrations-books"
 
+# The books' recordings (src/books.ts): the same tables in one more database, as one may hold 500 MB. Filled the same way.
+[[d1_databases]]
+binding = "AUDIO"
+database_name = "zhantai-audio"
+database_id = "b091031a-36ce-4922-b352-ed0caa7aae3a"
+migrations_dir = "migrations-books"
+
 # Rate limits, counted per minute (period must be 10 or 60 seconds). namespace_id is any number unique in the account.
 # Sign-in: per IP address. Everything else: per signed-in user; a first sync of all six books takes about 20 requests.
 [[ratelimits]]

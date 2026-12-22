@@ -27,7 +27,8 @@ You need Node.js 20 or newer, a free Cloudflare account and a Google account.
    npm run db:migrate
    ```
 
-   Optional: the `BOOKS` database in `wrangler.toml` (book pages, `src/books.ts`). Without it, take that block out:
+   Optional: the `BOOKS` and `AUDIO` databases in `wrangler.toml` (book pages and recordings, `src/books.ts`). Without
+   them, take those blocks out:
    everything else works.
 
 3. **Get a Google sign-in client ID** at https://console.cloud.google.com

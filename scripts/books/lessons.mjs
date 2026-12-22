@@ -41,22 +41,42 @@ export function checkLesson(l) {
       bad.push(`${at}: bad picture`);
     }
   };
+  /* a place in a recording: [track, from, to], in seconds */
+  const au = (a, at) => {
+    if (a && !(a.length === 3 && Number.isInteger(a[0]) && a[0] > 0 && a[1] >= 0 && a[1] < a[2])) {
+      bad.push(`${at}: bad place in a recording`);
+    }
+  };
   for (const p of l.parts) {
     id(p.id);
     pic(p.pic, p.id);
-    p.lines?.forEach(x => zh(x.zh, p.id));
+    p.lines?.forEach(x => {
+      zh(x.zh, p.id);
+      au(x.au, p.id);
+    });
     p.words?.forEach(w => zh(w, p.id));
     for (const s of p.sets ?? []) {
       zh(s.zh ?? "", s.en);
       [s.read ?? []].flat().forEach(x => zh(x, s.en));
       pic(s.pic, s.en);
-      s.ex?.forEach(x => zh(x[0], s.en));
+      s.ex?.forEach(x => {
+        zh(x[0], s.en);
+        au(x[2], s.en);
+      });
+      s.say?.forEach(x => zh(x, s.en));
+      au(s.au, s.en);
       zh(s.hear ?? "", s.en);
       for (const i of s.items) {
         id(i.id);
         pic(i.pic, i.id);
         zh(i.q ?? "", i.id);
         zh(i.hear ?? "", i.id);
+        i.say?.forEach(x => zh(x, i.id));
+        au(i.au, i.id);
+        i.op?.forEach(x => pic(x, i.id));
+        if (i.op && i.op.length !== i.o?.length) {
+          bad.push(`${i.id}: a picture for each choice`);
+        }
         if (i.k === "pick") {
           if (!(i.o?.length > 1) || new Set(i.o).size !== i.o.length) {
             bad.push(`${i.id}: needs different choices`);
