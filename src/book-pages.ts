@@ -151,26 +151,39 @@ function bpRow() {
   const g = !deck || !prog ? "" : lr && lr[0] === lr[1] ? lr[0] : curLesson([...$("lf").options].map(x => x.value)) || "";
   const on = bpHas(g);
   $("bpgo").classList.toggle("hid", !on);
+  const les = lsHas(g);
+  $("lsgo").classList.toggle("hid", !les);
+  if (les) {
+    $("lsgo").dataset.g = g;
+    $("lsgol").textContent = lessonName(g);
+  }
   if (on) {
     $("bpgo").dataset.g = g;
     $("bpgol").textContent = lessonName(g);
   }
 }
 
-/** opens the reader at a lesson: "B1L05" */
-function openPages(g: string) {
+/** opens the reader at a lesson: "B1L05"; at: a page of the textbook or workbook (counted in the whole volume) */
+function openPages(g: string, at?: { kind: "t" | "w"; page: number }) {
   const m = /^B(\d+)L(\d+)$/.exec(g);
   if (!m || !bpHas(g)) {
     return;
   }
   bp.from = cur_() || "home";
   bp.book = +m[1];
-  bp.kind = "t";
+  bp.kind = at && bpVols()[`b${bp.book}${at.kind}`] ? at.kind : "t";
   bp.n = +m[2];
+  if (at && bp.kind === at.kind) {
+    const i = bpVol().sections.findIndex(s => s.n === bp.n);
+    const s = bpVol().sections[i];
+    if (s && at.page >= s.from && at.page <= s.to) {
+      LS.set("bpAt", JSON.stringify({ ...bpAts(), [`b${bp.book}${bp.kind}${i}`]: at.page - s.from }));
+    }
+  }
   const li = bp.book - 1;
   $("bp").style.cssText = `--ln:${lnFill(li)};--ln-tx:${lnText(li)};--on-ln:${lnOn(li)}`;
   show_("bp");
-  bpKind("t");
+  bpKind(bp.kind);
 }
 
 function closePages() {

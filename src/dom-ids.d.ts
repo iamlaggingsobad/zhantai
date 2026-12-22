@@ -424,6 +424,8 @@ interface DomIds {
   "lstall": HTMLElementTagNameMap["button"];
   "ltrh": HTMLElementTagNameMap["h2"];
   "weak": HTMLElementTagNameMap["button"];
+  "lsgo": HTMLElementTagNameMap["button"];
+  "lsgol": HTMLElementTagNameMap["small"];
   "bpgo": HTMLElementTagNameMap["button"];
   "bpgol": HTMLElementTagNameMap["small"];
   "pfc": HTMLElementTagNameMap["button"];
@@ -561,6 +563,15 @@ interface DomIds {
   "bpp": HTMLElementTagNameMap["button"];
   "bpn": HTMLElementTagNameMap["output"];
   "bpx": HTMLElementTagNameMap["button"];
+  "ls": HTMLElementTagNameMap["section"];
+  "lsb": HTMLElementTagNameMap["button"];
+  "lstag": HTMLElementTagNameMap["span"];
+  "lst1": HTMLElementTagNameMap["b"];
+  "lst2": HTMLElementTagNameMap["small"];
+  "lsn": HTMLElementTagNameMap["nav"];
+  "lsm": HTMLElementTagNameMap["main"];
+  "lss": HTMLElementTagNameMap["div"];
+  "lsnx": HTMLElementTagNameMap["button"];
   "done": HTMLElementTagNameMap["section"];
   "dm": HTMLElementTagNameMap["h1"];
   "dsub": HTMLElementTagNameMap["p"];

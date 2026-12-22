@@ -4,12 +4,13 @@
    The owner's sandbox on Next reads them without an account, with its unlock token (admin/sandbox.ts).
      POST /books/join         { code } of an invite link: this account may read them from now on
      GET /books               the volumes and their lessons; { vols: {} } for an account that isn't allowed
-     GET /books/pages?keys=   up to PAGE_BATCH pages (b1t/051,b1t/052) as WebP in base64; 403 when not allowed */
+     GET /books/pages?keys=   up to PAGE_BATCH pages (b1t/051,b1t/052) as WebP in base64, or lessons (b1m/001) as JSON; 403 when not allowed */
 import type { BookJoinBody, BookPages, BookVolume, BooksResult, OkResult } from "../../shared/api";
 import { b64urlDecode, sha256hex } from "./auth";
 import { HttpError, json, readJson, str, type Env } from "./http";
 
-const PAGE_KEY = /^b[1-6][tw]\/\d{3}$/;
+/* t textbook, w workbook, m the interactive lessons (JSON, a lesson per "page") */
+const PAGE_KEY = /^b[1-6][twm]\/\d{3}$/;
 
 /** pages one request may ask for: under 1 MB of answer */
 export const PAGE_BATCH = 6;

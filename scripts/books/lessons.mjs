@@ -1,0 +1,97 @@
+// The interactive lessons (src/lesson.ts): book text, so they stay in plan/lessons (private) and reach the app the same
+// way as the book pages, as one more volume per book: b1m, whose "page" 001 is lesson 1.
+//   node scripts/books/lessons.mjs     checks them all
+import { createHash } from "node:crypto";
+import { readFileSync, readdirSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const HAN = /[\u3400-\u9fff]/;
+
+/** what is wrong with a lesson, as plain lines (none: it is fine) */
+export function checkLesson(l) {
+  const bad = [];
+  const ids = new Set();
+  const id = x => {
+    if (!x || ids.has(x)) {
+      bad.push(`id missing or used twice: ${x}`);
+    }
+    ids.add(x);
+  };
+  const zh = (t, at) => {
+    for (const w of String(t).split(" ")) {
+      if (HAN.test(w) && !l.words[w]) {
+        bad.push(`${at}: ${w} is not in words`);
+      }
+    }
+  };
+  const pic = (p, at) => {
+    if (p && !(p.alt && /^b\d[tw]$/.test(p.vol) && p.page > 0 && p.box?.length === 4 && p.box[0] < p.box[2] && p.box[1] < p.box[3] && p.box.every(v => v >= 0 && v <= 1))) {
+      bad.push(`${at}: bad picture`);
+    }
+  };
+  for (const p of l.parts) {
+    id(p.id);
+    pic(p.pic, p.id);
+    p.lines?.forEach(x => zh(x.zh, p.id));
+    p.words?.forEach(w => zh(w, p.id));
+    for (const s of p.sets ?? []) {
+      zh(s.zh ?? "", s.en);
+      zh(s.read ?? "", s.en);
+      pic(s.pic, s.en);
+      s.ex?.forEach(x => zh(x[0], s.en));
+      for (const i of s.items) {
+        id(i.id);
+        pic(i.pic, i.id);
+        zh(i.q ?? "", i.id);
+        if (i.k === "pick") {
+          if (!(i.o?.length > 1) || new Set(i.o).size !== i.o.length) {
+            bad.push(`${i.id}: needs different choices`);
+          }
+          i.o.forEach(o => zh(o, i.id));
+        } else if (!["type", "order", "free"].includes(i.k) || !i.a?.length) {
+          bad.push(`${i.id}: unknown kind, or no answer`);
+        } else if (i.k !== "order") {
+          i.a.forEach(a => zh(a, i.id));
+        }
+      }
+    }
+  }
+  return bad;
+}
+
+/** the lesson volumes under dir: { b1m: { info, rev, pages: { "001": Buffer } } } */
+export function lessonVols(dir = resolve("plan/lessons")) {
+  const out = {};
+  let books;
+  try {
+    books = readdirSync(dir).filter(d => /^b[1-6]$/.test(d));
+  } catch {
+    return out;
+  }
+  for (const b of books) {
+    const pages = {};
+    const hash = createHash("sha256");
+    const ns = readdirSync(join(dir, b)).filter(f => /^\d\d\.json$/.test(f)).sort().map(f => +f.slice(0, 2));
+    for (const n of ns) {
+      const l = JSON.parse(readFileSync(join(dir, b, String(n).padStart(2, "0") + ".json"), "utf8"));
+      const bad = checkLesson(l);
+      if (bad.length) {
+        throw new Error(`${b} lesson ${n}:\n  ${bad.join("\n  ")}`);
+      }
+      const body = Buffer.from(JSON.stringify(l));
+      hash.update(body);
+      pages[String(n).padStart(3, "0")] = body;
+    }
+    if (ns.length) {
+      out[b + "m"] = { info: { pages: ns.length, sections: ns.map(n => ({ n, from: n, to: n })) }, rev: hash.digest("hex").slice(0, 12), pages };
+    }
+  }
+  return out;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  for (const [vol, v] of Object.entries(lessonVols())) {
+    console.log(`${vol}: lessons ${v.info.sections.map(s => s.n).join(", ")} are fine`);
+  }
+}

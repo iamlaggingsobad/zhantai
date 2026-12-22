@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import { join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ROOT, DIST, build } from "./build.mjs";
+import { lessonVols } from "./books/lessons.mjs";
 
 /* folders and top-level files a build reads */
 const DIRS = ["src", "css", "data", "icons", "vendor", "fonts", "sounds", "shared"];
@@ -23,9 +24,10 @@ export function watched(path) {
   return FILES.includes(p) || DIRS.includes(p.split("/")[0]);
 }
 
-/** the book pages for the sandbox on this PC (src/book-pages.ts), from plan/books (private; none without it), answered
+/** the book pages and lessons for the sandbox on this PC (src/book-pages.ts, src/lesson.ts), from plan/books and
+    plan/lessons (private; none without them), answered
     as the API would (server/src/books.ts). This server listens on 127.0.0.1 only. */
-export async function localBooks(url, res, dir = join(ROOT, "plan", "books")) {
+export async function localBooks(url, res, dir = join(ROOT, "plan", "books"), lessons = join(ROOT, "plan", "lessons")) {
   if (url.pathname !== "/books" && url.pathname !== "/books/pages") {
     return false;
   }
@@ -35,17 +37,24 @@ export async function localBooks(url, res, dir = join(ROOT, "plan", "books")) {
     return true;
   };
   const list = join(dir, "books.json");
+  const les = lessonVols(lessons);
   if (url.pathname === "/books") {
+    const more = Object.fromEntries(Object.entries(les).map(([k, v]) => [k, { ...v.info, rev: v.rev }]));
     try {
       const rev = "l" + Math.floor((await stat(list)).mtimeMs).toString(36);
       const { vols } = JSON.parse(await readFile(list, "utf8"));
-      return send({ vols: Object.fromEntries(Object.entries(vols).map(([k, v]) => [k, { ...v, rev }])) });
+      return send({ vols: { ...Object.fromEntries(Object.entries(vols).map(([k, v]) => [k, { ...v, rev }])), ...more } });
     } catch {
-      return send({ vols: {} });
+      return send({ vols: more });
     }
   }
   const pages = {};
-  for (const k of (url.searchParams.get("keys") ?? "").split(",").filter((x) => /^b[1-6][tw]\/\d{3}$/.test(x))) {
+  for (const k of (url.searchParams.get("keys") ?? "").split(",").filter((x) => /^b[1-6][twm]\/\d{3}$/.test(x))) {
+    const l = les[k.slice(0, 3)]?.pages[k.slice(4)];
+    if (l) {
+      pages[k] = l.toString("base64");
+      continue;
+    }
     const f = await readFile(join(dir, "pages", k + ".webp")).catch(() => null);
     if (f) {
       pages[k] = f.toString("base64");

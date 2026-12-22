@@ -530,10 +530,16 @@ function offerNextLesson(weak: boolean | undefined, fc: boolean) {
 function start(weak?: boolean) {
   const fc = fcStart;
   fcStart = false;
-  if (offerNextLesson(weak, fc)) {
+  /* a lesson's word list (lesson.ts): only those words, this once, and back to the lesson after */
+  const only = lsWords;
+  lsWords = null;
+  if (!only) {
+    lsRet = "";
+  }
+  if (!only && offerNextLesson(weak, fc)) {
     return;
   }
-  if ($("cl").checked && weak !== true) {
+  if (!only && $("cl").checked && weak !== true) {
     return startCloze();
   }
   const a = modeKey();
@@ -556,7 +562,7 @@ function start(weak?: boolean) {
   const n = Math.max(1, +$("n").value || 20);
   const nv = parseInt($("nn").value, 10);
   const nn = !$("ln").checked ? 0 : Number.isFinite(nv) ? Math.max(0, nv) : 10;
-  const all = viewOf(deck!, sent).map((c, i) => ({ i, c })).filter(x => usable(x.c, a, ao) && inL(x.c, deck) && wordOn(x.c, a, ao, sent));
+  const all = viewOf(deck!, sent).map((c, i) => ({ i, c })).filter(x => usable(x.c, a, ao) && inL(x.c, deck) && wordOn(x.c, a, ao, sent) && (!only || only.has(x.c.h)));
   if (!all.length) {
     void uiAlert("No cards for this mode", sent ? "No sentences have all the fields this mode needs. Re-import the deck (same name keeps your progress) so its sentences, translations and pinyin are loaded. Listening mode doesn’t work for sentences, since the audio is for the words." : promptOf(a, ao) === "a" ? "No cards have audio plus every field this mode needs. Turn off listening mode, untick a field, or re-import with “Include media” ticked." : "No cards have all the fields this mode needs.");
     return;

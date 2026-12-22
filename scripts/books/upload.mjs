@@ -1,12 +1,13 @@
-// Upload the book pages (scripts/books/pages.py) into the API's book database (server/src/books.ts, zhantai-books).
+// Upload the book pages (scripts/books/pages.py) and the interactive lessons (plan/lessons, lessons.mjs) into the API's book database (server/src/books.ts, zhantai-books).
 // Only volumes that are new or changed go up; a volume is listed in the app once all its pages are in.
-//   node scripts/books/upload.mjs [--local] [b1t b1w ...]
+//   node scripts/books/upload.mjs [--local] [b1t b1w b1m ...]
 // --local: the local test database (wrangler dev) instead of the real one. No volumes named: all of them.
 import { createHash } from "node:crypto";
 import { execSync } from "node:child_process";
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { lessonVols } from "./lessons.mjs";
 
 const args = process.argv.slice(2);
 const where = args.includes("--local") ? "--local" : "--remote";
@@ -31,15 +32,20 @@ const q = s => "'" + s.replace(/'/g, "''") + "'";
 
 try {
   wrangler(`migrations apply zhantai-books ${where}`);
+  const les = lessonVols();
   const { vols } = JSON.parse(readFileSync(join(dir, "books.json"), "utf8"));
+  Object.entries(les).forEach(([k, v]) => (vols[k] = v.info));
   const only = args.filter(a => !a.startsWith("--"));
   for (const vol of only.length ? only : Object.keys(vols)) {
     const info = vols[vol];
-    const files = readdirSync(join(dir, "pages", vol)).filter(f => /^\d{3}\.webp$/.test(f)).sort();
+    if (!info) {
+      throw new Error(`no volume ${vol}`);
+    }
+    const files = les[vol] ? Object.keys(les[vol].pages) : readdirSync(join(dir, "pages", vol)).filter(f => /^\d{3}\.webp$/.test(f)).sort();
     if (files.length !== info.pages) {
       throw new Error(`${vol}: ${files.length} of ${info.pages} pages made; run scripts/books/pages.py`);
     }
-    const bufs = files.map(f => readFileSync(join(dir, "pages", vol, f)));
+    const bufs = files.map(f => les[vol] ? les[vol].pages[f] : readFileSync(join(dir, "pages", vol, f)));
     const hash = createHash("sha256");
     bufs.forEach(b => hash.update(b));
     const rev = hash.digest("hex").slice(0, 12);
