@@ -31,6 +31,7 @@ FILES = {
     "b5t": "*5/A Course in Contemporary Chinese-5 *.pdf",
     "b5w": "*5/*作業本*.pdf",
     "b6t": "*6/A Course in Contemporary Chinese-6 *.pdf",
+    "b6w": "*6/Workbook 6.pdf",
 }
 # sections that are not lessons, by their bookmark: (Chinese, English)
 EXTRA = [
