@@ -69,8 +69,9 @@ const dbDel = (s: StoreName, k: IDBValidKey) => tx(s, "readwrite", o => o.delete
 dbp.then(() => navigator.storage && navigator.storage.persist && navigator.storage.persist()).catch(() => {
 });
 const dbKeys = (s: StoreName) => tx(s, "readonly", o => o.getAllKeys());
-/* a card's key, the same on every device: "hanzi|pinyin|english" */
-const kk = (k: Card) => k.h + "|" + k.p + "|" + k.e;
+/* a card's key, the same on every device: "hanzi|pinyin|english" as in the deck file, also after the app corrects the card
+   (deckMetaApply), so its progress, notes and answers stay with it */
+const kk = (k: Card) => { const o = k.o || k; return o.h + "|" + o.p + "|" + o.e; };
 
 /* a day's answer count changes: the total, and this device's own share (synced devices add their shares together) */
 

@@ -179,7 +179,8 @@ sounds/           the stamp sounds (CC0, Kenney Impact Sounds)
 fonts/            the web fonts, self-hosted (made by `npm run fonts`, don't edit): fonts.css, files/, OFL.txt
 icons/            app and browser icons, made by `npm run icons` (scripts/icons.mjs) from one seal drawing
 data/             deck-meta.json: each book word's part of speech and the people's names, for books installed before
-                  v1.4.0 (made by `npm run deck-meta` from decks/; run it again when a deck there changes)
+                  v1.4.0, and corrections to the books' own mistakes (made by `npm run deck-meta` from decks/; run it
+                  again when a deck there changes)
 decks/            Anki decks (.apkg) that the app can install, and index.json listing them (run `npm run deck-index`
                   after changing a book). The build cuts each into parts under Cloudflare's 25 MiB file limit
 

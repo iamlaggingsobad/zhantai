@@ -59,7 +59,7 @@ async function buildExport() {
         u[kk(k)] = p.u![i];
       }
     }
-    out.decks.push({ name: d.name, src: d.src || "", ...(d.pre === false ? { own: true } : {}), n: d.cards.length, cards: d.cards.map(k => ({ h: k.h, p: k.p, e: k.e, x: k.x || "", g: k.g || "" })), c, m, u });
+    out.decks.push({ name: d.name, src: d.src || "", ...(d.pre === false ? { own: true } : {}), n: d.cards.length, cards: d.cards.map(k => ({ ...(k.o || { h: k.h, p: k.p, e: k.e }), x: k.x || "", g: k.g || "" })), c, m, u });
   }
   return out;
 }
@@ -295,7 +295,7 @@ async function importProgress(o: BackupFile) {
   const take = (store: RecMap, src: Record<string, Partial<Rec>>, d: Deck) => {
     let n = 0;
     d.cards.forEach((k, i) => {
-      const r = src[kk(k)] || src[k.h + "|" + k.p];
+      const r = src[kk(k)] || src[(k.o || k).h + "|" + (k.o || k).p];
       if (!r || typeof r !== "object") {
         return;
       }

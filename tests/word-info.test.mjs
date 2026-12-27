@@ -219,3 +219,64 @@ test("importing a deck reads its part of speech field and fills in people's name
   assert.equal(by["陳月美"].nm, 1);
   assert.deepEqual(errors, []);
 });
+
+test("the books' own mistakes are corrected on the card; its progress, note and key stay, and answers match the new text", async () => {
+  const wrong = [
+    { h: "星期 + number", p: "xīng qī + n u m b e r", e: "week", x: "我星期三要去圖書館借書。", xe: "I need to go to the library to borrow books on Wednesday.", xp: "wǒ xīng qī sān yào qù tú shū guǎn jiè shū 。", g: "B1L09" },
+    { h: "游艇", p: "yóu tǐng", e: "yacht", x: "", g: "B6L01" },
+    { h: "教部（＝教育部）", p: "jiāo bù （ ＝ jiāo yù bù ）", e: "Ministry of Education", x: "", g: "B6L01" },
+    { h: "強制", p: "qiǎng zhì", e: "by force into, coerced into", x: "", g: "B5L07" },
+  ];
+  const deck4 = [...wrong, ...cards.slice(0, 6)];
+  const old = deck4.map((k) => k.h + "|" + k.p + "|" + k.e);
+  const rec = (n) => ({ b: 2, d: Date.now() + 9e8, s: n, r: n, w: 0, t: 1700000000000 });
+  const prog = { c: { 0: rec(3), 1: rec(4), 2: rec(5), 3: rec(6) }, m: { p: { 0: rec(7), 2: rec(8) } }, u: { 1: { t: "boat", at: 5 } } };
+  const { page, errors } = await openApp(app);
+  await seed(page, { cards: deck4, prog, local: { si: "0", aa: "0" } });
+  await upgraded(page);
+  const got = await page.evaluate(async () => {
+    const d = await dbGet("decks", "d1");
+    return { cards: d.cards.slice(0, 4), keys: d.cards.map((k) => kk(k)), prog: await dbGet("prog", "d1"), file: await buildExport() };
+  });
+  assert.deepEqual(got.cards.map((k) => [k.h, k.p, k.e]), [
+    ["星期 + number", "xīng qí + number", "week"], ["遊艇", "yóu tǐng", "yacht"],
+    ["教部（＝教育部）", "jiào bù （ ＝ jiào yù bù ）", "Ministry of Education"], ["強制", "qiǎng zhì", "by force, coerced"]]);
+  assert.match(got.cards[0].xp, /^wǒ xīng qí sān /);
+  assert.deepEqual(got.keys, old, "every key is still the deck file's: sync and backups find the same card");
+  assert.deepEqual(got.prog.c, prog.c);
+  assert.deepEqual(got.prog.m, prog.m);
+  assert.deepEqual(got.prog.u, prog.u);
+  assert.equal(got.file.decks[0].c[old[1]].s, 4, "a backup keeps the old key");
+  const grades = await page.evaluate(async () => {
+    const c = (await dbGet("decks", "d1")).cards;
+    return [gradeField("p", "xīngqí number", c[0]), gradeField("p", "xīngqī number", c[0]), gradeField("h", "遊艇", c[1]), gradeField("p", "jiàobù", c[2]), gradeField("p", "jiao4 bu4", c[2]), gradeField("p", "jiāobù", c[2]), gradeField("e", "by force", c[3])];
+  });
+  assert.deepEqual(grades, ["ok", "bad", "ok", "ok", "ok", "bad", "ok"]);
+  // correcting again changes nothing
+  const again = await page.evaluate(async () => {
+    const d = await dbGet("decks", "d1");
+    const was = JSON.stringify(d.cards);
+    deckMetaApply(d, await deckMetaGet());
+    return JSON.stringify(d.cards) === was;
+  });
+  assert.ok(again);
+  assert.deepEqual(errors, []);
+
+  // the backup restored on a device that has the book, and on one that doesn't
+  for (const has of [true, false]) {
+    const b = await openApp(app);
+    if (has) {
+      await seed(b.page, { cards: deck4 });
+      await upgraded(b.page);
+    }
+    const r = await b.page.evaluate(async (file) => {
+      await importProgress(file);
+      await deckMetaAll();
+      const d = (await dbAll("decks"))[0];
+      const p = await dbGet("prog", d.id);
+      return { n: (await dbAll("decks")).length, h: d.cards[1].h, key: kk(d.cards[1]), s: [0, 1, 2, 3].map((i) => p.c[i].s), note: p.u[1].t };
+    }, got.file);
+    assert.deepEqual(r, { n: 1, h: "遊艇", key: old[1], s: [3, 4, 5, 6], note: "boat" });
+    assert.deepEqual(b.errors, []);
+  }
+});

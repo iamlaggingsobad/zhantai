@@ -19,7 +19,7 @@ const JSZip = await lib("jszip.min.js");
 const { decompress } = await lib("fzstd.js");
 
 /* Raise when the output changes in a way installed books should pick up (the app re-applies a newer version). */
-const VERSION = 2;
+const VERSION = 3;
 
 /* People's names, checked by hand: the book's characters and real or famous people (and the pandas). Places,
    countries, languages, brands, festivals and surnames (林, 黃) are everyday words, so they are left out. */
@@ -53,6 +53,27 @@ const untag = s => {
 const strip = s => untag(String(s ?? "").replace(/\[sound:[^\]]*\]/g, "").replace(/<br\s*\/?>|<\/div>|<\/p>/gi, " "))
   .replace(/&(#\d+|#x[0-9a-f]+|[a-z]+);/gi, (m, e) => e[0] === "#" ? String.fromCodePoint(e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENT[e.toLowerCase()] ?? m)
   .replace(/\s+/g, " ").trim();
+
+/* The books' own mistakes, checked against the textbook. The app shows these instead; the card keeps its key, so progress stays.
+   Keyed by hanzi|pinyin as in the deck. Letters spelled out ("n u m b e r") are joined. */
+const FIX = {
+  "星期 + number|xīng qī + n u m b e r": { p: "xīng qí + number" },
+  "女 + noun|nǚ + n o u n": { p: "nǚ + noun" },
+  "男 + noun|nán + n o u n": { p: "nán + noun" },
+  "number + 月|n u m b e r + yuè": { p: "number + yuè" },
+  "number + 號|n u m b e r + hào": { p: "number + hào" },
+  "KTV|K T V": { p: "KTV" },
+  "台北101|tái běi 1 1": { p: "tái běi 101" },
+  "EMBA（高級管理人員工商管理碩士）|E M B A （ gāo jí guǎn lǐ rén yuán gōng shāng guǎn lǐ shuò shì ）": { p: "EMBA （ gāo jí guǎn lǐ rén yuán gōng shāng guǎn lǐ shuò shì ）" },
+  "強制|qiǎng zhì": { e: "by force, coerced" },
+  "游艇|yóu tǐng": { h: "遊艇" },
+  "教部（＝教育部）|jiāo bù （ ＝ jiāo yù bù ）": { p: "jiào bù （ ＝ jiào yù bù ）" },
+  "固態光源（SSL）|gù tài guāng yuán （ S S L ）": { p: "gù tài guāng yuán （ SSL ）" },
+  "發光二極體（LED）|fā guāng èr jí tǐ （ L E D ）": { p: "fā guāng èr jí tǐ （ LED ）" },
+  "BBC|B B C": { p: "BBC" },
+};
+/* the same in the example sentences' pinyin, in every book */
+const FIX_XP = [["xīng qī", "xīng qí"], ["bèi qiáng zhì", "bèi qiǎng zhì"], ["tái běi 1 1 ", "tái běi 101 "], ["K T V", "KTV"], ["E M B A", "EMBA"], ["S S L", "SSL"], ["L E D", "LED"], ["B B C", "BBC"], ["A y a k o", "Ayako"], ["W I H a r p e r", "WI Harper"]];
 
 async function notes(file) {
   const zip = await JSZip.loadAsync(await readFile(file));
@@ -91,6 +112,8 @@ const people = new Set();
 const seenPeople = new Set();
 /* example sentences that are questions in English but end in 。 in Chinese: the app puts a ？ there */
 const asks = new Set();
+const fix = {};
+const fixed = new Set();
 for (const b of books) {
   for (const n of await notes(join(ROOT, "decks", b))) {
     if (!n.h) {
@@ -101,6 +124,14 @@ for (const b of books) {
       if (process.env.SHOW) {
         console.log(n.x, "|", n.xp, "|", n.xe);
       }
+    }
+    const f = FIX[n.h + "|" + n.p];
+    const xp = FIX_XP.filter(([a]) => n.xp.includes(a));
+    if (f || xp.length) {
+      fix[n.h + "|" + n.p + "|" + n.e] = { ...f, ...(xp.length ? { xp } : {}) };
+    }
+    if (f) {
+      fixed.add(n.h + "|" + n.p);
     }
     const ps = n.pos || (n.tags.includes("Name") ? "Name" : "");
     const hp = n.h + "|" + n.p;
@@ -133,6 +164,10 @@ const missing = PEOPLE.filter(h => !seenPeople.has(h));
 if (missing.length) {
   throw new Error("Not found among the Name-tagged words: " + missing.join(" "));
 }
-const out = { v: VERSION, ps, nm: [...people].sort(), xq: [...asks].sort() };
+const unused = Object.keys(FIX).filter(k => !fixed.has(k));
+if (unused.length) {
+  throw new Error("Corrections for cards the decks don't have: " + unused.join(", "));
+}
+const out = { v: VERSION, ps, nm: [...people].sort(), xq: [...asks].sort(), fix };
 await writeFile(join(ROOT, "data", "deck-meta.json"), JSON.stringify(out) + "\n");
-console.log(`data/deck-meta.json: ${Object.keys(ps).length} words with a part of speech (${split} split by meaning), ${people.size} people, ${asks.size} example questions, from ${books.length} books`);
+console.log(`data/deck-meta.json: ${Object.keys(ps).length} words with a part of speech (${split} split by meaning), ${people.size} people, ${asks.size} example questions, ${fixed.size} cards and ${Object.keys(fix).length} in all corrected, from ${books.length} books`);

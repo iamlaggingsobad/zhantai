@@ -129,16 +129,24 @@ function nameAnswerOk(v: string, c: Card): boolean {
 /* data/deck-meta.json (made by scripts/deck-meta.mjs from decks/): ps maps "hanzi|pinyin" (or "hanzi|pinyin|meaning",
    where one word has two parts of speech) to its label; nm lists people's names as "hanzi|pinyin|meaning".
    xq lists the words (same key) whose example sentence is a question that the book ends with 。.
+   fix corrects the books' own mistakes (same key): h, p, e the right text, xp [wrong, right] pairs in the example's pinyin.
    META_V must match its v: a book whose mv is lower gets the labels again. */
-const META_V = 2;
+const META_V = 3;
 /* a full stop at the end, maybe after a question mark (？。); the same rule as QEND in scripts/deck-meta.mjs */
 const QEND = /(\s*)(?:[？?]\s*)?[。.]\s*$/;
-/** data/deck-meta.json, read: v its version, ps word types, nm the people's names, xq example questions */
+/** data/deck-meta.json, read: v its version, ps word types, nm the people's names, xq example questions, fix corrections */
 interface DeckMeta {
   v: number;
   ps: Record<string, unknown>;
   nm: Set<string>;
   xq: Set<string>;
+  fix: Record<string, CardFix>;
+}
+interface CardFix {
+  h?: string;
+  p?: string;
+  e?: string;
+  xp?: [string, string][];
 }
 let metaP: Promise<DeckMeta | null> | null = null;
 
@@ -148,19 +156,20 @@ function deckMetaGet(): Promise<DeckMeta | null> {
       throw new Error("HTTP " + r.status);
     }
     return r.json();
-  }).then((m): DeckMeta => ({ v: +m.v || 0, ps: m.ps && typeof m.ps === "object" ? m.ps : {}, nm: new Set(Array.isArray(m.nm) ? m.nm : []), xq: new Set(Array.isArray(m.xq) ? m.xq : []) })).catch(() => {
+  }).then((m): DeckMeta => ({ v: +m.v || 0, ps: m.ps && typeof m.ps === "object" ? m.ps : {}, nm: new Set(Array.isArray(m.nm) ? m.nm : []), xq: new Set(Array.isArray(m.xq) ? m.xq : []), fix: m.fix && typeof m.fix === "object" ? m.fix : {} })).catch(() => {
     /* offline before the app was cached: try again next time */
     metaP = null;
     return null;
   }));
 }
 
-/* Fills in what the deck itself didn't have: a label from the deck file (a new import) is kept. */
+/* Fills in what the deck itself didn't have: a label from the deck file (a new import) is kept. Then corrects the
+   book's mistakes; o keeps the file's text, which the card's key is made from. */
 function deckMetaApply(d: Deck, m: DeckMeta): void {
   const get = (k: string) => Object.hasOwn(m.ps, k) && typeof m.ps[k] === "string" ? posClean(m.ps[k]) : "";
   for (const k of d.cards) {
     if (!k.ps) {
-      const v = get(k.h + "|" + k.p + "|" + k.e) || get(k.h + "|" + k.p);
+      const v = get(kk(k)) || get((k.o || k).h + "|" + (k.o || k).p);
       if (v) {
         k.ps = v;
       }
@@ -173,6 +182,18 @@ function deckMetaApply(d: Deck, m: DeckMeta): void {
       k.x = k.x.replace(QEND, "$1？");
       if (k.xp && QEND.test(k.xp)) {
         k.xp = k.xp.replace(QEND, "$1？");
+      }
+    }
+    const f = Object.hasOwn(m.fix, kk(k)) ? m.fix[kk(k)] : null;
+    if (f) {
+      if (f.h || f.p || f.e) {
+        k.o = k.o || { h: k.h, p: k.p, e: k.e };
+        k.h = f.h || k.o.h;
+        k.p = f.p || k.o.p;
+        k.e = f.e || k.o.e;
+      }
+      for (const [a, b] of f.xp || []) {
+        k.xp = (k.xp || "").replaceAll(a, b);
       }
     }
   }

@@ -61,6 +61,8 @@ interface Card {
   ps?: string;
   /** 1: one of the book's characters (a person in the story), tagged Character */
   nm?: number;
+  /** what the deck file says, when the app corrected the hanzi, pinyin or meaning (word-info.ts): the card's key (kk) */
+  o?: { h: string; p: string; e: string };
 }
 
 /** A deck (a book). src: the name sync knows it by (the name it was installed under). */
