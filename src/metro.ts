@@ -271,7 +271,11 @@ const METRO_BOOKS: MetroBook[] = [
   },
   {
     line: "Y",
-    stations: ["dapinglin", "shisizhang", "jingan", "zhonghe", "zhongyuan", "banxin", "banqiao", "xinpuminsheng", "touqianzhuang", "ntip"],
+    stations: ["shisizhang", "xiulang", "jingping", "zhonghe", "qiaohe", "zhongyuan", "banxin", "xinpuminsheng", "touqianzhuang", "xingfu"],
+    stops: {
+      Y07: crossStop([2], 0), Y08: lesStop(1), Y09: lesStop(2), Y10: lesStop(3), Y11: crossStop([4], 3), Y12: lesStop(4), Y13: lesStop(5), Y14: lesStop(6), Y15: lesStop(7), Y16: crossStop([3], 7),
+      Y17: lesStop(8), Y18: lesStop(9), Y19: lesStop(10), Y20: { k: "book", a: 1, b: 10 },
+    },
     titles: ["言論自由的界線", "關於基改食品", "整型好不好", "傳統與現代", "代理孕母", "死刑的存廢", "增富人稅", "難民問題", "有核到底可不可？", "同性婚姻合法化"],
   },
   {
@@ -352,7 +356,7 @@ const stopSpan = (p: StopPlan) => p.k === "book" ? "The whole book" : p.k === "s
 /* ---------- every station of a book's line, each with its official stamp (plan/BOOKS.md §4) ----------
    A line's stops are all its stations by their official code, in the order you ride the book (its first lesson to its
    last). A branch's stations come right after the station they leave from: 北投 R22 → 新北投 R22A, 七張 G03 → 小碧潭
-   G03A, 大橋頭 O12 → O50…O54 (蘆洲). A book with stops (Books 1 to 4) fills them all: lessons, halves of a long lesson, reviews, a side trip; the
+   G03A, 大橋頭 O12 → O50…O54 (蘆洲). A book with stops (Books 1 to 5) fills them all: lessons, halves of a long lesson, reviews, a side trip; the
    other books' stops hold a lesson or nothing yet. */
 interface LineStop {
   /** the official code: R22A */

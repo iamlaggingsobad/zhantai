@@ -1,4 +1,4 @@
-/* Stops that aren't lessons (src/stop.ts) and long lessons over two stops: every station of the Red, Green, Blue and Orange lines has
+/* Stops that aren't lessons (src/stop.ts) and long lessons over two stops: every station of the Red, Green, Blue, Orange and Yellow lines has
    something to do. The book's lesson and test here are made up, never the book's own. */
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -146,6 +146,25 @@ test("every station of the Orange line has a stop too: four lessons in halves, f
   assert.equal(new Set(r.ids).size, 26);
   assert.equal(r.words, 840);
   assert.deepEqual(r.says, ["O17 Lessons 1–3", "O50 Listening", "O51 Tones", "O52 Listening", "O53 Tones", "O54 Listening", "O11 Book 1, Lessons 1–7", "O08 Books 2 and 3, Lessons 1–8", "O04 Lessons 9–11", "O01 The whole book"]);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("every station of the Yellow line has a stop too: ten lessons, and reviews with Books 2 to 4 from its first station on", async () => {
+  const { page, context, errors } = await open();
+  const r = await page.evaluate(() => {
+    const ps = lineStops(4);
+    const d = { id: "x", name: "ACICC_Book5", cards: Array.from({ length: 700 }, (_, i) => ({ h: "字", g: "B5L" + String(1 + Math.floor(i / 70)).padStart(2, "0") })) };
+    const s = lineStamps(d, { c: {} });
+    return { bare: ps.filter((p) => !p.plan).map((p) => p.code), les: ps.map((p) => p.lesson).filter(Boolean), ids: s.map((o) => o.id), words: s.reduce((a, o) => a + (o.prog?.n || 0), 0), first: METRO_BOOKS[4].stations.map((x) => ps.find((p) => p.st === x).lesson), says: ps.filter((p) => p.plan.k !== "les").map((p) => p.code + " " + stopSpan(p.plan)) };
+  });
+  const ten = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  assert.deepEqual(r.bare, []);
+  assert.deepEqual(r.les, ten);
+  assert.deepEqual(r.first, ten);
+  assert.equal(new Set(r.ids).size, 14);
+  assert.equal(r.words, 700);
+  assert.deepEqual(r.says, ["Y07 Book 2", "Y11 Book 4, Lessons 1–3", "Y16 Book 3, Lessons 1–7", "Y20 The whole book"]);
   assert.deepEqual(errors, []);
   await context.close();
 });
