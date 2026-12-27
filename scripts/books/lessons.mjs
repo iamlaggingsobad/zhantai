@@ -65,6 +65,9 @@ export function checkLesson(l) {
       zh(s.zh ?? "", s.en);
       [s.read ?? []].flat().forEach(x => zh(x, s.en));
       pic(s.pic, s.en);
+      if (s.vid && !/^[\w-]{11}$/.test(s.vid)) {
+        bad.push(`${s.en}: not a YouTube id`);
+      }
       s.ex?.forEach(x => {
         zh(x[0], s.en);
         au(x[2], s.en);
@@ -91,6 +94,8 @@ export function checkLesson(l) {
             bad.push(`${i.id}: another right one that isn't a choice`);
           }
           i.py || i.o.forEach(o => zh(o, i.id));
+        } else if (s.opt && i.k === "free" && i.q && !i.a) {
+          // about the learner: no example to compare with
         } else if (!["type", "order", "free"].includes(i.k) || !i.a?.length) {
           bad.push(`${i.id}: unknown kind, or no answer`);
         } else {

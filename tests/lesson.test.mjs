@@ -22,7 +22,8 @@ const LESSON = {
         { id: "w.2", k: "pick", q: "你 來 。", o: ["來", "不 來"] }] },
       { en: "Order and characters", vol: "b1w", page: 2, items: [
         { id: "w.3", k: "order", a: ["你 來 臺灣"], end: "。" },
-        { id: "w.4", k: "type", q: "你 來 。", a: ["你 來"], hz: 1 }] }] },
+        { id: "w.4", k: "type", q: "你 來 。", a: ["你 來"], hz: 1 }] },
+      { en: "About you", opt: 1, vid: "3TZC4Uid45E", items: [{ id: "w.5", k: "free", q: "你 來 不 來 臺灣 ？" }] }] },
   ],
 };
 
@@ -195,7 +196,16 @@ test("practice: typed, picked and ordered answers are checked, kept, and finish 
   await type(d, "你來");
   assert.equal(await page.locator("#lsn .ls-dn").count(), 3);
   await page.click("#lsnx");
-  assert.match(await page.innerText("#toast"), /Lesson 1 finished/);
+  assert.match(await page.innerText("#toast"), /Lesson 1 finished/, "without the optional questions");
+  await page.click("#lsgo");
+  const e = page.locator(".ls-set").nth(2);
+  assert.equal(await e.locator(".ls-ct").innerText(), "Optional");
+  await e.locator("summary").click();
+  const a5 = e.locator("a");
+  assert.deepEqual([await a5.getAttribute("href"), await a5.getAttribute("target"), await a5.getAttribute("rel")], ["https://www.youtube.com/watch?v=3TZC4Uid45E", "_blank", "noopener"]);
+  await item(page, "w.5").getByText("Done", { exact: true }).click();
+  assert.match(await e.locator(".ls-ct").innerText(), /✓ Done/);
+  await page.click("#lsb");
   await context.setOffline(true);
   await page.click("#lsgo");
   await page.waitForSelector("#lsm h2");
@@ -467,6 +477,10 @@ test("the checker finds a word without pinyin and an id used twice; lessons beco
   p.parts[2].sets[0].items[1].hear[1] = "女 ： 他 來 。";
   delete p.pics;
   assert.equal(checkLesson(p).length, 2, "a word in the second turn, and a picture that isn’t there");
+  const q = structuredClone(LESSON);
+  delete q.parts[2].sets[2].opt;
+  q.parts[2].sets[2].vid = "https://example.com/";
+  assert.equal(checkLesson(q).length, 2, "a question without an answer that isn't optional, and a video that isn't a YouTube id");
   const dir = await mkdtemp(join(tmpdir(), "zt-les-"));
   assert.deepEqual(lessonVols(dir), {});
   await mkdir(join(dir, "b1"));

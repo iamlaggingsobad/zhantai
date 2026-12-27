@@ -28,7 +28,7 @@ interface LsItem {
   /** said by this device's voice, not shown before the answer (an official test, here or in stop.ts); a dialogue line by
       line, each with who says it ("男 ： 你 好 。"), a voice for each */
   hear?: string | string[];
-  /** free (a: an example, line by line): the answer is spoken: record yourself, then compare */
+  /** free (a: an example, line by line; none: about the learner, only done or not): the answer is spoken: record yourself, then compare */
   rec?: 1;
   /** the book's recording of it */
   au?: LsAu;
@@ -40,8 +40,9 @@ interface LsItem {
   note?: string;
   pic?: LsPic;
 }
-/** half: of a long lesson over two stops, 1 when it goes with the first; hear: as an item's, for all its questions */
-interface LsSet { zh?: string; en: string; vol?: string; page?: number; half?: 1; hear?: string | string[]; au?: LsAu; say?: string[]; text?: string[]; ex?: [string, string, LsAu?][]; read?: string | string[]; ask?: string; pic?: LsPic; items: LsItem[] }
+/** half: of a long lesson over two stops, 1 when it goes with the first; opt: extra practice a finished lesson doesn't need;
+    vid: the publisher's animation of it, a YouTube id; hear: as an item's, for all its questions */
+interface LsSet { zh?: string; en: string; vol?: string; page?: number; half?: 1; opt?: 1; vid?: string; hear?: string | string[]; au?: LsAu; say?: string[]; text?: string[]; ex?: [string, string, LsAu?][]; read?: string | string[]; ask?: string; pic?: LsPic; items: LsItem[] }
 interface LsPart {
   id: string;
   type: "text" | "vocab" | "sets";
@@ -101,7 +102,7 @@ const lsMark = (id: string) => {
   }
 };
 /** exercises are done by their answers, so half a lesson's and the whole one's agree */
-const lsPartDone = (p: LsPart) => p.sets ? p.sets.every(s => lsOkSet(s) === s.items.length) : lsDone(p.id);
+const lsPartDone = (p: LsPart) => p.sets ? p.sets.every(s => s.opt || lsOkSet(s) === s.items.length) : lsDone(p.id);
 /** the half of a lesson that is one stop: its dialogue, words and grammar; the practice (and Book 6's third text) comes with the second */
 function lsHalf(l: Lesson, half: 1 | 2): Lesson {
   const parts = l.parts.map(p => /\.g$/.test(p.id) ? { ...p, sets: p.sets!.filter(s => (s.half === 1) === (half === 1)) } : p);
@@ -760,11 +761,11 @@ function lsSet(s: LsSet, p: LsPart, at: number) {
   const key = p.id + "." + at;
   const d = document.createElement("details");
   d.className = "ls-set";
-  d.open = lsOpen.get(key) ?? p.sets!.findIndex(x => lsOkSet(x) < x.items.length) === at;
+  d.open = lsOpen.get(key) ?? p.sets!.findIndex(x => !x.opt && lsOkSet(x) < x.items.length) === at;
   const count = lsEl("span", "ls-ct");
   const paint = () => {
     const n = lsOkSet(s);
-    count.textContent = n === s.items.length ? "✓ Done" : `${n} / ${s.items.length}`;
+    count.textContent = n === s.items.length ? "✓ Done" : s.opt && !n ? "Optional" : `${n} / ${s.items.length}`;
     count.classList.toggle("ok", n === s.items.length);
   };
   const t = lsEl("span", "ls-st");
@@ -782,6 +783,14 @@ function lsSet(s: LsSet, p: LsPart, at: number) {
     }
     s.text?.forEach(x => body.append(lsEl("p", "", ...zhRuns(x))));
     s.ex?.forEach(x => body.append(lsLine(x[0], x[1], x[2])));
+    if (s.vid) {
+      const a = lsEl("a", "ls-bk", "Watch the animation (YouTube)") as HTMLAnchorElement;
+      a.href = "https://www.youtube.com/watch?v=" + encodeURIComponent(s.vid);
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.addEventListener("click", lsHush);
+      body.append(a);
+    }
     if (s.read) {
       body.append(...[s.read].flat().map(x => lsLine(x, "")));
     }
@@ -1196,6 +1205,15 @@ function lsItem(it: LsItem, done: () => void) {
       fb.className = "ls-fb ok";
       fb.append("✓ Done before");
     }
+  }
+  if (it.k === "free" && !it.a) {
+    btns.append(lsBtn("btn2", "Done", () => say(true, "Done")));
+    if (was) {
+      fb.className = "ls-fb ok";
+      fb.append("✓ Done before");
+    }
+    box.append(inp, btns, fb);
+    return box;
   }
   btns.append(show);
   if (it.rec) {
