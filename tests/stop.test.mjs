@@ -1,4 +1,4 @@
-/* Stops that aren't lessons (src/stop.ts) and long lessons over two stops: every station of the Red, Green, Blue, Orange and Yellow lines has
+/* Stops that aren't lessons (src/stop.ts) and long lessons over two stops: every station of the six books' lines has
    something to do. The book's lesson and test here are made up, never the book's own. */
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -20,7 +20,7 @@ const it = (id) => ({ id, k: "pick", q: "你 來 。", o: ["來", "不"] });
 const LONG = {
   v: 1, book: 1, n: 6, zh: "測試", en: "Long", words,
   parts: [
-    ...[1, 2].flatMap((n) => [{ id: "l6.t" + n, type: "text", zh: "對話", en: "Dialogue " + n, lines: [{ who: "甲", zh: "你 來 。", en: "Come." }] }, { id: "l6.v" + n, type: "vocab", zh: "生詞", en: "Words " + n, words: ["你"] }]),
+    ...[1, 2, 3].flatMap((n) => [{ id: "l6.t" + n, type: "text", zh: "對話", en: "Dialogue " + n, lines: [{ who: "甲", zh: "你 來 。", en: "Come." }] }, { id: "l6.v" + n, type: "vocab", zh: "生詞", en: "Words " + n, words: ["你"] }]),
     { id: "l6.g", type: "sets", zh: "文法", en: "Grammar", sets: [set("First", [it("l6.g.1")], { half: 1 }), set("Second", [it("l6.g.2")])] },
     { id: "l6.w", type: "sets", zh: "練習", en: "Practice", sets: [set("Work", [it("l6.w.1")])] }],
 };
@@ -169,6 +169,26 @@ test("every station of the Yellow line has a stop too: ten lessons, and reviews 
   await context.close();
 });
 
+test("every station of the Brown line has a stop too: ten lessons, nine of them over two stations, and reviews with Books 1 to 3", async () => {
+  const { page, context, errors } = await open();
+  const r = await page.evaluate(() => {
+    const ps = lineStops(5);
+    const d = { id: "x", name: "ACICC_Book6", cards: Array.from({ length: 1000 }, (_, i) => ({ h: "字", g: "B6L" + String(1 + Math.floor(i / 100)).padStart(2, "0") })) };
+    const s = lineStamps(d, { c: {} });
+    return { bare: ps.filter((p) => !p.plan).map((p) => p.code), les: ps.map((p) => p.lesson).filter(Boolean), halves: ps.filter((p) => p.plan.half).map((p) => p.lesson + "/" + p.plan.half), ids: s.map((o) => o.id), words: s.reduce((a, o) => a + (o.prog?.n || 0), 0), first: METRO_BOOKS[5].stations.map((x) => ps.find((p) => p.st === x).lesson), says: ps.filter((p) => p.plan.k !== "les").map((p) => p.code + " " + stopSpan(p.plan)) };
+  });
+  const ten = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], long = ten.filter((n) => n !== 7);
+  assert.deepEqual(r.bare, []);
+  assert.deepEqual([...new Set(r.les)], ten);
+  assert.deepEqual(r.halves, long.flatMap((n) => [n + "/1", n + "/2"]));
+  assert.deepEqual(r.first, ten);
+  assert.equal(new Set(r.ids).size, 24);
+  assert.equal(r.words, 1000);
+  assert.deepEqual(r.says, ["BR24 Book 3", "BR11 Book 2, Lessons 1–6", "BR09 Book 1, Lessons 1–7", "BR02 Lessons 7–10", "BR01 The whole book"]);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("Book 2: a listening side trip, and a review that mixes in Book 1's words", async () => {
   const { page, context, errors } = await open();
   await page.evaluate(async () => {
@@ -304,8 +324,8 @@ test("a long lesson opens by its half: its dialogue, words and grammar; the prac
     return page.evaluate(() => [$("lstag").textContent, ...ls.l.parts.map((p) => p.id.slice(3) + (p.sets ? p.sets.map((s) => s.en).join() : ""))]);
   };
   assert.deepEqual(await parts(1), ["R21", "t1", "v1", "gFirst"]);
-  assert.deepEqual(await parts(2), ["R20", "t2", "v2", "gSecond", "wWork"]);
-  assert.equal((await parts()).length, 7);
+  assert.deepEqual(await parts(2), ["R20", "t2", "v2", "t3", "v3", "gSecond", "wWork"]);
+  assert.equal((await parts()).length, 9);
   assert.deepEqual(errors, []);
   await context.close();
 });

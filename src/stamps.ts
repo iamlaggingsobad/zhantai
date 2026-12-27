@@ -209,7 +209,7 @@ function lessonStamps(d: Deck, p: Pick<Prog, "c" | "m">) {
   });
 }
 
-/** a deck's stops in ride order. A book that fills its line (Books 1 to 5): its lessons, the first half of a long lesson (its own
+/** a deck's stops in ride order. A book that fills its line (all six do): its lessons, the first half of a long lesson (its own
     stamp S:R21, earned with that half's words, or with the whole lesson), the reviews, the side trips and the book review
     (S:R25, earned on their own page). Any other deck: its lessons */
 function lineStamps(d: Deck, p: Pick<Prog, "c" | "m">): (Stamp & { g: string })[] {

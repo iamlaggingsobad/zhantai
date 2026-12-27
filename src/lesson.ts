@@ -86,10 +86,10 @@ const lsMark = (id: string) => {
 };
 /** exercises are done by their answers, so half a lesson's and the whole one's agree */
 const lsPartDone = (p: LsPart) => p.sets ? p.sets.every(s => lsOkSet(s) === s.items.length) : lsDone(p.id);
-/** the half of a lesson that is one stop: its dialogue, words and grammar; the practice comes with the second */
+/** the half of a lesson that is one stop: its dialogue, words and grammar; the practice (and Book 6's third text) comes with the second */
 function lsHalf(l: Lesson, half: 1 | 2): Lesson {
   const parts = l.parts.map(p => /\.g$/.test(p.id) ? { ...p, sets: p.sets!.filter(s => (s.half === 1) === (half === 1)) } : p);
-  return { ...l, parts: parts.filter(p => p.sets ? p.sets.length && (half === 2 || /\.g$/.test(p.id)) : p.id.endsWith(String(half))) };
+  return { ...l, parts: parts.filter(p => p.sets ? p.sets.length && (half === 2 || /\.g$/.test(p.id)) : p.id.endsWith("1") === (half === 1)) };
 }
 const lsPy = () => LS.get("lsPy", "1") === "1";
 const lsEn = () => LS.get("lsEn", "0") === "1";
