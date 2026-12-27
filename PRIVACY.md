@@ -23,10 +23,11 @@ on the newest 100.
 - **With a sync code** no name or email is asked for, only an optional nickname you choose. The server keeps only a
   hash of the code, so nobody can read the code back from it; your devices keep the code itself so Settings can show it
   again. To limit new accounts, the server counts them per internet address for one day (the address stored hashed,
-  deleted the next day). Sync code accounts that never stored any progress are deleted after 30 days.
+  deleted the next day). Sync code accounts that never stored any progress are deleted after 30 days,
+  unless they may open the book pages.
 - **Stored on the server** (Cloudflare D1): that name and email, or your nickname; your study progress per card; your notes; how many
   answers you gave each day; a log of each answer (which word, when, how you did, how long you took); the stamps you
-  earned; and sign-in sessions (stored as hashes).
+  earned; whether you may open the book pages, and which invite link let you in; and sign-in sessions (stored as hashes).
 - **Not stored**: your decks and audio (they stay on your devices), your location, contacts or anything else
   from your Google account.
 - **Who can see it**: only you, through your own sign-in. It isn't sold, shared or used for ads, and there are no

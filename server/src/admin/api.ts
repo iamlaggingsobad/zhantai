@@ -349,6 +349,7 @@ export async function daily(env: Env, now = Date.now()): Promise<number> {
   for (const id of ids) {
     await env.DB.batch([
       ...TABLES.map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(id)),
+      env.DB.prepare("UPDATE book_invites SET used_by = 'deleted' WHERE used_by = ?").bind(id),
       env.DB.prepare("DELETE FROM users WHERE id = ? AND deleted_at IS NOT NULL").bind(id),
       log(env, "cron", "wipe", id),
     ]);

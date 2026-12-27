@@ -315,6 +315,10 @@ test("book invite link: lets one signed-in account in, once, until it expires; l
   assert.equal((await join(code, a.body.token)).status, 410, "removed by the admin: the old link doesn't let them back in");
   env.DB.db.prepare("UPDATE book_invites SET expires_at = 1 WHERE used_by IS NULL").run();
   assert.equal((await join(next, b.body.token)).status, 410, "expired");
+  const left = await idOf("friend-a");
+  assert.equal((await call("DELETE", "/me", undefined, a.body.token)).status, 200);
+  assert.ok(!JSON.stringify(env.DB.db.prepare("SELECT * FROM book_invites").all()).includes(left), "a deleted account leaves no trace on its link");
+  assert.equal((await join(code, b.body.token)).status, 410, "and the link stays used");
   delete env.APP_URL;
 });
 

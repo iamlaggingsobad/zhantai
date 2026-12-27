@@ -170,7 +170,10 @@ export async function linkGoogle(req: Request, env: Env, s: Session): Promise<Re
     throw new HttpError(409, "that Google account already has its own progress. Sign in with Google on this device instead, or use another Google account");
   }
   const steps = other
-    ? ["sessions", "users"].map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE ${t === "users" ? "id" : "user_id"} = ?`).bind(other.id))
+    ? [
+        env.DB.prepare("UPDATE book_invites SET used_by = ? WHERE used_by = ?").bind(s.userId, other.id),
+        ...["sessions", "users"].map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE ${t === "users" ? "id" : "user_id"} = ?`).bind(other.id)),
+      ]
     : [];
   await env.DB.batch([
     ...steps,
