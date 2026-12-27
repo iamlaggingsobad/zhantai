@@ -1,4 +1,4 @@
-/* Stops that aren't lessons (src/stop.ts) and long lessons over two stops: every station of the Red and Green lines has
+/* Stops that aren't lessons (src/stop.ts) and long lessons over two stops: every station of the Red, Green and Blue lines has
    something to do. The book's lesson and test here are made up, never the book's own. */
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -108,6 +108,25 @@ test("every station of the Green line has a stop too: each lesson, Lesson 13 in 
   assert.equal(new Set(r.ids).size, 20);
   assert.equal(r.words, 660);
   assert.deepEqual(r.says, ["G03A Listening", "G05 Lessons 1–4", "G10 Book 1, Lessons 1–8", "G19 The whole book"]);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("every station of the Blue line has a stop too: six lessons in halves, reviews, one with Books 1 and 2", async () => {
+  const { page, context, errors } = await open();
+  const r = await page.evaluate(() => {
+    const ps = lineStops(2);
+    const size = [56, 56, 74, 64, 68, 65, 75, 85, 70, 68, 85, 84];
+    const d = { id: "x", name: "ACICC_Book3", cards: size.flatMap((n, i) => Array.from({ length: n }, () => ({ h: "字", g: "B3L" + String(i + 1).padStart(2, "0") }))) };
+    const s = lineStamps(d, { c: {} });
+    return { bare: ps.filter((p) => !p.plan).map((p) => p.code), les: ps.filter((p) => p.lesson).map((p) => p.lesson), ids: s.map((o) => o.id), words: s.reduce((a, o) => a + (o.prog?.n || 0), 0), first: METRO_BOOKS[2].stations.map((x) => ps.find((p) => p.st === x).lesson), says: ps.filter((p) => p.plan.k !== "les").map((p) => p.code + " " + stopSpan(p.plan)) };
+  });
+  assert.deepEqual(r.bare, []);
+  assert.deepEqual(r.les, [1, 2, 3, 3, 4, 5, 5, 6, 6, 7, 8, 9, 10, 10, 11, 11, 12, 12]);
+  assert.deepEqual(r.first, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  assert.equal(new Set(r.ids).size, 23);
+  assert.equal(r.words, 850);
+  assert.deepEqual(r.says, ["BL19 Lessons 1–3", "BL12 Books 1 and 2, Lessons 1–7", "BL09 Lessons 7–9", "BL04 Lessons 10–11", "BL01 The whole book"]);
   assert.deepEqual(errors, []);
   await context.close();
 });

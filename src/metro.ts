@@ -250,7 +250,12 @@ const METRO_BOOKS: MetroBook[] = [
   },
   {
     line: "BL",
-    stations: ["nangangex", "cityhall", "sysmemorial", "zxdunhua", "zxfuxing", "taipeimain", "ximen", "longshan", "banqiao", "fareastern", "tucheng", "dingpu"],
+    stations: ["nangangex", "nangang", "kunyang", "cityhall", "sysmemorial", "zxfuxing", "shandao", "ximen", "longshan", "xinpu", "fuzhong", "tucheng"],
+    stops: {
+      BL23: lesStop(1), BL22: lesStop(2), BL21: lesStop(3, 1, 37), BL20: lesStop(3, 2), BL19: revStop(1, 3), BL18: lesStop(4), BL17: lesStop(5, 1, 33), BL16: lesStop(5, 2),
+      BL15: lesStop(6, 1, 32), BL14: lesStop(6, 2), BL13: lesStop(7), BL12: crossStop([1, 2], 7), BL11: lesStop(8), BL10: lesStop(9), BL09: revStop(7, 9), BL08: lesStop(10, 1, 33),
+      BL07: lesStop(10, 2), BL06: lesStop(11, 1, 42), BL05: lesStop(11, 2), BL04: revStop(10, 11), BL03: lesStop(12, 1, 42), BL02: lesStop(12, 2), BL01: { k: "book", a: 1, b: 12 },
+    },
     titles: ["開學了", "八折起", "外套帶了沒有？", "我愛台灣的人情味", "現在流行什麼？", "到鄉下住一晚！", "我最親的家「人」", "我想做自己", "網購時代", "我住院了", "台灣故事", "我要去投票"],
   },
   {
@@ -341,7 +346,7 @@ const stopSpan = (p: StopPlan) => p.k === "book" ? "The whole book" : p.k === "s
 /* ---------- every station of a book's line, each with its official stamp (plan/BOOKS.md §4) ----------
    A line's stops are all its stations by their official code, in the order you ride the book (its first lesson to its
    last). A branch's stations come right after the station they leave from: 北投 R22 → 新北投 R22A, 七張 G03 → 小碧潭
-   G03A, 大橋頭 O12 → O50…O54 (蘆洲). A book with stops (Books 1 and 2) fills them all: lessons, halves of a long lesson, reviews, a side trip; the
+   G03A, 大橋頭 O12 → O50…O54 (蘆洲). A book with stops (Books 1 to 3) fills them all: lessons, halves of a long lesson, reviews, a side trip; the
    other books' stops hold a lesson or nothing yet. */
 interface LineStop {
   /** the official code: R22A */
