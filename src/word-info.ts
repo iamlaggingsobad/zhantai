@@ -131,7 +131,7 @@ function nameAnswerOk(v: string, c: Card): boolean {
    xq lists the words (same key) whose example sentence is a question that the book ends with 。.
    fix corrects the books' own mistakes (same key): h, p, e the right text, xp [wrong, right] pairs in the example's pinyin.
    META_V must match its v: a book whose mv is lower gets the labels again. */
-const META_V = 3;
+const META_V = 4;
 /* a full stop at the end, maybe after a question mark (？。); the same rule as QEND in scripts/deck-meta.mjs */
 const QEND = /(\s*)(?:[？?]\s*)?[。.]\s*$/;
 /** data/deck-meta.json, read: v its version, ps word types, nm the people's names, xq example questions, fix corrections */

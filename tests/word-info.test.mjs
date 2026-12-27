@@ -280,3 +280,24 @@ test("the books' own mistakes are corrected on the card; its progress, note and 
     assert.deepEqual(b.errors, []);
   }
 });
+
+test("numbers are back in the example sentences' pinyin, on a book already corrected once too, and typed answers match", async () => {
+  const meta = JSON.parse(await readFile(join(ROOT, "data", "deck-meta.json"), "utf8"));
+  const long = Object.values(meta.fix).flatMap((f) => (f.xp || []).filter(([a]) => a.length > 20));
+  assert.ok(long.length > 90);
+  const tower = { h: "台北101", p: "tái běi 1 1", e: "Taipei 101, the tallest building in Taiwan. It was also the tallest building in the world from 2004 to 2010.", x: "台北101是台灣最高的建築，從2004年到2010年曾是世界第一高樓。", g: "B2L02" };
+  const raw = "tái běi 1 1 shì tái wān zuì gāo de jiàn zhù ， cóng 2 4 nián dào 2 1 nián céng shì shì jiè dì yì gāo lóu 。";
+  const { page, errors } = await openApp(app);
+  for (const xp of [raw, raw.replace("1 1 shì", "101 shì")]) {
+    await seed(page, { cards: [{ ...tower, xp }, ...cards.slice(0, 5)] });
+    await upgraded(page);
+    assert.equal((await deckCard(page, "台北101")).xp, "tái běi 101 shì tái wān zuì gāo de jiàn zhù ， cóng 2004 nián dào 2010 nián céng shì shì jiè dì yì gāo lóu 。");
+  }
+  const bad = await page.evaluate((all) => all.flatMap(([, p]) => {
+    const c = { h: "", p, e: "" };
+    const plain = p.normalize("NFD").replace(/[\u0300\u0301\u0304\u030c]/g, "").normalize("NFC");
+    return gradeField("p", p, c) === "ok" && gradeField("p", p.replace(/ /g, " ").replace(/ ，/g, ","), c) === "ok" && gradeField("p", plain, c) !== "ok" ? [] : [p];
+  }), long);
+  assert.deepEqual(bad, [], "the right pinyin is right, without its tones it isn't");
+  assert.deepEqual(errors, []);
+});

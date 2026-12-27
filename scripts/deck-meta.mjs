@@ -19,7 +19,7 @@ const JSZip = await lib("jszip.min.js");
 const { decompress } = await lib("fzstd.js");
 
 /* Raise when the output changes in a way installed books should pick up (the app re-applies a newer version). */
-const VERSION = 3;
+const VERSION = 4;
 
 /* People's names, checked by hand: the book's characters and real or famous people (and the pandas). Places,
    countries, languages, brands, festivals and surnames (林, 黃) are everyday words, so they are left out. */
@@ -75,6 +75,48 @@ const FIX = {
 /* the same in the example sentences' pinyin, in every book */
 const FIX_XP = [["xīng qī", "xīng qí"], ["bèi qiáng zhì", "bèi qiǎng zhì"], ["tái běi 1 1 ", "tái běi 101 "], ["K T V", "KTV"], ["E M B A", "EMBA"], ["S S L", "SSL"], ["L E D", "LED"], ["B B C", "BBC"], ["A y a k o", "Ayako"], ["W I H a r p e r", "WI Harper"]];
 
+/* The decks' pinyin lost every 0 and 5 of a number ("2 2 4 nián" for 2024年): the sentence's pinyin with its numbers put back,
+   or null when it has none wrong. One pinyin token goes with each character. */
+function numbersBack(x, xp) {
+  const half = t => t.replace(/[０-９]/g, d => String.fromCharCode(d.charCodeAt(0) - 0xfee0));
+  const want = half(x).match(/\d+(?:[.,]\d+)*|[A-Za-z]+|\p{Script=Han}|[^\s]/gu) || [];
+  const have = half(xp).split(" ").filter(Boolean);
+  const out = [];
+  let i = 0;
+  for (const w of want) {
+    if (/^\d/.test(w)) {
+      while (i < have.length && /^[\d.,]+$/.test(have[i])) {
+        i++;
+      }
+      out.push(w);
+    } else if (/^[A-Za-z]/.test(w)) {
+      let got = "";
+      while (i < have.length && got.length < w.length) {
+        got += have[i++];
+      }
+      if (got !== w) {
+        return undefined;
+      }
+      out.push(w);
+    } else if (/\p{Script=Han}/u.test(w)) {
+      if (!/^\p{Script=Latin}/u.test(have[i] || "")) {
+        return undefined;
+      }
+      out.push(have[i++]);
+    } else {
+      if (have[i] !== w) {
+        return undefined;
+      }
+      out.push(have[i++]);
+    }
+  }
+  if (i !== have.length) {
+    return undefined;
+  }
+  const s = out.join(" ").replace(/(\d) %/g, "$1%");
+  return s === xp ? null : s;
+}
+
 async function notes(file) {
   const zip = await JSZip.loadAsync(await readFile(file));
   const name = ["collection.anki21b", "collection.anki21", "collection.anki2"].find(n => zip.file(n));
@@ -114,6 +156,8 @@ const seenPeople = new Set();
 const asks = new Set();
 const fix = {};
 const fixed = new Set();
+const odd = [];
+let numbers = 0;
 for (const b of books) {
   for (const n of await notes(join(ROOT, "decks", b))) {
     if (!n.h) {
@@ -127,6 +171,16 @@ for (const b of books) {
     }
     const f = FIX[n.h + "|" + n.p];
     const xp = FIX_XP.filter(([a]) => n.xp.includes(a));
+    if (/[\d０-９]/.test(n.x)) {
+      const was = xp.reduce((t, [a, b]) => t.replaceAll(a, b), n.xp);
+      const now = numbersBack(n.x, was);
+      if (now === undefined) {
+        odd.push(n.h + ": " + n.x + " | " + n.xp);
+      } else if (now) {
+        xp.push([was, now].map(t => t.replace(/\s*[。？！]$/, "")));
+        numbers++;
+      }
+    }
     if (f || xp.length) {
       fix[n.h + "|" + n.p + "|" + n.e] = { ...f, ...(xp.length ? { xp } : {}) };
     }
@@ -168,6 +222,9 @@ const unused = Object.keys(FIX).filter(k => !fixed.has(k));
 if (unused.length) {
   throw new Error("Corrections for cards the decks don't have: " + unused.join(", "));
 }
+if (odd.length) {
+  throw new Error("Numbers in example sentences that don't line up with their pinyin:\n" + odd.join("\n"));
+}
 const out = { v: VERSION, ps, nm: [...people].sort(), xq: [...asks].sort(), fix };
 await writeFile(join(ROOT, "data", "deck-meta.json"), JSON.stringify(out) + "\n");
-console.log(`data/deck-meta.json: ${Object.keys(ps).length} words with a part of speech (${split} split by meaning), ${people.size} people, ${asks.size} example questions, ${fixed.size} cards and ${Object.keys(fix).length} in all corrected, from ${books.length} books`);
+console.log(`data/deck-meta.json: ${Object.keys(ps).length} words with a part of speech (${split} split by meaning), ${people.size} people, ${asks.size} example questions, ${fixed.size} cards and ${Object.keys(fix).length} in all corrected (${numbers} with numbers), from ${books.length} books`);
