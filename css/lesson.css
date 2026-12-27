@@ -74,6 +74,11 @@ textarea.ls-in{min-height:112px;resize:vertical}
 .ls-fb.ok{color:var(--logo)}
 .ls-fb.bad{color:var(--seal)}
 .ls-best{margin-top:var(--p2)}
+/* speaking: record, listen, compare */
+.ls-mic{margin-bottom:var(--p3)}
+.ls-mic .btn2{gap:var(--p2)}
+.ls-mic .ls-on{border-color:var(--seal);color:var(--seal);font-variant-numeric:tabular-nums}
+#ls .ls-mic .ls-note{margin-top:var(--p2)}
 /* above the Next button, so a word left open is never in its way */
 .ls-s{position:absolute;inset:auto 0 100%;z-index:2;padding:var(--p3) var(--p4) var(--p4);border-radius:14px 14px 0 0;background:var(--card);box-shadow:0 -10px 20px -8px rgba(0,0,0,.25);animation:rise .25s var(--ease) both}
 .ls-s>*{max-width:640px;margin:0 auto!important}

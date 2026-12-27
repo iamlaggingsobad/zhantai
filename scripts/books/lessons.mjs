@@ -37,6 +37,12 @@ export function checkLesson(l) {
     return out.trim();
   };
   const pic = (p, at) => {
+    if (p?.n) {
+      if (!(p.alt && /^b\dm$/.test(p.vol) && p.page > 0 && p.wh?.length === 2 && l.pics?.[p.n])) {
+        bad.push(`${at}: bad picture`);
+      }
+      return;
+    }
     if (p && !(p.alt && /^b\d[tw]$/.test(p.vol) && p.page > 0 && p.box?.length === 4 && p.box[0] < p.box[2] && p.box[1] < p.box[3] && p.box.every(v => v >= 0 && v <= 1))) {
       bad.push(`${at}: bad picture`);
     }
@@ -65,12 +71,12 @@ export function checkLesson(l) {
       });
       s.say?.forEach(x => zh(x, s.en));
       au(s.au, s.en);
-      zh(s.hear ?? "", s.en);
+      [s.hear ?? []].flat().forEach(x => zh(x, s.en));
       for (const i of s.items) {
         id(i.id);
         pic(i.pic, i.id);
         zh(i.q ?? "", i.id);
-        zh(i.hear ?? "", i.id);
+        [i.hear ?? []].flat().forEach(x => zh(x, i.id));
         i.say?.forEach(x => zh(x, i.id));
         au(i.au, i.id);
         i.op?.forEach(x => pic(x, i.id));

@@ -3,17 +3,19 @@
    read the books gets the official test of those lessons, or their grammar points where there is none (Lessons 1–3).
    Only the first try counts, and 80% stamps the stop (S:R25). A test left half way goes on from there. */
 /** a question, with what it goes with: what to do, a text to read, something to hear */
-interface StQ { it: LsItem; ask?: string; read?: string[]; hear?: string }
+interface StQ { it: LsItem; ask?: string; read?: string[]; pic?: LsPic; hear?: string | string[] }
 interface StRun { code: string; words: Lesson["words"]; qs: StQ[]; at: number; miss: number[]; said: boolean; end: boolean }
 
 const ST_PASS = .8;
 let st: StRun | null = null;
+/** speaking and free writing: compared with an example, so they don't count */
+const stOpen = (q: StQ) => q.it.k === "free";
 /** a stamp was earned here: closing redraws the screen behind (closeLesson) */
 let stNew = false;
 
 const stKeep = () => LS.set("stAt", st && !st.end && st.at ? JSON.stringify(st) : "");
 const stSets = (l: Lesson) => l.parts.flatMap(p => p.sets || []);
-const stFrom = (s: LsSet): StQ[] => s.items.map(it => ({ it, ask: s.ask || s.en, read: s.read ? [s.read].flat() : undefined, hear: it.hear || s.hear }));
+const stFrom = (s: LsSet): StQ[] => s.items.map(it => ({ it, ask: s.ask || s.en, read: s.read ? [s.read].flat() : undefined, pic: s.pic, hear: it.hear || s.hear }));
 
 /** the deck's words a question can be made of: plain characters, and an English without characters in it */
 function stWords(d: Deck, a: number, b: number) {
@@ -72,7 +74,7 @@ async function stPick(book: number, no: number, n: number, words: Lesson["words"
     return [];
   }
   Object.assign(words, l.words);
-  const plain = stSets({ ...l, parts: l.parts.filter(x => part.test(x.id)) }).filter(s => !s.pic && !s.read && s.items.every(i => i.k !== "free" && !i.pic));
+  const plain = stSets({ ...l, parts: l.parts.filter(x => part.test(x.id)) }).filter(s => !s.pic && !s.read && s.items.every(i => i.k !== "free" && !i.pic && !i.op));
   return lsMix(plain.flatMap(stFrom)).slice(0, n);
 }
 
@@ -222,6 +224,7 @@ function stDraw() {
   st!.said = false;
   stKeep();
   lsHush();
+  lsVoiceOff();
   lsShut();
   const bar = lsEl("div", "ls-pg", lsEl("i", ""));
   bar.setAttribute("aria-hidden", "true");
@@ -229,13 +232,15 @@ function stDraw() {
   $("lsn").replaceChildren(bar);
   const box = lsEl("div", "ls-w", lsEl("p", "ls-no", `${at + 1} of ${qs.length}`), lsEl("h2", "ls-qh", ...zhRuns(q.ask || "")));
   if (q.hear) {
-    const t = lsPlain(q.hear);
+    const t = lsTurns(q.hear);
     const b = lsBtn("btn2 ls-hear", "", () => void lsSay(t));
     b.innerHTML = ic("volume") + "Listen";
     box.append(b);
-    const words = lsEl("div", "ls-said" + (stVoice() || ls.cards.get(t)?.a ? " hid" : ""), lsLine(q.hear, ""));
-    box.append(words);
+    box.append(lsEl("div", "ls-said" + (stVoice() || (typeof t === "string" && ls.cards.get(t)?.a) ? " hid" : ""), ...[q.hear].flat().map(x => lsLine(x, ""))));
     void lsSay(t);
+  }
+  if (q.pic) {
+    box.append(lsPic(q.pic));
   }
   q.read?.forEach(x => box.append(lsLine(x, "")));
   box.append(lsItem(q.it, () => undefined));
@@ -265,7 +270,7 @@ function stNext() {
     closeLesson();
     return;
   }
-  if (st.at >= 0 && !st.said) {
+  if (st.at >= 0 && !st.said && !stOpen(st.qs[st.at])) {
     st.miss.push(st.at);
   }
   st.at++;
@@ -280,8 +285,9 @@ function stNext() {
 function stDone() {
   const { qs, miss, code } = st!;
   const li = ls.l!.book - 1;
-  const n = qs.length - miss.length;
-  const need = Math.ceil(qs.length * ST_PASS);
+  const all = qs.filter(q => !stOpen(q)).length;
+  const n = all - miss.length;
+  const need = Math.ceil(all * ST_PASS);
   const pass = n >= need;
   const id = "S:" + code;
   const had = !!stampsGot()[id];
@@ -303,7 +309,10 @@ function stDone() {
     box.append(s);
   }
   const h = lsEl("h2", "", pass ? had ? "Still got it" : "Stamped" : "Not yet");
-  box.append(h, lsEl("p", "", `${n} of ${qs.length} right first try. ${pass ? "" : `${need} stamps it.`}`));
+  box.append(h, lsEl("p", "", `${n} of ${all} right first try. ${pass ? "" : `${need} stamps it.`}`));
+  if (all < qs.length) {
+    box.append(lsEl("p", "ls-note", "Speaking and writing don’t count: you compared those yourself."));
+  }
   if (miss.length) {
     box.append(lsEl("p", "ls-ask", "Look at these again"));
     miss.forEach(i => {
@@ -311,7 +320,8 @@ function stDone() {
       const a = (it.o || it.a)![0];
       const d = lsEl("div", "ls-again");
       if (hear || it.q) {
-        d.append(lsZh(hear && hear.length < 80 && !it.q ? hear : it.q || ""));
+        const h = [hear || ""].flat().join(" ");
+        d.append(lsZh(h && h.length < 80 && !it.q ? h : it.q || ""));
       }
       const r = lsEl("div", "ls-ans", "→ ");
       r.append(it.py && it.o ? pyNode(a) : lsZh(it.k === "order" ? lsCut(lsPlain(a)).join(" ") : a));

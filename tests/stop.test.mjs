@@ -14,7 +14,11 @@ const TEST = {
     set("Listen: true or false?", [{ id: "t4.l.1", k: "pick", q: "你 來 。", o: ["True", "False"] }], { hear: "你 來 。" }),
     set("Write the pinyin", [{ id: "t4.l.2", k: "type", q: "你 來 。", a: ["你 來"], py: 1 }]),
     set("Put the words in order", [{ id: "t4.l.3", k: "order", a: ["你 不 來"], end: "。" }]),
-    set("Read", [{ id: "t4.l.4", k: "pick", q: "是 ＿＿", o: ["你", "不"] }, { id: "t4.l.5", k: "pick", q: "不 ＿＿", o: ["來", "你"] }], { read: "你 是 你 。" })] }],
+    set("Read", [{ id: "t4.l.4", k: "pick", q: "是 ＿＿", o: ["你", "不"] }, { id: "t4.l.5", k: "pick", q: "不 ＿＿", o: ["來", "你"] }], { read: "你 是 你 。" })] },
+  // as in the real ones: a picture that comes with the test, and an answer to say aloud
+  { id: "t4.s", type: "sets", zh: "口說", en: "Speaking", sets: [
+    set("Say it", [{ id: "t4.s.1", k: "free", rec: 1, q: "你 來 不 來 ？", a: ["你 來 。", "你 不 來 。"], own: 1, pic: { vol: "b1m", page: 104, n: "red", wh: [40, 20], alt: "A red box" } }])] }],
+  pics: { red: "UklGRkYAAABXRUJQVlA4IDoAAAAwAwCdASooABQAPzmaxVuvKyekJWgB4CcJZwDLpA8KmggAAP7i4LjCaSdH+j/1P+2KcTTLi1FyAAAA" },
 };
 const it = (id) => ({ id, k: "pick", q: "你 來 。", o: ["來", "不"] });
 const LONG = {
@@ -295,7 +299,7 @@ test("with the books, a review is the official test; it goes on where it was lef
   const { page, context, errors } = await open("reader");
   assert.deepEqual(checkLesson(TEST), []);
   await stop(page, "R22");
-  assert.equal(await page.evaluate(() => st.qs.length), 5);
+  assert.equal(await page.evaluate(() => st.qs.length), 6);
   await answer(page);
   assert.equal(await page.isVisible(".ls-said"), true);
   await page.click("#lsnx");
@@ -306,12 +310,18 @@ test("with the books, a review is the official test; it goes on where it was lef
   assert.equal(await page.evaluate(() => st.said), false, "not counted");
   await page.click("#lsb");
   await stop(page, "R22");
-  assert.match(await page.innerText("#lsm"), /2 of 5/);
+  assert.match(await page.innerText("#lsm"), /2 of 6/);
   for (let i = 1; i < 5; i++) {
     await answer(page, i !== 3);
     await page.click("#lsnx");
   }
-  assert.match(await page.innerText("#lsm"), /Stamped\s+4 of 5/);
+  await page.waitForFunction(() => document.querySelector("#ls canvas.ls-pic")?.getContext("2d").getImageData(20, 10, 1, 1).data[0] > 150);
+  assert.equal(await page.locator("#ls input, #ls textarea").count(), 0, "nothing to type: it is said");
+  await page.getByRole("button", { name: "Show an answer" }).click();
+  assert.match((await page.innerText("#ls .ls-i")).replace(/\s/g, ""), /你lái來。.*bù不lái來。/);
+  await page.click("#lsnx");
+  assert.match(await page.innerText("#lsm"), /Stamped\s+4 of 5/, "saying it doesn’t count");
+  assert.match(await page.innerText("#lsm"), /don’t count/);
   assert.deepEqual(errors, []);
   await context.close();
 });

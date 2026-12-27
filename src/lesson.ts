@@ -4,7 +4,8 @@
    device. What is done is kept on this device (lsOk); it is not synced yet. */
 /** a place in the book's recordings (the volume b1a): track, from and to in seconds */
 type LsAu = [number, number, number];
-interface LsPic { vol: string; page: number; box: [number, number, number, number]; alt: string }
+/** cut out of a scanned page (box), or one of an official test's own, kept in that lesson's file (n: its name, wh: its size) */
+interface LsPic { vol: string; page: number; box?: [number, number, number, number]; n?: string; wh?: [number, number]; alt: string }
 interface LsItem {
   id: string;
   k: "type" | "pick" | "order" | "free";
@@ -24,8 +25,11 @@ interface LsItem {
   hz?: 1;
   /** pick: the choices are pinyin; type: only pinyin will do */
   py?: 1;
-  /** said by this device's voice, not shown before the answer (an official test, here or in stop.ts) */
-  hear?: string;
+  /** said by this device's voice, not shown before the answer (an official test, here or in stop.ts); a dialogue line by
+      line, each with who says it ("男 ： 你 好 。"), a voice for each */
+  hear?: string | string[];
+  /** free (a: an example, line by line): the answer is spoken: record yourself, then compare */
+  rec?: 1;
   /** the book's recording of it */
   au?: LsAu;
   /** what the recording says, line by line: shown after the answer */
@@ -37,7 +41,7 @@ interface LsItem {
   pic?: LsPic;
 }
 /** half: of a long lesson over two stops, 1 when it goes with the first; hear: as an item's, for all its questions */
-interface LsSet { zh?: string; en: string; vol?: string; page?: number; half?: 1; hear?: string; au?: LsAu; say?: string[]; text?: string[]; ex?: [string, string, LsAu?][]; read?: string | string[]; ask?: string; pic?: LsPic; items: LsItem[] }
+interface LsSet { zh?: string; en: string; vol?: string; page?: number; half?: 1; hear?: string | string[]; au?: LsAu; say?: string[]; text?: string[]; ex?: [string, string, LsAu?][]; read?: string | string[]; ask?: string; pic?: LsPic; items: LsItem[] }
 interface LsPart {
   id: string;
   type: "text" | "vocab" | "sets";
@@ -51,7 +55,7 @@ interface LsPart {
   sets?: LsSet[];
 }
 /** to: an official test's last lesson (n its first) */
-interface Lesson { book: number; n: number; to?: number; zh: string; en: string; words: Record<string, [string, string, string]>; parts: LsPart[] }
+interface Lesson { book: number; n: number; to?: number; zh: string; en: string; words: Record<string, [string, string, string]>; parts: LsPart[]; pics?: Record<string, string> }
 
 /** the words the next session keeps to, and the lesson it goes back to (start() in session.ts) */
 let lsWords: Set<string> | null = null;
@@ -199,6 +203,7 @@ async function openLesson(g: string, did: string, half?: 1 | 2) {
 function closeLesson() {
   ls.run++;
   lsHush();
+  lsVoiceOff();
   lsTracks.forEach(u => URL.revokeObjectURL(u));
   lsTracks.clear();
   $("lsm").replaceChildren();
@@ -300,6 +305,11 @@ function lsCut(t: string) {
   return out;
 }
 const lsPlain = (t: string) => t.replace(/ /g, "");
+/** what is said, as the voice gets it: a text, or a dialogue line by line */
+const lsTurns = (t: string | string[]) => {
+  const l = [t].flat().map(lsPlain);
+  return typeof t === "string" || (l.length === 1 && !/^[男女]：/.test(l[0])) ? l[0] : l;
+};
 
 /* ---------- sound: the book's recordings (a place in a track of the volume b1a), the deck's own of a word, and this
    device's Chinese voice for what neither has ---------- */
@@ -415,7 +425,7 @@ async function lsPlay([page, from, to]: LsAu, stop: () => void, at?: (t: number)
 }
 
 /** a button that plays, and stops when tapped again: the recording when there is one, else a voice says t */
-function lsHear(b: HTMLButtonElement, t: string, au?: LsAu, at?: (t: number) => void) {
+function lsHear(b: HTMLButtonElement, t: string | string[], au?: LsAu, at?: (t: number) => void) {
   const mine = lsNow?.b === b;
   lsHush();
   if (mine) {
@@ -446,7 +456,7 @@ function lsHear(b: HTMLButtonElement, t: string, au?: LsAu, at?: (t: number) => 
   });
 }
 /** the wide button of a dialogue or a question */
-function lsListen(name: string, t: string, au?: LsAu, at?: (t: number) => void) {
+function lsListen(name: string, t: string | string[], au?: LsAu, at?: (t: number) => void) {
   const b = lsBtn("btn2 ls-hear", "", () => lsHear(b, t, au, at));
   b.innerHTML = ic("volume") + name;
   return b;
@@ -462,9 +472,38 @@ function lsHush() {
     speechSynthesis.cancel();
   }
 }
-async function lsSay(t: string) {
+/** the lines of a dialogue as said, without who says them, and a voice for each speaker: 男 a man's, 女 a woman's, others by
+    turns. A device with one Chinese voice says them higher and lower */
+function lsCast(vs: SpeechSynthesisVoice[], said: string | string[]) {
+  const tw = vs.filter(x => /^zh[-_]TW/i.test(x.lang));
+  const zh = tw.length ? tw : vs.filter(x => /^zh[-_](?!HK)/i.test(x.lang));
+  // some voices need the network
+  const near = zh.filter(x => x.localService);
+  const all = !navigator.onLine && near.length ? near : zh;
+  const men = /li-?mu|zhiwei|yun-?(jhe|j|x|y)|x-ct[de]-|(^|[^e])male|男/i;
+  const man = all.find(x => men.test(x.name));
+  const woman = all.find(x => x !== man && !men.test(x.name));
+  if (typeof said === "string") {
+    return [{ t: said, v: all[0], pitch: 1 }];
+  }
+  const who: string[] = [];
+  return said.map(l => {
+    const m = /^([^：，。？！、]{1,3}(?<![說問答]))：/.exec(l);
+    const t = m ? l.slice(m[0].length) : l;
+    if (!m) {
+      return { t, v: all[0], pitch: 1 };
+    }
+    if (!who.includes(m[1])) {
+      who.push(m[1]);
+    }
+    const low = m[1] === "男" || m[1] !== "女" && who.indexOf(m[1]) % 2 === 0;
+    return low ? { t, v: man || all[0], pitch: man ? 1 : .7 } : { t, v: woman || all[0], pitch: woman ? 1 : 1.3 };
+  });
+}
+
+async function lsSay(t: string | string[]) {
   lsHush();
-  const c = ls.cards.get(t);
+  const c = typeof t === "string" ? ls.cards.get(t) : undefined;
   if (c && c.a) {
     const k = ls.did + "|" + c.a;
     const r = urls[k] ? null : await dbGet("media", k);
@@ -484,18 +523,21 @@ async function lsSay(t: string) {
     return;
   }
   const vs = speechSynthesis.getVoices();
-  const v = vs.find(x => /^zh[-_]TW/i.test(x.lang)) || vs.find(x => /^zh[-_](?!HK)/i.test(x.lang));
-  if (vs.length && !v) {
+  const lines = lsCast(vs, t);
+  if (vs.length && !lines[0].v) {
     toast("This device has no Chinese voice", 2600);
     return;
   }
-  const u = new SpeechSynthesisUtterance(t);
-  u.lang = "zh-TW";
-  u.rate = .8;
-  if (v) {
-    u.voice = v;
-  }
-  speechSynthesis.speak(u);
+  lines.forEach(l => {
+    const u = new SpeechSynthesisUtterance(l.t);
+    u.lang = "zh-TW";
+    u.rate = .8;
+    u.pitch = l.pitch;
+    if (l.v) {
+      u.voice = l.v;
+    }
+    speechSynthesis.speak(u);
+  });
 }
 function lsSnd(t: string, au?: LsAu) {
   const b = lsBtn("ls-snd", "", () => lsHear(b, t, au));
@@ -532,18 +574,19 @@ function lsShut() {
   return open;
 }
 
-/** a picture cut out of its scanned page */
+/** a picture: cut out of its scanned page, or an official test's own */
 function lsPic(p: LsPic) {
   const c = document.createElement("canvas");
   c.className = "ls-pic";
   c.setAttribute("role", "img");
   c.setAttribute("aria-label", p.alt);
-  const [x0, y0, x1, y1] = p.box;
+  const [x0, y0, x1, y1] = p.box || [0, 0, 1, 1];
   // every scan is 1400 wide and about 1.39 times as tall: the right room before it is there
-  c.width = Math.round((x1 - x0) * 1400);
-  c.height = Math.round((y1 - y0) * 1945);
+  c.width = p.wh ? p.wh[0] : Math.round((x1 - x0) * 1400);
+  c.height = p.wh ? p.wh[1] : Math.round((y1 - y0) * 1945);
   void (async () => {
-    const url = URL.createObjectURL(await lsPage(p.vol, p.page));
+    const page = await lsPage(p.vol, p.page);
+    const url = p.n ? "data:image/webp;base64," + (JSON.parse(await page.text()) as Lesson).pics![p.n] : URL.createObjectURL(page);
     const i = new Image();
     i.src = url;
     await i.decode();
@@ -737,10 +780,10 @@ function lsSet(s: LsSet, p: LsPart, at: number) {
     if (s.ask) {
       body.append(lsEl("p", "ls-ask", ...zhRuns(s.ask)));
     }
-    const say = s.say || (s.hear ? [s.hear] : undefined);
+    const say = s.say || (s.hear ? [s.hear].flat() : undefined);
     const said = say && lsSaid(say, lsOkSet(s) === s.items.length || (!s.say && !stVoice()));
     if (s.au || said) {
-      body.append(lsRow(s.au || s.hear ? lsListen("Listen", lsPlain((say || []).join("")), s.au) : undefined, said?.box));
+      body.append(lsRow(s.au || s.hear ? lsListen("Listen", lsTurns(say || []), s.au) : undefined, said?.box));
     }
     body.append(...s.items.map(i => lsItem(i, () => {
       paint();
@@ -845,6 +888,127 @@ function lsChoices(it: LsItem) {
   return [...it.o!].sort((a, b) => yes(a) - yes(b) || a.localeCompare(b, "en", { numeric: true }));
 }
 
+/* ---------- speaking: record yourself, listen, compare. The recording is kept in memory only: it goes when the screen
+   changes, and is never saved or sent ---------- */
+const LS_REC_MAX = 120;
+/** what is being recorded: stops it and lets the microphone go */
+let lsMic: (() => void) | null = null;
+
+function lsRecord() {
+  const box = lsEl("div", "ls-mic");
+  const say = lsEl("p", "ls-note", "Your recording stays on this device and is gone when you move on.");
+  say.setAttribute("aria-live", "polite");
+  let url = "";
+  const play = lsBtn("btn2 hid", "", () => {
+    const mine = lsNow?.b === play;
+    lsHush();
+    if (mine) {
+      return;
+    }
+    const icon = play.innerHTML;
+    play.innerHTML = ic("stop") + "Stop";
+    lsNow = { b: play, end: () => {
+      play.innerHTML = icon;
+      aud.onended = null;
+    } };
+    aud.src = url;
+    aud.defaultPlaybackRate = aud.playbackRate = 1;
+    aud.onended = lsHush;
+    void aud.play().catch(lsHush);
+  });
+  play.innerHTML = ic("volume") + "Play mine";
+  const rec = lsBtn("btn2", "", () => void go());
+  const idle = () => {
+    rec.classList.remove("ls-on");
+    rec.innerHTML = ic("mic") + (url ? "Record again" : "Record");
+  };
+  const go = async () => {
+    if (lsMic) {
+      lsMic();
+      return;
+    }
+    lsHush();
+    if (!navigator.mediaDevices?.getUserMedia || !("MediaRecorder" in window)) {
+      say.textContent = "This device can’t record here. Say it aloud, then compare.";
+      return;
+    }
+    const run = ls.run;
+    rec.disabled = true;
+    let mic: MediaStream;
+    try {
+      mic = await navigator.mediaDevices.getUserMedia({ audio: true });
+    }
+    catch (e) {
+      rec.disabled = false;
+      say.textContent = (e as Error).name === "NotAllowedError" ? "The microphone is off for this app. Allow it in your browser, or say it aloud and compare." : "No microphone found. Say it aloud, then compare.";
+      return;
+    }
+    rec.disabled = false;
+    const free = () => mic.getTracks().forEach(x => x.stop());
+    if (run !== ls.run || !box.isConnected) {
+      free();
+      return;
+    }
+    const m = new MediaRecorder(mic);
+    const got: Blob[] = [];
+    const from = Date.now();
+    const tick = setInterval(() => {
+      const n = Math.floor((Date.now() - from) / 1000);
+      // another question, or the lesson closed
+      if (n >= LS_REC_MAX || !box.isConnected) {
+        lsMic?.();
+        return;
+      }
+      rec.innerHTML = ic("stop") + `Stop ${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")}`;
+    }, 250);
+    const stop = () => {
+      lsMic = null;
+      clearInterval(tick);
+      if (m.state !== "inactive") {
+        m.stop();
+      }
+      free();
+      idle();
+    };
+    m.ondataavailable = e => got.push(e.data);
+    m.onstop = () => {
+      if (lsMic === stop) {
+        // the microphone was taken away
+        stop();
+      }
+      if (!box.isConnected || !got.some(b => b.size)) {
+        return;
+      }
+      lsVoiceOff();
+      url = lsMine = URL.createObjectURL(new Blob(got, { type: m.mimeType }));
+      lsMineB = play;
+      play.classList.remove("hid");
+      idle();
+    };
+    lsMic = stop;
+    rec.classList.add("ls-on");
+    rec.innerHTML = ic("stop") + "Stop 0:00";
+    m.start();
+  };
+  idle();
+  box.append(lsEl("div", "ls-o", rec, play), say);
+  return box;
+}
+/** the last recording: one at a time is kept */
+let lsMine = "";
+let lsMineB: HTMLElement | null = null;
+function lsVoiceOff() {
+  lsMineB?.classList.add("hid");
+  lsMineB = null;
+  if (lsMine) {
+    if (aud.src === lsMine) {
+      aud.removeAttribute("src");
+    }
+    URL.revokeObjectURL(lsMine);
+    lsMine = "";
+  }
+}
+
 function lsItem(it: LsItem, done: () => void) {
   const box = lsEl("div", "ls-i");
   box.dataset.id = it.id;
@@ -853,7 +1017,7 @@ function lsItem(it: LsItem, done: () => void) {
   /** count false: not an answer yet, so a stop's test doesn't count it */
   // a stop's test has its own button (stDraw)
   const hear = ls.test ? undefined : it.hear;
-  const said = it.say ? lsSaid(it.say, lsDone(it.id)) : hear ? lsSaid([hear], lsDone(it.id) || !stVoice()) : undefined;
+  const said = it.say ? lsSaid(it.say, lsDone(it.id)) : hear ? lsSaid([hear].flat(), lsDone(it.id) || !stVoice()) : undefined;
   const say = (ok: boolean, t: string, count = true) => {
     fb.className = "ls-fb " + (ok ? "ok" : "bad");
     fb.replaceChildren((ok ? "✓ " : "✗ ") + "", ...zhRuns(t));
@@ -867,11 +1031,11 @@ function lsItem(it: LsItem, done: () => void) {
     }
   };
   if (it.note) {
-    box.append(lsEl("p", "ls-note", it.note));
+    box.append(lsEl("p", "ls-note", ...zhRuns(it.note)));
   }
   if (it.pic) {
     box.append(lsPic(it.pic));
-    if (!it.q) {
+    if (!it.q && !it.hear) {
       box.append(lsEl("p", "", ...zhRuns(it.pic.alt)));
     }
   }
@@ -882,12 +1046,15 @@ function lsItem(it: LsItem, done: () => void) {
       const e = it.hz ? pyNode(w.map((x, i) => LS_HAN.test(x) ? lsPin(x, w[i + 1]) : x.replace("。", ".").replace("，", ",").replace("？", "?")).join(" ").replace(/ ([.,?])/g, "$1")) : lsEl("span", "ls-big", it.q);
       e.lang = it.hz ? "zh-Latn-pinyin" : "zh-TW";
       box.append(lsEl("p", "", e));
+    } else if (it.rec && LS_HAN.test(it.q)) {
+      // the teacher's question, said too
+      box.append(lsLine(it.q, ""));
     } else {
       box.append(lsEl("p", "", lsZh(it.q)));
     }
   }
   if (said || (it.au && lsRec())) {
-    box.append(lsRow(it.au || hear ? lsListen("Listen", lsPlain(it.say ? it.say.join("") : hear ? hear : it.hz ? it.a![0] : it.q || ""), it.au) : undefined, said?.box));
+    box.append(lsRow(it.au || hear ? lsListen("Listen", lsTurns(it.say || hear || (it.hz ? it.a![0] : it.q || "")), it.au) : undefined, said?.box));
   }
   const was = lsDone(it.id);
   if (it.k === "pick") {
@@ -965,10 +1132,12 @@ function lsItem(it: LsItem, done: () => void) {
   inp.setAttribute("autocapitalize", "off");
   const best = lsEl("div", "ls-best hid");
   const show = lsBtn("btn2", it.k === "free" ? "Show an example" : "Show answer", () => {
-    best.replaceChildren(lsLine(it.a![0], ""));
+    best.replaceChildren(...(it.k === "free" ? it.a! : [it.a![0]]).map(x => lsLine(x, "")));
     best.classList.remove("hid");
     if (it.k === "free") {
       lsMark(it.id);
+      said?.show();
+      ls.test?.(true);
       done();
     }
   });
@@ -1010,6 +1179,11 @@ function lsItem(it: LsItem, done: () => void) {
     }
   }
   btns.append(show);
+  if (it.rec) {
+    show.textContent = "Show an answer";
+    box.append(lsRecord(), btns, best);
+    return box;
+  }
   box.append(inp, btns, fb, best);
   return box;
 }

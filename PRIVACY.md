@@ -9,6 +9,9 @@ the error message, the file and line, the app version and the browser's name (li
 includes your progress, decks, answers, account or anything that identifies you or your device, and email addresses
 or codes in the message are removed first. Reports are kept for at most 90 days.
 
+**Microphone**: only used when you press Record on a speaking question. The recording is kept in memory on your
+device so you can play it back, is never sent anywhere, and is gone when you move on.
+
 **Feedback** (Settings, Send feedback): only what you send. Your message as you typed it, a screenshot if you add
 one, the app version and browser name, and, unless you switch them off, app details you can read before sending
 (screen size, recent errors). No progress, account or device id. Only the newest messages are kept; screenshots only

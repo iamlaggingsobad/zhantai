@@ -353,6 +353,83 @@ test("a reading has no speaker line; an official test in a lesson is read aloud 
   await context.close();
 });
 
+test("each speaker of a test dialogue has a voice of their own; with one Chinese voice, a pitch", async () => {
+  const { page, context, errors } = await open("official");
+  const cast = await page.evaluate(() => {
+    const v = (name, lang = "zh-TW") => ({ name, lang, localService: true });
+    const by = (vs, said) => lsCast(vs, said).map(x => [x.t, x.v?.name, x.pitch].join(" "));
+    const two = ["男：你來。", "女：你不來。", "男：來。"];
+    return {
+      both: by([v("Microsoft Hanhan"), v("Microsoft Zhiwei"), v("Samantha", "en-US")], two),
+      one: by([v("Meijia")], two),
+      names: by([v("Hanhan"), v("Zhiwei")], ["A：你來。", "B：你不來。"]),
+      plain: by([v("Hanhan"), v("Zhiwei")], "你來。"),
+      said: by([v("Hanhan")], ["他說：你來。"]),
+    };
+  });
+  assert.deepEqual(cast, {
+    both: ["你來。 Microsoft Zhiwei 1", "你不來。 Microsoft Hanhan 1", "來。 Microsoft Zhiwei 1"],
+    one: ["你來。 Meijia 0.7", "你不來。 Meijia 1", "來。 Meijia 0.7"],
+    names: ["你來。 Zhiwei 1", "你不來。 Hanhan 1"],
+    plain: ["你來。 Hanhan 1"],
+    said: ["他說：你來。 Hanhan 1"],
+  });
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("an answer can be recorded and played: it stays on the device, and the microphone is let go", async () => {
+  const { page, context, errors } = await open("official");
+  await page.evaluate(() => openLesson("B1L01", "d1"));
+  await page.waitForSelector("#lsm .ls-who");
+  await page.evaluate(() => {
+    window.off = 0;
+    window.asked = 0;
+    navigator.mediaDevices.getUserMedia = async () => {
+      if (!window.asked++) {
+        throw new DOMException("no", "NotAllowedError");
+      }
+      return { getTracks: () => [{ stop: () => window.off++ }] };
+    };
+    window.MediaRecorder = class {
+      state = "inactive";
+      mimeType = "audio/webm";
+      start() {
+        this.state = "recording";
+      }
+      stop() {
+        this.state = "inactive";
+        this.ondataavailable({ data: new Blob(["x"]) });
+        this.onstop();
+      }
+    };
+    aud.play = async () => {
+      window.played = aud.src;
+    };
+    ls.l.parts.push({ id: "t9", type: "sets", zh: "口說", en: "Speaking", sets: [{ en: "Say it", items: [{ id: "s9.1", k: "free", rec: 1, q: "你 來 不 來 ？", a: ["你 來 。"] }] }] });
+    lsGo(ls.l.parts.length - 1);
+  });
+  const sent = [];
+  page.on("request", (r) => sent.push(r.method() + " " + r.url()));
+  const box = page.locator("#lsm .ls-mic");
+  await box.getByRole("button", { name: "Record" }).click();
+  await page.waitForFunction(() => /microphone is off/.test(document.querySelector(".ls-mic").textContent));
+  await box.getByRole("button", { name: "Record" }).click();
+  await box.getByRole("button", { name: /Stop 0:0/ }).click();
+  assert.equal(await page.evaluate(() => window.off), 1);
+  await box.getByRole("button", { name: "Play mine" }).click();
+  assert.match(await page.evaluate(() => window.played), /^blob:/);
+  // leaving while it records lets the microphone go, and the recording with it
+  await box.getByRole("button", { name: /Record again/ }).click();
+  await box.getByRole("button", { name: /Stop 0:0/ }).waitFor();
+  await page.click("#lsb");
+  await page.waitForFunction(() => window.off === 2);
+  assert.equal(await page.evaluate(() => lsMine), "");
+  assert.deepEqual(sent.filter((x) => x.startsWith("POST")), []);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("the checker finds a word without pinyin and an id used twice; lessons become a volume", async () => {
   assert.deepEqual(checkLesson(LESSON), []);
   const l = structuredClone(LESSON);
@@ -369,6 +446,15 @@ test("the checker finds a word without pinyin and an id used twice; lessons beco
   h.parts[1].sets[0].items[0].op.pop();
   h.parts[1].sets[1].items[0].say = ["他 來 。"];
   assert.equal(checkLesson(h).length, 3, "a place that ends before it starts, a choice without its picture, a word in what is said");
+  const p = structuredClone(LESSON);
+  p.pics = { red: "UklG" };
+  p.parts[2].sets[0].items[1] = { ...p.parts[2].sets[0].items[1], hear: ["男 ： 你 來 。", "女 ： 不 來 。"], pic: { vol: "b1m", page: 1, n: "red", wh: [4, 2], alt: "A box" } };
+  p.words["男"] = ["nán", "man", "N"];
+  p.words["女"] = ["nǚ", "woman", "N"];
+  assert.deepEqual(checkLesson(p), []);
+  p.parts[2].sets[0].items[1].hear[1] = "女 ： 他 來 。";
+  delete p.pics;
+  assert.equal(checkLesson(p).length, 2, "a word in the second turn, and a picture that isn’t there");
   const dir = await mkdtemp(join(tmpdir(), "zt-les-"));
   assert.deepEqual(lessonVols(dir), {});
   await mkdir(join(dir, "b1"));
