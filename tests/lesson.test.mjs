@@ -313,6 +313,36 @@ test("no recordings on the server: no listening part, no Slow, and the voice say
   await context.close();
 });
 
+test("a reading has no speaker line; an official test in a lesson is read aloud and shows its words once answered", async () => {
+  const { page, context, errors } = await open("official");
+  await page.evaluate(() => openLesson("B1L01", "d1"));
+  await page.waitForSelector("#lsm .ls-who");
+  await page.evaluate(() => {
+    window.stVoice = () => true;
+    window.lsSay = (t) => { window.saidNow = t; };
+    ls.l.parts.push({ id: "t9", type: "text", zh: "短文", en: "Reading", lines: [{ who: "", zh: "你 來 臺灣 。", en: "Come." }] },
+      { id: "c9", type: "sets", zh: "測驗", en: "Test", sets: [
+        { en: "Listen", hear: "你 不 來 。", items: [{ id: "c9.1", k: "pick", q: "你 來 。", o: ["False", "True"] }] },
+        { en: "Reply", items: [{ id: "c9.2", k: "pick", hear: "你 來 不 來 ？", o: ["不 來", "你"] }] }] });
+    lsGo(ls.l.parts.length - 2);
+  });
+  assert.equal(await page.locator("#lsm .ls-who").count(), 0);
+  assert.equal(await page.locator("#lsm .ls-ln").count(), 1);
+  await page.click("#lsnx");
+  const box = page.locator("#lsm .ls-set").first();
+  assert.equal(await box.locator(".ls-tx.on").count(), 0, "not shown before the answer");
+  await box.locator(".ls-hear").click();
+  assert.equal(await page.evaluate(() => window.saidNow), "你不來。");
+  await box.getByRole("button", { name: "False" }).click();
+  assert.equal(await box.locator(".ls-tx.on").count(), 1);
+  const two = page.locator("#lsm .ls-set").nth(1);
+  await two.locator("summary").click();
+  await two.locator(".ls-hear").click();
+  assert.equal(await page.evaluate(() => window.saidNow), "你來不來？");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("the checker finds a word without pinyin and an id used twice; lessons become a volume", async () => {
   assert.deepEqual(checkLesson(LESSON), []);
   const l = structuredClone(LESSON);

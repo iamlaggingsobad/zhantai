@@ -50,17 +50,24 @@ interface MetroBook {
 }
 
 /** what a stop is for. les: lesson a, or its half (1: its first dialogue and words, w of them; 2: the rest); rev: a review
-    of lessons a to b; side: a side trip off the line; book: the review of the whole book at its last station */
+    of lessons a to b; x: a review that brings back earlier books too, where the line meets theirs; side: a side trip off
+    the line; book: the review of the whole book at its last station */
 interface StopPlan {
-  k: "les" | "rev" | "side" | "book";
+  k: "les" | "rev" | "x" | "side" | "book";
   a: number;
   b: number;
   half?: 1 | 2;
   /** half 1: how many of the lesson's words, in the deck's order, are its own */
   w?: number;
+  /** x: the earlier books */
+  bk?: number[];
+  /** side: a listening drill, not the tones */
+  hear?: 1;
 }
 const lesStop = (a: number, half?: 1 | 2, w?: number): StopPlan => ({ k: "les", a, b: a, half, w });
 const revStop = (a: number, b: number): StopPlan => ({ k: "rev", a, b });
+/** b: this book's lessons so far (0: a warm-up at its start) */
+const crossStop = (bk: number[], b: number): StopPlan => ({ k: "x", a: 1, b, bk });
 
 const METRO_LINES: MetroLine[] = [
   { code: "R", zh: "淡水信義線", en: "Tamsui-Xinyi Line", short: "紅", fill: "#E3002C", text: "#C8102E", fillDark: "#F0324B", textDark: "#FF5468", inkOn: false },
@@ -233,7 +240,12 @@ const METRO_BOOKS: MetroBook[] = [
   },
   {
     line: "G",
-    stations: ["xindian", "qizhang", "dapinglin", "jingmei", "wanlong", "gongguan", "taipower", "guting", "cks", "ximen", "beimen", "zhongshan", "songjiang", "arena", "songshan"],
+    stations: ["xindian", "xindiando", "qizhang", "dapinglin", "wanlong", "gongguan", "taipower", "guting", "xiaonanmen", "ximen", "beimen", "zhongshan", "songjiang", "arena", "nanjingsm"],
+    stops: {
+      G01: lesStop(1), G02: lesStop(2), G03: lesStop(3), G03A: { k: "side", a: 1, b: 3, hear: 1 }, G04: lesStop(4), G05: revStop(1, 4), G06: lesStop(5), G07: lesStop(6), G08: lesStop(7),
+      G09: lesStop(8), G10: crossStop([1], 8), G11: lesStop(9), G12: lesStop(10), G13: lesStop(11), G14: lesStop(12), G15: lesStop(13, 1, 23), G16: lesStop(13, 2), G17: lesStop(14), G18: lesStop(15),
+      G19: { k: "book", a: 1, b: 15 },
+    },
     titles: ["請問，到師大怎麼走？", "還是坐捷運吧！", "你的中文進步了！", "我打工，我教法文", "吃喜酒", "我打算搬到學校附近", "垃圾車來了！", "學功夫", "那個城市好漂亮", "歡迎到我家來包餃子", "台灣好玩的地方真多", "怎麼吃才健康？", "我的手機掉了", "我要開始找工作了", "過春節"],
   },
   {
@@ -322,13 +334,14 @@ function metroStopAt(li: number, n: number): MetroStop | null {
 }
 
 /** what a stop that isn't a lesson says it is, short (複習 Review 1–3) and which lessons it goes over */
-const stopKind = (p: StopPlan) => p.k === "rev" ? { zh: "複習", en: "Review" } : p.k === "side" ? { zh: "支線", en: "Side trip" } : { zh: "總複習", en: "Book review" };
-const stopSpan = (p: StopPlan) => p.k === "book" ? "The whole book" : p.k === "side" ? "Tones" : "Lessons " + p.a + "–" + p.b;
+const stopKind = (p: StopPlan) => p.k === "rev" || p.k === "x" ? { zh: "複習", en: "Review" } : p.k === "side" ? { zh: "支線", en: "Side trip" } : { zh: "總複習", en: "Book review" };
+const stopSpan = (p: StopPlan) => p.k === "book" ? "The whole book" : p.k === "side" ? p.hear ? "Listening" : "Tones"
+  : (p.bk ? (p.bk.length > 1 ? "Books " : "Book ") + p.bk.join(" and ") : "") + (p.bk && p.b ? ", " : "") + (p.b ? "Lessons " + p.a + "–" + p.b : "");
 
 /* ---------- every station of a book's line, each with its official stamp (plan/BOOKS.md §4) ----------
    A line's stops are all its stations by their official code, in the order you ride the book (its first lesson to its
    last). A branch's stations come right after the station they leave from: 北投 R22 → 新北投 R22A, 七張 G03 → 小碧潭
-   G03A, 大橋頭 O12 → O50…O54 (蘆洲). A book with stops (Book 1) fills them all: lessons, halves of a long lesson, reviews, a side trip; the
+   G03A, 大橋頭 O12 → O50…O54 (蘆洲). A book with stops (Books 1 and 2) fills them all: lessons, halves of a long lesson, reviews, a side trip; the
    other books' stops hold a lesson or nothing yet. */
 interface LineStop {
   /** the official code: R22A */

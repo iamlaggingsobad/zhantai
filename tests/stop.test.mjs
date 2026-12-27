@@ -1,5 +1,5 @@
-/* Stops that aren't lessons (src/stop.ts) and long lessons over two stops: every station of the Red line has something to
-   do. The book's lesson and test here are made up, never the book's own. */
+/* Stops that aren't lessons (src/stop.ts) and long lessons over two stops: every station of the Red and Green lines has
+   something to do. The book's lesson and test here are made up, never the book's own. */
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { serveApp, openApp, closeBrowser, fixture, seed, PHONE } from "./helpers/app.mjs";
@@ -90,6 +90,48 @@ test("every station of the Red line has a stop, each lesson once or in two halve
   assert.equal(r.ids.length, 29);
   assert.equal(new Set(r.ids).size, 29);
   assert.equal(r.words, 600, "the halves share out all the words");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("every station of the Green line has a stop too: each lesson, Lesson 13 in halves, a review with Book 1 where the lines meet", async () => {
+  const { page, context, errors } = await open();
+  const r = await page.evaluate(() => {
+    const ps = lineStops(1);
+    const d = { id: "x", name: "ACICC_Book2", cards: Array.from({ length: 15 }, (_, i) => Array.from({ length: 44 }, () => ({ h: "字", g: "B2L" + String(i + 1).padStart(2, "0") }))).flat() };
+    const s = lineStamps(d, { c: {} });
+    return { bare: ps.filter((p) => !p.plan).map((p) => p.code), les: ps.filter((p) => p.lesson).map((p) => p.lesson), ids: s.map((o) => o.id), words: s.reduce((a, o) => a + (o.prog?.n || 0), 0), first: METRO_BOOKS[1].stations.map((x) => ps.find((p) => p.st === x).lesson), says: ps.filter((p) => p.plan.k !== "les").map((p) => p.code + " " + stopSpan(p.plan)) };
+  });
+  assert.deepEqual(r.bare, []);
+  assert.deepEqual(r.les, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 13, 14, 15]);
+  assert.deepEqual(r.first, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
+  assert.equal(new Set(r.ids).size, 20);
+  assert.equal(r.words, 660);
+  assert.deepEqual(r.says, ["G03A Listening", "G05 Lessons 1–4", "G10 Book 1, Lessons 1–8", "G19 The whole book"]);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("Book 2: a listening side trip, and a review that mixes in Book 1's words", async () => {
+  const { page, context, errors } = await open();
+  await page.evaluate(async () => {
+    const d = await dbGet("decks", "d1");
+    // Book 2 made of Book 1's cards with other characters, so each word says which book it is from
+    const cards = d.cards.filter((c) => c.p && !c.nm).slice(0, 240).map((c, i) => ({ ...c, h: c.h + "二", e: "two " + i, g: "B2L0" + (i % 8 + 1) }));
+    await dbPut("decks", { id: "d2", name: "ACICC_Book2", cards });
+  });
+  const go = async (code) => {
+    await page.evaluate((c) => openStop(c, "d2"), code);
+    await page.waitForFunction((c) => st?.code === c, code);
+    return page.evaluate(() => st.qs.map((q) => ({ ask: q.ask, hear: q.hear, w: q.it.k === "pick" && q.it.q && !/[a-z]/.test(q.it.q) ? q.it.q : q.hear || (q.it.o || q.it.a)[0], n: new Set(q.it.o).size })));
+  };
+  const side = await go("G03A");
+  assert.equal(side.length, 12);
+  assert.ok(side.every((q) => q.ask === "Which word do you hear?" && q.hear && q.n === 4));
+  const mix = await go("G10");
+  assert.equal(mix.length, 15);
+  assert.equal(mix.filter((q) => q.w.endsWith("二")).length, 5, JSON.stringify(mix.map((q) => q.w)));
+  assert.match(await page.innerText(".ls-h"), /G10[\s\S]*複習[\s\S]*Book 1, Lessons 1–8/);
   assert.deepEqual(errors, []);
   await context.close();
 });

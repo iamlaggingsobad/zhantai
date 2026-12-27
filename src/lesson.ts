@@ -22,7 +22,7 @@ interface LsItem {
   hz?: 1;
   /** pick: the choices are pinyin; type: only pinyin will do */
   py?: 1;
-  /** said aloud, never shown before the answer (a stop's test, stop.ts) */
+  /** said by this device's voice, not shown before the answer (an official test, here or in stop.ts) */
   hear?: string;
   /** the book's recording of it */
   au?: LsAu;
@@ -444,7 +444,7 @@ function lsHear(b: HTMLButtonElement, t: string, au?: LsAu, at?: (t: number) => 
   });
 }
 /** the wide button of a dialogue or a question */
-function lsListen(name: string, t: string, au: LsAu, at?: (t: number) => void) {
+function lsListen(name: string, t: string, au?: LsAu, at?: (t: number) => void) {
   const b = lsBtn("btn2 ls-hear", "", () => lsHear(b, t, au, at));
   b.innerHTML = ic("volume") + name;
   return b;
@@ -629,9 +629,13 @@ function lsDraw() {
     }));
   }
   p.lines?.forEach((x, i) => {
-    const who = lsEl("div", "ls-who", x.who);
-    who.lang = "zh-TW";
-    box.append(who, rows[i]);
+    // a reading has nobody speaking
+    if (x.who) {
+      const who = lsEl("div", "ls-who", x.who);
+      who.lang = "zh-TW";
+      box.append(who);
+    }
+    box.append(rows[i]);
   });
   if (p.words) {
     box.append(...p.words.map(w => {
@@ -731,9 +735,10 @@ function lsSet(s: LsSet, p: LsPart, at: number) {
     if (s.ask) {
       body.append(lsEl("p", "ls-ask", ...zhRuns(s.ask)));
     }
-    const said = s.say && lsSaid(s.say, lsOkSet(s) === s.items.length);
+    const say = s.say || (s.hear ? [s.hear] : undefined);
+    const said = say && lsSaid(say, lsOkSet(s) === s.items.length || (!s.say && !stVoice()));
     if (s.au || said) {
-      body.append(lsRow(s.au && lsListen("Listen", lsPlain((s.say || []).join("")), s.au), said?.box));
+      body.append(lsRow(s.au || s.hear ? lsListen("Listen", lsPlain((say || []).join("")), s.au) : undefined, said?.box));
     }
     body.append(...s.items.map(i => lsItem(i, () => {
       paint();
@@ -819,7 +824,9 @@ function lsItem(it: LsItem, done: () => void) {
   const fb = lsEl("p", "ls-fb");
   fb.setAttribute("aria-live", "polite");
   /** count false: not an answer yet, so a stop's test doesn't count it */
-  const said = it.say && lsSaid(it.say, lsDone(it.id));
+  // a stop's test has its own button (stDraw)
+  const hear = ls.test ? undefined : it.hear;
+  const said = it.say ? lsSaid(it.say, lsDone(it.id)) : hear ? lsSaid([hear], lsDone(it.id) || !stVoice()) : undefined;
   const say = (ok: boolean, t: string, count = true) => {
     fb.className = "ls-fb " + (ok ? "ok" : "bad");
     fb.replaceChildren((ok ? "✓ " : "✗ ") + "", ...zhRuns(t));
@@ -853,7 +860,7 @@ function lsItem(it: LsItem, done: () => void) {
     }
   }
   if (said || (it.au && lsRec())) {
-    box.append(lsRow(it.au && lsListen("Listen", lsPlain(it.say ? it.say.join("") : it.hz ? it.a![0] : it.q || ""), it.au), said?.box));
+    box.append(lsRow(it.au || hear ? lsListen("Listen", lsPlain(it.say ? it.say.join("") : hear ? hear : it.hz ? it.a![0] : it.q || ""), it.au) : undefined, said?.box));
   }
   const was = lsDone(it.id);
   if (it.k === "pick") {

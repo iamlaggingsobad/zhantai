@@ -1,4 +1,4 @@
-/* ---------- Stop: a review, the side trip or the book review (plan/BOOKS.md §4) ----------
+/* ---------- Stop: a review, a side trip or the book review (plan/BOOKS.md §4) ----------
    A test on the lesson screen, one question at a time. Everyone gets questions made from the deck's own words; whoever may
    read the books gets the official test of those lessons, or their grammar points where there is none (Lessons 1–3).
    Only the first try counts, and 80% stamps the stop (S:R25). A test left half way goes on from there. */
@@ -27,8 +27,8 @@ function stWords(d: Deck, a: number, b: number) {
 }
 
 /** n questions on words: what one means, which one it is, which one is said, and one to type */
-function stAsk(ws: Card[], n: number): StQ[] {
-  return lsMix(ws).slice(0, n).map((c, i) => {
+function stAsk(ws: Card[], n: number, pick = lsMix(ws).slice(0, n)): StQ[] {
+  return pick.map((c, i) => {
     const same = ws.filter(x => x.e === c.e).map(x => x.h);
     const far = lsMix(ws.filter(x => x.e !== c.e));
     const three = (f: (x: Card) => string) => [...new Set(far.map(f))].slice(0, 3);
@@ -56,9 +56,31 @@ function stTones(ws: Card[], n: number): StQ[] {
   });
 }
 
+/** n words to know by ear, among words as long as they are */
+function stHear(ws: Card[], n: number): StQ[] {
+  const said = ws.filter(c => c.a);
+  return lsMix(said.length >= n ? said : ws).slice(0, n).map((c, i) => {
+    const far = lsMix(ws.filter(x => x.h !== c.h && x.p !== c.p)).sort((x, y) => +(y.h.length === c.h.length) - +(x.h.length === c.h.length));
+    return { ask: "Which word do you hear?", hear: c.h, it: { id: "st." + i, k: "pick", o: [c.h, ...far.slice(0, 3).map(x => x.h)] } };
+  });
+}
+
+/** n questions of a lesson that stand without a picture: of its grammar, or its official test */
+async function stPick(book: number, no: number, n: number, words: Lesson["words"], part: RegExp): Promise<StQ[]> {
+  const l = await stBook(book, no);
+  if (!l) {
+    return [];
+  }
+  Object.assign(words, l.words);
+  const plain = stSets({ ...l, parts: l.parts.filter(x => part.test(x.id)) }).filter(s => !s.pic && !s.read && s.items.every(i => i.k !== "free" && !i.pic));
+  return lsMix(plain.flatMap(stFrom)).slice(0, n);
+}
+
+const stHas = (book: number, n: number) => "caches" in window && !!bpVols()[`b${book}m`]?.sections.some(s => s.n === n);
+
 /** a lesson, or an official test (100 + its first lesson); null when it isn't there or can't be read now */
 async function stBook(book: number, n: number): Promise<Lesson | null> {
-  if (!("caches" in window) || !bpVols()[`b${book}m`]?.sections.some(s => s.n === n)) {
+  if (!stHas(book, n)) {
     return null;
   }
   try {
@@ -75,25 +97,48 @@ async function stMake(d: Deck, li: number, code: string, p: StopPlan): Promise<S
   const words: Lesson["words"] = Object.fromEntries(ws.map(c => [c.h, [c.p, c.e, c.ps || ""]]));
   const run = (qs: StQ[]): StRun => ({ code, words, qs, at: 0, miss: [], said: false, end: false });
   if (p.k === "side") {
-    return run(stTones(ws, 12));
+    return run(p.hear ? stHear(ws, 12) : stTones(ws, 12));
   }
-  const test = await stBook(li + 1, 100 + (p.k === "book" ? p.b - 1 : p.a));
-  if (test) {
-    Object.assign(words, test.words);
-    return run([...stSets(test).flatMap(stFrom), ...(p.k === "book" ? stAsk(ws, 12) : [])]);
+  if (p.k === "x") {
+    return run(await stCross(d, p, ws, words));
   }
-  const qs = stAsk(ws, p.k === "book" ? 25 : 15);
-  for (let n = p.a; p.k === "rev" && n <= p.b; n++) {
-    // no official test: two questions from each lesson's grammar that stand without a picture
-    const l = await stBook(li + 1, n);
-    if (!l) {
-      break;
+  const qs: StQ[] = [];
+  for (const n of p.k === "book" ? [p.b - 1] : Array.from({ length: p.b - p.a + 1 }, (_, i) => p.a + i)) {
+    // an official test has the number of its first lesson: Book 2's review of Lessons 1–4 is two tests
+    const test = stHas(li + 1, 100 + n) && await stBook(li + 1, 100 + n);
+    if (test) {
+      Object.assign(words, test.words);
+      qs.push(...stSets(test).flatMap(stFrom));
     }
-    Object.assign(words, l.words);
-    const plain = stSets({ ...l, parts: l.parts.filter(x => /\.g$/.test(x.id)) }).filter(s => !s.pic && !s.read && s.items.every(i => i.k !== "free" && !i.pic));
-    qs.push(...lsMix(plain.flatMap(stFrom)).slice(0, 2));
   }
-  return run(qs);
+  if (qs.length) {
+    return run([...qs, ...(p.k === "book" ? stAsk(ws, 12) : [])]);
+  }
+  qs.push(...stAsk(ws, 15));
+  // no official test: two questions from each lesson's grammar, or one for a whole book
+  for (let n = p.a; stHas(li + 1, n) && n <= p.b; n++) {
+    qs.push(...await stPick(li + 1, n, p.k === "book" ? 1 : 2, words, p.k === "book" ? /\.[gc]$/ : /\.g$/));
+  }
+  return run(p.k === "book" && qs.length < 25 ? stAsk(ws, 25) : qs);
+}
+
+/** a review with earlier books: ten of their words and five of this one's, then their grammar for whoever has the books */
+async function stCross(d: Deck, p: StopPlan, ws: Card[], words: Lesson["words"]): Promise<StQ[]> {
+  const ds = await dbAll("decks");
+  // without their recordings: those belong to the other decks
+  const old = p.bk!.flatMap(b => ds.filter(x => acicc(x) === b - 1).slice(0, 1).flatMap(x => stWords(x, 1, 99))).map(c => ({ ...c, a: "" }));
+  const here = ws.length ? ws : stWords(d, 1, 1);
+  const all = [...here, ...old.filter(o => !here.some(c => c.h === o.h))];
+  all.forEach(c => {
+    words[c.h] ??= [c.p, c.e, c.ps || ""];
+  });
+  const mix = lsMix(old).slice(0, p.b ? 10 : 15);
+  const qs = stAsk(all, 15, lsMix([...mix, ...lsMix(here.filter(c => !mix.some(o => o.h === c.h))).slice(0, 15 - mix.length)]));
+  const les = p.bk!.flatMap(b => Array.from({ length: 15 }, (_, i) => [b, i + 1])).filter(([b, n]) => stHas(b, n));
+  for (const [b, n] of lsMix(les).slice(0, 5)) {
+    qs.push(...await stPick(b, n, 1, words, /\.g$/));
+  }
+  return qs;
 }
 
 /** opens the stop with this code ("R25") on the line of the installed book did */
@@ -136,7 +181,7 @@ async function openStop(code: string, did: string) {
   ls.l!.words = st.words;
   if (!st.qs.length) {
     $("lsm").replaceChildren(lsEl("p", "ls-msg", "This deck has no words for this stop."));
-  } else if (p.k === "side" && !st.at) {
+  } else if (p.k === "side" && !p.hear && !st.at) {
     stTips();
   } else {
     stDraw();

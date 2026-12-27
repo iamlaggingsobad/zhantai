@@ -209,7 +209,7 @@ function lessonStamps(d: Deck, p: Pick<Prog, "c" | "m">) {
   });
 }
 
-/** a deck's stops in ride order. A book that fills its line (Book 1): its lessons, the first half of a long lesson (its own
+/** a deck's stops in ride order. A book that fills its line (Books 1 and 2): its lessons, the first half of a long lesson (its own
     stamp S:R21, earned with that half's words, or with the whole lesson), the reviews, the side trip and the book review
     (S:R25, earned on their own page). Any other deck: its lessons */
 function lineStamps(d: Deck, p: Pick<Prog, "c" | "m">): (Stamp & { g: string })[] {
@@ -227,7 +227,7 @@ function lineStamps(d: Deck, p: Pick<Prog, "c" | "m">): (Stamp & { g: string })[
     }
     const id = "S:" + code;
     if (plan.k !== "les") {
-      if (!(plan.k === "book" ? ls.length >= plan.b : ls.some(x => x.num! >= plan.a && x.num! <= plan.b))) {
+      if (!(plan.k === "book" ? ls.length >= plan.b : !plan.b ? ls.length : ls.some(x => x.num! >= plan.a && x.num! <= plan.b))) {
         // a deck without those lessons has nothing to review
         continue;
       }
