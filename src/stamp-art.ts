@@ -69,6 +69,8 @@ async function artSync() {
     for (let i = 0; i < need.length; i += 40) {
       const f = await get("/art?keys=" + need.slice(i, i + 40).map(encodeURIComponent).join(","));
       if (!f.ok) {
+        // the rest after the next sync
+        artTried = false;
         break;
       }
       for (const it of (await f.json() as ArtList).items) {

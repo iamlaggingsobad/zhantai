@@ -111,6 +111,10 @@ async function bpSync() {
   bpTried = who;
   try {
     const { vols } = await bpApi<BooksResult>("/books");
+    if (bpWho() !== who) {
+      // signed out, or someone else signed in, while it was asked
+      return;
+    }
     const had = LS.get("books", "{}");
     LS.set("books", JSON.stringify(vols));
     if (await caches.has(BP_CACHE)) {

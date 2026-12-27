@@ -16,6 +16,7 @@ interface DomIds {
   "i-pin": SVGElementTagNameMap["symbol"];
   "i-headphones": SVGElementTagNameMap["symbol"];
   "i-volume": SVGElementTagNameMap["symbol"];
+  "i-mic": SVGElementTagNameMap["symbol"];
   "i-check": SVGElementTagNameMap["symbol"];
   "i-checkc": SVGElementTagNameMap["symbol"];
   "i-eye": SVGElementTagNameMap["symbol"];

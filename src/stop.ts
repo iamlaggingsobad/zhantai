@@ -13,7 +13,7 @@ const stOpen = (q: StQ) => q.it.k === "free";
 /** a stamp was earned here: closing redraws the screen behind (closeLesson) */
 let stNew = false;
 
-const stKeep = () => LS.set("stAt", st && !st.end && st.at ? JSON.stringify(st) : "");
+const stKeep = () => LS.set("stAt", st && !st.end && (st.at || st.said) ? JSON.stringify(st) : "");
 const stSets = (l: Lesson) => l.parts.flatMap(p => p.sets || []);
 const stFrom = (s: LsSet): StQ[] => s.items.map(it => ({ it, ask: s.ask || s.en, read: s.read ? [s.read].flat() : undefined, pic: s.pic, hear: it.hear || s.hear }));
 
@@ -181,6 +181,11 @@ async function openStop(code: string, did: string) {
   }
   st = next;
   ls.l!.words = st.words;
+  if (st.said && ++st.at >= st.qs.length) {
+    // left after answering: that try counted, so it goes on with the next one
+    stDone();
+    return;
+  }
   if (!st.qs.length) {
     $("lsm").replaceChildren(lsEl("p", "ls-msg", "This deck has no words for this stop."));
   } else if (p.k === "side" && !p.hear && !st.at) {
@@ -260,6 +265,7 @@ function stSaid(ok: boolean) {
   if (!ok) {
     st.miss.push(st.at);
   }
+  stKeep();
   document.querySelector("#ls .ls-said")?.classList.remove("hid");
   $("lsnx").classList.remove("ls-skip");
   $("lsnx").textContent = st.at < st.qs.length - 1 ? "Next" : "See the result";
@@ -333,7 +339,7 @@ function stDone() {
   $("lsn").replaceChildren();
   $("lsm").replaceChildren(box);
   $("lsm").scrollTop = 0;
-  $("lsnx").classList.remove("ls-skip");
+  $("lsnx").classList.remove("hid", "ls-skip");
   $("lsnx").textContent = "Done";
   h.tabIndex = -1;
   h.focus({ preventScroll: true });

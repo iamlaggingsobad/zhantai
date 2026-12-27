@@ -425,6 +425,18 @@ test("an answer can be recorded and played: it stays on the device, and the micr
   await page.click("#lsb");
   await page.waitForFunction(() => window.off === 2);
   assert.equal(await page.evaluate(() => lsMine), "");
+  // a browser that can't record what the microphone gives lets it go too
+  await page.evaluate(() => {
+    window.MediaRecorder = class {
+      constructor() {
+        throw new DOMException("no", "NotSupportedError");
+      }
+    };
+    document.querySelector("#lsm").replaceChildren(lsRecord());
+    show_("ls");
+  });
+  await page.locator("#lsm .ls-mic").getByRole("button", { name: "Record" }).click();
+  await page.waitForFunction(() => window.off === 3 && /can’t record here/.test(document.querySelector(".ls-mic").textContent));
   assert.deepEqual(sent.filter((x) => x.startsWith("POST")), []);
   assert.deepEqual(errors, []);
   await context.close();

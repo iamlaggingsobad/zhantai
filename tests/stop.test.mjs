@@ -326,6 +326,27 @@ test("with the books, a review is the official test; it goes on where it was lef
   await context.close();
 });
 
+test("a test left after a wrong answer counts it: it goes on with the next question, or shows the result after the last", async () => {
+  const { page, context, errors } = await open("leaver");
+  await stop(page, "R22");
+  await answer(page, false);
+  await page.click("#lsb");
+  await stop(page, "R22");
+  assert.match(await page.innerText("#lsm"), /2 of 6/);
+  assert.deepEqual(await page.evaluate(() => st.miss), [0]);
+  for (let i = 1; i < 5; i++) {
+    await answer(page);
+    await page.click("#lsnx");
+  }
+  await page.getByRole("button", { name: "Show an answer" }).click();
+  await page.click("#lsb");
+  await stop(page, "R22");
+  assert.match(await page.innerText("#lsm"), /4 of 5/);
+  assert.equal(await page.innerText("#lsnx"), "Done");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("a long lesson opens by its half: its dialogue, words and grammar; the practice comes with the second", async () => {
   const { page, context, errors } = await open("halves");
   const parts = async (half) => {

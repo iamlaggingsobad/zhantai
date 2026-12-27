@@ -76,13 +76,23 @@ const ls = {
   run: 0,
 };
 
-const lsMap = (k: string): Record<string, number> => {
-  try {
-    return JSON.parse(LS.get(k, "{}")) as Record<string, number>;
+/** the map kept under k, read-only. Asked for every question on screen, and thousands of answers long in the end: read
+    again only when it changed */
+const lsRead = new Map<string, { raw: string; map: Record<string, number> }>();
+const lsMap = (k: string): Readonly<Record<string, number>> => {
+  const raw = LS.get(k, "{}");
+  let r = lsRead.get(k);
+  if (r?.raw !== raw) {
+    r = { raw, map: {} };
+    try {
+      r.map = JSON.parse(raw) as Record<string, number>;
+    }
+    catch (e) {
+      // nothing kept
+    }
+    lsRead.set(k, r);
   }
-  catch (e) {
-    return {};
-  }
+  return r!.map;
 };
 const lsDone = (id: string) => !ls.test && !!lsMap("lsOk")[id];
 const lsMark = (id: string) => {
@@ -599,6 +609,7 @@ function lsPic(p: LsPic) {
 const lsBook = (vol: string, page: number) => {
   const b = lsBtn("ls-bk", "Book page", () => {
     lsHush();
+    lsMic?.();
     openPages(ls.g, { kind: vol.endsWith("w") ? "w" : "t", page });
   });
   return b;
@@ -949,7 +960,15 @@ function lsRecord() {
       free();
       return;
     }
-    const m = new MediaRecorder(mic);
+    let m: MediaRecorder;
+    try {
+      m = new MediaRecorder(mic);
+    }
+    catch (e) {
+      free();
+      say.textContent = "This device can’t record here. Say it aloud, then compare.";
+      return;
+    }
     const got: Blob[] = [];
     const from = Date.now();
     const tick = setInterval(() => {
