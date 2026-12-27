@@ -207,7 +207,7 @@ const VIEWS = {
   async overview() {
     const [o, u, e] = await Promise.all([api("/api/overview"), api("/api/usage").catch(() => null), api("/api/errors?channel=live").catch(() => null)]);
     syncPill(o.syncPaused);
-    const pct = o.dbBytes ? ((100 * o.dbBytes) / o.dbFreeBytes).toFixed(2) + "% of free 5 GB" : "size shows once deployed";
+    const pct = o.dbBytes ? ((100 * o.dbBytes) / o.dbFreeBytes).toFixed(2) + "% of free 500 MB" : "size shows once deployed";
     const errs = e ? e.errors.slice(0, 3) : [];
     main(
       h("div", { cls: "tiles" },
@@ -220,7 +220,7 @@ const VIEWS = {
         h("section", { cls: "card sync" }, h("h3", {}, "Sync"),
           h("p", {}, o.syncPaused ? h("b", { cls: "bad" }, "Paused: apps can pull but not push. ") : "Running. ", "Pause during risky database work: apps can still pull, but not push."),
           h("button", { cls: "act" + (o.syncPaused ? " main" : " bad"), disabled: !ME.actions, onclick: () => pauseSync(!o.syncPaused) }, o.syncPaused ? "Resume sync" : "Pause sync"),
-          h("p", { cls: "mut" }, "Free plan limits: 5 GB storage, 5 million rows read and 100,000 written a day (row counts: Cloudflare dashboard › D1)."),
+          h("p", { cls: "mut" }, "Free plan limits: 500 MB a database (5 GB in all), 5 million rows read and 100,000 written a day (row counts: Cloudflare dashboard › D1)."),
           h("p", {}, h("button", { cls: "act", onclick: sandboxLink }, "Sandbox on Next"), " ", h("span", { cls: "mut" }, "opens the testing panel on this device")))),
       h("section", { cls: "pc-only" }, h("h2", {}, "Newest live app errors"),
         errs.length ? table(["Last seen", "Times", "Version", "Error"], errs.map((x) => h("tr", {}, h("td", {}, ago(x.last_seen)), h("td", { cls: "n" }, x.count), h("td", {}, x.build || x.version), h("td", { cls: "mono" }, x.message))))

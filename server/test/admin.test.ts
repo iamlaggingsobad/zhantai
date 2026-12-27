@@ -445,11 +445,41 @@ test("junk: old empty code accounts listed and removed; Google accounts never", 
   assert.ok(!(await adm("GET", "/api/users?q=" + bob)).body.users[0].deleted, "a Google account is never junk");
 });
 
+test("junk: a friend who only reads the book pages isn't junk; removing 150 at once stays within D1's 100 bound values", async () => {
+  await codeAccount("reader");
+  const id = await idOf("reader");
+  await env.DB.prepare("UPDATE users SET created_at = ?, books_at = 1 WHERE id = ?").bind(Date.now() - 40 * 86_400_000, id).run();
+  assert.ok(!(await adm("GET", "/api/junk")).body.users.some((u: any) => u.id === id));
+  await codeAccount("junk-many");
+  const many = await idOf("junk-many");
+  const db = env.DB;
+  let most = 0;
+  env.DB = new Proxy(db, {
+    get: (t, k) => k !== "prepare" ? (typeof t[k] === "function" ? t[k].bind(t) : t[k]) : (sql: string) => {
+      const s = t.prepare(sql);
+      const bind = s.bind.bind(s);
+      s.bind = (...a: unknown[]) => {
+        most = Math.max(most, a.length);
+        return bind(...a);
+      };
+      return s;
+    },
+  });
+  try {
+    const r = await adm("POST", "/api/junk/remove", { ids: [...Array.from({ length: 149 }, () => crypto.randomUUID()), many] });
+    assert.equal(r.status, 200);
+    assert.equal(r.body.n, 1);
+  } finally {
+    env.DB = db;
+  }
+  assert.ok(most > 0 && most <= 100, most + " bound values");
+});
+
 test("overview counts", async () => {
   const o = (await adm("GET", "/api/overview")).body;
   assert.ok(o.users >= 5);
   assert.ok(o.google >= 3);
-  assert.equal(o.dbFreeBytes, 5_000_000_000);
+  assert.equal(o.dbFreeBytes, 500_000_000);
   assert.equal((await adm("GET", "/api/errors")).status, 200);
 });
 

@@ -97,12 +97,13 @@ export async function newCodeAccount(req: Request, env: Env): Promise<Response> 
   const stale = now - EMPTY_DAYS * DAY_MS;
   await env.DB.batch([
     /* housekeeping, cheap enough to do here instead of on a schedule: yesterday's counts, and empty code accounts
-       (not ones the admin blocked or deleted: those follow the admin panel's rules and audit log) */
+       (not ones the admin blocked or deleted: those follow the admin panel's rules and audit log; nor a friend's who
+       only reads the book pages: their invite link is used up) */
     env.DB.prepare("DELETE FROM code_signups WHERE day < ?").bind(day),
     env.DB.prepare(
-      "DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE google_sub LIKE 'code:%' AND used = 0 AND created_at < ? AND blocked_at IS NULL AND deleted_at IS NULL)",
+      "DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE google_sub LIKE 'code:%' AND used = 0 AND created_at < ? AND blocked_at IS NULL AND deleted_at IS NULL AND books_at IS NULL)",
     ).bind(stale),
-    env.DB.prepare("DELETE FROM users WHERE google_sub LIKE 'code:%' AND used = 0 AND created_at < ? AND blocked_at IS NULL AND deleted_at IS NULL").bind(stale),
+    env.DB.prepare("DELETE FROM users WHERE google_sub LIKE 'code:%' AND used = 0 AND created_at < ? AND blocked_at IS NULL AND deleted_at IS NULL AND books_at IS NULL").bind(stale),
     env.DB.prepare(
       "INSERT INTO users (id, google_sub, email, name, created_at, code_hash, code_at, nickname) VALUES (?, ?, NULL, NULL, ?, ?, ?, ?)",
     ).bind(id, "code:" + id, now, await codeHash(code), now, nickname),
@@ -161,9 +162,9 @@ export async function linkGoogle(req: Request, env: Env, s: Session): Promise<Re
   if (me.google_sub === c.sub) return json({ user: userOut(me) } satisfies MeResult);
   if (hasGoogle(me)) throw new HttpError(409, "this account is already linked to a Google account");
 
-  const other = await env.DB.prepare("SELECT id, used, blocked_at, deleted_at FROM users WHERE google_sub = ?")
+  const other = await env.DB.prepare("SELECT id, used, blocked_at, deleted_at, books_at FROM users WHERE google_sub = ?")
     .bind(c.sub)
-    .first<{ id: string; used: number; blocked_at: number | null; deleted_at: number | null }>();
+    .first<{ id: string; used: number; blocked_at: number | null; deleted_at: number | null; books_at: number | null }>();
   if (other && (other.blocked_at || other.deleted_at)) throw new HttpError(403, "that Google account can't be linked");
   if (other && other.used > 0) {
     throw new HttpError(409, "that Google account already has its own progress. Sign in with Google on this device instead, or use another Google account");
@@ -173,7 +174,8 @@ export async function linkGoogle(req: Request, env: Env, s: Session): Promise<Re
     : [];
   await env.DB.batch([
     ...steps,
-    env.DB.prepare("UPDATE users SET google_sub = ?, email = ?, name = ? WHERE id = ?").bind(c.sub, c.email ?? null, c.name ?? null, s.userId),
+    // the book pages the empty account could read come along
+    env.DB.prepare("UPDATE users SET google_sub = ?, email = ?, name = ?, books_at = COALESCE(books_at, ?) WHERE id = ?").bind(c.sub, c.email ?? null, c.name ?? null, other?.books_at ?? null, s.userId),
   ]);
   return json({ user: userOut({ ...me, google_sub: c.sub, email: c.email ?? null, name: c.name ?? null }) } satisfies MeResult);
 }

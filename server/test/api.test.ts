@@ -699,6 +699,20 @@ test("codes: linking Google; a Google account with its own progress is refused, 
   assert.equal(again.status, 409, "one Google account per account");
 });
 
+test("codes: the book pages survive linking an empty Google account that had them, and the clean-up of empty accounts", async () => {
+  const books = (sub: string) => (env.DB.db.prepare("SELECT books_at FROM users WHERE google_sub = ?").get(sub) as any)?.books_at;
+  const a = await newCodeAccount();
+  await signIn("books-empty");
+  env.DB.db.prepare("UPDATE users SET books_at = 7 WHERE google_sub = ?").run("books-empty");
+  await linkedGoogle(a.token, "books-empty");
+  assert.equal(books("books-empty"), 7);
+
+  const b = await newCodeAccount();
+  env.DB.db.prepare("UPDATE users SET books_at = 7, created_at = 1 WHERE id = (SELECT user_id FROM sessions ORDER BY created_at DESC, rowid DESC LIMIT 1)").run();
+  await newCodeAccount();
+  assert.equal((await codeIn(b.code)).status, 200, "a friend who only reads keeps the account");
+});
+
 test("codes: new accounts are limited per IP address and per day; empty old ones are cleaned up", async () => {
   const ip = freshIp();
   for (let i = 0; i < CODE_NEW_PER_IP; i++) await newCodeAccount(undefined, ip);

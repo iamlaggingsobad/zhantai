@@ -12,8 +12,8 @@ export const DELETE_GRACE_DAYS = 7;
 /** Junk: sync code accounts with no Google, made over JUNK_DAYS ago, that stored nothing or haven't synced in JUNK_IDLE_DAYS. */
 export const JUNK_DAYS = 30;
 export const JUNK_IDLE_DAYS = 180;
-/** D1 free plan, for the usage bar */
-export const D1_FREE_BYTES = 5_000_000_000;
+/** D1 free plan, for the usage bar: one database may hold 500 MB (5 GB is all of the account's together) */
+export const D1_FREE_BYTES = 500_000_000;
 
 const TABLES = ["cards", "notes", "days", "stamps", "reviews", "sessions"];
 const dayStr = (t: number) => new Date(t).toISOString().slice(0, 10);
@@ -172,7 +172,7 @@ export async function usage(env: Env): Promise<Response> {
 export async function junk(env: Env): Promise<Response> {
   const now = Date.now();
   const r = await env.DB.prepare(
-    `${USER_SQL} WHERE u.google_sub LIKE 'code:%' AND u.deleted_at IS NULL AND u.created_at < ?
+    `${USER_SQL} WHERE u.google_sub LIKE 'code:%' AND u.deleted_at IS NULL AND u.books_at IS NULL AND u.created_at < ?
        AND (u.used = 0 OR MAX(COALESCE(u.seen_at, 0), COALESCE((SELECT MAX(last_used) FROM sessions WHERE user_id = u.id), 0), u.created_at) < ?) ORDER BY u.created_at LIMIT 200`,
   ).bind(now - JUNK_DAYS * DAY_MS, now - JUNK_IDLE_DAYS * DAY_MS).all<Row>();
   return json({ users: (r.results ?? []).map(userOut) });
@@ -311,10 +311,9 @@ export async function removeJunk(req: Request, env: Env, admin: string): Promise
   const picked = Array.isArray(body.ids) ? body.ids.filter((x): x is string => typeof x === "string" && ID_RE.test(x)).slice(0, 200) : [];
   if (!picked.length) throw new HttpError(400, "no accounts picked");
   // only accounts that still are junk now: no Google, not deleted already (one may have linked Google since the list)
-  const q = await env.DB.prepare(
-    `SELECT id FROM users WHERE google_sub LIKE 'code:%' AND deleted_at IS NULL AND id IN (${picked.map(() => "?").join(",")})`,
-  )
-    .bind(...picked)
+  // (the ids as one JSON value: a statement takes at most 100 bound values)
+  const q = await env.DB.prepare("SELECT id FROM users WHERE google_sub LIKE 'code:%' AND deleted_at IS NULL AND id IN (SELECT value FROM json_each(?))")
+    .bind(JSON.stringify(picked))
     .all<{ id: string }>();
   const ids = (q.results ?? []).map((r) => r.id);
   if (!ids.length) return json({ ok: true, n: 0 });
