@@ -56,7 +56,7 @@ interface LsPart {
   sets?: LsSet[];
 }
 /** to: an official test's last lesson (n its first) */
-interface Lesson { book: number; n: number; to?: number; zh: string; en: string; words: Record<string, [string, string, string]>; parts: LsPart[]; pics?: Record<string, string> }
+interface Lesson { book: number; n: number; to?: number; zh: string; en: string; words: Record<string, [string, string, string, string?]>; parts: LsPart[]; pics?: Record<string, string> }
 
 /** the words the next session keeps to, and the lesson it goes back to (start() in session.ts) */
 let lsWords: Set<string> | null = null;
@@ -514,7 +514,8 @@ function lsCast(vs: SpeechSynthesisVoice[], said: string | string[]) {
 
 async function lsSay(t: string | string[]) {
   lsHush();
-  const c = typeof t === "string" ? ls.cards.get(t) : undefined;
+  // the deck may write the word another way (好幾（種）): the lesson then names the card
+  const c = typeof t === "string" ? ls.cards.get(t) ?? ls.cards.get(ls.l?.words[t]?.[3] ?? "") : undefined;
   if (c && c.a) {
     const k = ls.did + "|" + c.a;
     const r = urls[k] ? null : await dbGet("media", k);

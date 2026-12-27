@@ -333,6 +333,23 @@ test("no recordings on the server: no listening part, no Slow, and the voice say
   await context.close();
 });
 
+test("a word the deck writes another way plays that card's recording", async () => {
+  const { page, context, errors } = await open("cardname");
+  await page.click("#lsnx");
+  const src = await page.evaluate(async () => {
+    ls.l.words["你"][3] = "你（們）";
+    ls.cards.delete("你");
+    ls.cards.set("你（們）", { h: "你（們）", a: "x.mp3" });
+    urls[ls.did + "|x.mp3"] = "blob:card";
+    aud.play = () => Promise.resolve();
+    await lsSay("你");
+    return aud.src;
+  });
+  assert.equal(src, "blob:card");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("a reading has no speaker line; an official test in a lesson is read aloud and shows its words once answered", async () => {
   const { page, context, errors } = await open("official");
   await page.evaluate(() => openLesson("B1L01", "d1"));
