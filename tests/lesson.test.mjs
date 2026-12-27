@@ -211,13 +211,23 @@ test("answers: 一 and 不 as said or as in the dictionary, 妳 as 你; True and
     Object.assign(ls.l.words, { 一: ["yī", "one", "N"], 個: ["ge", "(measure)", "M"], 杯: ["bēi", "cup", "M"], 塊: ["kuài", "dollar", "M"], 樓: ["lóu", "floor", "M"] });
     const it = (...a) => ({ id: "x", k: "type", a });
     const row = (o) => [...lsItem({ id: "y", k: "pick", q: "", o }, () => {}).querySelectorAll(".ls-op")].map((b) => b.textContent);
+    const blank = (q, a, v, x) => lsGrade({ ...it(a), q, ...x }, v);
+    const said = (o, act) => { const b = lsItem({ id: "z", ...o }, () => {}); act(b); return b.querySelector(".ls-fb").textContent; };
+    const typed = (v) => said({ k: "type", q: "", a: ["不 是"], re: "^.*是.*$" }, (b) => { b.querySelector("input").value = v; b.querySelector(".btn2").click(); });
     return {
+      also: ["個", "杯", "塊"].map((w) => said({ k: "pick", q: "", o: ["個", "杯", "塊"], also: ["杯"] }, (b) => [...b.querySelectorAll(".ls-op")].find((x) => x.textContent.endsWith(w)).click())),
+      re: ["不是", "他是"].map(typed),
+      blank: [["我 ＿＿ 臺灣 。", "來 不 來", "我來不來"], ["我 ＿＿ 臺灣 。", "我 來 不 來 臺灣", "來不來台灣？"], ["我 ＿＿ 臺灣 。", "來 不 來", "你來不來"], ["我 ＿＿ 臺灣 。", "來", "不來臺灣"], ["你 來 。", "你 來 不 來", "請問你來不來？"], ["你 來 。", "你 來", "請問你來", { hz: 1 }]].map((x) => blank(...x)),
       yi: ["個", "杯", "塊", "樓", undefined].map((n) => lsPin("一", n)),
       grade: [["yí kuài", "一 塊"], ["yī kuài", "一 塊"], ["bú shì", "不 是"], ["bù shì", "不 是"], ["妳來", "你 來"], ["yǐ kuài", "一 塊"]].map(([v, a]) => lsGrade(it(a), v)),
       en: lsZh("Where is the pin?").textContent,
       tf: [row(["False", "True"]), row(["True", "False"])],
     };
   });
+  assert.deepEqual(r.blank, ["ok", "ok", "bad", "bad", "ok", "bad"], "a blank with the words beside it, 請問 in front, but not in a dictation");
+  assert.deepEqual(r.also.map((t) => /^✓ Right too\. The book has/.test(t) ? "also" : t.startsWith("✓") ? "ok" : "bad"), ["ok", "also", "bad"], "another choice that is right too");
+  assert.match(r.re[0], /Right: /);
+  assert.match(r.re[1], /Right pattern\. Compare: /, "only the pattern was checked: the book's answer to compare");
   assert.deepEqual(r.yi, ["yí", "yì", "yí", "yī", "yī"]);
   assert.deepEqual(r.grade.slice(0, 5), ["ok", "ok", "ok", "ok", "ok"]);
   assert.notEqual(r.grade[5], "ok", "a wrong tone is still wrong");

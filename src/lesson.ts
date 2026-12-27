@@ -12,6 +12,8 @@ interface LsItem {
   q?: string;
   /** pick: the choices, the right one first */
   o?: string[];
+  /** pick: other choices that are right too */
+  also?: string[];
   /** pick: the choices as pictures, in the order of o, which is then only read out */
   op?: LsPic[];
   /** type and order: the answers taken as right, the best one first */
@@ -771,6 +773,31 @@ function lsSet(s: LsSet, p: LsPart, at: number) {
 /** an answer as it is compared: one spelling of variant characters, 她 as 他, 妳 as 你, no spaces or punctuation */
 const lsNorm = (t: string) => hzVar(normS(t)).replace(/她/g, "他").replace(/妳/g, "你");
 
+/** a blank filled together with some of the words beside it, as they stand in the sentence: 我＿＿, answered 我去不成 */
+function lsBlank(it: LsItem, x: string) {
+  const [q, r, more] = (it.q || "").split("＿＿").map(lsNorm);
+  if (r === undefined || more !== undefined) {
+    return false;
+  }
+  return it.a!.some(a => {
+    let g = lsNorm(a);
+    if (g.length > q.length + r.length && g.startsWith(q) && g.endsWith(r)) {
+      g = g.slice(q.length, g.length - r.length);
+    }
+    for (let i = x.indexOf(g); i >= 0; i = x.indexOf(g, i + 1)) {
+      if (q.endsWith(x.slice(0, i)) && r.startsWith(x.slice(i + g.length))) {
+        return true;
+      }
+    }
+    return false;
+  });
+}
+
+/** one of the answers listed; 請問 in front is only politeness, but a dictation is what was said */
+function lsListed(it: LsItem, x: string): boolean {
+  return it.a!.some(a => lsNorm(a) === x) || lsBlank(it, x) || !it.hz && x.startsWith("請問") && lsListed(it, x.slice(2));
+}
+
 /** "warn": right, but typed in pinyin without its tones */
 function lsGrade(it: LsItem, v: string): Res {
   if (LS_HAN.test(v)) {
@@ -778,7 +805,7 @@ function lsGrade(it: LsItem, v: string): Res {
       return "bad";
     }
     const x = lsNorm(v);
-    return it.a!.some(a => lsNorm(a) === x) || (it.re && new RegExp(it.re).test(x)) ? "ok" : "bad";
+    return lsListed(it, x) || it.re && new RegExp(it.re).test(x.replace(/^請問/, "")) ? "ok" : "bad";
   }
   if (it.hz) {
     return "bad";
@@ -867,10 +894,11 @@ function lsItem(it: LsItem, done: () => void) {
     const row = lsEl("div", "ls-o");
     lsChoices(it).forEach(o => {
       const b = lsBtn("ls-op", "", () => {
-        const ok = o === it.o![0];
+        const also = !!it.also?.includes(o);
+        const ok = also || o === it.o![0];
         row.querySelectorAll(".ls-op").forEach(x => x.classList.remove("ok", "bad"));
         b.classList.add(ok ? "ok" : "bad");
-        say(ok, ok ? "Right." : "Not this one. " + (it.tip || "Try another."));
+        say(ok, also ? "Right too. The book has " + lsPlain(it.o![0]) : ok ? "Right." : "Not this one. " + (it.tip || "Try another."));
       });
       if (it.py) {
         b.append(pyNode(o));
@@ -957,6 +985,11 @@ function lsItem(it: LsItem, done: () => void) {
         const kind = it.hz && !LS_HAN.test(inp.value) ? "This one needs characters." : it.py && LS_HAN.test(inp.value) ? "This one needs pinyin." : "";
         say(false, kind || "Not yet. " + (it.tip || "Try again, or look at the answer."), !kind);
         show.classList.remove("hid");
+        return;
+      }
+      if (LS_HAN.test(inp.value) && !lsListed(it, lsNorm(inp.value))) {
+        // only its pattern was checked, so the rest of the sentence is for the learner to compare
+        say(true, "Right pattern. Compare: " + lsPlain(it.a![0]));
         return;
       }
       const a = it.a!.find(x => lsNorm(x) === lsNorm(inp.value)) || (LS_HAN.test(inp.value) ? inp.value : it.a![0]);

@@ -81,6 +81,9 @@ export function checkLesson(l) {
           if (!(i.o?.length > 1) || new Set(i.o).size !== i.o.length) {
             bad.push(`${i.id}: needs different choices`);
           }
+          if (i.also?.some(o => !i.o.slice(1).includes(o))) {
+            bad.push(`${i.id}: another right one that isn't a choice`);
+          }
           i.py || i.o.forEach(o => zh(o, i.id));
         } else if (!["type", "order", "free"].includes(i.k) || !i.a?.length) {
           bad.push(`${i.id}: unknown kind, or no answer`);
