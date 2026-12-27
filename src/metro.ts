@@ -260,7 +260,13 @@ const METRO_BOOKS: MetroBook[] = [
   },
   {
     line: "O",
-    stations: ["huilong", "fujen", "xinzhuang", "xianse", "sanchong", "taipeibridge", "daqiaotou", "xingtian", "zxxinsheng", "dongmen", "guting", "nanshijiao"],
+    stations: ["huilong", "danfeng", "fujen", "xianse", "sanchong", "taipeibridge", "daqiaotou", "zhongshanes", "zxxinsheng", "dongmen", "guting", "yongan"],
+    stops: {
+      O21: lesStop(1), O20: lesStop(2), O19: lesStop(3, 1, 35), O18: lesStop(3, 2), O17: revStop(1, 3), O16: lesStop(4), O15: lesStop(5, 1, 31), O14: lesStop(5, 2), O13: lesStop(6), O12: lesStop(7),
+      O50: { k: "side", a: 1, b: 2, hear: 1 }, O51: { k: "side", a: 1, b: 4 }, O52: { k: "side", a: 3, b: 4, hear: 1 }, O53: { k: "side", a: 5, b: 7 }, O54: { k: "side", a: 5, b: 7, hear: 1 },
+      O11: crossStop([1], 7), O10: lesStop(8, 1, 37), O09: lesStop(8, 2), O08: crossStop([2, 3], 8), O07: lesStop(9), O06: lesStop(10), O05: lesStop(11), O04: revStop(9, 11),
+      O03: lesStop(12, 1, 42), O02: lesStop(12, 2), O01: { k: "book", a: 1, b: 12 },
+    },
     titles: ["十七歲還是二十五歲？", "眼睛、耳朵的饗宴", "雲端科技", "床該擺哪裡？", "有夢最美", "天搖地動", "大學生的事", "他們的選擇", "再談台灣故事", "應徵", "文化、種族的大熔爐", "期待美好的未來"],
   },
   {
@@ -346,7 +352,7 @@ const stopSpan = (p: StopPlan) => p.k === "book" ? "The whole book" : p.k === "s
 /* ---------- every station of a book's line, each with its official stamp (plan/BOOKS.md §4) ----------
    A line's stops are all its stations by their official code, in the order you ride the book (its first lesson to its
    last). A branch's stations come right after the station they leave from: 北投 R22 → 新北投 R22A, 七張 G03 → 小碧潭
-   G03A, 大橋頭 O12 → O50…O54 (蘆洲). A book with stops (Books 1 to 3) fills them all: lessons, halves of a long lesson, reviews, a side trip; the
+   G03A, 大橋頭 O12 → O50…O54 (蘆洲). A book with stops (Books 1 to 4) fills them all: lessons, halves of a long lesson, reviews, a side trip; the
    other books' stops hold a lesson or nothing yet. */
 interface LineStop {
   /** the official code: R22A */
