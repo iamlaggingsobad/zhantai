@@ -226,3 +226,18 @@ test("Edit card fits a small phone, with no sideways scroll, and Tab stays in it
   assert.equal(await page.evaluate(() => $("cddlg").contains(document.activeElement)), true);
   await context.close();
 });
+
+test("Edit card, Change cover and Sign close with Escape after a click on their picture or words too", async () => {
+  const { page, context, errors } = await open({ device: "desktop" });
+  await page.evaluate(() => openBook());
+  await page.waitForTimeout(300);
+  for (const [id, fn] of [["cddlg", "openCardEd"], ["cvdlg", "openCovers"], ["sgdlg", "openSign"]]) {
+    await page.evaluate((f) => ({ openCardEd, openCovers, openSign })[f](), fn);
+    await page.waitForSelector("#" + id + ":not(.hid)");
+    await page.evaluate(() => document.activeElement.blur());
+    await page.keyboard.press("Escape");
+    assert.ok(await page.isHidden("#" + id), id);
+  }
+  assert.deepEqual(errors, []);
+  await context.close();
+});

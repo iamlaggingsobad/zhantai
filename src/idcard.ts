@@ -264,26 +264,31 @@ function closeCardEd() {
   (cdPrev && cdPrev.isConnected ? cdPrev : $("idc").querySelector<HTMLElement>(".cd-hit")!).focus({ preventScroll: true });
 }
 $("cdok").onclick = closeCardEd;
-/** a dialog like Edit card: Escape and a tap beside it close it, Tab stays inside */
+/** a dialog like Edit card: Escape and a tap beside it close it, Tab stays inside. Heard on the whole page: a click on
+    its picture or words leaves nothing in it focused */
 function modalKeys(dlg: HTMLElement, close: () => void) {
   dlg.onclick = e => {
     if (e.target === dlg) {
       close();
     }
   };
-  dlg.onkeydown = e => {
+  document.addEventListener("keydown", e => {
+    if (dlg.classList.contains("hid") || !$("dlg").classList.contains("hid")) {
+      return;
+    }
     if (e.key === "Escape") {
+      e.preventDefault();
       e.stopPropagation();
       close();
     } else if (e.key === "Tab") {
       const f = [...dlg.querySelectorAll<HTMLElement>("button,input")];
       const at = f.indexOf(document.activeElement as HTMLElement);
-      if (e.shiftKey ? at <= 0 : at === f.length - 1) {
+      if (e.shiftKey ? at <= 0 : at < 0 || at === f.length - 1) {
         e.preventDefault();
         f[e.shiftKey ? f.length - 1 : 0].focus();
       }
     }
-  };
+  }, true);
 }
 modalKeys($("cddlg"), closeCardEd);
 /** the option clicked last in Edit card or Change cover, and when */
