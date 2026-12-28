@@ -607,6 +607,31 @@ const rowsLevel = (p, pn) => p.evaluate((pn) => {
   return Object.values(rows).every((r) => r.every(([a, n]) => a === r[0][0] && n === r[0][1]));
 }, pn);
 
+test("Contents: the row pointed at or focused has a line in its bookmark's colour, Milestones too", async () => {
+  const { page, context, errors } = await app0({ stamps: JSON.stringify({ "L:ACICC_Book1:B1L01": "2026-12-01" }), lastDeck: "d1" }, lessonOneDone(), { device: "desktop" });
+  await page.evaluate(async () => { await openBook(); bkSel = "contents"; bkPage = 0; bkPaint(); });
+  const rows = page.locator("#bkb .bk-tc"), n = await rows.count();
+  assert.equal(n, 7);
+  const look = (i) => page.evaluate(async (i) => {
+    const r = document.querySelectorAll("#bkb .bk-tc")[i], c = getComputedStyle(r);
+    await Promise.all(r.getAnimations().map((a) => a.finished));
+    const tab = getComputedStyle(document.querySelector(`#bkl [data-g="${r.dataset.g}"]`)).backgroundColor;
+    return { line: c.borderBottomColor === tab, glow: c.boxShadow.startsWith(tab) };
+  }, i);
+  for (let i = 0; i < n; i++) {
+    await page.mouse.move(2, 2);
+    assert.deepEqual(await look(i), { line: false, glow: false }, "row " + i + " at rest");
+    await rows.nth(i).hover();
+    assert.deepEqual(await look(i), { line: true, glow: true }, "row " + i + " pointed at");
+  }
+  await page.mouse.move(2, 2);
+  await rows.nth(n - 2).focus();
+  await page.keyboard.press("Tab");
+  assert.deepEqual(await look(n - 1), { line: true, glow: true }, "Milestones by keyboard");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("Turning the stamp book's pages never makes the window scroll: no scrollbar, nothing shifts", async () => {
   for (const viewport of [{ width: 1920, height: 834 }, { width: 1024, height: 700 }, { width: 900, height: 700 }, { width: 390, height: 844 }]) {
     const { page, context, errors } = await app0({ stamps: JSON.stringify({ "L:ACICC_Book1:B1L01": "2026-12-01" }), lastDeck: "d1" }, lessonOneDone(), { device: null, viewport });
