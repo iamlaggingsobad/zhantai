@@ -562,6 +562,23 @@ test("Stamps: a tab per line and its pages, the 滿分 seal, milestones; every e
   await page.evaluate(() => { document.documentElement.classList.remove("rm"); bkSel = "contents"; bkPage = 0; bkPaint(); bkTurn(-1); });
   await still();
   assert.equal(await page.isVisible("#bkb .bk-cv"), true, "back past the contents shuts the book");
+  /* Change cover, on the shut book: one not earned is only looked at, a free one goes on the book, front and back */
+  await page.click("#bkcv");
+  assert.equal(await page.locator("#cvpn [data-k]").count(), 5);
+  await page.click('#cvpn [data-k="forest"]');
+  assert.match(await page.innerText("#cvpn .cd-jk"), /To earn it: Fill 3 whole lines/);
+  assert.equal(await page.evaluate(() => coverNow()), "tie", "locked: not taken");
+  await page.click('#cvpn [data-k="blue"]');
+  await page.keyboard.press("Escape");
+  assert.equal(await page.isVisible("#cvdlg"), false);
+  assert.equal(await page.evaluate(() => document.activeElement.id), "bkcv");
+  const cloth = () => page.evaluate(() => getComputedStyle(document.querySelector("#bkb .bk-cv")).backgroundColor);
+  assert.equal(await cloth(), "rgb(34, 52, 79)");
+  assert.equal(await page.locator("#bkb .bk-cv .n").count(), 0, "no name on the card, none on the cover");
+  await page.evaluate(() => { LS.set("idName", "<b>小明"); bkPaint(); });
+  assert.equal(await page.locator("#bkb .bk-cv .n").textContent(), "<b>小明");
+  /* covers are given once, for stations stamped and whole lines, and stay */
+  assert.deepEqual(await page.evaluate(() => { coverCheck({ st: 20, line: 0 }); coverCheck({ st: 0, line: 0 }); return Object.keys(COVERS).filter(coverHas); }), ["tie", "blue", "orange"]);
   assert.equal((await size()).split(",")[1], wide.split(",")[1]);
   await page.evaluate(() => { bkTurn(1); bkTurn(-1); });
   await still();

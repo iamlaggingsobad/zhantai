@@ -32,6 +32,10 @@
   <div class="cd cd-pv" id="cdpv"></div>
   <div class="cd-tabs" id="cdtabs" role="group" aria-label="What to change"></div>
   <div class="cd-pn" id="cdpn"></div></div></div>
+<div id="cvdlg" class="dlg hid" role="dialog" aria-modal="true" aria-labelledby="cvdlgt"><div class="dlg-p cd-p">
+  <div class="cd-hd"><b id="cvdlgt">Change cover</b><button type="button" class="lnk" id="cvok">Done</button></div>
+  <div class="cv-pv" id="cvpv"></div>
+  <div class="cd-pn" id="cvpn"></div></div></div>
 <div id="dlg" class="dlg hid" role="dialog" aria-modal="true" aria-labelledby="dlgt"><div class="dlg-p" id="dlgp">
   <div class="dlg-h"><span class="zi" lang="zh-TW" id="dlgz">問</span><b id="dlgt"></b></div>
   <p id="dlgb"></p><input id="dlgi" type="text" autocomplete="off" spellcheck="false">
@@ -452,7 +456,7 @@
   <!-- the stamp book 集章冊 (2026-12-28): a bookmark per line, the book (page-turn.ts), then the page buttons -->
   <div class="bkw" id="bkw"><nav class="bkl" id="bkl" aria-label="Bookmarks"></nav>
   <div class="bkb" id="bkb" role="group"></div></div>
-  <div class="bkpg hid" id="bkpg"><button class="ib" id="bkpv" type="button" data-i="back" aria-label="Page before"></button><span id="bkpc" aria-live="polite"></span><button class="ib" id="bknx" type="button" data-i="back" aria-label="Next page"></button></div>
+  <div class="bkpg hid" id="bkpg"><button class="ib" id="bkpv" type="button" data-i="back" aria-label="Page before"></button><span id="bkpc" aria-live="polite"></span><button class="ob hid" id="bkcv" type="button" data-i="pen">Change cover</button><button class="ib" id="bknx" type="button" data-i="back" aria-label="Next page"></button></div>
   <p class="bknote hid" id="bknote">Get every word right on a station to add the red <span lang="zh-TW">滿分</span> seal.</p>
   <div class="bkx hid" id="bkx"></div>
 </section>
@@ -499,6 +503,7 @@
 <script src="js/home.js"></script>
 <script src="js/dialog.js"></script>
 <script src="js/page-turn.js"></script>
+<script src="js/book-covers.js"></script>
 <script src="js/stamps.js"></script>
 <script src="js/trip.js"></script>
 <script src="js/session-end.js"></script>

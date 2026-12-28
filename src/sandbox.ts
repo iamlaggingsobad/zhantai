@@ -911,6 +911,7 @@ async function sbxOpen() {
       + "<div class=\"sbx-r\">" + btn("data-a=\"stgo\"", "Replay the stamping") + "<label><input id=\"sbxsm\" type=\"checkbox\"> with the <span lang=\"zh-TW\">滿分</span> seal</label></div>"
       + "<div class=\"sbx-r\">" + btn("data-a=\"stgive\"", "Give") + btn("data-a=\"sttake\"", "Remove") + btn("data-a=\"stline\"", "Fill this line") + btn("data-a=\"stall\"", "Fill everything") + btn("data-a=\"stnone\"", "Remove all") + "</div>"
       + "<div class=\"sbx-r\">" + btn("data-a=\"stback\"", "Reset stamps") + btn("data-a=\"stsee\"", "See it in Stamps") + "</div>"
+      + "<div class=\"sbx-r\">" + btn("data-a=\"cvall\"", "Unlock all covers") + btn("data-a=\"cvnone\"", "Lock covers") + "</div>"
       + "<p class=\"sbx-o\" id=\"sbxsc\"></p><p>Changes stamps only, never your words. A removed stamp stays off until you give it or reset. Reset puts back the stamps from before you changed any.</p>")
     + sec("dt", "Date", "<div class=\"sbx-r\">" + btn("data-t=\"1\"", "+1 day") + btn("data-t=\"7\"", "+1 week") + btn("data-t=\"30\"", "+30 days") + btn("data-a=\"midn\"", "Just before midnight") + btn("data-t=\"0\"", "Real date") + "</div><p>Due cards, streaks and stamps follow the fake date.</p>")
     + sec("tu", "Tutorials and notes", "<div class=\"sbx-r\">" + Object.keys(SBX_TUTOR).map(k => btn("data-u=\"" + k + "\"", SBX_TUTOR[k].label)).join("") + btn("data-a=\"tuall\"", "All of them") + "</div><p>The first run (welcome, no books): preset Fresh install.</p>")
@@ -1184,6 +1185,8 @@ async function sbxOpen() {
     } else if (a === "stall" || a === "stnone") {
       const ids = pages.filter(p => p.li == null || p.d).flatMap(p => p.items.map(o => o.id));
       await stampDo(() => sbxStampSet(ids, a === "stall"));
+    } else if (a === "cvall" || a === "cvnone") {
+      await stampDo(() => sbxStampSet(Object.keys(COVERS).filter(k => COVERS[k].need).map(k => "cover:" + k), a === "cvall"));
     } else if (a === "stback") {
       await stampDo(sbxStampBack);
     } else if (a === "stsee") {

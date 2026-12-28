@@ -11,11 +11,11 @@
 /* ---------- Stamps tab 紀念章: a stamp book 集章冊 (A, 2026-12-28): colour tabs, the pages, the page buttons ---------- */
 /* --st: a stamp's size, as big as the screen's height allows; --bh: the book's height from it, the same on every page
    (three rows of stamp and words, the line's name, the margins) */
-#book{width:100%;max-width:640px;margin:0 auto;--sheet:#fffdf6;--edge:#b9b19c;--cloth:#1f4d3f;--foil:#dcb95f;
+#book{width:100%;max-width:640px;margin:0 auto;--sheet:#fffdf6;--edge:#b9b19c;
   --st:clamp(80px,calc((100vh - 548px)/3),104px);--bh:calc(var(--st)*3 + 11.5rem + 74px)}
 @supports (height:1svh){#book{--st:clamp(80px,calc((100svh - 548px)/3),104px)}}
-:root[data-theme="dark"] #book{--sheet:#23251f;--edge:#7b7d74;--pt-dark:.45;--cloth:#1b4236;--foil:#d3b05a}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #book{--sheet:#23251f;--edge:#7b7d74;--pt-dark:.45;--cloth:#1b4236;--foil:#d3b05a}}
+:root[data-theme="dark"] #book{--sheet:#23251f;--edge:#7b7d74;--pt-dark:.45}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #book{--sheet:#23251f;--edge:#7b7d74;--pt-dark:.45}}
 #book .ms{--ln:var(--seal);--on-ln:var(--paper);--ln-tx:var(--seal)}
 .bkn{margin:0 0 4px;font:400 .875rem/1.3 var(--sans);color:var(--mut);font-variant-numeric:tabular-nums}
 .bkn b{color:var(--ink);font-weight:700}
@@ -32,8 +32,27 @@
 /* the cover: plain cloth, gold foil, a crease by the spine */
 .bk-cv{display:grid;place-items:center;padding:16px;border:0;border-radius:4px 6px 6px 4px;background:linear-gradient(90deg,transparent 14px,rgba(0,0,0,.28) 14px 16px,rgba(255,255,255,.07) 16px 17px,transparent 17px),var(--cloth);cursor:pointer}
 .bk-cv.bk{border-radius:6px 4px 4px 6px;background:linear-gradient(270deg,transparent 14px,rgba(0,0,0,.28) 14px 16px,rgba(255,255,255,.07) 16px 17px,transparent 17px),var(--cloth)}
-.bk-cv svg{display:block;width:100%;height:100%;min-height:0}
-.bk-cv text{fill:var(--foil);font:900 38px/1 var(--tc);text-anchor:middle}
+.bk-cv{position:relative;overflow:hidden}
+.bk-cv svg{display:block;width:100%;height:100%;min-height:0;overflow:visible}
+.bk-cv .l{font-family:Georgia,"Times New Roman",serif;font-weight:400}
+.bk-cv .b{font-weight:700}
+.bk-cv .sp{letter-spacing:.3em}
+.bk-cv .n{font-weight:700}
+.bk-cv .e{text-anchor:end}
+.bk-cv .o1{fill:none;stroke:var(--foil);stroke-width:2.4}
+/* a stamp pressed on the cloth */
+.bk-cv .ink{fill:none;stroke:#10231d;stroke-width:3;stroke-linejoin:round;opacity:.75}
+.bk-cv .inkt{font-size:17px;opacity:.75}
+/* the white slip down the forest railway's edge */
+.bk-cv.slip::after{content:"";position:absolute;inset:0 0 0 auto;width:8.5%;background:#f3f0e8;box-shadow:-1px 0 2px rgba(0,0,0,.5)}
+/* Change cover: the front and back on top, the covers under them */
+.cv-pv{padding-bottom:12px;flex:none;display:flex;justify-content:center;gap:16px}
+.cv-pv .bk-cv{width:132px;height:212px;padding:6px;cursor:default}
+.cv-cs{grid-template-columns:repeat(3,minmax(0,1fr))}
+.cv-cs .bk-cv{height:auto;aspect-ratio:5/8;padding:5px}
+.cv-cs .cd-mn{border-radius:4px 6px 6px 4px}
+.bk-cv text:not([fill]){fill:var(--foil)}
+.bk-cv text{font:900 38px/1 var(--tc);text-anchor:middle}
 .bk-cv .z{font-size:46px}
 .bk-cv .f{fill:var(--foil)}
 .bk-cv .o{fill:none;stroke:var(--foil);stroke-width:3.2}
@@ -74,6 +93,7 @@
 .bkcell.nx small{font-weight:700;color:var(--ln-tx)}
 .bkpg{display:flex;align-items:center;justify-content:space-between;margin-top:8px;color:var(--mut);font-variant-numeric:tabular-nums}
 .bkpg .ib{width:44px;height:44px}
+.bkpg .ob{min-height:44px}
 .bkpg .ib:disabled{opacity:.3}
 #bknx svg{transform:rotate(180deg)}
 /* a milestone or whole book not earned yet: the station slot's dashed outline in its stamp's shape, an arc in its ink for how far along */

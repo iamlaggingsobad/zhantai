@@ -491,6 +491,20 @@ test("an earned card syncs with the stamps, and can be used on the other device"
   assert.deepEqual([...A.errors, ...B.errors], []);
 });
 
+test("the stamp book's cover, earned and picked, is on the other device too; one it doesn't know is not taken", async () => {
+  const A = await signedIn("cover", {}, [], {});
+  await A.page.evaluate(() => {
+    award("cover:orange");
+    pickSet("bookCv", "orange");
+  });
+  await sync(A.page);
+  const B = await signedIn("cover", {}, [], {});
+  assert.deepEqual(await B.page.evaluate(() => [coverHas("orange"), coverHas("old"), coverNow()]), [true, false, "orange"]);
+  assert.deepEqual(await B.page.evaluate(() => ["blue", "constructor", "x", 5].map((v) => pickOk("bookCv", v))), [true, false, false, false]);
+  assert.deepEqual([await sync(A.page), await sync(B.page)], [{ pushed: 0, pulled: 0 }, { pushed: 0, pulled: 0 }]);
+  assert.deepEqual([...A.errors, ...B.errors], []);
+});
+
 test("a device whose clock is a day ahead doesn't win the card, and settles", async () => {
   const A = await signedIn("card-clock", {}, [], {});
   const B = await openApp(app, { cloud: { api: api.url, googleClientId: api.clientId } });

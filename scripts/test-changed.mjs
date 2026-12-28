@@ -36,6 +36,7 @@ export const SRC = {
   "guide": ["guide"],
   "card-art": ["idcard"],
   "page-turn": ["trip"],
+  "book-covers": ["trip", "sync"],
   "idcard": ["idcard", "study"],
   "home": ["screens", "shell", "line", "deck-list", "lang"],
   "ios-tip": ["ios-tip"],

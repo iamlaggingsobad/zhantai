@@ -215,25 +215,28 @@ function closeCardEd() {
   (cdPrev && cdPrev.isConnected ? cdPrev : $("idc").querySelector<HTMLElement>(".cd-hit")!).focus({ preventScroll: true });
 }
 $("cdok").onclick = closeCardEd;
-$("cddlg").onclick = e => {
-  if (e.target === $("cddlg")) {
-    closeCardEd();
-  }
-};
-$("cddlg").onkeydown = e => {
-  if (e.key === "Escape") {
-    e.stopPropagation();
-    closeCardEd();
-  } else if (e.key === "Tab") {
-    // the dialog is modal: Tab stays inside
-    const f = [...$("cddlg").querySelectorAll<HTMLElement>("button,input")];
-    const at = f.indexOf(document.activeElement as HTMLElement);
-    if (e.shiftKey ? at <= 0 : at === f.length - 1) {
-      e.preventDefault();
-      f[e.shiftKey ? f.length - 1 : 0].focus();
+/** a dialog like Edit card: Escape and a tap beside it close it, Tab stays inside */
+function modalKeys(dlg: HTMLElement, close: () => void) {
+  dlg.onclick = e => {
+    if (e.target === dlg) {
+      close();
     }
-  }
-};
+  };
+  dlg.onkeydown = e => {
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      close();
+    } else if (e.key === "Tab") {
+      const f = [...dlg.querySelectorAll<HTMLElement>("button,input")];
+      const at = f.indexOf(document.activeElement as HTMLElement);
+      if (e.shiftKey ? at <= 0 : at === f.length - 1) {
+        e.preventDefault();
+        f[e.shiftKey ? f.length - 1 : 0].focus();
+      }
+    }
+  };
+}
+modalKeys($("cddlg"), closeCardEd);
 $("cdtabs").onclick = e => {
   const t = (e.target as Element).closest<HTMLElement>("[data-t]")?.dataset.t as typeof cdTab | undefined;
   if (t) {

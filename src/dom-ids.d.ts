@@ -78,6 +78,11 @@ interface DomIds {
   "cdpv": HTMLElementTagNameMap["div"];
   "cdtabs": HTMLElementTagNameMap["div"];
   "cdpn": HTMLElementTagNameMap["div"];
+  "cvdlg": HTMLElementTagNameMap["div"];
+  "cvdlgt": HTMLElementTagNameMap["b"];
+  "cvok": HTMLElementTagNameMap["button"];
+  "cvpv": HTMLElementTagNameMap["div"];
+  "cvpn": HTMLElementTagNameMap["div"];
   "dlg": HTMLElementTagNameMap["div"];
   "dlgp": HTMLElementTagNameMap["div"];
   "dlgz": HTMLElementTagNameMap["span"];
@@ -535,6 +540,7 @@ interface DomIds {
   "bkpg": HTMLElementTagNameMap["div"];
   "bkpv": HTMLElementTagNameMap["button"];
   "bkpc": HTMLElementTagNameMap["span"];
+  "bkcv": HTMLElementTagNameMap["button"];
   "bknx": HTMLElementTagNameMap["button"];
   "bknote": HTMLElementTagNameMap["p"];
   "bkx": HTMLElementTagNameMap["div"];

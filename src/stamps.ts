@@ -504,6 +504,12 @@ async function openBook(target?: string | null) {
   const counted = (t: BkTab) => t.li == null ? t.items : t.items.filter(isStop);
   const any = cat.some(own);
   const stations = tabs.filter(t => t.li != null).flatMap(counted);
+  /* a line is whole when every stop that has a lesson is stamped; the others can't be yet */
+  const whole = tabs.slice(0, METRO_BOOKS.length).filter(t => {
+    const xs = counted(t).filter(o => o.plan || o.id.startsWith("L:"));
+    return xs.length > 0 && xs.every(own);
+  });
+  coverCheck({ st: stations.filter(own).length, line: whole.length });
   const nSeal = stations.filter(o => own(o) && got["M:" + o.id.slice(2)]).length;
   $("bkn").innerHTML = "<b>" + stations.filter(own).length + "</b> of " + stations.length + " stamps" + (nSeal ? '<span> · ' + nSeal + ' with a <span lang="zh-TW">滿分</span> seal</span>' : "");
   $("bkx").classList.toggle("hid", any);
@@ -690,8 +696,11 @@ async function openBook(target?: string | null) {
         b.removeAttribute("aria-current");
       }
     });
-    $("bkpc").textContent = t ? "Page " + (bkPage + 1) + " of " + Math.ceil(t.items.length / perView()) : bkSel === "contents" ? "Contents" : "Tap to open";
+    $("bkpc").textContent = t ? "Page " + (bkPage + 1) + " of " + Math.ceil(t.items.length / perView()) : "Contents";
     $("bkw").classList.toggle("end", bkSel === "back");
+    const shut = bkSel === "cover" || bkSel === "back";
+    $("bkcv").classList.toggle("hid", !shut);
+    $("bkpc").classList.toggle("hid", shut);
     // a button that turns off hands the focus to the other one
     const f = document.activeElement;
     $("bkpv").disabled = i === 0;
@@ -705,6 +714,7 @@ async function openBook(target?: string | null) {
   };
   bkPaint = (dir = 0) => {
     const v = view(place())!;
+    coverInk(coverNow(), $("bkb"));
     // the focus was on a page that goes away (the cover, a row of the contents): on to the bookmark
     const lost = $("bkb").contains(document.activeElement);
     bkBook ??= pageTurn($("bkb"), { two: () => bkWide.matches, near: d => bkNear(d), moved: d => bkMoved(d), slide: $("bkw"), fold: true });
@@ -735,22 +745,13 @@ async function openBook(target?: string | null) {
   bkPaint();
 }
 
-/* the cover, after Taiwan Railways' 鐵印帳 (one plain cloth, gold foil: the title down the middle between two marks, a
-   round emblem under it; plan/design/mockups/stamps-directions/SOURCES.md). Ours: a metro line down each side, 站 in the
-   ring with a dot for each of the six lines. back: the back cover, as
-   on real ones: the crest above the middle, the name down under it */
+/** a cover of the book: a tap opens it */
 function bkCover(back = false) {
-  const b = document.createElement("button");
+  const b = document.createElement("button"), k = coverNow();
   b.type = "button";
-  b.className = "bk-cv" + (back ? " bk" : "");
+  b.className = "bk-cv" + (back ? " bk" : k === "forest" ? " slip" : "");
   b.setAttribute("aria-label", "Open the stamp book");
-  const col = (t: string, y: number, step: number) => [...t].map((c, i) => `<text x="150" y="${y + i * step}">${c}</text>`).join("");
-  const line = '<path d="M0 0V212M10 44V256"/><circle cx="0" cy="0" r="5"/><circle cx="0" cy="106" r="5"/><circle cx="10" cy="150" r="5"/><circle cx="10" cy="256" r="5"/>';
-  const dots = [...Array(6).keys()].map(i => `<circle class="f" cx="${(150 + 47 * Math.sin(i * Math.PI / 3)).toFixed(1)}" cy="${(420 - 47 * Math.cos(i * Math.PI / 3)).toFixed(1)}" r="3.4"/>`).join("");
-  const title = `<g class="t">${col("站臺", 86, 46)}${col("集章冊", 196, 46)}</g><g class="o"><g transform="translate(98 48)">${line}</g><g transform="translate(202 48) scale(-1 1)">${line}</g></g>`;
-  const ring = `<g class="o"><circle cx="150" cy="420" r="56"/><circle cx="150" cy="420" r="38"/></g>${dots}<text class="z" x="150" y="437">站</text>`;
-  b.innerHTML = `<svg viewBox="0 0 300 520" aria-hidden="true" lang="zh-TW">`
-    + (back ? `<g transform="translate(0 -250)">${ring}</g>${col("站臺", 288, 46)}` : title + ring) + "</svg>";
+  b.innerHTML = coverSVG(k, back);
   b.onclick = () => bkTurn(back ? -1 : 1);
   return b;
 }

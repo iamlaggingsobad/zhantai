@@ -4,9 +4,9 @@ Zhàntái (站臺, formerly LearnTW) is a personal study app. This is what it st
 
 **Without an account** everything stays in your browser on your device: your decks, progress, notes and settings.
 
-**Your card on Home**: without an account, the card, name, picture and stamp you pick stay in your browser. With an
+**Your card on Home and stamp book cover**: without an account, the card, cover, name, picture and stamp you pick stay in your browser. With an
 account they sync between your devices. A photo of your own is cut to a small square on your device, stays there and is
-never sent anywhere, with or without an account. Which cards you earned is kept with your stamps.
+never sent anywhere, with or without an account. Which cards and covers you earned is kept with your stamps.
 
 **Error reports**: if the app hits a bug, it sends a short report to the app's own server so the bug can be fixed:
 the error message, the file and line, the app version and the browser's name (like "Chrome 131 Android"). It never
@@ -32,7 +32,7 @@ on the newest 100.
 - **Stored on the server** (Cloudflare D1): that name and email, or your nickname; your study progress per card; your notes; how many
   answers you gave each day; a log of each answer (which word, when, how you did, how long you took); the stamps you
   earned; which parts and exercises of the lessons you finished and where you were in each; the card, name, built-in
-  picture and stamp you picked for Home; whether you may open the book pages, and which invite link let you in; and sign-in sessions (stored as hashes).
+  picture and stamp you picked for Home, and your stamp book's cover; whether you may open the book pages, and which invite link let you in; and sign-in sessions (stored as hashes).
 - **Not stored**: your decks and audio (they stay on your devices), your location, contacts or anything else
   from your Google account.
 - **Who can see it**: only you, through your own sign-in. It isn't sold, shared or used for ads, and there are no
