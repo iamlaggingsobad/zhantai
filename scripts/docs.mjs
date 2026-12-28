@@ -52,7 +52,7 @@ export const WORKFLOWS = {
   "lighthouse.yml": "speed and accessibility score of the Next site: Thursdays and after a release",
   "d1-backup.yml": "Mondays: encrypted copy of the sync database",
   "d1-restore-test.yml": "monthly: proves that copy can be restored",
-  "error-digest.yml": "daily: emails you about new errors",
+  "error-digest.yml": "daily: emails you about new errors and waiting access requests",
 };
 export const SECRETS = {
   CLOUDFLARE_API_TOKEN: "lets GitHub deploy to Cloudflare",

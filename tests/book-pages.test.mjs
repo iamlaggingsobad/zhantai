@@ -352,6 +352,36 @@ test("an invite link: asks to sign in, then opens the books, and works once", as
   await b.context.close();
 });
 
+test("Request full access: signed out signs in first, then the form; offline says so; a request alone opens nothing; approved opens the books", async () => {
+  const o = await openApp(app, { cloud: { api: api.url, googleClientId: api.clientId }, device: PHONE });
+  const { page, context, errors } = o;
+  await seed(page, { cards });
+  await page.evaluate(() => reqOpen());
+  await page.waitForSelector("#sp-sync:not(.hid)");
+  assert.equal(await page.evaluate(() => localStorage.getItem("reqGo")), "1");
+  await page.evaluate((c) => onGoogle({ credential: c }), await api.googleToken("asker"));
+  await page.waitForSelector("#sp-req:not(.hid)", { timeout: 8000 });
+  assert.doesNotMatch(await page.innerText("#sp-req"), /Contemporary|課本|作業本/, "the books aren't named");
+  await context.setOffline(true);
+  await page.fill("#rqn", "Asker");
+  await page.click("#rqgo");
+  assert.match(await page.innerText("#rqst"), /offline/);
+  await context.setOffline(false);
+  await page.fill("#rqm", "A classmate");
+  await page.click("#rqgo");
+  await page.waitForSelector("#rqdone:not(.hid)");
+  assert.match(await page.innerText("#rqdt"), /Request sent/);
+  assert.equal(await page.isVisible("#rqf"), false, "no second request from here");
+  assert.equal(await page.evaluate(() => bpHas("B1L01")), false, "a request alone opens nothing");
+  api.exec("UPDATE users SET books_at = ? WHERE id = (SELECT user_id FROM access_requests WHERE name = 'Asker')", Date.now());
+  api.exec("UPDATE access_requests SET status = 'approved', decided_at = ? WHERE name = 'Asker'", Date.now());
+  await page.evaluate(() => cloudSync());
+  await page.waitForFunction(() => bpHas("B1L01"), null, { timeout: 8000 });
+  assert.equal(await page.evaluate(() => localStorage.getItem("reqSt")), "approved");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("the sandbox on this PC has the books without an account; the app outside it doesn't", async () => {
   const dir = await mkdtemp(join(tmpdir(), "zt-books-"));
   await mkdir(join(dir, "pages", "b1t"), { recursive: true });

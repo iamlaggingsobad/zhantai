@@ -1,6 +1,7 @@
-/* LearnTW · Beginner's guide: first-ride tips with a spotlight, one-time tips, and the guide's chapters in Settings.
+/* Zhàntái · Beginner's guide: a welcome tour of the tabs and Depart, first-ride tips with a spotlight, one-time tips,
+   and the guide's chapters in Settings. Every tip points at the real button, so no screenshot can go out of date.
    Tips seen are kept in LS "tips" (ids, comma separated); "Skip tips" sets LS "tipx" = 1 and no tip shows again.
-   Settings > Beginner's guide > "Show the first-ride tips again" clears both. */
+   Settings > Beginner's guide: "Take the tour again" runs the tour now; "Show the first-ride tips again" clears both. */
 
 type TipOpts = { k: string; at: HTMLElement; kick?: string; title: string; body: string | Node; go?: string };
 
@@ -226,16 +227,125 @@ function guideModes() {
   }, 380);
 }
 
-/* ---------- the guide: Settings > Beginner's guide, 5 chapters on a mini line ---------- */
+/* ---------- the welcome tour: the four tabs and Depart, on the first Home after setting up (2026-12-28) ----------
+   Each stop rings the real button. A stop whose button isn't on screen (no ride today, a tab bar hidden) is left out. */
+type TourStop = { k: string; at: () => HTMLElement | null; title: string; body: string };
+const shown = (e: HTMLElement | null) => !!e && !!e.offsetParent && e.getBoundingClientRect().width > 0 ? e : null;
+const departBtn = () => shown(document.getElementById("allbtn")) || shown(document.getElementById("start"));
+const TOUR: TourStop[] = [
+  { k: "t-home", at: () => shown($("tbhome")), title: "Home", body: "Today’s ride, your ID card and where you are on the map. Come back here each day." },
+  { k: "t-dep", at: departBtn, title: "Press Depart to ride", body: "Reviews come first, then the next part of your lesson and its new words. Each card is one word: type it, then Check." },
+  { k: "t-trip", at: () => shown($("tbtrip")), title: "Trip", body: "Every book is a metro line, and each lesson a station. Open a line to see its stations and change what you type." },
+  { k: "t-book", at: () => shown($("tbbook")), title: "Stamps", body: "Finish a station and its stamp goes in your stamp book. A perfect ride adds the red seal." },
+  { k: "t-set", at: () => shown($("tbset")), title: "Settings", body: "Sign in to keep your progress safe. The Beginner’s guide is here too, with how to install the app." },
+];
+const TOUR_K = TOUR.map(t => t.k);
+/* a Show me in flight: Home's own tour waits */
+let showUntil = 0;
+const homeOn = () => !$("home").classList.contains("hid") && $("set").classList.contains("hid") && $("dlg").classList.contains("hid");
+
+/** runs the tour's stops (all, or the ones named), each ringing its real button. Resolves false if skipped. */
+async function guideTour(only?: string[], kick = "Welcome tour") {
+  const stops = TOUR.filter(t => (!only || only.includes(t.k)) && t.at());
+  for (let i = 0; i < stops.length; i++) {
+    const at = stops[i].at();
+    if (!at || tipOpen()) {
+      continue;
+    }
+    const last = i === stops.length - 1;
+    const r = await tipShow({ k: stops[i].k, at, kick: stops.length > 1 ? kick + ", " + (i + 1) + " of " + stops.length : kick, title: stops[i].title, body: stops[i].body, go: last ? "Done" : "Next" });
+    if (r === "skip") {
+      return false;
+    }
+  }
+  return true;
+}
+
+/** Home's first paint after setting up: the tour once, then what's on the ride */
+async function guideHome() {
+  if (tipsOff() || tipOpen() || Date.now() < showUntil) {
+    return;
+  }
+  if (!TOUR_K.every(tipHas)) {
+    await new Promise(r => setTimeout(r, 600));
+    if (!homeOn() || tipOpen() || tipsOff() || Date.now() < showUntil) {
+      return;
+    }
+    if (!await guideTour(TOUR_K.filter(k => !tipHas(k)))) {
+      return;
+    }
+    TOUR_K.forEach(tipMark);
+  }
+  guideTicket();
+}
+
+/* a chapter's Show me: close Settings, open the screen, and ring the real buttons */
+const SHOW: Record<string, { tab: string; ks: string[] }> = {
+  tabs: { tab: "tbhome", ks: ["t-home", "t-trip", "t-book", "t-set"] },
+  depart: { tab: "tbhome", ks: ["t-dep"] },
+  stamps: { tab: "tbhome", ks: ["t-card", "t-book"] },
+  tour: { tab: "tbhome", ks: ["t-home", "t-dep", "t-trip", "t-book", "t-set"] },
+};
+TOUR.push({ k: "t-card", at: () => shown(document.getElementById("idc")), title: "Your ID card", body: "Your picture, name and numbers. Edit card changes it, and new cards come with streaks, answers and perfect rides." });
+
+function guideShow(what: string, kick = "Show me") {
+  const s = SHOW[what];
+  if (!s) {
+    return;
+  }
+  showUntil = Date.now() + 3000;
+  closeSettings();
+  document.getElementById(s.tab)?.click();
+  setTimeout(() => void guideTour(s.ks, kick), 700);
+}
+
+/* ---------- installing: the device's own steps first, and the browser's own Install button where it offers one ---------- */
+let instEv: (Event & { prompt: () => Promise<void> }) | null = null;
+window.addEventListener("beforeinstallprompt", e => {
+  e.preventDefault();
+  instEv = e as Event & { prompt: () => Promise<void> };
+});
+window.addEventListener("appinstalled", () => {
+  instEv = null;
+});
+const devKind = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ? "ios" : /Android/.test(navigator.userAgent) ? "android" : "pc";
+const appInstalled = () => (navigator as Navigator & { standalone?: boolean }).standalone === true || matchMedia("(display-mode: standalone)").matches;
+
+function paintInstall() {
+  const k = devKind();
+  const w = $("gdins");
+  w.querySelectorAll<HTMLElement>(".gd-dv").forEach(d => {
+    d.querySelector(".gd-me")!.classList.toggle("hid", d.dataset.dv !== k);
+    if (d.dataset.dv === k) {
+      w.prepend(d);
+    }
+  });
+  $("gdinok").classList.toggle("hid", !appInstalled());
+  $("gdinst").classList.toggle("hid", !instEv || appInstalled());
+}
+$("gdinst").onclick = async () => {
+  if (!instEv) {
+    return;
+  }
+  const e = instEv;
+  instEv = null;
+  await e.prompt();
+  paintInstall();
+};
+
+/* ---------- the guide: Settings > Beginner's guide, 8 chapters on a mini line ---------- */
 const GD = [
-  ["How a ride works", "Tickets, stations and stamps"],
+  ["Install the app", "iPhone, Android and computer"],
+  ["Find your way around", "Home, Trip, Stamps and Settings"],
+  ["Depart, lessons and reviews", "How a ride works"],
+  ["Stamps and ID cards", "What you collect"],
   ["Typing pinyin and tones", "Numbers for tones, v for ü"],
   ["Why words come back", "Reviews and spacing"],
   ["Hanzi, pinyin or English", "Choosing what you type"],
-  ["Your account", "Sync code and backups"],
+  ["Sign in and invites", "Sync code, invite links, backups"],
 ] as const;
-const gdRead = () => LS.get("gread", "").split(",").filter(Boolean).map(Number);
-
+/* "gread2": the chapters changed on 2026-12-28, so the old marks ("gread") no longer match */
+const gdRead = () => LS.get("gread2", "").split(",").filter(Boolean).map(Number);
 function paintGuide() {
   const read = gdRead();
   const nxt = GD.findIndex((_, i) => !read.includes(i + 1));
@@ -268,9 +378,15 @@ function paintGuide() {
 
 /* a chapter page opened: it counts as read */
 function guideOpened(n: number) {
+  if (n === 1) {
+    paintInstall();
+  }
+  if (n === 8) {
+    $("gdreq").classList.toggle("hid", typeof bpAny === "function" && bpAny());
+  }
   const r = gdRead();
   if (!r.includes(n)) {
-    LS.set("gread", [...r, n].sort().join(","));
+    LS.set("gread2", [...r, n].sort((a, b) => a - b).join(","));
   }
 }
 
@@ -281,3 +397,6 @@ $("gdtips").onclick = () => {
 };
 document.querySelectorAll<HTMLElement>("#set [data-gnext]").forEach(b => b.onclick = () => setPage(b.dataset.gnext as SetPage));
 $("gdsync").onclick = () => setPage("sync");
+$("gdreq").onclick = () => reqOpen();
+$("gdtour").onclick = () => guideShow("tour", "Welcome tour");
+document.querySelectorAll<HTMLElement>("#set [data-show]").forEach(b => b.onclick = () => guideShow(b.dataset.show!));

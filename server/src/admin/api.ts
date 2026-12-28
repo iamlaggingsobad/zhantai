@@ -221,6 +221,12 @@ export async function exportUser(env: Env, admin: string, id: string): Promise<R
     ["SELECT deck, mode, card, rec, updated_at FROM cards", "SELECT deck, card, text, t, updated_at FROM notes", "SELECT device, day, n, ok FROM days", "SELECT k, day FROM stamps",
       "SELECT id, device, deck, mode, card, t, g, ms, el, iv, x FROM reviews"].map((sql) => env.DB.prepare(`${sql} WHERE user_id = ?`).bind(id).all()),
   );
+  let request: unknown = null;
+  try {
+    request = await env.DB.prepare("SELECT name, note, status, created_at, decided_at FROM access_requests WHERE user_id = ?").bind(id).first();
+  } catch (e) {
+    if (!noTable(e)) throw e;
+  }
   await log(env, admin, "export", id).run();
   const body = {
     exported: new Date().toISOString(),
@@ -230,10 +236,59 @@ export async function exportUser(env: Env, admin: string, id: string): Promise<R
     days: days.results,
     stamps: stamps.results,
     reviews: reviews.results,
+    accessRequest: request,
   };
   return new Response(JSON.stringify(body, null, 1), {
     headers: { "Content-Type": "application/json; charset=utf-8", "Content-Disposition": `attachment; filename="zhantai-account-${id.slice(0, 8)}.json"`, "Cache-Control": "no-store" },
   });
+}
+
+/* ---------------- requests for full access (../books.ts) ---------------- */
+
+/* The panel may run before the access_requests migration is applied (or beside an API that doesn't know it): then
+   there are simply no requests, and nothing else in the panel breaks. */
+const noTable = (e: unknown) => /no such table/i.test(String((e as Error)?.message ?? e));
+
+/** waiting requests, oldest first; their name and note are the user's own words, so the page shows them as text only */
+export async function requests(env: Env): Promise<Response> {
+  try {
+    const r = await env.DB.prepare(
+      `SELECT r.user_id, r.name, r.note, r.created_at, r.asks, u.email, u.nickname, u.google_sub
+         FROM access_requests r JOIN users u ON u.id = r.user_id
+        WHERE r.status = 'open' AND u.deleted_at IS NULL AND u.books_at IS NULL ORDER BY r.created_at LIMIT 100`,
+    ).all<{ user_id: string; name: string; note: string | null; created_at: number; asks: number; email: string | null; nickname: string | null; google_sub: string }>();
+    const list = (r.results ?? []).map((x) => ({
+      id: x.user_id,
+      name: x.name,
+      note: x.note,
+      created: x.created_at,
+      asks: x.asks,
+      email: maskEmail(x.email),
+      nickname: x.nickname,
+      google: !x.google_sub.startsWith("code:"),
+    }));
+    return json({ requests: list, open: list.length });
+  } catch (e) {
+    if (noTable(e)) return json({ requests: [], open: 0 });
+    throw e;
+  }
+}
+
+/** POST /api/requests/:id/approve | decline. Approve uses the books allowlist (users.books_at), like books-on. */
+export async function requestAction(env: Env, admin: string, id: string, what: string): Promise<Response> {
+  if (what !== "approve" && what !== "decline") throw new HttpError(404, "no such action");
+  const u = await getUser(env, id);
+  if (u.deleted_at) throw new HttpError(409, "account is deleted");
+  const open = await env.DB.prepare("SELECT 1 FROM access_requests WHERE user_id = ? AND status = 'open'").bind(id).first();
+  if (!open) throw new HttpError(409, "no waiting request for this account");
+  const now = Date.now();
+  const db = env.DB;
+  await db.batch([
+    log(env, admin, "request-" + what, id),
+    db.prepare("UPDATE access_requests SET status = ?, decided_at = ? WHERE user_id = ? AND status = 'open'").bind(what === "approve" ? "approved" : "declined", now, id),
+    ...(what === "approve" ? [db.prepare("UPDATE users SET books_at = ? WHERE id = ? AND books_at IS NULL").bind(now, id)] : []),
+  ]);
+  return json({ ok: true });
 }
 
 /* ---------------- actions ---------------- */
@@ -296,6 +351,14 @@ export async function action(req: Request, env: Env & { APP_URL?: string }, admi
     case "books-on":
     case "books-off":
       await db.batch([log(env, admin, what, id), db.prepare("UPDATE users SET books_at = ? WHERE id = ?").bind(what === "books-on" ? now : null, id)]);
+      /* allowed by hand: a waiting request is answered too */
+      if (what === "books-on") {
+        try {
+          await db.prepare("UPDATE access_requests SET status = 'approved', decided_at = ? WHERE user_id = ? AND status = 'open'").bind(now, id).run();
+        } catch (e) {
+          if (!noTable(e)) throw e;
+        }
+      }
       return json({ ok: true });
     case "signout":
       await db.batch([log(env, admin, "signout", id, `${u.sessions} sessions`), killAll]);
@@ -353,6 +416,12 @@ export async function daily(env: Env, now = Date.now()): Promise<number> {
       env.DB.prepare("DELETE FROM users WHERE id = ? AND deleted_at IS NOT NULL").bind(id),
       log(env, "cron", "wipe", id),
     ]);
+    /* apart, so a database without the access_requests migration still wipes the rest */
+    try {
+      await env.DB.prepare("DELETE FROM access_requests WHERE user_id = ?").bind(id).run();
+    } catch (e) {
+      if (!noTable(e)) throw e;
+    }
   }
   await env.DB.prepare("DELETE FROM api_fails WHERE day < ?").bind(dayStr(now - 30 * DAY_MS)).run();
   return ids.length;

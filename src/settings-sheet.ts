@@ -20,7 +20,7 @@ let setCloseT = 0;
 
 /* Settings is one sheet of pages: the first page (account, look, goal, sounds, then a row per group) and a page per group.
    openSettings("sync") opens straight at a group's page. */
-type SetPage = "main" | "plan" | "py" | "card" | "snd" | "sync" | "code" | "done" | "new" | "help" | "fb" | "guide" | "g1" | "g2" | "g3" | "g4" | "g5";
+type SetPage = "main" | "plan" | "py" | "card" | "snd" | "sync" | "code" | "done" | "new" | "help" | "fb" | "guide" | "g1" | "g2" | "g3" | "g4" | "g5" | "g6" | "g7" | "g8" | "req";
 let setPg: SetPage = "main";
 
 function setPage(pg: SetPage) {
@@ -39,6 +39,9 @@ function setPage(pg: SetPage) {
   }
   if (pg === "guide") {
     paintGuide();
+  }
+  if (pg === "req" && typeof paintReq === "function") {
+    paintReq();
   }
   if (/^g\d$/.test(pg)) {
     guideOpened(+pg.slice(1));
@@ -67,7 +70,7 @@ function setBack() {
   if (setPg === "main") {
     closeSettings();
   } else {
-    setPage(setPg === "code" ? "sync" : /^g\d$/.test(setPg) ? "guide" : "main");
+    setPage(setPg === "code" ? "sync" : /^g\d$/.test(setPg) ? "guide" : setPg === "req" ? "sync" : "main");
   }
 }
 
@@ -80,7 +83,7 @@ function paintSumm() {
   $("sum-snd").textContent = "Volume " + $("sfxv").value + "% · tap sounds " + ($("sfxt").checked ? "on" : "off") + " · word audio " + ($("ap").checked ? "on" : "off");
   {
     const n = gdRead().length;
-    const t = n >= GD.length ? "All five read" : n ? n + " of 5 read" : "Five short reads, about a minute each";
+    const t = n >= GD.length ? "All eight read" : n ? n + " of " + GD.length + " read" : "Eight short reads, about a minute each";
     $("sum-guide").textContent = $("sum-guide2").textContent = t;
   }
   $("sum-new").textContent = APP_LABEL;

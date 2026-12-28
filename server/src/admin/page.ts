@@ -52,6 +52,8 @@ nav a[aria-current=page]{background:var(--adm);color:var(--on-adm)}
   background:color-mix(in srgb,var(--adm) var(--band),var(--paper));border-bottom:4px solid var(--adm)}
 h1{margin:0;font-size:24px;font-weight:700}
 h2{font-size:17px;font-weight:700;margin:22px 0 10px}
+.tbn{margin-left:auto;min-width:22px;height:22px;padding:0 7px;border-radius:11px;background:var(--bad,#b23a2c);color:#fff;font-size:12.5px;font-weight:700;display:inline-grid;place-items:center;font-variant-numeric:tabular-nums}
+.req{display:grid;gap:4px}.req .note{white-space:pre-wrap;overflow-wrap:anywhere}.req p{margin:0}
 .pill{height:30px;padding:0 12px;border-radius:15px;background:var(--card);display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:700;white-space:nowrap}
 .pill::before{content:"";width:8px;height:8px;border-radius:4px;background:var(--l1)}
 .pill.bad{color:var(--bad)}.pill.bad::before{background:var(--bad)}
@@ -168,6 +170,15 @@ function tabs(cur) {
   $("tabs").replaceChildren(...Object.entries(TABS).map(([k, v]) => h("a", { href: "#" + k, "aria-current": k === cur ? "page" : null }, icon(ICONS[k]), v)));
   const on = $("tabs").querySelector("[aria-current]");
   if (on && on.scrollIntoView && innerWidth < 1024) on.scrollIntoView({ block: "nearest", inline: "nearest" });
+  reqBadge();
+}
+/* the count of waiting requests for full access, on the Users tab */
+async function reqBadge(n) {
+  if (n === undefined) { try { n = (await api("/api/requests")).open; } catch { return; } }
+  const a = $("tabs").querySelector('a[href="#users"]');
+  if (!a) return;
+  a.querySelector(".tbn")?.remove();
+  if (n > 0) a.append(h("span", { cls: "tbn", "aria-label": n + (n === 1 ? " request waiting" : " requests waiting") }, n > 99 ? "99+" : n));
 }
 /* the "Sync running / paused" pill in the page header */
 function syncPill(paused) {
@@ -236,7 +247,7 @@ const VIEWS = {
     const r = await api("/api/users?q=" + encodeURIComponent(q));
     const box = h("input", { type: "search", placeholder: "Search nickname, name, email or id", value: q,
       onkeydown: (e) => { if (e.key === "Enter") location.hash = "users?q=" + encodeURIComponent(box.value.trim()); } });
-    main(h("p", {}, box, " ", h("span", { cls: "mut" }, r.users.length + " shown (newest first, up to 200)")), inviteCard(), userTable(r.users, true));
+    main(await requestsCard(), h("p", {}, box, " ", h("span", { cls: "mut" }, r.users.length + " shown (newest first, up to 200)")), inviteCard(), userTable(r.users, true));
   },
   async recover() {
     const p = new URLSearchParams(location.hash.split("?")[1] || "");
@@ -367,6 +378,25 @@ async function recoverOne(id) {
       h("button", { cls: "act bad", disabled: !ME.actions || !!u.deleted, onclick: () => act({ id, nickname: u.nickname, name: u.name }, "reset-code", "Make a new sync code for " + who + "? The old code stops working and devices signed in with it are signed out.") }, "Make a new code"),
       ME.actions ? null : h("span", { cls: "mut" }, " (actions are switched off: ADMIN_ACTIONS)")),
   );
+}
+
+/* waiting requests for full access to the books: their own name and note (text only), Approve or Decline */
+async function requestsCard() {
+  let r;
+  try { r = await api("/api/requests"); } catch (e) { return h("p", { cls: "bad" }, "Requests: " + e.message); }
+  reqBadge(r.open);
+  if (!r.requests.length) return h("section", { cls: "card" }, h("h2", {}, "Requests for full access"), h("p", { cls: "mut" }, "None waiting."));
+  const decide = async (x, what) => {
+    if (what === "decline" && !confirm("Decline the request from " + x.name + "? They stay locked, and can ask again in 14 days.")) return;
+    try { await api("/api/requests/" + encodeURIComponent(x.id) + "/" + what, {}); toast(what === "approve" ? "Approved: the books open on their next start" : "Declined"); show(); } catch (e) { toast(e.message); }
+  };
+  return h("section", { cls: "card" }, h("h2", {}, "Requests for full access (" + r.open + ")"),
+    table(["Name and note", "Account", "Asked", ""], r.requests.map((x) => h("tr", {},
+      h("td", { cls: "req" }, h("b", {}, x.name), x.note ? h("p", { cls: "note" }, x.note) : h("p", { cls: "mut" }, "No note"), x.asks > 1 ? h("p", { cls: "mut" }, "Asked " + x.asks + " times") : null),
+      h("td", {}, x.nickname || "", x.email ? h("div", { cls: "mut" }, x.email) : h("div", { cls: "mut" }, x.google ? "Google" : "Sync code"), h("div", { cls: "mut" }, x.id)),
+      h("td", {}, date(x.created), h("div", { cls: "mut" }, ago(x.created))),
+      h("td", {}, h("button", { cls: "act", disabled: !ME.actions, onclick: () => decide(x, "approve") }, "Approve"), " ",
+        h("button", { cls: "act bad", disabled: !ME.actions, onclick: () => decide(x, "decline") }, "Decline"))))));
 }
 
 /* a link for a friend: the account that opens it first may read the book pages */

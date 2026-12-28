@@ -730,7 +730,7 @@ async function cloudSync(quiet?: boolean) {
 function clForget() {
   bpTried = "";
   unbanner("sync");
-  ["clTok", "clUser", "clCode", "clSince", "clSent", "clInit", "clLast", "clDecks", "clSkew", "clRevSince", "clRevFull", "books"].forEach(k => {
+  ["clTok", "clUser", "clCode", "clSince", "clSent", "clInit", "clLast", "clDecks", "clSkew", "clRevSince", "clRevFull", "books", "reqSt", "reqAt", "reqGo"].forEach(k => {
     try {
       localStorage.removeItem(k);
     }

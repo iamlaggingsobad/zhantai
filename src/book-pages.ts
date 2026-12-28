@@ -74,6 +74,8 @@ async function bpJoin() {
   }
   try {
     await api<OkResult>("POST", "/books/join", { code } satisfies BookJoinBody);
+    /* the server closed any open request too */
+    LS.set("reqSt", "approved");
     toast("The books are open: look for Book pages on a lesson", 4000);
   }
   catch (e) {
@@ -113,6 +115,7 @@ async function bpSync() {
     return;
   }
   await bpJoin();
+  await reqCheck();
   const who = bpWho();
   if (!who || bpTried === who) {
     return;
@@ -895,5 +898,120 @@ document.addEventListener("keydown", e => {
   if (f) {
     e.preventDefault();
     f();
+  }
+});
+
+/* ---------- asking for full access (2026-12-28): from Home's ride note and the guide's sign-in chapter ----------
+   POST /books/request with a name and an optional note; the admin answers in the panel. The answer is asked for on each
+   sync while the request waits, and kept in LS "reqSt" (none | open | approved | declined) until signing out.
+   Signed out, the button goes to sign-in first (LS "reqGo"), and the form opens once signed in. The textbooks aren't
+   named here: whoever can't open them yet only reads "lessons and book pages". */
+const reqSt = () => (LS.get("reqSt", "") || "none") as AccessRequestResult["status"];
+/** this account may read the books: the server listed some */
+const bpAny = () => Object.keys(bpVols()).length > 0;
+
+function reqOpen() {
+  if (!clSignedIn()) {
+    LS.set("reqGo", "1");
+    openSettings("sync");
+    toast("Sign in first, then your request opens.", 3200);
+    return;
+  }
+  openSettings("req");
+}
+
+/** on each sync: a sign-in made for a request goes on to the form; a waiting request gets its answer */
+async function reqCheck() {
+  if (!clSignedIn() || bpSbx()) {
+    return;
+  }
+  if (LS.get("reqGo", "")) {
+    localStorage.removeItem("reqGo");
+    if (!$("set").classList.contains("hid")) {
+      setPage("req");
+    }
+  }
+  if (reqSt() !== "open") {
+    return;
+  }
+  try {
+    const r = await api<AccessRequestResult>("GET", "/books/request");
+    if (r.status === reqSt()) {
+      return;
+    }
+    LS.set("reqSt", r.status);
+    if (r.status === "approved") {
+      // fetch the list again now: the lessons open without signing in again
+      bpTried = "";
+      toast("Your request was approved: lessons and book pages open on each station.", 5000);
+    } else if (r.status === "declined") {
+      toast("Your request for full access wasn’t approved this time.", 5000);
+    }
+    if (!$("set").classList.contains("hid") && setPg === "req") {
+      paintReq();
+    }
+  }
+  catch (e) {
+    // offline, or an older server: asked again on the next sync
+  }
+}
+
+function paintReq() {
+  const st = bpAny() ? "approved" : reqSt();
+  const form = $("rqf");
+  form.classList.toggle("hid", st === "open" || st === "approved");
+  $("rqdone").classList.toggle("hid", st === "none");
+  $("rqst").textContent = "";
+  const at = +LS.get("reqAt", "0");
+  const when = at ? new Date(at).toLocaleDateString("en", { day: "numeric", month: "short" }) : "";
+  $("rqdt").textContent = st === "approved" ? "Approved" : st === "declined" ? "Not approved this time" : "Request sent";
+  $("rqdp").textContent = st === "approved" ? "Lessons and book pages open on each station."
+    : st === "declined" ? "You can ask again two weeks after the answer."
+    : "Sent" + (when ? " on " + when : "") + ". You’ll see the answer here and on Home, usually within a few days.";
+  $("rqgo").textContent = st === "declined" ? "Ask again" : "Send request";
+  const u = clUser();
+  if (!$("rqn").value && u) {
+    $("rqn").value = (u.name || u.nickname || "").slice(0, 60);
+  }
+}
+
+$("rqf").addEventListener("submit", async e => {
+  e.preventDefault();
+  const name = $("rqn").value.trim();
+  const st = $("rqst");
+  if (!name) {
+    st.textContent = "Add your name, so the request can be answered.";
+    $("rqn").focus();
+    return;
+  }
+  if (!navigator.onLine) {
+    st.textContent = "You’re offline. Send it when you’re back online.";
+    return;
+  }
+  if (!clSignedIn()) {
+    reqOpen();
+    return;
+  }
+  const b = $("rqgo");
+  b.disabled = true;
+  st.textContent = "Sending…";
+  try {
+    const r = await api<AccessRequestResult>("POST", "/books/request", { name, note: $("rqm").value.trim() } satisfies AccessRequestBody);
+    LS.set("reqSt", r.status);
+    LS.set("reqAt", String(r.at || Date.now()));
+    if (r.status === "approved") {
+      bpTried = "";
+      void bpSync();
+    }
+    paintReq();
+    if (!$("home").classList.contains("hid")) {
+      void home();
+    }
+  }
+  catch (err) {
+    st.textContent = "Couldn’t send it: " + (err as Error).message + ".";
+  }
+  finally {
+    b.disabled = false;
   }
 });

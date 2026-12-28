@@ -1,8 +1,8 @@
 # Daily error digest, free and without a mail service: once a day this counts new app error reports from the last
 # 24 hours and failed syncs from yesterday (UTC; they are counted per day, so each day is counted once) in the sync
-# database. If there are any, the run fails on purpose, and GitHub emails the owner (its default for failed scheduled
-# runs). Details live in the admin panel (Health); this repo is public, so the log
-# shows counts only, never an error message.
+# database, and requests for full access still waiting. If there are any, the run fails on purpose, and GitHub emails
+# the owner (its default for failed scheduled runs). Details live in the admin panel (Health, Users); this repo is
+# public, so the log shows counts only, never an error message, a name, a note or an email.
 # Needs: secret CLOUDFLARE_D1_TOKEN (D1 Edit only), else CLOUDFLARE_API_TOKEN (CI's). Without it the job skips with a note.
 name: Error digest
 
@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   digest:
-    name: New errors in the last day
+    name: New errors in the last day, waiting requests
     runs-on: ubuntu-latest
     if: github.repository == 'iamlaggingsobad/zhantai'
     defaults:
@@ -56,4 +56,13 @@ jobs:
           read -r e t w f < <(node -e 'const r=JSON.parse(require("fs").readFileSync(0,"utf8"))[0].results[0];console.log(r.new_errors,r.error_times,r.wip_errors,r.failed_syncs)' <<< "$out")
           echo "New error kinds: $e, error reports: $t, phone previews: $w (last 24 h); failed syncs: $f (yesterday, UTC)"
           echo "### Last 24 h: $e new error kinds, $t error reports (live and Next; $w more from phone previews). Yesterday (UTC): $f failed syncs. Details: admin panel › Health." >> "$GITHUB_STEP_SUMMARY"
-          if [ "$e" -gt 0 ] || [ "$f" -gt 0 ]; then echo "::error::New errors or failed syncs: see the admin panel (Health)"; exit 1; fi
+          # waiting requests for full access: the count only. Before the access_requests migration the query fails: 0
+          raw=$(npx wrangler d1 execute learntw --remote --json --command \
+            "SELECT COUNT(*) AS n FROM access_requests r JOIN users u ON u.id = r.user_id WHERE r.status = 'open' AND u.deleted_at IS NULL AND u.books_at IS NULL" 2>/dev/null) || raw=""
+          r=$(node -e 'try{console.log(JSON.parse(require("fs").readFileSync(0,"utf8"))[0].results[0].n|0)}catch{console.log(0)}' <<< "$raw")
+          echo "Requests for full access waiting: $r"
+          echo "### Requests for full access waiting: $r. Details: admin panel › Users." >> "$GITHUB_STEP_SUMMARY"
+          fail=0
+          if [ "$e" -gt 0 ] || [ "$f" -gt 0 ]; then echo "::error::New errors or failed syncs: see the admin panel (Health)"; fail=1; fi
+          if [ "$r" -gt 0 ]; then echo "::error::$r requests for full access waiting: see the admin panel (Users)"; fail=1; fi
+          exit $fail

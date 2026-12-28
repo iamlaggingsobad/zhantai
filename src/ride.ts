@@ -201,23 +201,25 @@ async function rideDone(): Promise<Stamp[]> {
 /* ---------- drawing it on Home ---------- */
 const RIDE_IC = { warm: "refresh", part: "book", words: "keys" };
 
-/** why today's ride leaves the lesson out, and whether signing in may help; "": it doesn't, or that isn't known yet */
-function rideWhy(g: string): [string, boolean] {
+/** why today's ride leaves the lesson out, and what may help: "sign" signing in (or asking for access), "req" asking for
+    full access; "": nothing, or that isn't known yet */
+function rideWhy(g: string): [string, "" | "sign" | "req"] {
   const m = /^B(\d+)L\d+$/.exec(g);
   if (!m) {
-    return ["", false];
+    return ["", ""];
   }
   if (lsHas(g)) {
-    return [rideMiss ? (navigator.onLine ? "The lesson didn’t load" : "You’re offline and the lesson isn’t on this device") + ", so this ride is words only." : "", false];
+    return [rideMiss ? (navigator.onLine ? "The lesson didn’t load" : "You’re offline and the lesson isn’t on this device") + ", so this ride is words only." : "", ""];
   }
   if (bpWho()) {
     // signed in: said once the server has listed this account's books
-    return [LS.get("books", "") && !bpVols()[`b${+m[1]}m`] ? "Lessons are for invited accounts and this one isn’t, so this ride is words only." : "", false];
+    const no = LS.get("books", "") && !bpVols()[`b${+m[1]}m`];
+    return no ? ["Lessons are for invited accounts and this one isn’t, so this ride is words only.", bpSbx() ? "" : "req"] : ["", ""];
   }
   if (/^wip-/.test(location.hostname)) {
-    return ["This test link has no sign-in, so no lessons: this ride is words only.", false];
+    return ["This test link has no sign-in, so no lessons: this ride is words only.", ""];
   }
-  return clOn() ? ["Lessons need an invited account. Until you sign in, this ride is words only.", true] : ["", false];
+  return clOn() ? ["Lessons need an invited account. Until you sign in, this ride is words only.", "sign"] : ["", ""];
 }
 
 /** the lesson, its stops down the line and Depart. done: today's ride is over, or there is nothing to ride */
@@ -259,16 +261,26 @@ function drawRide(d: Deck, li: number, done: boolean) {
   end.innerHTML = '<span class="rl-d" aria-hidden="true">' + ic("check") + '</span><span class="rl-t"><span><span lang="zh-TW">終點</span> Done for today</span></span>';
   ol.append(end);
   ol.classList.toggle("hid", done);
-  const [why, sign] = done || r.en ? ["", false] : rideWhy(r.g);
+  const [why, help] = done || r.en ? ["", ""] : rideWhy(r.g);
   const n = $("rdwhy");
   n.replaceChildren(why);
-  if (sign) {
+  const lnk = (t: string, go: () => void) => {
     const s = document.createElement("button");
     s.type = "button";
     s.className = "lnk";
-    s.textContent = "Sign in";
-    s.onclick = () => openSettings("sync");
+    s.textContent = t;
+    s.onclick = go;
     n.append(" ", s);
+  };
+  if (help === "sign") {
+    lnk("Sign in", () => openSettings("sync"));
+  }
+  if (help) {
+    if (reqSt() === "open") {
+      n.append(" Your request for full access is sent.");
+    } else {
+      lnk("Request full access", reqOpen);
+    }
   }
   n.classList.toggle("hid", !why);
   const b = $("allbtn");

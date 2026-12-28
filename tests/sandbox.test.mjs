@@ -213,7 +213,7 @@ test("every preset runs; tutorials, removing books and the save check work", asy
   await page.evaluate(() => localStorage.setItem("tipx", "1"));
   await act(page, "[data-a=tuall]");
   /* (tipx is set again by the test helper on each load, so tips don't cover the screen) */
-  assert.deepEqual(await page.evaluate(() => ["tips", "gread", "iosTip", "kbTip", "ob"].map((k) => localStorage.getItem(k))), [null, null, null, null, null]);
+  assert.deepEqual(await page.evaluate(() => ["tips", "gread2", "iosTip", "kbTip", "ob"].map((k) => localStorage.getItem(k))), [null, null, null, null, null]);
   await page.waitForFunction(() => !document.querySelector("#wn").classList.contains("hid"));
   await page.evaluate(() => hideWhatsNew());
 

@@ -86,7 +86,7 @@
       <button class="snr" type="button" data-go="snd"><span class="zi" lang="zh-TW" aria-hidden="true">音</span><span class="snr-t"><b>Sound</b><small id="sum-snd"></small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button></nav>
     <h3 class="sp-gh">App</h3>
     <nav class="sg sg-nav" aria-label="App">
-      <button class="snr" type="button" data-go="guide"><span class="zi" lang="zh-TW" aria-hidden="true">導</span><span class="snr-t"><b>Beginner’s guide</b><small id="sum-guide">Five short reads, about a minute each</small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <button class="snr" type="button" data-go="guide"><span class="zi" lang="zh-TW" aria-hidden="true">導</span><span class="snr-t"><b>Beginner’s guide</b><small id="sum-guide">Eight short reads, about a minute each</small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <button class="snr" type="button" data-go="sync"><span class="zi" lang="zh-TW" aria-hidden="true">同</span><span class="snr-t"><b>Sync and backup</b><small id="sum-sync">Account, backup file</small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <button class="snr" type="button" data-go="new"><span class="zi" lang="zh-TW" aria-hidden="true">新</span><span class="snr-t"><b>What’s new</b><small id="sum-new"></small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <button class="snr" type="button" data-go="fb" id="setfb"><span class="zi" lang="zh-TW" aria-hidden="true">意</span><span class="snr-t"><b>Send feedback</b><small>Problems, ideas, questions</small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button>
@@ -171,39 +171,77 @@
     <section class="sg" id="wnset"><div class="wnl" id="wnl"></div></section>
     </div>
         <div class="spg hid" id="sp-guide" data-t="Beginner’s guide">
-    <p class="gd-i">Five short reads, about a minute each. Open it any time from Settings.</p>
+    <p class="gd-i">Eight short reads, about a minute each. Open it any time from Settings.</p>
     <ol class="sg gd-l" id="gdl" aria-label="Chapters"></ol>
     <button class="btn gd-go" type="button" id="gdgo"></button>
+    <button class="ob gd-tr" type="button" id="gdtour">Take the tour again</button>
     <button class="lnk gd-tp" type="button" id="gdtips">Show the first-ride tips again</button>
     </div>
-    <div class="spg hid gd-pg" id="sp-g1" data-t="How a ride works"><p class="gd-of">01 of 05</p>
-    <p class="gd-x">Each book is a metro line in its own colour, and each lesson is a station on it.</p>
-    <ol class="sg gd-s"><li><b>Home shows your ride:</b> a short warm-up, then the next part of your lesson and its words.</li><li><b>Press Depart.</b> Each card is one word: type what it asks for, then press Check.</li><li><b>Reach the end of the ride</b> and the station’s stamp goes on your ticket. A perfect ride also gets the red <span lang="zh-TW">滿分</span> seal.</li><li><b>Your stamps</b> are in Stamps, and every line is on the Trip map.</li></ol>
-    <button class="btn gd-nx" type="button" data-gnext="g2">Next: Typing pinyin and tones</button>
+    <div class="spg hid gd-pg" id="sp-g1" data-t="Install the app"><p class="gd-of">01 of 08</p>
+    <p class="gd-x">Installed, Zhàntái opens like an app, works offline, and an iPhone won’t clear your progress.</p>
+    <p class="gd-x sm hid" id="gdinok">Zhàntái is already installed on this device.</p>
+    <button class="btn hid" type="button" id="gdinst">Install Zhàntái</button>
+    <div class="gd-ins" id="gdins">
+    <section class="sg gd-dv" data-dv="ios"><h3>iPhone and iPad<em class="gd-me hid">This device</em></h3><ol class="gd-s"><li>Open Zhàntái in <b>Safari</b>.</li><li>Tap <b>Share</b>, the square with an arrow. On newer iPhones it’s under <b>⋯</b>.</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open Zhàntái from its icon on your Home Screen.</li></ol></section>
+    <section class="sg gd-dv" data-dv="android"><h3>Android<em class="gd-me hid">This device</em></h3><ol class="gd-s"><li>Open Zhàntái in <b>Chrome</b>.</li><li>Tap <b>⋮</b> at the top right.</li><li>Tap <b>Add to Home screen</b>, then <b>Install</b>.</li><li>Open Zhàntái from your apps.</li></ol></section>
+    <section class="sg gd-dv" data-dv="pc"><h3>Computer<em class="gd-me hid">This device</em></h3><ol class="gd-s"><li>Open Zhàntái in <b>Chrome</b> or <b>Edge</b>.</li><li>Click the <b>Install</b> icon at the right end of the address bar.</li><li>Click <b>Install</b>. Zhàntái opens in its own window.</li></ol></section>
     </div>
-    <div class="spg hid gd-pg" id="sp-g2" data-t="Typing pinyin and tones"><p class="gd-of">02 of 05</p>
+    <button class="btn gd-nx" type="button" data-gnext="g2">Next: Find your way around</button>
+    </div>
+    <div class="spg hid gd-pg" id="sp-g2" data-t="Find your way around"><p class="gd-of">02 of 08</p>
+    <p class="gd-x">Four tabs: along the bottom on a phone, down the side on a computer.</p>
+    <ul class="sg gd-md"><li><b class="gd-z" lang="zh-TW">首</b><span><b>Home</b>Today’s ride, your ID card and where you are on the map.</span></li><li><b class="gd-z" lang="zh-TW">旅</b><span><b>Trip</b>Every line on the map. Open a line for its stations, Change ride and its trickiest words.</span></li><li><b class="gd-z" lang="zh-TW">章</b><span><b>Stamps</b>Your stamp book, a page for each line.</span></li><li><b class="gd-z" lang="zh-TW">設</b><span><b>Settings</b>Sign in, study plan, sound, and this guide.</span></li></ul>
+    <button class="ob gd-sh" type="button" data-show="tabs">Show me the tabs</button>
+    <button class="btn gd-nx" type="button" data-gnext="g3">Next: Depart, lessons and reviews</button>
+    </div>
+    <div class="spg hid gd-pg" id="sp-g3" data-t="Depart, lessons and reviews"><p class="gd-of">03 of 08</p>
+    <p class="gd-x">Each book is a metro line in its own colour, and each lesson is a station on it. One ride a day moves you along.</p>
+    <ol class="sg gd-s"><li><b>Press Depart</b> on Home.</li><li><b>Reviews come first:</b> words you’ve met that are due today.</li><li><b>Then the lesson:</b> the next part of the station and its new words. Invited accounts also get the book’s dialogue, grammar and practice.</li><li><b>Each card is one word.</b> Type what it asks for, then press Check. Stuck? Press Hint.</li><li><b>Reach the end of the ride</b> and the station’s stamp is yours.</li></ol>
+    <button class="ob gd-sh" type="button" data-show="depart">Show me Depart</button>
+    <button class="btn gd-nx" type="button" data-gnext="g4">Next: Stamps and ID cards</button>
+    </div>
+    <div class="spg hid gd-pg" id="sp-g4" data-t="Stamps and ID cards"><p class="gd-of">04 of 08</p>
+    <p class="gd-x">Every station you finish leaves its mark.</p>
+    <ul class="sg gd-s"><li><b>Stamps:</b> finish a station’s ride and its stamp goes in your stamp book. A perfect ride also gets the red <span lang="zh-TW">滿分</span> seal.</li><li><b>Your stamp book:</b> open Stamps to turn its pages. Sign the first page to make it yours.</li><li><b>Your ID card</b> is on Home: your picture, your name and your numbers. Edit card changes it.</li><li><b>Earn new cards</b> for a streak, answers, words learned, a perfect ride or a whole book.</li></ul>
+    <button class="ob gd-sh" type="button" data-show="stamps">Show me Stamps</button>
+    <button class="btn gd-nx" type="button" data-gnext="g5">Next: Typing pinyin and tones</button>
+    </div>
+    <div class="spg hid gd-pg" id="sp-g5" data-t="Typing pinyin and tones"><p class="gd-of">05 of 08</p>
     <p class="gd-x">Every syllable has a tone. Type it as a number after the syllable. The colours match the tone colours in the app.</p>
     <ol class="sg gd-tn" aria-label="The five tones"><li><span class="gt-k">ma<b class="tn1">1</b></span><b class="gt-m tn1" lang="zh-TW">mā</b><span class="gt-d">High and flat</span><svg class="gt-c tn1" viewBox="0 0 40 24" aria-hidden="true"><path d="M4 8H36"/></svg></li><li><span class="gt-k">ma<b class="tn2">2</b></span><b class="gt-m tn2" lang="zh-TW">má</b><span class="gt-d">Rising, like a question</span><svg class="gt-c tn2" viewBox="0 0 40 24" aria-hidden="true"><path d="M4 19L36 5"/></svg></li><li><span class="gt-k">ma<b class="tn3">3</b></span><b class="gt-m tn3" lang="zh-TW">mǎ</b><span class="gt-d">Low, dips down</span><svg class="gt-c tn3" viewBox="0 0 40 24" aria-hidden="true"><path d="M4 8Q14 28 36 6"/></svg></li><li><span class="gt-k">ma<b class="tn4">4</b></span><b class="gt-m tn4" lang="zh-TW">mà</b><span class="gt-d">Falling, short and firm</span><svg class="gt-c tn4" viewBox="0 0 40 24" aria-hidden="true"><path d="M4 4L36 20"/></svg></li><li><span class="gt-k">ma<b class="tn5">5</b></span><b class="gt-m tn5" lang="zh-TW">ma</b><span class="gt-d">Light, no tone (or leave it off)</span><svg class="gt-c tn5" viewBox="0 0 40 24" aria-hidden="true"><circle cx="20" cy="13" r="4"/></svg></li></ol>
     <section class="sg sgp gd-m"><h3>Two more things</h3><p>Type <b>v</b> for ü: <span lang="zh-TW">女</span> is nv<b class="tn3">3</b>.<br>Spaces are optional: lao3shi1 works too.</p></section>
-    <button class="btn gd-nx" type="button" data-gnext="g3">Next: Why words come back</button>
+    <button class="btn gd-nx" type="button" data-gnext="g6">Next: Why words come back</button>
     </div>
-    <div class="spg hid gd-pg" id="sp-g3" data-t="Why words come back"><p class="gd-of">03 of 05</p>
+    <div class="spg hid gd-pg" id="sp-g6" data-t="Why words come back"><p class="gd-of">06 of 08</p>
     <p class="gd-x">Zhàntái shows a word again just before you would forget it.</p>
     <ul class="sg gd-s"><li><b>Right:</b> it comes back later each time: 1 day, 4 days, 2 weeks, and so on.</li><li><b>Missed:</b> it comes back later in the same ride, and sooner after.</li><li><b>Needed a hint:</b> it comes back tomorrow.</li><li><b>Each day,</b> reviews come first, then new words from the next station.</li></ul>
     <p class="gd-x sm">Change how this works in Settings, Study plan.</p>
-    <button class="btn gd-nx" type="button" data-gnext="g4">Next: Hanzi, pinyin or English</button>
+    <button class="btn gd-nx" type="button" data-gnext="g7">Next: Hanzi, pinyin or English</button>
     </div>
-    <div class="spg hid gd-pg" id="sp-g4" data-t="Hanzi, pinyin or English"><p class="gd-of">04 of 05</p>
+    <div class="spg hid gd-pg" id="sp-g7" data-t="Hanzi, pinyin or English"><p class="gd-of">07 of 08</p>
     <p class="gd-x">You choose what you type for each line, in Change ride on the line’s page.</p>
     <ul class="sg gd-md"><li><b class="gd-z" lang="zh-TW">字</b><span><b>Hanzi</b>See the pinyin and meaning, type the characters. Needs a Chinese keyboard, or turn on Pick the hanzi.</span></li><li><b class="gd-z" lang="zh-TW">拼</b><span><b>Pinyin</b>See <span lang="zh-TW">老師</span>, type lao3 shi1.</span></li><li><b class="gd-z">A</b><span><b>English</b>See <span lang="zh-TW">老師</span>, type teacher.</span></li></ul>
     <p class="gd-x sm">Pick more than one to type them together.</p>
-    <button class="btn gd-nx" type="button" data-gnext="g5">Next: Your account</button>
+    <button class="btn gd-nx" type="button" data-gnext="g8">Next: Sign in and invites</button>
     </div>
-    <div class="spg hid gd-pg" id="sp-g5" data-t="Your account"><p class="gd-of">05 of 05</p>
-    <p class="gd-x">Your words and progress are kept on this device. To keep them safe, and to use them on another phone or computer:</p>
-    <ul class="sg gd-s"><li><b>Sign in with Google,</b> or</li><li><b>Make a sync code:</b> one code links all your devices, no email needed.</li><li><b>Save a backup file</b> now and then.</li></ul>
+    <div class="spg hid gd-pg" id="sp-g8" data-t="Sign in and invites"><p class="gd-of">08 of 08</p>
+    <p class="gd-x">Your words and progress are kept on this device. Sign in to keep them safe, and to use them on your other phones and computers.</p>
+    <ol class="sg gd-s"><li><b>Open Settings,</b> then Sync and backup.</li><li><b>Sign in with Google,</b> or make a <b>sync code:</b> one code links all your devices, no email needed.</li><li><b>Got an invite link?</b> Open it on this device, then sign in. The book’s pages and lessons open on each station.</li><li><b>No invite?</b> Request full access. You’ll see the answer here and on Home.</li><li><b>Got a sync code link?</b> Open it, and your progress comes to this device.</li><li><b>Save a backup file</b> now and then.</li></ol>
     <button class="ob gd-sy" type="button" id="gdsync">Open Sync and backup</button>
+    <button class="ob gd-sy" type="button" id="gdreq">Request full access</button>
     <button class="btn gd-nx" type="button" data-gnext="guide">Back to the guide</button>
+    </div>
+<div class="spg hid" id="sp-req" data-t="Request full access">
+    <form class="sg sgp fb" id="rqf" novalidate>
+      <p class="fh"><small>Lessons and book pages are for accounts the person who makes Zhàntái has let in. Ask here, and the answer shows in the app.</small></p>
+      <label class="rq-l" for="rqn">Your name</label>
+      <input id="rqn" class="rq-i" type="text" maxlength="60" autocomplete="name" spellcheck="false">
+      <label class="rq-l" for="rqm">Note <small>optional</small></label>
+      <textarea id="rqm" class="fb-m" rows="4" maxlength="500" placeholder="How do you know Zhàntái, or how you’ll use it"></textarea>
+      <button class="btn" id="rqgo" type="submit">Send request</button>
+      <p class="fb-st" id="rqst" aria-live="polite"></p>
+    </form>
+    <section class="sg sgp rq-d hid" id="rqdone" aria-live="polite"><span class="zi" lang="zh-TW" aria-hidden="true">申</span><h3 id="rqdt">Request sent</h3><p id="rqdp"></p></section>
     </div>
 <div class="spg hid" id="sp-fb" data-t="Send feedback">
     <form class="sg sgp fb" id="fbf" novalidate>
@@ -220,7 +258,7 @@
     </form>
     </div>
 <div class="spg hid" id="sp-help" data-t="Help and about">
-    <nav class="sg sg-nav" aria-label="Help"><button class="snr" type="button" data-go="guide"><span class="zi" lang="zh-TW" aria-hidden="true">導</span><span class="snr-t"><b>Beginner’s guide</b><small id="sum-guide2">Five short reads, about a minute each</small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button></nav>
+    <nav class="sg sg-nav" aria-label="Help"><button class="snr" type="button" data-go="guide"><span class="zi" lang="zh-TW" aria-hidden="true">導</span><span class="snr-t"><b>Beginner’s guide</b><small id="sum-guide2">Eight short reads, about a minute each</small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button></nav>
     <div class="sab"><svg class="logo-s" aria-hidden="true"><use href="#logo"/></svg><span class="sab-n"><b lang="zh-TW">站臺</b><i aria-hidden="true"></i><span>Zhàntái</span></span><p class="sab-tg"><b lang="zh-TW">你的中文月台</b>Your platform to Taiwan Mandarin</p><p class="sab-tip"><b lang="zh-TW">臺 = 台</b> Same character, 臺 is the formal form.</p><span class="vb" role="note"><b class="vb-z" lang="zh-TW">版本</b><span class="vb-v"></span></span><p class="sh-v" id="setv"></p>
       <button class="ob" id="setupd" type="button" data-i="reset">Update app</button>
       <button class="ob hid" id="setpv" type="button" data-i="eye">Hide preview strip</button></div>

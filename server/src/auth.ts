@@ -214,7 +214,7 @@ export async function signOut(env: Env, s: Session): Promise<Response> {
 export async function deleteAccount(env: Env, s: Session): Promise<Response> {
   const u = s.userId;
   await env.DB.batch(
-    ["cards", "notes", "days", "stamps", "reviews", "sessions"].map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(u)).concat(
+    ["cards", "notes", "days", "stamps", "reviews", "sessions", "access_requests"].map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(u)).concat(
       // the invite link stays used, without saying by whom
       env.DB.prepare("UPDATE book_invites SET used_by = 'deleted' WHERE used_by = ?").bind(u),
       env.DB.prepare("DELETE FROM users WHERE id = ?").bind(u),

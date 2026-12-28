@@ -18,6 +18,8 @@
      GET    /art/<key>       one file of it, e.g. stamps/R28
      GET    /books           the book pages this account may read (see books.ts)
      POST   /books/join      an invite link lets this account read them
+     GET    /books/request   where this account's request for full access stands
+     POST   /books/request   ask the admin for full access (one open request per account)
      GET    /books/pages     some of those pages (?keys=…)
      GET    /weather         the sky over Taipei now (no sign-in; see weather.ts)
      POST   /errors          an error report from the app (no sign-in needed; see errors.ts)
@@ -27,7 +29,7 @@
 import type { ErrorResult, OkResult } from "../../shared/api";
 import { artFile, artList } from "./art";
 import { deleteAccount, me, requireUser, signInWithGoogle, signOut } from "./auth";
-import { SANDBOX, bookList, bookPages, joinBooks, sandboxReader } from "./books";
+import { SANDBOX, bookList, bookPages, joinBooks, requestAccess, requestStatus, sandboxReader } from "./books";
 import { changeCode, linkGoogle, newCodeAccount, removeCode, signInWithCode } from "./code";
 import { reportErrors } from "./errors";
 import { sendFeedback } from "./feedback";
@@ -106,6 +108,11 @@ async function route(req: Request, env: Env): Promise<Response> {
     case "POST /books/join":
       await rateLimit(env.AUTH_LIMIT, `ip:${clientIp(req)}`);
       return joinBooks(req, env, (await signedIn(req, env)).userId);
+    case "GET /books/request":
+      return requestStatus(env, (await signedIn(req, env)).userId);
+    case "POST /books/request":
+      await rateLimit(env.AUTH_LIMIT, `ip:${clientIp(req)}`);
+      return requestAccess(req, env, (await signedIn(req, env)).userId);
     case "GET /art":
       await rateLimit(env.IP_LIMIT, `ip:${clientIp(req)}`);
       return artList(url, env);

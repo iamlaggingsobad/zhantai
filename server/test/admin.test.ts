@@ -535,3 +535,106 @@ test("Access keys: made-up key ids fetch the keys again at most once a minute", 
   assert.equal(n, before, "no fetch per made-up key id");
   setAccessCertFetcher(async (team) => (team === TEAM ? [{ ...pub, kid: "a1" }] : []));
 });
+
+test("requests for full access: one open per account, a request alone opens nothing, only the admin approves or declines", async () => {
+  const s = await google("asker"), d = await google("decl"), v = await google("invitee");
+  const id = await idOf("asker"), did = await idOf("decl"), vid = await idOf("invitee");
+  const ask = (body: unknown, tok = s.body.token) => call("POST", "/books/request", body, tok);
+  const state = async (tok = s.body.token) => (await call("GET", "/books/request", undefined, tok)).body.status;
+  const books = new D1Shim(join(here, "..", "migrations-books"));
+  books.db.prepare("INSERT INTO volumes VALUES ('b1t', 'r1', ?)").run(JSON.stringify({ pages: 1, sections: [] }));
+  books.db.prepare("INSERT INTO page_parts VALUES ('b1t/001', 0, 'AAAA')").run();
+  const was = env.BOOKS;
+  env.BOOKS = books;
+  try {
+    assert.equal((await call("POST", "/books/request", { name: "Asker" })).status, 401, "signed out");
+    assert.equal(await state(), "none");
+    for (const bad of [{}, { name: "" }, { name: "   " }, { name: 5 }, { name: "x".repeat(61) }, { name: "Asker", note: "n".repeat(501) }, { name: "Asker", note: 7 }]) assert.equal((await ask(bad)).status, 400, JSON.stringify(bad).slice(0, 40));
+    const r = await ask({ name: "  Asker\u0000\u202e  Lin ", note: "Classmate of kleo.\r\n\r\n\r\n\r\nB1 please <b>" });
+    assert.equal(r.status, 200);
+    assert.equal(r.body.status, "open");
+    const row = env.DB.db.prepare("SELECT * FROM access_requests WHERE user_id = ?").get(id) as any;
+    assert.equal(row.name, "Asker Lin", "control and direction characters dropped, spaces folded");
+    assert.equal(row.note, "Classmate of kleo.\n\nB1 please <b>", "kept as text: the panel shows it with textContent");
+    /* a request alone opens nothing */
+    assert.deepEqual((await call("GET", "/books", undefined, s.body.token)).body, { vols: {} });
+    assert.equal((await call("GET", "/books/pages?keys=b1t/001", undefined, s.body.token)).status, 403);
+    /* asking again: still one, not moved up */
+    assert.equal((await ask({ name: "Asker again" })).body.at, row.created_at);
+    assert.equal(env.DB.db.prepare("SELECT COUNT(*) AS n FROM access_requests WHERE user_id = ?").get(id).n, 1);
+    assert.equal((env.DB.db.prepare("SELECT name FROM access_requests WHERE user_id = ?").get(id) as any).name, "Asker Lin");
+
+    /* the panel: listed with the count; no Access, no header or another site: no approval */
+    const list = await adm("GET", "/api/requests");
+    assert.equal(list.status, 200);
+    assert.ok(list.body.open >= 1);
+    const mine = list.body.requests.find((x: any) => x.id === id);
+    assert.equal(mine.name, "Asker Lin");
+    assert.equal(mine.email, "a***@example.com", "email masked");
+    assert.equal((await adm("GET", "/api/requests", undefined, { token: null })).status, 401);
+    assert.equal((await adm("POST", `/api/requests/${id}/approve`, {}, { token: null })).status, 401);
+    assert.equal((await adm("POST", `/api/requests/${id}/approve`, {}, { header: false })).status, 403);
+    assert.equal((await adm("POST", `/api/requests/${id}/approve`, {}, { origin: "https://evil.test" })).status, 403);
+    assert.equal((await call("POST", `/api/requests/${id}/approve`, {}, s.body.token)).status, 404, "not on the app's API");
+    assert.equal(await state(), "open", "still waiting");
+    env.ADMIN_ACTIONS = "off";
+    assert.equal((await adm("POST", `/api/requests/${id}/approve`, {})).status, 403, "actions switched off");
+    env.ADMIN_ACTIONS = "on";
+    assert.equal((await adm("POST", `/api/requests/${id}/sudo`, {})).status, 404);
+
+    /* approve: the books allowlist, logged, and the books open with the same session */
+    assert.equal((await adm("POST", `/api/requests/${id}/approve`, {})).status, 200);
+    assert.equal((await adm("GET", "/api/log")).body.log[0].action, "request-approve");
+    assert.equal(await state(), "approved");
+    assert.deepEqual(Object.keys((await call("GET", "/books", undefined, s.body.token)).body.vols), ["b1t"]);
+    assert.equal((await adm("POST", `/api/requests/${id}/approve`, {})).status, 409, "nothing waiting any more");
+    assert.ok(!(await adm("GET", "/api/requests")).body.requests.some((x: any) => x.id === id));
+
+    /* decline: stays locked, can't ask again for a while, then can */
+    assert.equal((await ask({ name: "Decl" }, d.body.token)).status, 200);
+    assert.equal((await adm("POST", `/api/requests/${did}/decline`, {})).status, 200);
+    assert.equal(await state(d.body.token), "declined");
+    assert.deepEqual((await call("GET", "/books", undefined, d.body.token)).body, { vols: {} });
+    assert.equal((await call("GET", "/books/pages?keys=b1t/001", undefined, d.body.token)).status, 403);
+    assert.equal((await ask({ name: "Decl" }, d.body.token)).status, 409, "too soon to ask again");
+    env.DB.db.prepare("UPDATE access_requests SET decided_at = 1 WHERE user_id = ?").run(did);
+    const again = await ask({ name: "Decl 2" }, d.body.token);
+    assert.equal(again.body.status, "open");
+    assert.equal((env.DB.db.prepare("SELECT asks FROM access_requests WHERE user_id = ?").get(did) as any).asks, 2);
+
+    /* an invite link gives access at once and closes the open request */
+    env.APP_URL = "https://app.test";
+    assert.equal((await ask({ name: "Invitee" }, v.body.token)).status, 200);
+    const code = /#books=([\w-]+)$/.exec((await adm("POST", "/api/books-invite", {})).body.link)![1];
+    assert.equal((await call("POST", "/books/join", { code }, v.body.token)).status, 200);
+    assert.equal((env.DB.db.prepare("SELECT status FROM access_requests WHERE user_id = ?").get(vid) as any).status, "approved");
+    assert.equal(await state(v.body.token), "approved");
+    delete env.APP_URL;
+
+    /* deleted with the account */
+    assert.equal((await call("DELETE", "/me", undefined, d.body.token)).status, 200);
+    assert.equal(env.DB.db.prepare("SELECT COUNT(*) AS n FROM access_requests WHERE user_id = ?").get(did).n, 0);
+    assert.equal((await adm("POST", `/api/users/${vid}/delete`, {})).status, 200);
+    await daily(env, Date.now() + (DELETE_GRACE_DAYS + 1) * 86_400_000);
+    assert.equal(env.DB.db.prepare("SELECT COUNT(*) AS n FROM access_requests WHERE user_id = ?").get(vid).n, 0, "and with the daily wipe");
+  } finally {
+    env.BOOKS = was;
+  }
+});
+
+test("the panel without the access_requests table (migration not applied yet): no requests, the rest works", async () => {
+  env.DB.db.exec("ALTER TABLE access_requests RENAME TO access_requests_x");
+  try {
+    assert.deepEqual((await adm("GET", "/api/requests")).body, { requests: [], open: 0 });
+    assert.equal((await adm("GET", "/api/overview")).status, 200);
+    const s = await google("old-db");
+    const id = await idOf("old-db");
+    assert.equal((await adm("POST", `/api/users/${id}/books-on`, {})).status, 200);
+    assert.equal((await adm("POST", `/api/users/${id}/delete`, {})).status, 200);
+    await daily(env, Date.now() + (DELETE_GRACE_DAYS + 1) * 86_400_000);
+    assert.equal((await adm("GET", "/api/users?q=" + id)).body.users.length, 0, "still wiped");
+    void s;
+  } finally {
+    env.DB.db.exec("ALTER TABLE access_requests_x RENAME TO access_requests");
+  }
+});

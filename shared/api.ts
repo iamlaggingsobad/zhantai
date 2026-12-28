@@ -152,6 +152,21 @@ export interface BookJoinBody {
   code: string;
 }
 
+/** POST /books/request: ask the admin for full access to the books and lessons */
+export interface AccessRequestBody {
+  /** 1 to 60 characters */
+  name: string;
+  /** up to 500 characters */
+  note?: string;
+}
+
+/** GET and POST /books/request: where this account's request stands. approved: the account may read the books now */
+export interface AccessRequestResult {
+  status: "none" | "open" | "approved" | "declined";
+  /** when it was sent, or answered (ms) */
+  at?: number;
+}
+
 /** GET /books/pages?keys=b1t/051,b1t/052: WebP in base64 (b1m/001: lesson 1 as JSON, b1a/001: a recording as M4A, in base64) */
 export interface BookPages {
   pages: Record<string, string>;

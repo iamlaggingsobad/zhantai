@@ -3,10 +3,12 @@
    are read the same way, from a second one (binding AUDIO, the same tables), as a database may hold 500 MB.
    An account gets in from the admin panel, or with an invite link made there: one account per link, for INVITE_DAYS.
    The owner's sandbox on Next reads them without an account, with its unlock token (admin/sandbox.ts).
-     POST /books/join         { code } of an invite link: this account may read them from now on
+     POST /books/join         { code } of an invite link: this account may read them from now on (and any open request closes)
+     GET  /books/request      where this account's request for full access stands
+     POST /books/request      { name, note? }: ask the admin for full access; one open request per account
      GET /books               the volumes and their lessons; { vols: {} } for an account that isn't allowed
      GET /books/pages?keys=   up to PAGE_BATCH pages (b1t/051,b1t/052) as WebP in base64, lessons (b1m/001) as JSON, or recordings (b1a/001) as M4A; 403 when not allowed */
-import type { BookJoinBody, BookPages, BookVolume, BooksResult, OkResult } from "../../shared/api";
+import type { AccessRequestBody, AccessRequestResult, BookJoinBody, BookPages, BookVolume, BooksResult, OkResult } from "../../shared/api";
 import { b64urlDecode, sha256hex } from "./auth";
 import { HttpError, json, readJson, str, type Env } from "./http";
 
@@ -50,7 +52,73 @@ export async function joinBooks(req: Request, env: Env, userId: string): Promise
     env.DB.prepare("UPDATE users SET books_at = ?1 WHERE id = ?2 AND EXISTS (SELECT 1 FROM book_invites WHERE hash = ?3 AND used_by = ?2 AND used_at = ?1)").bind(now, userId, hash),
   ]);
   if (!claim.meta?.changes) throw new HttpError(410, "this invite link was already used or has expired, ask for a new one");
+  await closeRequest(env, userId, now);
   return json({ ok: true } satisfies OkResult);
+}
+
+/* ---------- requests for full access (2026-12-28): asked in the app, answered in the admin panel ---------- */
+
+/** a request that was declined can be sent again this many days after the answer */
+export const ASK_AGAIN_DAYS = 14;
+export const REQ_NAME_MAX = 60;
+export const REQ_NOTE_MAX = 500;
+const DAY = 86_400_000;
+
+/** one line of plain text: no control characters, runs of spaces as one, trimmed. The admin panel escapes it too. */
+export function plainText(v: unknown, what: string, max: number, multiline = false): string {
+  if (v === undefined || v === null) return "";
+  if (typeof v !== "string") throw new HttpError(400, `invalid ${what}`);
+  /* control characters are exactly what this removes */
+  /* eslint-disable no-control-regex */
+  const t = multiline
+    ? v.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000b-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim()
+    : v.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, "").replace(/\s+/g, " ").trim();
+  /* eslint-enable no-control-regex */
+  if ([...t].length > max) throw new HttpError(400, `${what} is too long (${max} characters at most)`);
+  return t;
+}
+
+/** an open request is answered by an invite link, or by the admin allowing the account another way */
+async function closeRequest(env: Env, userId: string, now: number) {
+  await env.DB.prepare("UPDATE access_requests SET status = 'approved', decided_at = ? WHERE user_id = ? AND status = 'open'").bind(now, userId).run();
+}
+
+async function requestRow(env: Env, userId: string) {
+  return env.DB.prepare("SELECT status, created_at, decided_at FROM access_requests WHERE user_id = ?")
+    .bind(userId)
+    .first<{ status: "open" | "approved" | "declined"; created_at: number; decided_at: number | null }>();
+}
+
+export async function requestStatus(env: Env, userId: string): Promise<Response> {
+  if (await allowed(env, userId)) return json({ status: "approved" } satisfies AccessRequestResult);
+  const r = await requestRow(env, userId);
+  /* approved but taken back since (books-off in the admin panel): locked, as if never asked */
+  if (!r || r.status === "approved") return json({ status: "none" } satisfies AccessRequestResult);
+  return json({ status: r.status, at: r.status === "open" ? r.created_at : (r.decided_at ?? r.created_at) } satisfies AccessRequestResult);
+}
+
+export async function requestAccess(req: Request, env: Env, userId: string, now = Date.now()): Promise<Response> {
+  const body = await readJson<AccessRequestBody>(req, 4_000);
+  const name = plainText(body.name, "name", REQ_NAME_MAX);
+  if (!name) throw new HttpError(400, "a name is needed");
+  const note = plainText(body.note, "note", REQ_NOTE_MAX, true);
+  if (await allowed(env, userId)) {
+    await closeRequest(env, userId, now);
+    return json({ status: "approved" } satisfies AccessRequestResult);
+  }
+  const r = await requestRow(env, userId);
+  /* already waiting: nothing changes, so asking again doesn't move it up the list */
+  if (r?.status === "open") return json({ status: "open", at: r.created_at } satisfies AccessRequestResult);
+  if (r?.status === "declined" && (r.decided_at ?? 0) + ASK_AGAIN_DAYS * DAY > now) {
+    throw new HttpError(409, `your last request was declined; you can ask again after ${new Date((r.decided_at ?? 0) + ASK_AGAIN_DAYS * DAY).toISOString().slice(0, 10)}`);
+  }
+  await env.DB.prepare(
+    `INSERT INTO access_requests (user_id, name, note, status, created_at) VALUES (?1, ?2, ?3, 'open', ?4)
+       ON CONFLICT (user_id) DO UPDATE SET name = ?2, note = ?3, status = 'open', created_at = ?4, decided_at = NULL, asks = asks + 1`,
+  )
+    .bind(userId, name, note || null, now)
+    .run();
+  return json({ status: "open", at: now } satisfies AccessRequestResult);
 }
 
 async function allowed(env: Env, userId: Reader): Promise<boolean> {

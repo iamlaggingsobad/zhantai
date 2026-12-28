@@ -174,7 +174,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   ios-tip.ts        on an iPhone's browser, a one-time tip to add the app to the Home Screen (Safari can delete
                     a site's data after about a week without a visit)
   shell.ts          tabs (Home, Trip, Stamps, Settings), banners, loading and error screens, first run
-  guide.ts          beginner's guide: first-ride tips with a spotlight, one-time tips (Home's ride, Change ride), Settings › Beginner's guide chapters
+  guide.ts          beginner's guide: welcome tour of the tabs and Depart, first-ride tips with a spotlight, one-time tips (Home's ride, Change ride), Settings › Beginner's guide chapters (install, tabs, rides, stamps, typing, sign-in) with Show me
   main.ts           start-up
   types.d.ts        the types the scripts share (cards, progress, the review log…); the account API's come from
                     shared/api.ts
@@ -270,7 +270,7 @@ run's `screenshots-chromium-N` / `screenshots-webkit-N` artifacts (one per test 
 | `tests/settings-and-backup.test.mjs` | Settings redraws, tone colours and zhuyin, saving and restoring a backup file |
 | `tests/feedback.test.mjs` | Send feedback: message, kind, screenshot and the app details shown reach the server; empty refused; offline it waits and goes out once online |
 | `tests/settings-pages.test.mjs` | Settings as pages: every setting one or two taps away, back and Esc step back a page, the use-a-sync-code page checks the code as you type, centred and dark on PC |
-| `tests/guide.test.mjs` | Beginner's guide: the 4 first-ride tips show once, Skip tips turns them all off, the ride and Change ride tips, the guide's chapters two taps from Settings, read ones marked, tips shown again |
+| `tests/guide.test.mjs` | Beginner's guide: the welcome tour rings the real tabs once and can be taken again, the 4 first-ride tips show once, Skip tips turns them all off, the ride and Change ride tips, the guide's chapters two taps from Settings, read ones marked, tips shown again |
 | `tests/sync.test.mjs` | Two devices and a second person syncing through the real server code, the review log included |
 | `tests/pwa.test.mjs` | The site as CI publishes it, service worker on: installs with no missing file, works offline, an installed copy updates (Update ready, old cache removed, What's new), a deploy missing a file keeps the old version working, sign-in and sync |
 | `tests/errors.test.mjs` | Error reports: sent once and counted, personal data removed (same rules as the server), at most five a visit, other sites' errors ignored |

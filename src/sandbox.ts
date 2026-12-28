@@ -621,11 +621,11 @@ const sbxPreset = (id: string) => Object.values(SBX_PRESETS).map(g => g[id]).fin
 
 /* tutorials and one-time notes, each shown again after the reload */
 const SBX_TUTOR: Record<string, { label: string; run: () => void }> = {
-  tips: { label: "First-ride tips again", run: () => {
+  tips: { label: "Welcome tour and first-ride tips again", run: () => {
     localStorage.removeItem("tips");
     localStorage.removeItem("tipx");
   } },
-  guide: { label: "Guide unread", run: () => localStorage.removeItem("gread") },
+  guide: { label: "Guide unread", run: () => localStorage.removeItem("gread2") },
   wn: { label: "What's new again", run: () => localStorage.setItem("seenV", "v1.0.0") },
   ios: { label: "Home Screen tip again", run: () => localStorage.removeItem("iosTip") },
   kb: { label: "Keyboard tip again", run: () => localStorage.removeItem("kbTip") },

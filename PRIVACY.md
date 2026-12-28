@@ -36,9 +36,13 @@ on the newest 100.
   answers you gave each day; a log of each answer (which word, when, how you did, how long you took); the stamps you
   earned; which parts and exercises of the lessons you finished and where you were in each; the card, name, built-in
   picture and stamp you picked for Home, and your stamp book's cover and the signature you drew in it; whether you may open the book pages, and which invite link let you in; and sign-in sessions (stored as hashes).
+- **Request full access**: if you ask for access to the lessons and book pages, the server keeps the name and the
+  optional note you typed, when you asked, how many times, and the answer. The app's maker reads them in the admin
+  panel to answer; the public daily summary only counts waiting requests, never names or notes. They are deleted with
+  your account.
 - **Not stored**: your decks and audio (they stay on your devices), your location, contacts or anything else
   from your Google account.
-- **Who can see it**: only you, through your own sign-in. It isn't sold, shared or used for ads, and there are no
+- **Who can see it**: only you, through your own sign-in (and the app's maker, for a request for full access you sent). It isn't sold, shared or used for ads, and there are no
   analytics or tracking scripts.
 - **Deleting it**: Settings › Sync and save files › **Delete account** removes your account and everything stored
   for it on the server straight away. Progress on your devices is left alone.

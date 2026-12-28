@@ -419,7 +419,7 @@ async function home(to?: "trip") {
     paintWhere();
   }
   if (!over) {
-    guideTicket();
+    void guideHome();
     return;
   }
   /* all done: the last stamp earned, when the next train is, and the way on for anyone who wants more */
