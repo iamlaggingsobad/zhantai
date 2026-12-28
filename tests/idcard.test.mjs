@@ -64,7 +64,7 @@ test("a card not earned yet can be looked at, not used; a free one is used at on
   const { page, context, errors } = await open();
   await edit(page);
   await page.click('#cdpn [data-k="hsr"]');
-  assert.match(await page.innerText("#cdpn .cd-jk"), /To earn it: Learn a whole book/);
+  assert.match(await page.innerText("#cdds"), /To earn it: Learn a whole book/);
   assert.equal(await ls(page, "idCard"), null);
   await page.click('#cdpn [data-k="oyster"]');
   assert.equal(await ls(page, "idCard"), "oyster");

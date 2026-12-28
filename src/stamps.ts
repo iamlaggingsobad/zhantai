@@ -516,7 +516,6 @@ async function openBook(target?: string | null) {
   /* no stamp yet: the empty book says it, so no "0 of N stamps" over it */
   [$("bkn"), $("bkw"), $("bkpg")].forEach(el => el.classList.toggle("hid", !any));
   if (!any) {
-    $("bknote").classList.add("hid");
     bkSel = "cover";
     bkPaint = bkMoved = () => {
     };
@@ -622,9 +621,10 @@ async function openBook(target?: string | null) {
       b.append(r);
     });
     if (!bkWide.matches) {
-      a.append(...b.childNodes);
+      a.append(...b.childNodes, bkOwner());
       return [a];
     }
+    a.append(bkOwner());
     return [a, b];
   };
   const leaf = (t: BkTab, n: number) => {
@@ -636,13 +636,20 @@ async function openBook(target?: string | null) {
     title(t, a.querySelector("h2")!);
     a.querySelector("small")!.textContent = t.li == null ? "Streaks and answers" : isBook(t) ? OB_LINES[t.li].en + " · Book\u00a0" + (t.li + 1) : OB_LINES[t.li].en;
     a.querySelector(".bkhd-n")!.textContent = xs.filter(own).length + " of " + xs.length;
+    /* how to earn the 滿分 seal, at the top by the line's name: under it on a phone, level with it on the right-hand page */
+    const sn = () => {
+      const p = document.createElement("p");
+      p.className = "bk-sn";
+      p.innerHTML = '<span class="bk-seal" role="img" aria-label="The red 滿分 seal"><span lang="zh-TW">滿</span><span lang="zh-TW">分</span></span><span>Every word right on a station adds this seal.</span>';
+      return t.li == null ? [] : [p];
+    };
     if (!bkWide.matches) {
-      a.append(grid(cells));
+      a.append(...sn(), grid(cells));
       return [a];
     }
     const b = page(t);
     a.append(grid(cells.slice(0, per / 2)));
-    b.append(grid(cells.slice(per / 2)));
+    b.append(...sn(), grid(cells.slice(per / 2)));
     return [a, b];
   };
   /* the book from cover to cover: each view's bookmark and page */
@@ -696,7 +703,12 @@ async function openBook(target?: string | null) {
         b.removeAttribute("aria-current");
       }
     });
-    $("bkpc").textContent = t ? "Page " + (bkPage + 1) + " of " + Math.ceil(t.items.length / perView()) : "Contents";
+    /* one count for the whole book, from the contents (page 1) to the last page before the back cover; the number in
+       the line's colour (--ln-tx, which reads on the paper in light and dark), the milestones' red, the contents' ink */
+    const two = bkWide.matches ? 2 : 1, first = (i - 1) * two + 1;
+    $("bkpc").innerHTML = (two > 1 ? "Pages <b>" + first + "–" + (first + 1) : "Page <b>" + first) + "</b> of " + (seq().length - 2) * two;
+    $("bkpc").classList.toggle("ms", !!t && t.li == null);
+    $("bkpc").classList.toggle("ix", !t);
     $("bkw").classList.toggle("end", bkSel === "back");
     const shut = bkSel === "cover" || bkSel === "back";
     $("bkcv").classList.toggle("hid", !shut);
@@ -710,7 +722,6 @@ async function openBook(target?: string | null) {
     } else if (f === $("bknx") && $("bknx").disabled) {
       $("bkpv").focus();
     }
-    $("bknote").classList.toggle("hid", !t || t.li == null);
   };
   bkPaint = (dir = 0) => {
     const v = view(place())!;

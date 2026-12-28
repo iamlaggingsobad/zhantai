@@ -140,7 +140,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   idcard.ts         your card on Home: it turns over, cards earned by studying, Edit card
   home.ts           Home (your card, the word of the day, the timetable) and Trip (the books), deck screen
   dialog.ts         in-app dialogs (instead of alert / confirm / prompt)
-  book-covers.ts    the stamp book's covers, after real Taiwanese stamp books, and Change cover
+  book-covers.ts    the stamp book's covers, after real Taiwanese stamp books, Change cover, the owner's name and signature
   page-turn.ts      a book whose pages turn: the stamp book, ready for the book reader
   stamps.ts         stamps and the Stamps tab
   trip.ts           the Trip tab's map: the Taipei Metro (pan, zoom, a line's card, a station's card, Depart), each

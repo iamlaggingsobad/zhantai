@@ -505,6 +505,37 @@ test("the stamp book's cover, earned and picked, is on the other device too; one
   assert.deepEqual([...A.errors, ...B.errors], []);
 });
 
+test("the stamp book's signature syncs, and a cleared one is cleared on the other device too", async () => {
+  const A = await signedIn("signature", {}, [], {});
+  const sig = "M100,120l20,-40l20,60l20,-50M80,160l300,0";
+  await A.page.evaluate((v) => pickSet("bookSig", v), sig);
+  await sync(A.page);
+  const B = await signedIn("signature", {}, [], {});
+  assert.equal(await B.page.evaluate(() => sigNow()), sig);
+  assert.deepEqual(await B.page.evaluate(() => ["", "M1,2l3,-4", 'M1,1"/><script>', "M1,2 l3,4", "x".repeat(10)].map((v) => pickOk("bookSig", v))), [true, true, false, false, false]);
+  /* a device whose app didn't know signatures yet skipped it: once updated it gets it, with nothing new on the server */
+  await B.page.evaluate(() => { localStorage.removeItem("bookSig"); LS.set("pickT", "{}"); LS.set("clDecks", LS.get("clDecks", "").replace(",bookSig", "")); });
+  await sync(B.page);
+  assert.equal(await B.page.evaluate(() => sigNow()), sig, "after the update");
+  /* a damaged one is neither shown nor sent; the next sync brings the good one back, and the other device keeps its own */
+  await B.page.evaluate(() => LS.set("bookSig", "M1,2l9999,1"));
+  assert.deepEqual(await B.page.evaluate(() => [sigNow(), picksGot().bookSig ?? null]), ["", null]);
+  await sync(B.page);
+  await sync(A.page);
+  assert.equal(await B.page.evaluate(() => sigNow()), sig, "repaired");
+  assert.equal(await A.page.evaluate(() => sigNow()), sig);
+  /* a backup: a damaged or oversized one is left out, a newer good one is taken */
+  const restore = (v) => B.page.evaluate(async (v) => { const o = await buildExport(); o.picks.bookSig = [v, Date.now()]; await importProgress(o); return sigNow(); }, v);
+  assert.equal(await restore("M1,1" + "l1,1".repeat(1000)), sig, "too long");
+  assert.equal(await restore('M1,1"/><script>'), sig);
+  assert.equal(await restore("M5,5l0,0"), "M5,5l0,0");
+  await B.page.evaluate(() => pickSet("bookSig", ""));
+  await sync(B.page);
+  await sync(A.page);
+  assert.equal(await A.page.evaluate(() => sigNow()), "", "signed again or cleared: the latest wins");
+  assert.deepEqual([...A.errors, ...B.errors], []);
+});
+
 test("a device whose clock is a day ahead doesn't win the card, and settles", async () => {
   const A = await signedIn("card-clock", {}, [], {});
   const B = await openApp(app, { cloud: { api: api.url, googleClientId: api.clientId } });

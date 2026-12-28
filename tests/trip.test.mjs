@@ -396,7 +396,11 @@ test("Stamps: a tab per line and its pages, the 滿分 seal, milestones; every e
   assert.ok(await tab("ACICC_Book1").evaluate((e) => e === document.activeElement), "the focus moves on to the line's tab");
   assert.match(await page.innerText("#bkb .bkhd"), /淡水信義線\s+Tamsui-Xinyi Line · Book\s1\s+1 of 29/);
   assert.equal(await cells.count(), 6, "six stamps a page on a phone");
-  assert.equal(await page.innerText("#bkpc"), "Page 1 of 5", "29 stations and the whole book");
+  assert.equal(await page.innerText("#bkpc"), "Page 2 of 29", "one count for the whole book: the contents is page 1");
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("#bkpc b")).color), await page.evaluate(() => { const p = document.createElement("i"); p.style.color = "var(--l1-tx)"; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; }), "its number in the line's colour for text");
+  /* how to earn the seal sits at the top of the page, under the line's name */
+  const sn = await page.evaluate(() => { const h = document.querySelector("#bkb .bkhd").getBoundingClientRect(), n = document.querySelector("#bkb .bk-sn").getBoundingClientRect(), g = document.querySelector("#bkb .bkg").getBoundingClientRect(); return n.top >= h.bottom - 1 && n.bottom <= g.top + 1; });
+  assert.equal(sn, true, "the 滿分 note between the line's name and its stamps");
   assert.equal(await page.locator("#bkb .bkcell:not(.no)").count(), 1);
   assert.equal(await cells.first().locator(".bk-seal").count(), 1, "滿分 seal on station 1");
   assert.match(await cells.first().innerText(), /淡水\s+Dec 1 · 滿分/);
@@ -413,16 +417,16 @@ test("Stamps: a tab per line and its pages, the 滿分 seal, milestones; every e
   /* turning pages: the button, the arrow keys, a swipe; the branch comes after the station it leaves */
   await page.tap("#bknx");
   await still();
-  assert.equal(await page.innerText("#bkpc"), "Page 2 of 5");
+  assert.equal(await page.innerText("#bkpc"), "Page 3 of 29");
   assert.match(await cells.nth(1).innerText(), /R22A\s+新北投\s+Side trip · Tones/);
   await page.evaluate(() => artRepaint());
   await page.waitForTimeout(200);
-  assert.equal(await page.innerText("#bkpc"), "Page 2 of 5", "new art leaves the page open where it is");
+  assert.equal(await page.innerText("#bkpc"), "Page 3 of 29", "new art leaves the page open where it is");
   await page.evaluate(() => artClear());
   await page.focus("#bknx");
   await page.keyboard.press("ArrowRight");
   await still();
-  assert.equal(await page.innerText("#bkpc"), "Page 3 of 5");
+  assert.equal(await page.innerText("#bkpc"), "Page 4 of 29");
   /* a finger: the leaf follows it, falls back when let go early, turns past a quarter */
   const finger = (type, x) => page.evaluate(([t, dx]) => {
     const el = document.getElementById("bkb"), r = el.getBoundingClientRect();
@@ -436,13 +440,13 @@ test("Stamps: a tab per line and its pages, the 滿分 seal, milestones; every e
   await page.waitForTimeout(120);
   await finger("pointerup", 60);
   await still();
-  assert.equal(await page.innerText("#bkpc"), "Page 3 of 5", "let go early: it falls back");
+  assert.equal(await page.innerText("#bkpc"), "Page 4 of 29", "let go early: it falls back");
   await finger("pointerdown", 0);
   await finger("pointermove", 20);
   await finger("pointermove", 150);
   await finger("pointerup", 150);
   await still();
-  assert.equal(await page.innerText("#bkpc"), "Page 2 of 5", "a swipe to the right goes back");
+  assert.equal(await page.innerText("#bkpc"), "Page 3 of 29", "a swipe to the right goes back");
   /* a corner held: the paper folds, with the page behind on view; let go early it falls back, past the middle it turns */
   const corner = (type, x, y) => page.evaluate(([t, dx, dy]) => {
     const el = document.getElementById("bkb"), r = el.getBoundingClientRect();
@@ -457,14 +461,14 @@ test("Stamps: a tab per line and its pages, the 滿分 seal, milestones; every e
   await page.waitForTimeout(120);
   await corner("pointerup", -90, -60);
   await still();
-  assert.equal(await page.innerText("#bkpc"), "Page 2 of 5", "let go early");
+  assert.equal(await page.innerText("#bkpc"), "Page 3 of 29", "let go early");
   await corner("pointerdown", 0, 0);
   await corner("pointermove", -20, -10);
   await corner("pointermove", -300, -40);
   await page.waitForTimeout(120);
   await corner("pointerup", -300, -40);
   await still();
-  assert.equal(await page.innerText("#bkpc"), "Page 3 of 5", "let go past the middle");
+  assert.equal(await page.innerText("#bkpc"), "Page 4 of 29", "let go past the middle");
   await page.tap("#bkpv");
   await still();
   /* turned back halfway: no waiting, and it ends where it was last sent */
@@ -472,7 +476,7 @@ test("Stamps: a tab per line and its pages, the 滿分 seal, milestones; every e
   assert.equal(await page.locator("#bkb .pt-lf").count(), 0, "paper folds; only the cover is a stiff leaf");
   assert.equal(await page.locator("#bkb .pt-fo").count(), 1, "one page at a time");
   await still();
-  assert.equal(await page.innerText("#bkpc"), "Page 4 of 5");
+  assert.equal(await page.innerText("#bkpc"), "Page 5 of 29");
   assert.equal(await cells.count(), 6);
   /* past a line's last page comes the next line */
   await page.tap("#bknx");
@@ -480,7 +484,7 @@ test("Stamps: a tab per line and its pages, the 滿分 seal, milestones; every e
   await page.tap("#bknx");
   await still();
   assert.equal(await tab("line:1").getAttribute("aria-current"), "page");
-  assert.equal(await page.innerText("#bkpc"), "Page 1 of 4");
+  assert.equal(await page.innerText("#bkpc"), "Page 7 of 29", "the count goes on, it doesn't start again");
   /* less motion: the page just changes */
   await page.evaluate(() => { document.documentElement.classList.add("rm"); bkTurn(-1); });
   assert.equal(await page.locator("#bkb .pt-lf").count(), 0);
@@ -488,7 +492,7 @@ test("Stamps: a tab per line and its pages, the 滿分 seal, milestones; every e
   await page.waitForTimeout(250);
   await corner("pointerup", 0, 0);
   assert.equal(await page.locator("#bkb .pt-fo").count(), 0, "no fold either");
-  assert.equal(await page.innerText("#bkpc"), "Page 5 of 5");
+  assert.equal(await page.innerText("#bkpc"), "Page 6 of 29");
   assert.equal(await size(), big, "as big on a page that isn't full");
   /* a line whose book isn't added: blank frames */
   await tab("line:1").click();
@@ -500,17 +504,15 @@ test("Stamps: a tab per line and its pages, the 滿分 seal, milestones; every e
     return (await stampCatalog()).filter((o) => o.ok || g[o.id]).length;
   });
   const pagesOf = async (g, f) => {
+    // every page of a line, from its first to the next line's (the count runs through the whole book)
     await tab(g).click();
-    const pg = async () => (await page.innerText("#bkpc")).match(/\d+/g).map(Number);
-    while ((await pg())[0] > 1) {
+    const on = async () => (await tab(g).getAttribute("aria-current")) === "page";
+    while (await on()) {
       await page.click("#bkpv");
     }
-    for (;;) {
+    await page.click("#bknx");
+    while (await on()) {
       await f();
-      const [at, of] = await pg();
-      if (at === of) {
-        break;
-      }
       await page.click("#bknx");
     }
   };
@@ -539,7 +541,6 @@ test("Stamps: a tab per line and its pages, the 滿分 seal, milestones; every e
   const started = await page.evaluate(async () => (await stampCatalog()).filter((o) => o.grp === "Milestones" && !o.ok && !stampsGot()[o.id] && o.prog && o.prog.l > 0).length);
   assert.equal(arcs, started, "an arc on each one started");
   /* past the milestones the book shuts on its back cover, and opens from there */
-  await page.click("#bknx");
   assert.equal(await page.isVisible("#bkb .bk-cv.bk"), true, "the back cover ends the book");
   assert.equal(await page.isDisabled("#bknx"), true);
   assert.equal(await size(), big, "as big shut on its back");
@@ -557,7 +558,8 @@ test("Stamps: a tab per line and its pages, the 滿分 seal, milestones; every e
   await page.waitForTimeout(200);
   assert.equal(await count(".bkp"), 2);
   assert.equal(await cells.count(), 18);
-  assert.equal(await page.innerText("#bkpc"), "Page 1 of 2");
+  assert.equal(await page.innerText("#bkpc"), "Pages 3–4 of 26");
+  assert.equal(await page.evaluate(() => [...document.querySelectorAll("#bkb .bkp")].map((p) => !!p.querySelector(".bk-sn")).join()), "false,true", "the 滿分 note on the right-hand page, level with the name");
   const wide = await size();
   await page.evaluate(() => { document.documentElement.classList.remove("rm"); bkSel = "contents"; bkPage = 0; bkPaint(); bkTurn(-1); });
   await still();
@@ -566,7 +568,7 @@ test("Stamps: a tab per line and its pages, the 滿分 seal, milestones; every e
   await page.click("#bkcv");
   assert.equal(await page.locator("#cvpn [data-k]").count(), 7);
   await page.click('#cvpn [data-k="forest"]');
-  assert.match(await page.innerText("#cvpn .cd-jk"), /To earn it: Fill 3 whole lines/);
+  assert.match(await page.innerText("#cvds"), /To earn it: Fill 3 whole lines/);
   assert.equal(await page.evaluate(() => coverNow()), "tie", "locked: not taken");
   await page.click('#cvpn [data-k="blue"]');
   await page.keyboard.press("Escape");
@@ -583,6 +585,135 @@ test("Stamps: a tab per line and its pages, the 滿分 seal, milestones; every e
   await page.evaluate(() => { bkTurn(1); bkTurn(-1); });
   await still();
   assert.equal(await page.locator("#bkb .bkp").count(), 0, "shut again halfway: nothing left open");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+/* where each choice's picture and name sit, and the preview (Change cover and Edit card, 2026-12-28) */
+const pickerBoxes = (pn) => (p) => p.evaluate((pn) => {
+  // where in the scrolling list (a tap scrolls the one tapped into view: that is no move)
+  const p0 = $(pn).getBoundingClientRect();
+  const r = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top - p0.top + (e.closest("#" + pn) ? $(pn).scrollTop : 0), b.width, b.height].map(Math.round).join(); };
+  const dlg = $(pn).closest(".dlg-p");
+  return { all: [...$(pn).querySelectorAll("[data-k]")].map((b) => r(b.firstElementChild) + "|" + r(b.querySelector("b"))).join(" "), pv: r(dlg.querySelector(".cd-pv, .cv-pv")), w: Math.round(dlg.getBoundingClientRect().width) };
+}, pn);
+/* each row's pictures start level, and their names too */
+const rowsLevel = (p, pn) => p.evaluate((pn) => {
+  const rows = {};
+  for (const b of $(pn).querySelectorAll("[data-k]")) {
+    const t = Math.round(b.getBoundingClientRect().top);
+    (rows[t] ||= []).push([Math.round(b.firstElementChild.getBoundingClientRect().top), Math.round(b.querySelector("b").getBoundingClientRect().top)]);
+  }
+  return Object.values(rows).every((r) => r.every(([a, n]) => a === r[0][0] && n === r[0][1]));
+}, pn);
+
+test("Change cover and Edit card share one roomy layout on a computer; picking another moves nothing", async () => {
+  const got = { "L:ACICC_Book1:B1L01": "2026-12-01", "cover:red": "2026-12-20" };
+  const { page, context, errors } = await app0({ stamps: JSON.stringify(got), lastDeck: "d1" }, lessonOneDone(), { device: "desktop" });
+  await page.evaluate(() => openBook());
+  await page.waitForTimeout(300);
+  await page.click("#bkcv");
+  await page.waitForTimeout(400);
+  const cv = pickerBoxes("cvpn");
+  const a = await cv(page);
+  assert.ok(a.w >= 900, "wide on a computer: " + a.w);
+  assert.equal(await page.evaluate(() => getComputedStyle($("cvpn").querySelector(".cv-cs")).gridTemplateColumns.split(" ").length), 4, "four covers a row");
+  assert.equal(await rowsLevel(page, "cvpn"), true, "covers and names level in each row, whatever the caption's length");
+  for (const k of ["forest", "red", "old", "tie"]) {
+    await page.click(`#cvpn [data-k="${k}"]`);
+    assert.deepEqual(await cv(page), a, "nothing moves after picking " + k);
+  }
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => home());
+  await page.waitForTimeout(300);
+  await page.evaluate(() => openCardEd());
+  await page.waitForTimeout(400);
+  const cd = pickerBoxes("cdpn");
+  const b = await cd(page);
+  assert.equal(b.w, a.w, "the same layout as Change cover");
+  assert.equal(await rowsLevel(page, "cdpn"), true);
+  for (const k of ["hsr", "knowmo", "tape", "easy"]) {
+    await page.click(`#cdpn [data-k="${k}"]`);
+    assert.deepEqual(await cd(page), b, "nothing moves after picking " + k);
+  }
+  await page.keyboard.press("Escape");
+  /* a phone: stacked, the words at the top of the choices; each dialog picked in, shut and opened again */
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(200);
+  for (const [pn, ds, go, boxes, ks] of [["cdpn", "cdds", "openCardEd", cd, ["hsr", "easy", "tape"]], ["cvpn", "cvds", "openCovers", cv, ["forest", "old", "tie"]]]) {
+    for (let n = 0; n < 2; n++) {
+      await page.evaluate((f) => window.eval(f)(), go);
+      await page.waitForTimeout(300);
+      const at = await boxes(page);
+      for (const k of ks) {
+        await page.click(`#${pn} [data-k="${k}"]`);
+        assert.deepEqual(await boxes(page), at, "nothing moves on a phone after picking " + k);
+        assert.equal(await page.evaluate((d) => document.getElementById(d)?.parentElement.id, ds), pn);
+      }
+      assert.equal(await rowsLevel(page, pn), true);
+      await page.keyboard.press("Escape");
+    }
+  }
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("The book's first page: the card's name and a signature drawn with a finger or mouse, Undo and Clear", async () => {
+  const { page, context, errors } = await app0({ stamps: JSON.stringify({ "L:ACICC_Book1:B1L01": "2026-12-01" }), lastDeck: "d1", idName: "林凱 Kei" }, lessonOneDone());
+  await page.evaluate(() => openBook());
+  await page.waitForTimeout(300);
+  await page.tap("#bkb .bk-cv");
+  await page.waitForFunction(() => document.querySelector("#bkb .bk-ow") && !document.querySelector("#bkb .pt-lf, #bkb .pt-fo"));
+  assert.match(await page.innerText("#bkb .bk-ow"), /姓名\s*Name\s*林凱 Kei[\s\S]*簽名\s*Signature\s*Sign here/);
+  const pv = page.locator("#bkb .bk-ow");
+  await pv.locator(".bk-sg").click();
+  assert.equal(await page.isVisible("#sgdlg"), true);
+  assert.equal(await page.isDisabled("#sgcl"), true, "nothing to clear yet");
+  const box = await page.locator("#sgpad").boundingBox();
+  const draw = async (pts) => {
+    await page.mouse.move(box.x + box.width * pts[0][0], box.y + box.height * pts[0][1]);
+    await page.mouse.down();
+    for (const [x, y] of pts.slice(1)) await page.mouse.move(box.x + box.width * x, box.y + box.height * y, { steps: 5 });
+    await page.mouse.up();
+  };
+  await draw([[.1, .6], [.2, .3], [.3, .7], [.4, .4]]);
+  await draw([[.5, .5], [.7, .5]]);
+  assert.equal(await page.evaluate(() => sgStrokes.length), 2);
+  await page.click("#sgun");
+  assert.equal(await page.evaluate(() => sgStrokes.length), 1, "Undo takes the last stroke back");
+  await page.click("#sgok");
+  assert.equal(await page.isVisible("#sgdlg"), false);
+  const sig = await page.evaluate(() => LS.get("bookSig", ""));
+  assert.match(sig, /^M\d+,\d+(l-?\d+,-?\d+)+$/);
+  assert.equal(await page.evaluate(() => sigOk(LS.get("bookSig", ""))), true);
+  assert.deepEqual(await page.evaluate(() => picksGot().bookSig?.[0]), sig, "kept like the cover, so it syncs and goes in backups");
+  assert.equal(await page.locator("#bkb .bk-ow .bk-sg svg path").count(), 1, "the signature on the page");
+  /* opened again: the strokes are back; Clear and Save leaves it unsigned */
+  await page.locator("#bkb .bk-ow .bk-sg").click();
+  assert.equal(await page.evaluate(() => sgStrokes.length), 1);
+  await page.click("#sgcl");
+  await page.click("#sgok");
+  assert.equal(await page.evaluate(() => LS.get("bookSig", "x")), "");
+  assert.match(await page.innerText("#bkb .bk-ow"), /Sign here/);
+  /* a dot is kept as one that shows */
+  await page.locator("#bkb .bk-ow .bk-sg").click();
+  await draw([[.5, .5]]);
+  await page.click("#sgok");
+  const dot = await page.evaluate(() => LS.get("bookSig", ""));
+  assert.match(dot, /^M\d+,\d+l0,0$/);
+  /* one too long to keep leaves the last one alone */
+  await page.locator("#bkb .bk-ow .bk-sg").click();
+  await page.evaluate(() => { sgStrokes = Array.from({ length: 500 }, (_, i) => [[i, 100]]); });
+  await page.click("#sgok");
+  assert.equal(await page.isVisible("#sgdlg"), true);
+  assert.equal(await page.evaluate(() => LS.get("bookSig", "")), dot);
+  await page.click("#sgcl");
+  await page.click("#sgok");
+  /* Cancel keeps what was there */
+  await page.locator("#bkb .bk-ow .bk-sg").click();
+  await draw([[.1, .5], [.6, .5]]);
+  await page.click("#sgno");
+  assert.equal(await page.evaluate(() => LS.get("bookSig", "x")), "");
   assert.deepEqual(errors, []);
   await context.close();
 });

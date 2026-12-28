@@ -96,7 +96,18 @@ function cardBack(k: string) {
     [f.ans ? Math.round(100 * f.ok / f.ans) + "%" : "–", "Right"], [f.got + " / " + f.all, "Stamps"], [since, "Since"]];
   return `<div class="cd-bn"><b>${escRuns(cardName())}</b><span lang="zh-TW">${c.zh}</span></div>`
     + `<div class="cd-md">${cardPic()}<dl>${st.map(([v, l]) => `<div><dt>${l}</dt><dd>${v}</dd></div>`).join("")}</dl></div>`
-    + `<p class="cd-no"><span lang="zh-TW">${c.note[0]}</span><small>${c.note[1]}</small></p><span class="cd-st">${cardStampSVG(cardStop())}</span>`;
+    + `<p class="cd-no"><span lang="zh-TW">${c.note[0]}</span><small>${c.note[1]}</small></p>`
+    + `<p class="cd-nr"><small lang="zh-TW">卡號</small>${cardNo()}</p><span class="cd-st">${cardStampSVG(cardStop())}</span>`;
+}
+/** the number printed on the back, as on a real card's (外觀卡號): 12 digits made from the first day studied, which syncs,
+    so every device shows the same one. Only a decoration: nothing reads it */
+function cardNo() {
+  let h = 0x811c9dc5;
+  for (const ch of (cdF.since || "zhantai") + "|no") {
+    h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193) >>> 0;
+  }
+  const d = String(h % 1e8).padStart(8, "0") + String(Math.imul(h, 2654435761) >>> 0).slice(-4).padStart(4, "0");
+  return d.replace(/(\d{4})(?=\d)/g, "$1 ");
 }
 /** text with its Chinese marked as Chinese, as HTML */
 function escRuns(t: string) {
@@ -166,13 +177,45 @@ function cardPreview() {
   pv.classList.toggle("cd-cut", k === "mando");
   pv.innerHTML = back ? `<div class="cd-b">${cardBack(k)}</div>` : `<div class="cd-f">${cardFront(k)}</div>`;
 }
+/** what a card is, under the preview; locked: one looked at but not earned yet */
+function cardDesc(k: string, locked: boolean) {
+  const c = CARDS[k];
+  return `<b>${escRuns(c.zh + " " + c.en)}</b><br>${locked ? "To earn it: " + cardGoal(k) + ".<br>" : ""}After ${c.of}. ${escRuns(c.joke)}`;
+}
+/** the words under a preview keep the room of the longest of them (all: each one as HTML), so picking another moves
+    nothing under them. Worked out at the dialog's width, again when the window changes; larger text can still grow it */
+function jkRoom(el: HTMLElement, all: string[]) {
+  const now = el.innerHTML;
+  el.style.minHeight = "";
+  let h = 0;
+  for (const t of all) {
+    el.innerHTML = t;
+    h = Math.max(h, el.offsetHeight);
+  }
+  el.innerHTML = now;
+  el.style.minHeight = h + "px";
+}
+/** where the words go: beside the preview on a computer; on a phone at the top of the choices, so they scroll away with
+    them and the choices keep the room */
+const jkWide = matchMedia("(min-width:1024px)");
+function jkPlace(ds: HTMLElement, pn: HTMLElement) {
+  if (jkWide.matches) {
+    pn.parentElement!.previousElementSibling!.append(ds);
+  } else {
+    pn.prepend(ds);
+  }
+}
+/** held here: on a phone they sit in the choices, which are drawn anew, so the page can't always find them by id */
+const cdDs = $("cdds");
+const cardRoom = () => jkRoom(cdDs, Object.keys(CARDS).map(k => cardDesc(k, !cardHas(k))));
 function cardPanel() {
   const on = (b: boolean) => ` aria-pressed="${b}"`;
   const pn = $("cdpn");
+  cdDs.classList.toggle("hid", cdTab !== "Card");
   if (cdTab === "Card") {
     const k0 = cdLook || cardNow();
-    const c = CARDS[k0];
-    pn.innerHTML = `<p class="cd-jk"><b>${escRuns(c.zh + " " + c.en)}</b><br>${cdLook ? "To earn it: " + cardGoal(k0) + ".<br>" : ""}After ${c.of}. ${escRuns(c.joke)}</p><div class="cd-cs">`
+    cdDs.innerHTML = cardDesc(k0, !!cdLook);
+    pn.innerHTML = '<div class="cd-cs">'
       + Object.keys(CARDS).map(k => `<button type="button" data-k="${k}"${on(k === k0)}${cardHas(k) ? "" : ' class="no"'}><span class="cd-mn">${cardFront(k)}${cardHas(k) ? "" : `<span class="cd-lk">${ic("lock")}</span>`}</span><b lang="zh-TW">${CARDS[k].zh}</b><small>${cardGoal(k)}</small></button>`).join("") + "</div>";
   } else if (cdTab === "Picture") {
     const cur = cardPhoto() ? "" : LS.get("idPic", "bear");
@@ -192,6 +235,7 @@ function cardPanel() {
     pn.innerHTML = cdF.stops.length ? '<div class="cd-ps">' + [...cdF.stops].reverse().map(s => `<button type="button" data-k="${s.code}"${on(s === cur)}><span class="cd-so">${cardStampSVG(s) || s.code}</span><small lang="zh-TW">${s.zh}</small></button>`).join("")
       + `<button type="button" data-k="-"${on(!cur)}><span class="cd-so">–</span><small>None</small></button></div>` : '<p class="pv">Finish a lesson to get your first station stamp. It goes on the back of your card.</p>';
   }
+  jkPlace(cdDs, pn);
 }
 function cardTabs() {
   $("cdtabs").innerHTML = CD_TABS.map(t => `<button type="button" data-t="${t}" aria-pressed="${t === cdTab}">${t}</button>`).join("");
@@ -204,12 +248,13 @@ function openCardEd() {
   cardPreview();
   cardPanel();
   $("cddlg").classList.remove("hid");
+  cardRoom();
   $("cdok").focus({ preventScroll: true });
 }
 function closeCardEd() {
   $("cddlg").classList.add("hid");
   // the drawings are heavy: none stay in the page
-  $("cdpv").innerHTML = $("cdpn").innerHTML = "";
+  $("cdpv").innerHTML = $("cdpn").innerHTML = cdDs.innerHTML = "";
   cdTurned = false;
   paintIdCard();
   (cdPrev && cdPrev.isConnected ? cdPrev : $("idc").querySelector<HTMLElement>(".cd-hit")!).focus({ preventScroll: true });
@@ -245,6 +290,9 @@ $("cdtabs").onclick = e => {
     cardTabs();
     cardPreview();
     cardPanel();
+    if (t === "Card") {
+      cardRoom();
+    }
     $("cdpn").scrollTop = 0;
     $("cdtabs").querySelector<HTMLElement>(`[data-t="${t}"]`)!.focus();
   }

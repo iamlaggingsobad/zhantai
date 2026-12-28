@@ -1,4 +1,5 @@
-/* Zhàntái · The stamp book's covers: drawn after real Taiwanese stamp books, front and back, and the dialog that picks one.
+/* Zhàntái · The stamp book's covers: drawn after real Taiwanese stamp books, front and back, and the dialog that picks one;
+   and the owner's name and signature on its first page.
    Layout and colours follow the real book; the title, crest and pictures are ours (no real logos). Each front was checked
    against photos, 2026-12-28 (plan/design/mockups/stamps-directions/SOURCES.md). The choice (bookCv) syncs like the card's
    (pickSet in cloud.ts); a cover earned is kept with the stamps ("cover:orange"). The name on it is the card's. */
@@ -138,27 +139,37 @@ function coverCheck(f: typeof cvF) {
 /** a cover looked at but not earned yet */
 let cvLook = "";
 let cvPrev: HTMLElement | null = null;
+/** what a cover is, under the preview (as cardDesc) */
+function coverDesc(k: string, locked: boolean) {
+  const c = COVERS[k];
+  return `<b>${escRuns(c.zh + " " + c.en)}</b><br>${locked ? "To earn it: " + coverGoal(k) + ".<br>" : ""}After ${escRuns(c.of)}.`;
+}
+/** held here, as cdDs is */
+const cvDs = $("cvds");
+const coverRoom = () => jkRoom(cvDs, Object.keys(COVERS).map(k => coverDesc(k, !coverHas(k))));
 function coverPaint() {
   const k0 = cvLook || coverNow();
-  const c = COVERS[k0];
   const mini = (k: string, cls = "", back = false) => `<span class="bk-cv ${back ? "bk " : ""}${k === "forest" ? "flap " : ""}${cls}" data-cv="${k}">${coverSVG(k, back)}</span>`;
   $("cvpv").innerHTML = mini(k0) + mini(k0, "", true);
-  $("cvpn").innerHTML = `<p class="cd-jk"><b>${escRuns(c.zh + " " + c.en)}</b><br>${cvLook ? "To earn it: " + coverGoal(k0) + ".<br>" : ""}After ${escRuns(c.of)}.</p><div class="cd-cs cv-cs">`
+  cvDs.innerHTML = coverDesc(k0, !!cvLook);
+  $("cvpn").innerHTML = '<div class="cd-cs cv-cs">'
     + Object.keys(COVERS).map(k => `<button type="button" data-k="${k}" aria-pressed="${k === k0}"${coverHas(k) ? "" : ' class="no"'}><span class="cd-mn">${mini(k, "cd-s")}${coverHas(k) ? "" : `<span class="cd-lk">${ic("lock")}</span>`}</span><b lang="zh-TW">${COVERS[k].zh}</b><small>${coverGoal(k)}</small></button>`).join("")
     + '</div><p class="pv">The name on the cover is the one on your card. Change it on Home: turn your card over, then Edit card.</p>';
   $("cvdlg").querySelectorAll<HTMLElement>("[data-cv]").forEach(e => coverInk(e.dataset.cv!, e));
+  jkPlace(cvDs, $("cvpn"));
 }
 function openCovers() {
   cvPrev = document.activeElement as HTMLElement | null;
   cvLook = "";
   coverPaint();
   $("cvdlg").classList.remove("hid");
+  coverRoom();
   $("cvpn").scrollTop = 0;
   $("cvok").focus({ preventScroll: true });
 }
 function closeCovers() {
   $("cvdlg").classList.add("hid");
-  $("cvpv").innerHTML = $("cvpn").innerHTML = "";
+  $("cvpv").innerHTML = $("cvpn").innerHTML = cvDs.innerHTML = "";
   bkPaint();
   cvPrev?.focus({ preventScroll: true });
 }
@@ -179,3 +190,194 @@ $("cvpn").onclick = e => {
   }
 };
 $("bkcv").onclick = openCovers;
+/* the words' room follows the dialog's width */
+addEventListener("resize", () => {
+  if (!$("cddlg").classList.contains("hid")) {
+    jkPlace(cdDs, $("cdpn"));
+    cardRoom();
+  }
+  if (!$("cvdlg").classList.contains("hid")) {
+    jkPlace(cvDs, $("cvpn"));
+    coverRoom();
+  }
+});
+
+/* ---------- the owner: name and signature on the book's first page (2026-12-28) ----------
+   Like a passport's holder page: the name is the card's, the signature one you draw. It is kept as strokes of a path in a
+   600 x 200 box ("M12,40l3,-2l..."), at most SIG_MAX letters, so it syncs and goes in backups like the cover (bookSig,
+   pickSet in cloud.ts). Empty: not signed. */
+const SIG_W = 600;
+const SIG_H = 200;
+const SIG_MAX = 3000;
+const sigOk = (v: string) => v.length <= SIG_MAX && /^(M\d{1,3},\d{1,3}(l-?\d{1,3},-?\d{1,3})*)*$/.test(v);
+const sigNow = () => {
+  const v = LS.get("bookSig", "");
+  return sigOk(v) ? v : "";
+};
+const sigSVG = (d: string) => `<svg viewBox="0 0 ${SIG_W} ${SIG_H}" aria-hidden="true"><path d="${d}"/></svg>`;
+/** the box at the foot of the first page; a tap on the line signs */
+function bkOwner() {
+  const el = document.createElement("div");
+  el.className = "bk-ow";
+  el.innerHTML = '<div class="bk-or"><span class="bk-ol"><span lang="zh-TW">姓名</span>Name</span><b><span></span></b></div>'
+    + '<div class="bk-or"><span class="bk-ol"><span lang="zh-TW">簽名</span>Signature</span><button type="button" class="bk-sg"></button></div>';
+  const nm = el.querySelector("b>span")!;
+  nm.append(...zhRuns(cardName()));
+  const b = el.querySelector<HTMLButtonElement>(".bk-sg")!;
+  const d = sigNow();
+  b.innerHTML = d ? sigSVG(d) : `<span class="bk-sp">${ic("pen")}Sign here</span>`;
+  b.setAttribute("aria-label", d ? "Your signature. Sign again" : "Sign your stamp book");
+  b.onclick = () => openSign();
+  return el;
+}
+
+/** the strokes drawn so far, in the box's units */
+let sgStrokes: [number, number][][] = [];
+let sgPrev: HTMLElement | null = null;
+/** strokes as the path kept; step: the least move kept between two points (a bigger one when it would be too long) */
+function sigPath(step: number) {
+  let out = "";
+  for (const st of sgStrokes) {
+    let [x, y] = st[0];
+    out += "M" + x + "," + y;
+    let dot = true;
+    for (const [px, py] of st.slice(1)) {
+      if (Math.hypot(px - x, py - y) >= step) {
+        out += "l" + (px - x) + "," + (py - y);
+        [x, y] = [px, py];
+        dot = false;
+      }
+    }
+    // a dot: a path that goes nowhere is only drawn with a line in it
+    if (dot) {
+      out += "l0,0";
+    }
+  }
+  return out;
+}
+function sigDraw() {
+  const c = $("sgpad") as HTMLCanvasElement;
+  const r = c.getBoundingClientRect();
+  const k = devicePixelRatio || 1;
+  if (c.width !== Math.round(r.width * k)) {
+    c.width = Math.round(r.width * k);
+    c.height = Math.round(r.height * k);
+  }
+  const g = c.getContext("2d")!;
+  g.setTransform(c.width / SIG_W, 0, 0, c.height / SIG_H, 0, 0);
+  g.clearRect(0, 0, SIG_W, SIG_H);
+  // the line to sign on
+  g.strokeStyle = getComputedStyle(c).getPropertyValue("--sg-ln") || "#8f897d";
+  g.lineWidth = 2;
+  g.beginPath();
+  g.moveTo(24, 160);
+  g.lineTo(SIG_W - 24, 160);
+  g.stroke();
+  g.strokeStyle = getComputedStyle(c).color;
+  g.lineWidth = 6;
+  g.lineCap = g.lineJoin = "round";
+  for (const st of sgStrokes) {
+    g.beginPath();
+    g.moveTo(...st[0]);
+    // a dot shows too
+    g.lineTo(st[0][0] + .1, st[0][1]);
+    st.slice(1).forEach(([x, y]) => g.lineTo(x, y));
+    g.stroke();
+  }
+  ($("sgun") as HTMLButtonElement).disabled = ($("sgcl") as HTMLButtonElement).disabled = !sgStrokes.length;
+}
+/** the strokes of a kept path, to draw on again */
+function sigParse(d: string) {
+  const out: [number, number][][] = [];
+  for (const m of d.matchAll(/([Ml])(-?\d+),(-?\d+)/g)) {
+    if (m[1] === "M") {
+      out.push([[+m[2], +m[3]]]);
+    } else {
+      const st = out[out.length - 1];
+      const [x, y] = st[st.length - 1];
+      st.push([x + +m[2], y + +m[3]]);
+    }
+  }
+  return out;
+}
+function openSign() {
+  sgPrev = document.activeElement as HTMLElement | null;
+  sgStrokes = sigParse(sigNow());
+  $("sgdlg").classList.remove("hid");
+  sigDraw();
+  $("sgok").focus({ preventScroll: true });
+}
+function closeSign() {
+  $("sgdlg").classList.add("hid");
+  sgStrokes = [];
+  (sgPrev && sgPrev.isConnected ? sgPrev : $("bkb")).focus({ preventScroll: true });
+}
+$("sgno").onclick = closeSign;
+modalKeys($("sgdlg"), closeSign);
+$("sgun").onclick = () => {
+  sgStrokes.pop();
+  sigDraw();
+};
+$("sgcl").onclick = () => {
+  sgStrokes = [];
+  sigDraw();
+};
+$("sgok").onclick = () => {
+  let step = 3;
+  let d = sigPath(step);
+  while (d.length > SIG_MAX && step < 60) {
+    step *= 1.5;
+    d = sigPath(step);
+  }
+  // too long: the one kept before stays
+  if (d.length > SIG_MAX) {
+    toast("That signature is too long to keep. Try a shorter one.", 3500);
+    return;
+  }
+  if (d !== sigNow()) {
+    pickSet("bookSig", d);
+  }
+  closeSign();
+  // the first page shows it at once
+  bkPaint();
+};
+{
+  const c = $("sgpad") as HTMLCanvasElement;
+  const at = (e: PointerEvent): [number, number] => {
+    const r = c.getBoundingClientRect();
+    const x = Math.round((e.clientX - r.left) / r.width * SIG_W);
+    const y = Math.round((e.clientY - r.top) / r.height * SIG_H);
+    return [Math.max(0, Math.min(SIG_W - 1, x)), Math.max(0, Math.min(SIG_H - 1, y))];
+  };
+  // the finger drawing; a second one, or the palm, draws nothing
+  let down = 0;
+  c.onpointerdown = e => {
+    if (down || e.button) {
+      return;
+    }
+    down = e.pointerId;
+    c.setPointerCapture(e.pointerId);
+    sgStrokes.push([at(e)]);
+    sigDraw();
+  };
+  c.onpointermove = e => {
+    if (e.pointerId === down) {
+      // the points the browser gathered between two frames too, for a smooth line
+      const all = e.getCoalescedEvents?.() || [];
+      for (const p of all.length ? all : [e]) {
+        sgStrokes[sgStrokes.length - 1].push(at(p));
+      }
+      sigDraw();
+    }
+  };
+  c.onpointerup = c.onpointercancel = e => {
+    if (e.pointerId === down) {
+      down = 0;
+    }
+  };
+}
+addEventListener("resize", () => {
+  if (!$("sgdlg").classList.contains("hid")) {
+    sigDraw();
+  }
+});
