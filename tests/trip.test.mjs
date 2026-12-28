@@ -360,13 +360,24 @@ test("Stamps: a tab per line and its pages, the 滿分 seal, milestones; every e
   const { page, context, errors } = await app0({ stamps: JSON.stringify(got), lastDeck: "d1" }, lessonOneDone());
   const cells = page.locator("#bkb .bkcell");
   const tab = (g) => page.locator(`#bkl .bk-tab[data-g="${g}"]`);
+  // the page has landed
+  const still = () => page.waitForFunction(() => !document.querySelector("#bkb .pt-lf, #bkb .pt-fo"));
+  const size = () => page.evaluate(() => { const r = document.getElementById("bkb").getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height), Math.round(r.top + scrollY)].join(); });
   await page.tap("#tbbook");
   await page.waitForTimeout(400);
   assert.equal(await page.innerText("#bkn"), "1 of 136 stamps · 1 with a 滿分 seal", "every station of the six lines counts");
   assert.equal(await page.locator("#book header #hdi #syc").count(), 1, "the header holds the streak, the cloud and the theme");
   assert.equal(await page.isVisible("#bkx"), false, "not the empty book");
   assert.equal(await page.innerText("#bkl"), "目\n紅\n綠\n藍\n橘\n黃\n棕\n章", "the contents, the six lines, the milestones");
-  assert.equal(await tab("").getAttribute("aria-current"), "page", "opens at the contents");
+  /* the first time the book is shut; its cover opens it at the latest stamps and the contents */
+  assert.equal(await page.isVisible("#bkb .bk-cv"), true, "shut");
+  assert.equal(await page.isDisabled("#bkpv"), true);
+  const big = await size();
+  await page.tap("#bkb .bk-cv");
+  assert.equal(await page.locator("#bkb .pt-lf.hard").count(), 1, "the cover swings open");
+  await still();
+  assert.equal(await size(), big, "as big open as shut");
+  assert.equal(await tab("contents").getAttribute("aria-current"), "page", "opens at the contents");
   const rows = page.locator("#bkb .bk-tc");
   assert.equal(await rows.count(), 7);
   assert.match(await rows.nth(0).innerText(), /淡水信義線\s*Book 1\s*1\/29/);
@@ -375,8 +386,12 @@ test("Stamps: a tab per line and its pages, the 滿分 seal, milestones; every e
   assert.equal(await cells.count(), 3);
   assert.match(await cells.nth(0).innerText(), /3-day streak/);
   assert.match(await cells.nth(1).innerText(), /淡水\s+Dec 1 · 滿分/);
-  assert.equal(await page.isVisible("#bkpg"), false, "the contents are one page");
+  await page.tap("#tbhome");
+  await page.tap("#tbbook");
+  await page.waitForFunction(() => document.querySelector("#bkb .bk-tc") && !document.querySelector("#bkb .bk-cv"));
   await rows.nth(0).click();
+  await still();
+  assert.equal(await size(), big, "as big on a line's page");
   assert.equal(await tab("ACICC_Book1").getAttribute("aria-current"), "page");
   assert.ok(await tab("ACICC_Book1").evaluate((e) => e === document.activeElement), "the focus moves on to the line's tab");
   assert.match(await page.innerText("#bkb .bkhd"), /淡水信義線\s+Tamsui-Xinyi Line · Book\s1\s+1 of 29/);
@@ -396,8 +411,8 @@ test("Stamps: a tab per line and its pages, the 滿分 seal, milestones; every e
   assert.equal(await cells.first().locator("svg.st-real image").count(), 1, "R28's real stamp");
   assert.equal(await cells.first().locator(".bk-seal").count(), 1, "still with its seal");
   /* turning pages: the button, the arrow keys, a swipe; the branch comes after the station it leaves */
-  assert.equal(await page.isDisabled("#bkpv"), true, "nothing before the first page");
   await page.tap("#bknx");
+  await still();
   assert.equal(await page.innerText("#bkpc"), "Page 2 of 5");
   assert.match(await cells.nth(1).innerText(), /R22A\s+新北投\s+Side trip · Tones/);
   await page.evaluate(() => artRepaint());
@@ -406,21 +421,46 @@ test("Stamps: a tab per line and its pages, the 滿分 seal, milestones; every e
   await page.evaluate(() => artClear());
   await page.focus("#bknx");
   await page.keyboard.press("ArrowRight");
+  await still();
   assert.equal(await page.innerText("#bkpc"), "Page 3 of 5");
-  await page.evaluate(() => {
-    const el = document.getElementById("bkb");
-    /* plain events: WebKit has no Touch constructor */
-    const at = (x) => ({ clientX: x, clientY: 300 });
-    el.dispatchEvent(Object.assign(new Event("touchstart"), { touches: [at(100)], changedTouches: [at(100)] }));
-    el.dispatchEvent(Object.assign(new Event("touchend"), { touches: [], changedTouches: [at(300)] }));
-  });
+  /* a finger: the leaf follows it, falls back when let go early, turns past a quarter */
+  const finger = (type, x) => page.evaluate(([t, dx]) => {
+    const el = document.getElementById("bkb"), r = el.getBoundingClientRect();
+    el.setPointerCapture = () => {};
+    el.dispatchEvent(new PointerEvent(t, { pointerId: 7, isPrimary: true, pointerType: "touch", bubbles: true, clientX: r.left + r.width / 2 + dx, clientY: r.top + 200 }));
+  }, [type, x]);
+  await finger("pointerdown", 0);
+  await finger("pointermove", 20);
+  await finger("pointermove", 60);
+  assert.equal(await page.locator("#bkb .pt-lf").count(), 1, "the page before hangs on the finger");
+  await page.waitForTimeout(120);
+  await finger("pointerup", 60);
+  await still();
+  assert.equal(await page.innerText("#bkpc"), "Page 3 of 5", "let go early: it falls back");
+  await finger("pointerdown", 0);
+  await finger("pointermove", 20);
+  await finger("pointermove", 150);
+  await finger("pointerup", 150);
+  await still();
   assert.equal(await page.innerText("#bkpc"), "Page 2 of 5", "a swipe to the right goes back");
-  for (let i = 0; i < 3; i++) {
-    await page.focus("#bknx");
-    await page.keyboard.press("Enter");
-  }
-  assert.equal(await page.isDisabled("#bknx"), true);
-  assert.equal(await page.evaluate(() => document.activeElement.id), "bkpv", "the last page hands the focus to the other button");
+  /* turned back halfway: no waiting, and it ends where it was last sent */
+  await page.evaluate(() => { bkTurn(1); bkTurn(-1); bkTurn(1); bkTurn(1); });
+  assert.equal(await page.locator("#bkb .pt-lf").count(), 1, "one leaf at a time");
+  await still();
+  assert.equal(await page.innerText("#bkpc"), "Page 4 of 5");
+  assert.equal(await cells.count(), 6);
+  /* past a line's last page comes the next line */
+  await page.tap("#bknx");
+  await still();
+  await page.tap("#bknx");
+  await still();
+  assert.equal(await tab("line:1").getAttribute("aria-current"), "page");
+  assert.equal(await page.innerText("#bkpc"), "Page 1 of 4");
+  /* less motion: the page just changes */
+  await page.evaluate(() => { document.documentElement.classList.add("rm"); bkTurn(-1); });
+  assert.equal(await page.locator("#bkb .pt-lf").count(), 0);
+  assert.equal(await page.innerText("#bkpc"), "Page 5 of 5");
+  assert.equal(await size(), big, "as big on a page that isn't full");
   /* a line whose book isn't added: blank frames */
   await tab("line:1").click();
   assert.match(await page.innerText("#bkb .bkhd"), /松山新店線[\s\S]*0 of 20/);
@@ -432,12 +472,14 @@ test("Stamps: a tab per line and its pages, the 滿分 seal, milestones; every e
   });
   const pagesOf = async (g, f) => {
     await tab(g).click();
-    while (!(await page.isDisabled("#bkpv"))) {
+    const pg = async () => (await page.innerText("#bkpc")).match(/\d+/g).map(Number);
+    while ((await pg())[0] > 1) {
       await page.click("#bkpv");
     }
     for (;;) {
       await f();
-      if (await page.isDisabled("#bknx")) {
+      const [at, of] = await pg();
+      if (at === of) {
         break;
       }
       await page.click("#bknx");
@@ -467,6 +509,7 @@ test("Stamps: a tab per line and its pages, the 滿分 seal, milestones; every e
   assert.match(text, /Next · \d+ of \d+/);
   const started = await page.evaluate(async () => (await stampCatalog()).filter((o) => o.grp === "Milestones" && !o.ok && !stampsGot()[o.id] && o.prog && o.prog.l > 0).length);
   assert.equal(arcs, started, "an arc on each one started");
+  assert.equal(await page.isDisabled("#bknx"), true, "the milestones end the book");
   /* a computer: two pages of nine side by side */
   await tab("ACICC_Book1").click();
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -474,6 +517,14 @@ test("Stamps: a tab per line and its pages, the 滿分 seal, milestones; every e
   assert.equal(await count(".bkp"), 2);
   assert.equal(await cells.count(), 18);
   assert.equal(await page.innerText("#bkpc"), "Page 1 of 2");
+  const wide = await size();
+  await page.evaluate(() => { document.documentElement.classList.remove("rm"); bkSel = "contents"; bkPage = 0; bkPaint(); bkTurn(-1); });
+  await still();
+  assert.equal(await page.isVisible("#bkb .bk-cv"), true, "back past the contents shuts the book");
+  assert.equal((await size()).split(",")[1], wide.split(",")[1]);
+  await page.evaluate(() => { bkTurn(1); bkTurn(-1); });
+  await still();
+  assert.equal(await page.locator("#bkb .bkp").count(), 0, "shut again halfway: nothing left open");
   assert.deepEqual(errors, []);
   await context.close();
 });

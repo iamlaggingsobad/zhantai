@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="css/forms.css">
 <link rel="stylesheet" href="css/deck.css">
 <link rel="stylesheet" href="css/quiz.css">
+<link rel="stylesheet" href="css/page-turn.css">
 <link rel="stylesheet" href="css/stamps.css">
 <link rel="stylesheet" href="css/overlays.css">
 <link rel="stylesheet" href="css/shell.css">
@@ -448,9 +449,9 @@
 <section id="book" class="scr hid" aria-labelledby="stph">
   <header class="hd ph"><button class="ib" id="bb" type="button" data-i="back" aria-label="Back"></button><h1 id="stph">Stamps <span class="tzh" lang="zh-TW">紀念章</span></h1></header>
   <p class="bkn" id="bkn"></p>
-  <!-- the stamp book 集章冊 (A, 2026-12-28): a colour tab per line, the pages, then the page buttons -->
-  <nav class="bkl" id="bkl" aria-label="Pages of the stamp book"></nav>
-  <div class="bkb" id="bkb" role="group"></div>
+  <!-- the stamp book 集章冊 (2026-12-28): a bookmark per line, the book (page-turn.ts), then the page buttons -->
+  <div class="bkw" id="bkw"><nav class="bkl" id="bkl" aria-label="Bookmarks"></nav>
+  <div class="bkb" id="bkb" role="group"></div></div>
   <div class="bkpg hid" id="bkpg"><button class="ib" id="bkpv" type="button" data-i="back" aria-label="Page before"></button><span id="bkpc" aria-live="polite"></span><button class="ib" id="bknx" type="button" data-i="back" aria-label="Next page"></button></div>
   <p class="bknote hid" id="bknote">Get every word right on a station to add the red <span lang="zh-TW">滿分</span> seal.</p>
   <div class="bkx hid" id="bkx"></div>
@@ -497,6 +498,7 @@
 <script src="js/idcard.js"></script>
 <script src="js/home.js"></script>
 <script src="js/dialog.js"></script>
+<script src="js/page-turn.js"></script>
 <script src="js/stamps.js"></script>
 <script src="js/trip.js"></script>
 <script src="js/session-end.js"></script>

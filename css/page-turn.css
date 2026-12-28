@@ -1,0 +1,38 @@
+/* Zhàntái · a book whose pages turn (src/page-turn.ts). The user of it sets the height and the colours:
+   --pt-paper, --pt-line (the edge of a sheet), --pt-board (the cover's cloth) */
+.pt{--pt-e:8px;--pt-b:4px;position:relative;z-index:1;perspective:2800px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.pt.one{--pt-e:6px;--pt-b:3px;perspective:1800px;perspective-origin:0 50%}
+.pt>*{position:absolute}
+/* the cover's boards, a little wider than the pages */
+.pt-bd{top:0;bottom:0;width:50%;background:var(--pt-board)}
+.pt-bd.l{left:0;border-radius:10px 0 0 10px}
+.pt-bd.r{right:0;border-radius:0 10px 10px 0}
+.one>.pt-bd.r{width:100%;border-radius:4px 10px 10px 4px}
+/* the edges of the pages under the open one: a flat line each, --n of them */
+.pt-ed{top:var(--pt-b);bottom:var(--pt-b);width:calc(var(--n)*2px);background:repeating-linear-gradient(90deg,var(--pt-line) 0 1px,var(--pt-paper) 1px 2px)}
+.pt-ed.r{left:calc(100% - var(--pt-e) - var(--pt-b))}
+.pt-ed.l{right:calc(100% - var(--pt-e) - var(--pt-b));transform:scaleX(-1)}
+.pt-pg{top:var(--pt-b);bottom:var(--pt-b);width:calc(50% - var(--pt-e) - var(--pt-b))}
+.pt-pg.l{right:50%}
+.pt-pg.r{left:50%}
+.one>.pt-pg.r{left:0;width:calc(100% - var(--pt-e) - var(--pt-b))}
+.one>.pt-pg.l{display:none}
+.pt-pg>*,.pt-in>*{position:absolute;inset:0;width:100%;height:100%;box-sizing:border-box}
+/* a cover is as tall as its boards */
+.shut>.pt-pg.r{top:0;bottom:0}
+/* the turning leaf: a front and a back */
+.pt-lf{top:var(--pt-b);bottom:var(--pt-b);left:50%;width:calc(50% - var(--pt-e) - var(--pt-b));transform-origin:0 50%;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;will-change:transform}
+.one>.pt-lf{left:0;width:calc(100% - var(--pt-e) - var(--pt-b))}
+.pt-lf.hard{top:0;bottom:0}
+.pt-f{position:absolute;inset:0;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--pt-paper)}
+.pt-f.b{transform:rotateY(180deg)}
+.pt-in{position:absolute;inset:0;transform-origin:100% 50%}
+/* the inside of the cover: its board round the page */
+.hard>.pt-f{border-radius:0 10px 10px 0}
+.hard>.pt-f.b{border-radius:10px 0 0 10px;background:var(--pt-board)}
+.hard>.pt-f.b>.pt-in{inset:var(--pt-b) 0 var(--pt-b) auto;width:100%}
+.pt-sd{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
+/* the shadow the leaf casts by the spine */
+.pt-sh{top:var(--pt-b);bottom:var(--pt-b);left:20%;right:20%;opacity:0;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(0,0,0,.28) 50%,transparent)}
+.pt-sh.r,.one>.pt-sh{left:50%;right:20%;background:linear-gradient(90deg,rgba(0,0,0,.28),transparent)}
+.one>.pt-sh{left:0;right:30%}

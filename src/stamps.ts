@@ -350,8 +350,10 @@ function stampCell(o: Stamp, big?: boolean) {
 }
 
 /* ---------- the Stamps tab 紀念章: a stamp book 集章冊 (A, 2026-12-28) ----------
-   Colour tabs along the top: the contents, the six lines, your own decks' lines, the milestones. A phone shows a page of
-   six stamps, a computer two pages of nine side by side. A line shows every one of its stations (lineStops: 136 over the
+   A real book: its cloth cover shut the first time, then the latest stamps and the contents, then the lines' pages one
+   after the other, turned like paper (page-turn.ts). It is as big on every page. A bookmark for the contents, each of the
+   six lines, your own decks' lines and the milestones sticks out at the top. A phone shows a page of six stamps, a
+   computer two pages of nine side by side. A line shows every one of its stations (lineStops: 136 over the
    six lines), in ride order, also before its book is added; a station with no lesson yet stays an empty frame. A station's
    stamp is its real stamp (stamp-art.ts) when this account has the art, else its landmark drawing in the line's colour
    (the 第N站 ring stamp while it has none), with the red 滿分 seal when a ride on it got every word right (stamp id
@@ -458,20 +460,29 @@ function lineSeq(items: Stamp[], d: Deck | undefined, li: number | null): Stamp[
 }
 
 let bookFrom = "home";
-/** the tab the book is open at: a deck's name, "line:N" for a line whose book isn't added, "Milestones", "" for the contents */
-let bkSel = "";
+/** where the book is open: "cover", "contents", a deck's name, "line:N" for a line whose book isn't added, "Milestones".
+    It stays there while the app is open; a new start finds the book shut */
+let bkSel = "cover";
+/** the page of that line (-1: the one with its next stop) */
 let bkPage = 0;
-/** paint the book again at bkSel and bkPage; dir: the way the page turns */
+/** show the book at bkSel and bkPage; dir: the way the page turns, 0 for a cut */
 let bkPaint: (dir?: number) => void = () => {
 };
+/** the pages after or before, and what follows when a finger turned to them */
+let bkNear: (dir: number) => TurnView | null = () => null;
+let bkMoved: (dir: number) => void = () => {
+};
+let bkBook: ReturnType<typeof pageTurn> | undefined;
 const bkWide = matchMedia("(min-width:1024px)");
+/** stamps on show at once: a phone's page, or two pages of nine */
+const perView = () => bkWide.matches ? 18 : 6;
 
 interface BkTab { key: string; d?: Deck; li: number | null; items: Stamp[] }
 
-/* target: the tab to open at (a book's name, "line:N" or "Milestones"); none: the contents */
+/* target: the line to open at (a book's name, "line:N" or "Milestones"); none: where the book was left */
 async function openBook(target?: string | null) {
   // painted again where it is (new stamp art): the same page stays
-  const stay = !$("book").classList.contains("hid") && (target || "") === bkSel;
+  const stay = !target || !$("book").classList.contains("hid") && target === bkSel;
   bookFrom = $("dk").classList.contains("hid") ? "home" : "dk";
   show_("book");
   /* a tab of its own: the back arrow only when it was opened from a line's page */
@@ -497,12 +508,13 @@ async function openBook(target?: string | null) {
   $("bkn").innerHTML = "<b>" + stations.filter(own).length + "</b> of " + stations.length + " stamps" + (nSeal ? '<span> · ' + nSeal + ' with a <span lang="zh-TW">滿分</span> seal</span>' : "");
   $("bkx").classList.toggle("hid", any);
   /* no stamp yet: the empty book says it, so no "0 of N stamps" over it */
-  [$("bkn"), $("bkl"), $("bkb")].forEach(el => el.classList.toggle("hid", !any));
+  [$("bkn"), $("bkw"), $("bkpg")].forEach(el => el.classList.toggle("hid", !any));
   if (!any) {
-    [$("bkpg"), $("bknote")].forEach(el => el.classList.add("hid"));
-    bkSel = "";
-    bkPaint = () => {
+    $("bknote").classList.add("hid");
+    bkSel = "cover";
+    bkPaint = bkMoved = () => {
     };
+    bkNear = () => null;
     paintBookEmpty(ds);
     return;
   }
@@ -534,12 +546,12 @@ async function openBook(target?: string | null) {
   const nextOf = (t: BkTab) => t.li == null ? t.items.filter(o => !own(o)).sort((a, b) => near(b) - near(a))[0]
     : nextStop(t.items.filter(o => isStop(o) && (o.plan || o.id.startsWith("L:"))), own);
   const go = (key: string) => {
+    const at = place();
     bkSel = key;
     bkPage = -1;
-    bkPaint(1);
-    // a tap on a row of the contents takes the row away: on to its tab
-    if (!$("bkl").contains(document.activeElement)) {
-      $("bkl").querySelector<HTMLElement>("[aria-current]")!.focus({ preventScroll: true });
+    const to = place();
+    if (to !== at) {
+      bkPaint(to > at ? 1 : -1);
     }
   };
   $("bkl").textContent = "";
@@ -547,7 +559,7 @@ async function openBook(target?: string | null) {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "bk-tab" + (t ? "" : " ix");
-    b.dataset.g = t ? t.key : "";
+    b.dataset.g = t ? t.key : "contents";
     if (t) {
       colour(t, b);
       square(t, b);
@@ -560,9 +572,13 @@ async function openBook(target?: string | null) {
     b.onclick = () => go(b.dataset.g!);
     $("bkl").appendChild(b);
   });
-  const page = () => {
+  /* a page has its line's colour: two lines show at once while a page turns */
+  const page = (t?: BkTab) => {
     const p = document.createElement("div");
-    p.className = "bkp";
+    p.className = "bkp" + (t ? "" : " toc");
+    if (t) {
+      colour(t, p);
+    }
     return p;
   };
   const grid = (items: HTMLElement[]) => {
@@ -598,12 +614,16 @@ async function openBook(target?: string | null) {
       r.onclick = () => go(t.key);
       b.append(r);
     });
-    return late.length ? [a, b] : [b];
+    if (!bkWide.matches) {
+      a.append(...b.childNodes);
+      return [a];
+    }
+    return [a, b];
   };
-  const leaf = (t: BkTab, per: number) => {
-    const xs = counted(t), nx = nextOf(t);
-    const cells = t.items.slice(bkPage * per, (bkPage + 1) * per).map((o, i) => bkCell(o, t.li, got, bkPage * per + i, o === nx, t.d));
-    const a = page();
+  const leaf = (t: BkTab, n: number) => {
+    const xs = counted(t), nx = nextOf(t), per = perView();
+    const cells = t.items.slice(n * per, (n + 1) * per).map((o, i) => bkCell(o, t.li, got, n * per + i, o === nx, t.d));
+    const a = page(t);
     a.innerHTML = '<div class="bkhd"><span class="bk-sq" aria-hidden="true"></span><div class="bk-t"><h2></h2><small></small></div><b class="bkhd-n"></b></div>';
     square(t, a.querySelector(".bk-sq")!);
     title(t, a.querySelector("h2")!);
@@ -613,69 +633,127 @@ async function openBook(target?: string | null) {
       a.append(grid(cells));
       return [a];
     }
-    const b = page();
+    const b = page(t);
     a.append(grid(cells.slice(0, per / 2)));
     b.append(grid(cells.slice(per / 2)));
     return [a, b];
   };
-  bkPaint = (dir = 0) => {
+  /* the book from cover to cover: each view's bookmark and page */
+  const seq = () => [["cover", 0], ["contents", 0], ...tabs.flatMap(t => [...Array(Math.ceil(t.items.length / perView())).keys()].map(p => [t.key, p]))] as [string, number][];
+  /** where bkSel and bkPage are in it; settles a page still to be worked out */
+  const place = () => {
     const t = tabs.find(x => x.key === bkSel);
-    const per = bkWide.matches ? 18 : 6;
-    const pages = t ? Math.ceil(t.items.length / per) : 1;
-    if (t && bkPage < 0) {
-      // a line opens at its next stop, or the first one not stamped; a full one at its start
-      const nx = nextOf(t) || t.items.find(o => !own(o));
-      bkPage = nx ? Math.floor(t.items.indexOf(nx) / per) : 0;
+    if (t) {
+      const pages = Math.ceil(t.items.length / perView());
+      if (bkPage < 0) {
+        // a line opens at its next stop, or the first one not stamped; a full one at its start
+        const nx = nextOf(t) || t.items.find(o => !own(o));
+        bkPage = nx ? Math.floor(t.items.indexOf(nx) / perView()) : 0;
+      }
+      bkPage = Math.min(pages - 1, bkPage);
+    } else {
+      bkPage = 0;
     }
-    bkPage = Math.max(0, Math.min(pages - 1, bkPage));
+    return seq().findIndex(([k, p]) => k === bkSel && p === bkPage);
+  };
+  const view = (i: number): TurnView | null => {
+    const all = seq(), v = all[i];
+    if (!v) {
+      return null;
+    }
+    const key = v.join("/"), at = Math.max(0, i - 1) / (all.length - 2);
+    if (v[0] === "cover") {
+      return { key, cover: true, right: bkCover() };
+    }
+    const t = tabs.find(x => x.key === v[0]);
+    const ps = t ? leaf(t, v[1]) : contents();
+    return ps[1] ? { key, at, left: ps[0], right: ps[1] } : { key, at, right: ps[0] };
+  };
+  /* what goes with the page: the header's colour, the bookmark, the page number and buttons */
+  const sync = () => {
+    const i = place(), t = tabs.find(x => x.key === bkSel);
     const last = ds.find(d => d.id === LS.get("lastDeck", ""));
     if (t ? t.li != null : last) {
       setLine($("book"), t ? t.li! : deckLines.get(last!.id) ?? 0);
     }
-    const box = $("bkb");
-    box.classList.toggle("ms", !!t && t.li == null);
-    box.classList.toggle("toc", !t);
-    box.replaceChildren(...(t ? leaf(t, per) : contents()));
-    box.setAttribute("aria-label", t ? nameOf(t) : "Contents");
-    // the page comes in from the side it was turned from
-    box.classList.remove("fwd", "bwd");
-    if (dir) {
-      void box.offsetWidth;
-      box.classList.add(dir > 0 ? "fwd" : "bwd");
-    }
+    $("bkb").setAttribute("aria-label", t ? nameOf(t) : bkSel === "cover" ? "Stamp book, shut" : "Contents");
     $("bkl").querySelectorAll<HTMLElement>(".bk-tab").forEach(b => {
-      if (b.dataset.g === (t ? t.key : "")) {
+      if (b.dataset.g === bkSel) {
         b.setAttribute("aria-current", "page");
-        b.scrollIntoView({ block: "nearest", inline: "nearest" });
+        // sideways only, and never the page itself
+        $("bkl").scrollLeft = Math.min(b.offsetLeft, Math.max($("bkl").scrollLeft, b.offsetLeft + b.offsetWidth - $("bkl").clientWidth));
       } else {
         b.removeAttribute("aria-current");
       }
     });
-    $("bkpg").classList.toggle("hid", pages < 2);
-    $("bkpc").textContent = "Page " + (bkPage + 1) + " of " + pages;
-    $("bkpv").disabled = bkPage === 0;
-    $("bknx").disabled = bkPage === pages - 1;
+    $("bkpc").textContent = t ? "Page " + (bkPage + 1) + " of " + Math.ceil(t.items.length / perView()) : bkSel === "cover" ? "Tap to open" : "Contents";
+    // a button that turns off hands the focus to the other one
+    const f = document.activeElement;
+    $("bkpv").disabled = i === 0;
+    $("bknx").disabled = i === seq().length - 1;
+    if (f === $("bkpv") && i === 0) {
+      $("bknx").focus();
+    } else if (f === $("bknx") && $("bknx").disabled) {
+      $("bkpv").focus();
+    }
     $("bknote").classList.toggle("hid", !t || t.li == null);
   };
+  bkPaint = (dir = 0) => {
+    const v = view(place())!;
+    // the focus was on a page that goes away (the cover, a row of the contents): on to the bookmark
+    const lost = $("bkb").contains(document.activeElement);
+    bkBook ??= pageTurn($("bkb"), { two: () => bkWide.matches, near: d => bkNear(d), moved: d => bkMoved(d), slide: $("bkw") });
+    if (dir) {
+      bkBook.turn(v, dir);
+    } else {
+      bkBook.show(v);
+    }
+    sync();
+    if (lost && dir) {
+      ($("bkl").querySelector<HTMLElement>("[aria-current]") || $("bknx")).focus({ preventScroll: true });
+    }
+  };
+  bkNear = d => view(place() + d);
+  bkMoved = d => {
+    const to = seq()[place() + d];
+    if (to) {
+      [bkSel, bkPage] = to;
+      sync();
+    }
+  };
   if (!stay) {
-    bkSel = tabs.some(t => t.key === target) ? target! : "";
+    bkSel = tabs.some(t => t.key === target) ? target! : "contents";
     bkPage = -1;
+  } else if (bkSel !== "cover" && !tabs.some(t => t.key === bkSel)) {
+    bkSel = "contents";
   }
   bkPaint();
 }
 
-/** turn the page: the buttons, a swipe on the page, the arrow keys */
+/* the cover, after Taiwan Railways' 鐵印帳 (one plain cloth, gold foil: the title down the middle between two marks, a
+   round emblem under it; plan/design/mockups/stamps-directions/SOURCES.md). Ours: a metro line down each side, 站 in the
+   ring with a dot for each of the six lines */
+function bkCover() {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "bk-cv";
+  b.setAttribute("aria-label", "Open the stamp book");
+  const col = (t: string, y: number, step: number) => [...t].map((c, i) => `<text x="150" y="${y + i * step}">${c}</text>`).join("");
+  const line = '<path d="M0 0V212M10 44V256"/><circle cx="0" cy="0" r="5"/><circle cx="0" cy="106" r="5"/><circle cx="10" cy="150" r="5"/><circle cx="10" cy="256" r="5"/>';
+  const dots = [...Array(6).keys()].map(i => `<circle class="f" cx="${(150 + 47 * Math.sin(i * Math.PI / 3)).toFixed(1)}" cy="${(420 - 47 * Math.cos(i * Math.PI / 3)).toFixed(1)}" r="3.4"/>`).join("");
+  b.innerHTML = `<svg viewBox="0 0 300 520" aria-hidden="true" lang="zh-TW"><g class="t">${col("站臺", 86, 46)}${col("集章冊", 196, 46)}</g>`
+    + `<g class="o"><g transform="translate(98 48)">${line}</g><g transform="translate(202 48) scale(-1 1)">${line}</g>`
+    + `<circle cx="150" cy="420" r="56"/><circle cx="150" cy="420" r="38"/></g>${dots}<text class="z" x="150" y="437">站</text></svg>`;
+  b.onclick = () => bkTurn(1);
+  return b;
+}
+
+/** turn the page: the buttons, the cover, the arrow keys */
 function bkTurn(by: number) {
-  const b = $(by > 0 ? "bknx" : "bkpv");
-  if (b.disabled || $("bkpg").classList.contains("hid")) {
-    return;
-  }
-  const had = document.activeElement === b;
-  bkPage += by;
-  bkPaint(by);
-  // the last page turns its button off: the focus goes to the other one
-  if (had && b.disabled) {
-    $(by > 0 ? "bkpv" : "bknx").focus();
+  if (!$(by > 0 ? "bknx" : "bkpv").disabled && !$("bkpg").classList.contains("hid")) {
+    // sets bkSel and bkPage, then the turn shows them
+    bkMoved(by);
+    bkPaint(by);
   }
 }
 $("bkpv").onclick = () => bkTurn(-1);
@@ -685,20 +763,6 @@ $("book").addEventListener("keydown", e => {
     bkTurn(e.key === "ArrowRight" ? 1 : -1);
   }
 });
-let bkTouch: Touch | null = null;
-$("bkb").addEventListener("touchstart", e => {
-  bkTouch = e.touches.length === 1 ? e.touches[0] : null;
-}, { passive: true });
-$("bkb").addEventListener("touchend", e => {
-  const a = bkTouch, b = e.changedTouches[0];
-  bkTouch = null;
-  if (a && b) {
-    const x = b.clientX - a.clientX, y = b.clientY - a.clientY;
-    if (Math.abs(x) > 48 && Math.abs(x) > 1.5 * Math.abs(y)) {
-      bkTurn(x < 0 ? 1 : -1);
-    }
-  }
-}, { passive: true });
 /* a page holds more on a computer: back to the page with the next stop */
 bkWide.addEventListener("change", () => {
   if (!$("book").classList.contains("hid")) {

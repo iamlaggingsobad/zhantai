@@ -112,6 +112,7 @@ css/              styles, loaded in this order
   forms.css         switches, steppers, chips
   deck.css          deck screen, statistics panels, import screen
   quiz.css          question card, answers, pinyin over hanzi, tone drill
+  page-turn.css     a book whose pages turn
   stamps.css        stamps, Stamps tab, Trip map, end-of-session screen
   overlays.css      stroke order, dialogs, toasts, Settings pages, beginner tips and guide
   shell.css         tabs (bottom bar, PC sidebar), banners, loading screen, first run, error screen
@@ -139,6 +140,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   idcard.ts         your card on Home: it turns over, cards earned by studying, Edit card
   home.ts           Home (your card, the word of the day, the timetable) and Trip (the books), deck screen
   dialog.ts         in-app dialogs (instead of alert / confirm / prompt)
+  page-turn.ts      a book whose pages turn: the stamp book, ready for the book reader
   stamps.ts         stamps and the Stamps tab
   trip.ts           the Trip tab's map: the Taipei Metro (pan, zoom, a line's card, a station's card, Depart), each
                     free line's city map, and 全台 for all of Taiwan

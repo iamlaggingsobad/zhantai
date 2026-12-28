@@ -529,6 +529,7 @@ interface DomIds {
   "bb": HTMLElementTagNameMap["button"];
   "stph": HTMLElementTagNameMap["h1"];
   "bkn": HTMLElementTagNameMap["p"];
+  "bkw": HTMLElementTagNameMap["div"];
   "bkl": HTMLElementTagNameMap["nav"];
   "bkb": HTMLElementTagNameMap["div"];
   "bkpg": HTMLElementTagNameMap["div"];
