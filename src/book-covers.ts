@@ -214,18 +214,29 @@ const sigNow = () => {
   const v = LS.get("bookSig", "");
   return sigOk(v) ? v : "";
 };
-const sigSVG = (d: string) => `<svg viewBox="0 0 ${SIG_W} ${SIG_H}" aria-hidden="true"><path d="${d}"/></svg>`;
-/** the box at the foot of the first page; a tap on the line signs */
+/** half the pen's width in the box's units (the stroke of .bk-sv's svg is 7 of them) */
+const SIG_PEN = 3.5;
+/** the signature cut to its ink, so it starts at the name's left edge and rests on the line wherever on the pad it was
+    drawn. As big as in the whole box: its height is its share of the box's */
+function sigSVG(d: string) {
+  const pts = sigParse(d).flat();
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const x = Math.min(...xs) - SIG_PEN, y = Math.min(...ys) - SIG_PEN;
+  const w = Math.max(...xs) + SIG_PEN - x, h = Math.max(...ys) + SIG_PEN - y;
+  return `<svg viewBox="${x} ${y} ${w} ${h}" height="${+(100 * h / SIG_H).toFixed(2)}%" preserveAspectRatio="xMinYMax" aria-hidden="true"><path d="${d}"/></svg>`;
+}
+/** the box at the foot of the first page; a tap anywhere on the signature's row signs */
 function bkOwner() {
   const el = document.createElement("div");
   el.className = "bk-ow";
   el.innerHTML = '<div class="bk-or"><span class="bk-ol"><span lang="zh-TW">姓名</span>Name</span><b><span></span></b></div>'
-    + '<div class="bk-or"><span class="bk-ol"><span lang="zh-TW">簽名</span>Signature</span><button type="button" class="bk-sg"></button></div>';
+    + '<button type="button" class="bk-or bk-sg"><span class="bk-ol"><span lang="zh-TW">簽名</span>Signature</span><span class="bk-sv"></span></button>';
   const nm = el.querySelector("b>span")!;
   nm.append(...zhRuns(cardName()));
   const b = el.querySelector<HTMLButtonElement>(".bk-sg")!;
   const d = sigNow();
-  b.innerHTML = d ? sigSVG(d) : `<span class="bk-sp">${ic("pen")}Sign here</span>`;
+  // the pen comes after the words, so the words start where the name does
+  b.querySelector(".bk-sv")!.innerHTML = d ? sigSVG(d) : `<span class="bk-sp"><span>Sign here</span>${ic("pen")}</span>`;
   b.setAttribute("aria-label", d ? "Your signature. Sign again" : "Sign your stamp book");
   b.onclick = () => openSign();
   return el;

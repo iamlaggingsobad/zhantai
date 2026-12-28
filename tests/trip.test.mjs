@@ -771,6 +771,73 @@ test("The book's first page: the card's name and a signature drawn with a finger
   await context.close();
 });
 
+test("The book's first page: the signature's row lines up with the name's, is one button, and moves nothing when signed", async () => {
+  /* short, tall, wide, low on the pad, a dot, and a letter with a tail */
+  const sigs = ["M300,90l20,-20l15,25", "M280,5l10,185l20,-180", "M4,100l590,8", "M200,170l60,20", "M300,100l0,0", "M60,120l40,-60l30,70l-20,55l-30,-10l90,-60l200,10"];
+  for (const device of ["android", "desktop"]) {
+    /* reduce motion: the screen doesn't slide in while it is measured */
+    const { page, context, errors } = await app0({ stamps: JSON.stringify({ "L:ACICC_Book1:B1L01": "2026-12-01" }), lastDeck: "d1", bkCv: "tie", idName: "林凱 Kei" }, lessonOneDone(), { device, reducedMotion: "reduce" });
+    const open = async (sig) => {
+      await page.evaluate((v) => { LS.set("bookSig", v); return openBook("contents"); }, sig);
+      await page.waitForFunction(() => document.querySelector("#bkb .bk-ow") && !document.querySelector("#bkb .pt-lf, #bkb .pt-fo"));
+    };
+    const look = () => page.evaluate(() => {
+      const q = (s) => document.querySelector("#bkb .bk-ow " + s);
+      const r = (el) => { const b = el.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom].map((v) => Math.round(v * 100) / 100); };
+      /* where an element's text stands: the foot of an empty box put into its line */
+      const base = (el) => {
+        const i = document.createElement("i");
+        i.style.cssText = "display:inline-block;width:0;height:0";
+        el.prepend(i);
+        const y = i.getBoundingClientRect().bottom;
+        i.remove();
+        return y;
+      };
+      const [nr, sr] = document.querySelectorAll("#bkb .bk-ow .bk-or");
+      const words = q(".bk-sp>span"), path = q(".bk-sv>svg>path"), nl = nr.querySelector(".bk-ol"), sl = sr.querySelector(".bk-ol");
+      /* the drawn ink on the screen: the path's box and half the pen round it (a box leaves the stroke out) */
+      const m = path?.getScreenCTM(), b = path?.getBBox(), pen = path && parseFloat(getComputedStyle(path).strokeWidth) / 2;
+      const ink = path && { x: m.e + m.a * (b.x - pen), right: m.e + m.a * (b.x + b.width + pen), foot: m.f + m.d * (b.y + b.height + pen) };
+      return {
+        still: [nr, sr, nl, sl, nr.querySelector("b"), q(".bk-sv"), ...document.querySelectorAll("#bkb .bk-tc, #bkb .bkcell")].map(r),
+        name: { x: r(nr.querySelector("b>span"))[0], up: r(nr)[3] - base(nr.querySelector("b>span")) },
+        words: words && { x: r(words)[0], up: r(sr)[3] - base(words) },
+        ink: ink && { x: ink.x, right: ink.right, up: r(sr)[3] - ink.foot },
+        lines: [r(nr), r(sr)],
+        label: [nl, sl].map((el, i) => [r([nr, sr][i])[3] - base(el.firstElementChild), r(el)[0] - r([nr, sr][i])[0]]),
+        col: r(q(".bk-sv")),
+      };
+    });
+    const near = (a, b, why, by = .6) => assert.ok(Math.abs(a - b) <= by, `${device}: ${why} (${a} and ${b})`);
+    await open("");
+    const empty = await look();
+    const off = device === "desktop" ? 0 : empty.lines[1][0] - empty.lines[0][0];
+    near(empty.words.x - off, empty.name.x, "Sign here starts where the name does");
+    near(empty.words.up, empty.name.up, "and stands as high over its line");
+    near(empty.label[0][0], empty.label[1][0], "the labels as high over their lines");
+    near(empty.label[0][1], empty.label[1][1], "the labels start level");
+    if (device !== "desktop") {
+      near(empty.lines[0][3], empty.lines[1][3], "one line across on a phone");
+    }
+    for (const sig of sigs) {
+      await open(sig);
+      const got = await look();
+      assert.deepEqual(got.still, empty.still, device + ": nothing moves, signed " + sig);
+      near(got.ink.x - off, got.name.x, "the ink starts where the name does, " + sig);
+      near(got.ink.up, 1, "and rests on the line, " + sig);
+      assert.ok(got.ink.right <= got.col[2] + .6, device + ": the ink stays in its row, " + sig);
+    }
+    /* the whole row signs: its label, its far end */
+    for (const at of [[4, 6], [empty.lines[1][2] - empty.lines[1][0] - 4, empty.lines[1][3] - empty.lines[1][1] - 6]]) {
+      await page.locator("#bkb .bk-ow .bk-sg").click({ position: { x: at[0], y: at[1] } });
+      assert.equal(await page.isVisible("#sgdlg"), true, device + ": pressed at " + at);
+      await page.click("#sgno");
+    }
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+});
+
 test("Stamps: every shape is drawn as big as the others, and takes no style from the route's rows", async () => {
   const { page, errors } = await app0({ stamps: JSON.stringify({ "L:ACICC_Book1:B1L01": "2026-12-01" }), lastDeck: "d1" }, lessonOneDone());
   const r = await page.evaluate(async () => {

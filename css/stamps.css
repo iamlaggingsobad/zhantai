@@ -131,25 +131,36 @@
 /* how to earn the seal, at the top of a line's page with a small seal of its own */
 .bk-sn{flex:none;display:flex;align-items:center;gap:8px;margin:-4px 0 8px;color:var(--mut);font-size:.875rem;line-height:1.3}
 .bk-sn .bk-seal{position:relative;inset:auto;flex:none;width:24px;height:24px;font-size:9px}
-/* the owner's name and signature at the foot of the first page, on ruled lines like a passport's */
+/* the owner's name and signature at the foot of the first page, on ruled lines like a passport's. Both rows end the same
+   way: the label's and the name's last line 4px over the rule, and "Sign here" on the name's baseline */
 .bk-ow{flex:none;display:flex;flex-direction:column;gap:4px;margin-top:auto;padding-top:16px}
 .bk-or{display:flex;align-items:flex-end;gap:12px;min-height:44px;border-bottom:1px solid var(--empty)}
-.bk-ol{flex:none;display:flex;flex-direction:column;width:76px;padding-bottom:4px;color:var(--mut);font-size:.75rem;line-height:1.25}
+.bk-ol{flex:none;display:flex;flex-direction:column;width:4.75rem;padding-bottom:4px;color:var(--mut);font-size:.75rem;line-height:1.25}
 .bk-ol [lang]{color:var(--ink);font:700 .875rem/1.25 var(--tc)}
-.bk-or>b{flex:1;min-width:0;padding-bottom:4px;font:700 1.125rem/1.25 var(--tc);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bk-or>b,.bk-sp{padding-bottom:4px;font:700 1.125rem/1.25 var(--tc)}
+.bk-or>b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bk-or>b>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
-.bk-sg{flex:1;min-width:0;height:56px;margin:0;padding:0;border:0;background:none;color:var(--ink);cursor:pointer}
-.bk-sg svg{display:block;width:auto;height:100%;max-width:100%;fill:none;stroke:currentColor;stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
-.bk-sp{display:inline-flex;align-items:center;gap:8px;padding-bottom:6px;color:var(--ln-tx);font-weight:700}
-.bk-sp .i{width:16px;height:16px}
+/* the signature's row is one button, its label too */
+.bk-sg{margin:0;padding:0;border:0;border-bottom:1px solid var(--empty);border-radius:0;background:none;color:var(--ink);text-align:left;cursor:pointer}
+@media (hover:hover){.bk-sg:hover{border-bottom-color:var(--ln-tx)}}
+/* pressed: a soft background, as on the other rows; shrinking would lift its line off the name's */
+.bk-sg:active{transform:none;background:color-mix(in srgb,var(--ln) 18%,transparent)}
 .bk-sg:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+/* as high signed as empty: room for the signature, or for the words where text is set larger */
+.bk-sv{--sg-h:56px;flex:1;min-width:0;display:flex;align-items:flex-end;height:max(var(--sg-h),calc(1.40625rem + 4px))}
+.bk-sv>svg{display:block;width:auto;max-width:100%;max-height:100%;overflow:visible;fill:none;stroke:currentColor;stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
+/* one line high: with text set very large the pen has no room and wraps out of sight, the words stay whole */
+.bk-sp{min-width:0;height:calc(1.40625rem + 4px);color:var(--ln-tx);overflow-y:clip}
+.bk-sp>span{font:700 1rem/1 var(--sans);white-space:nowrap}
+.bk-sp .i{width:16px;height:16px;margin-left:8px;vertical-align:-2px}
 /* a phone's first page is full: name and signature share one line */
 @media (max-width:1023px){
   .bk-ow{flex-direction:row;gap:16px;padding-top:12px}
-  .bk-or{flex:1;min-width:0;flex-direction:column;align-items:stretch;gap:0}
+  .bk-or{flex:1;min-width:0;flex-direction:column;align-items:stretch;justify-content:space-between;gap:0}
   .bk-ol{flex-direction:row;gap:4px;width:auto;padding:0}
   .bk-or>b{display:flex;align-items:flex-end;min-height:44px}
-  .bk-sg{height:44px;text-align:left}
+  .bk-or>b,.bk-sv{flex:none}
+  .bk-sv{--sg-h:44px}
 }
 /* the pad to sign on */
 .sg-p{max-width:560px;border-top:1px solid var(--rule);border-radius:14px;padding:4px 16px 16px}
