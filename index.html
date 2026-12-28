@@ -83,7 +83,8 @@
       <button class="snr" type="button" data-go="plan"><span class="zi" lang="zh-TW" aria-hidden="true">程</span><span class="snr-t"><b>Study plan</b><small id="sum-plan"></small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <button class="snr" type="button" data-go="py"><span class="zi" lang="zh-TW" aria-hidden="true">拼</span><span class="snr-t"><b>Pinyin and tones</b><small id="sum-py"></small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <button class="snr" type="button" data-go="card"><span class="zi" lang="zh-TW" aria-hidden="true">卡</span><span class="snr-t"><b>Practice card</b><small id="sum-card"></small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button>
-      <button class="snr" type="button" data-go="snd"><span class="zi" lang="zh-TW" aria-hidden="true">音</span><span class="snr-t"><b>Sound</b><small id="sum-snd"></small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button></nav>
+      <button class="snr" type="button" data-go="snd"><span class="zi" lang="zh-TW" aria-hidden="true">音</span><span class="snr-t"><b>Sound</b><small id="sum-snd"></small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <button class="snr" type="button" id="obagain"><span class="zi" lang="zh-TW" aria-hidden="true">起</span><span class="snr-t"><b>Set up again</b><small>What to learn first, your book, words a day</small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button></nav>
     <h3 class="sp-gh">App</h3>
     <nav class="sg sg-nav" aria-label="App">
       <button class="snr" type="button" data-go="guide"><span class="zi" lang="zh-TW" aria-hidden="true">導</span><span class="snr-t"><b>Beginner’s guide</b><small id="sum-guide">Eight short reads, about a minute each</small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button>
@@ -124,6 +125,7 @@
       <label class="sw"><span>Show the example sentence<small>The word you type is blanked out.</small></span><input type="checkbox" id="sx" checked></label></section>
     <h3 class="sp-gh">How you answer</h3>
     <section class="sg">
+      <div class="sg-r"><span>Cards ask for<small>In every book. For one book, use Change ride on its line.</small></span><div class="seg seg-s" id="rkseg" role="radiogroup" aria-label="Cards ask for"><label><input type="radio" name="rk" value="h"><small>Hanzi</small></label><label><input type="radio" name="rk" value="p"><small>Pinyin</small></label><label><input type="radio" name="rk" value="e"><small>English</small></label></div></div>
       <label class="sw"><span>Pick the hanzi<small>Choose from four instead of typing. No Chinese keyboard needed.</small></span><input type="checkbox" id="pk"></label>
       <label class="sw"><span>Write new words by hand<small>After a new word, draw its strokes once.</small></span><input type="checkbox" id="wr"></label>
       <label class="sw"><span>Draw after the answer<small>After each answer, draw the word from memory, stroke by stroke. Practice only: not graded.</small></span><input type="checkbox" id="dr"></label></section>
@@ -221,7 +223,7 @@
     <div class="spg hid gd-pg" id="sp-g7" data-t="Hanzi, pinyin or English"><p class="gd-of">07 of 08</p>
     <p class="gd-x">You choose what you type for each line, in Change ride on the line’s page.</p>
     <ul class="sg gd-md"><li><b class="gd-z" lang="zh-TW">字</b><span><b>Hanzi</b>See the pinyin and meaning, type the characters. Needs a Chinese keyboard, or turn on Pick the hanzi.</span></li><li><b class="gd-z" lang="zh-TW">拼</b><span><b>Pinyin</b>See <span lang="zh-TW">老師</span>, type lao3 shi1.</span></li><li><b class="gd-z">A</b><span><b>English</b>See <span lang="zh-TW">老師</span>, type teacher.</span></li></ul>
-    <p class="gd-x sm">Pick more than one to type them together.</p>
+    <p class="gd-x sm">Pick more than one to type them together. To change every line at once: Settings, Practice card.</p>
     <button class="btn gd-nx" type="button" data-gnext="g8">Next: Sign in and invites</button>
     </div>
     <div class="spg hid gd-pg" id="sp-g8" data-t="Sign in and invites"><p class="gd-of">08 of 08</p>
@@ -320,24 +322,37 @@
   <div class="ob-s" id="ob1"><svg class="seal ob-seal" aria-hidden="true"><use href="#logo"/></svg><h1 class="ob-zh" id="obt">站臺</h1><span class="ob-en">Zhàntái · Your platform to Taiwan Mandarin</span>
     <p class="ob-p">Learn Traditional Chinese by typing it. Each lesson is a station, and every station you finish earns a stamp.</p>
     <div class="ob-rt" aria-hidden="true"><span class="ob-ring">起點</span><b class="on"></b><i class="on"></i><b></b><i></i><b></b><i></i></div>
-    <div class="ob-a"><button class="btn" id="obgo" type="button">Start learning</button><button class="lnk hid" id="obcode" type="button">I have a sync code</button></div></div>
-  <div class="ob-s hid" id="ob2" role="group" aria-labelledby="ob2t"><div class="ob-top"><button class="ib" id="ob2b" type="button" data-i="back" aria-label="Back"></button><small>Step 1 of 3</small></div>
+    <div class="ob-a"><button class="btn" id="obgo" type="button">Start learning</button><button class="lnk hid" id="obcode" type="button">I have a sync code</button><button class="lnk" id="obnone" type="button">Skip setup</button></div></div>
+  <div class="ob-s hid" id="obq1" role="group" aria-labelledby="obq1t"><div class="ob-top"><button class="ib" id="obq1b" type="button" data-i="back" aria-label="Back"></button><small></small><button class="lnk" id="obq1s" type="button">Skip</button></div>
+    <h1 id="obq1t">What do you want to learn first?</h1><p class="ob-p">Your word cards will ask for this. You can change it in Settings.</p>
+    <div class="ob-ls" id="obmode" role="radiogroup" aria-labelledby="obq1t"></div>
+    <section class="ob-try" aria-labelledby="obtryt"><div class="ob-tyh"><b id="obtryt">Try it</b><small id="obtryl"></small></div><div class="ob-tyq" id="obtryq"></div><div id="obtrya"></div><p class="ob-tyf" id="obtryf" aria-live="polite"></p></section>
+    <div class="ob-a"><button class="btn" id="obq1n" type="button">Next</button></div></div>
+  <div class="ob-s hid" id="obq2" role="group" aria-labelledby="obq2t"><div class="ob-top"><button class="ib" id="obq2b" type="button" data-i="back" aria-label="Back"></button><small></small><button class="lnk" id="obq2s" type="button">Skip</button></div>
+    <h1 id="obq2t">How much do you know already?</h1><p class="ob-p">This picks where you start.</p>
+    <div class="ob-ls" id="obknow" role="radiogroup" aria-labelledby="obq2t"></div>
+    <div class="ob-a"><button class="btn" id="obq2n" type="button">Next</button></div></div>
+  <div class="ob-s hid" id="ob2" role="group" aria-labelledby="ob2t"><div class="ob-top"><button class="ib" id="ob2b" type="button" data-i="back" aria-label="Back"></button><small></small><button class="lnk" id="ob2s" type="button">Skip</button></div>
     <h1 id="ob2t">Pick your first line</h1><p class="ob-p">Each book of A Course in Contemporary Chinese is one metro line, and each lesson is a station. You can change line any time.</p>
     <div class="ob-ls" id="oblines" role="radiogroup" aria-labelledby="ob2t"></div>
     <p class="ob-n">Your own Anki decks get a line of their own. Add them later in Trip.</p>
-    <div class="ob-a"><button class="btn" id="ob2n" type="button">Next</button><button class="lnk" id="obown" type="button">Skip, I’ll add my own deck</button></div></div>
-  <div class="ob-s hid" id="obon" role="group" aria-labelledby="obont"><div class="ob-top"><button class="ib" id="obonb" type="button" data-i="back" aria-label="Back"></button><small>Step 2 of 3</small></div>
+    <div class="ob-a"><button class="btn" id="ob2n" type="button">Next</button><button class="lnk" id="obown" type="button">I’ll add my own deck</button></div></div>
+  <div class="ob-s hid" id="obon" role="group" aria-labelledby="obont"><div class="ob-top"><button class="ib" id="obonb" type="button" data-i="back" aria-label="Back"></button><small></small><button class="lnk" id="obonx" type="button">Skip</button></div>
     <h1 id="obont">Where do you get on?</h1>
     <div class="ob-ln" id="obonl"></div>
     <div class="ob-ls" id="obonw" role="radiogroup" aria-labelledby="obont"></div>
     <div class="ob-ls ob-sts hid" id="obons" role="radiogroup" aria-label="First lesson to study"></div>
     <p class="ob-n hid" id="obonn2">Skipped stations stay unstamped. Ride back any time to stamp them.</p>
     <div class="ob-a"><button class="btn" id="obonn" type="button">Next</button></div></div>
-  <div class="ob-s hid" id="ob3" role="group" aria-labelledby="ob3t"><div class="ob-top"><button class="ib" id="ob3b" type="button" data-i="back" aria-label="Back"></button><small>Step 3 of 3</small></div>
+  <div class="ob-s hid" id="ob3" role="group" aria-labelledby="ob3t"><div class="ob-top"><button class="ib" id="ob3b" type="button" data-i="back" aria-label="Back"></button><small></small><button class="lnk" id="ob3s" type="button">Skip</button></div>
     <h1 id="ob3t">How much a day?</h1><p class="ob-p">Reviews come first, then new words. You can change this in Settings.</p>
     <div class="ob-ls" id="obplan" role="radiogroup" aria-labelledby="ob3t"></div>
     <div class="ob-tk" id="obtk"></div>
     <div class="ob-a"><button class="btn" id="obdep" type="button">Depart</button><div class="pv c" id="obst" aria-live="polite"></div><button class="lnk hid" id="obskip" type="button">Skip for now</button></div></div>
+  <div class="ob-s hid" id="obtn" role="group" aria-labelledby="obtnt"><div class="ob-top"><button class="ib" id="obtnb" type="button" data-i="back" aria-label="Back"></button><small></small><span></span></div>
+    <h1 id="obtnt">Tones and pinyin</h1><p class="ob-p">Pinyin writes the sound of a character in letters. The mark on top is its tone.</p>
+    <div class="ob-gd gd-pg" id="obtng"></div>
+    <div class="ob-a"><button class="btn" id="obtry5" type="button">Try 5 by ear</button><div class="pv c" id="obst2" aria-live="polite"></div><button class="lnk" id="obtns" type="button">Skip to your first ride</button></div></div>
 </section>
 
 <section id="crash" class="scr crash hid" aria-labelledby="crt"><div class="cr-b"><span class="cr-ring" aria-hidden="true">停</span><h1 id="crt">The train stopped</h1><p id="crp">Something broke on this screen. Your progress up to the last word is saved.</p></div>
@@ -582,5 +597,6 @@
 <script src="js/ios-tip.js"></script>
 <script src="js/guide.js"></script>
 <script src="js/shell.js"></script>
+<script src="js/setup.js"></script>
 <script src="js/main.js"></script>
 </body></html>

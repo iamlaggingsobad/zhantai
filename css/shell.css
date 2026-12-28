@@ -188,6 +188,36 @@ html.preview .sp-bar i{box-shadow:inset 0 0 0 1px #24231f}
 .ob-tm{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding:16px}
 .ob-tm b{font:800 26px/1.2 var(--sans)}
 .ob-tm>span:last-child{color:var(--mut);font-size:14px}
+/* setting up (src/setup.ts): each step's Skip, and a new step's heading takes the focus without a ring */
+.ob-top .lnk{min-width:44px;min-height:44px;padding:0 var(--sp-2);font-size:var(--fs-md)}
+.ob-top small{white-space:nowrap}
+.ob-top>span{width:44px}
+.ob-s h1:focus{outline:none}
+/* Try it: one word asked the way the picked choice asks, on a card like a ride's */
+.ob-try{margin-top:var(--sp-5);padding:var(--sp-4);border:1px solid var(--rule);border-radius:var(--r-lg);background:var(--card)}
+.ob-tyh{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-3)}
+.ob-tyh b{font-size:var(--fs-md)}
+.ob-tyh small{font-size:var(--fs-sm)}
+.ob-tyq{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:88px;padding:var(--sp-2) 0 var(--sp-3);text-align:center}
+.ob-tyw{font:700 var(--fs-2xl)/1.3 var(--sans)}
+.ob-tyw>[lang="zh-TW"],.ob-tyw .hz{font-family:var(--tc);font-size:2.25rem;font-weight:900}
+.ob-tyw .rb{line-height:1.6}
+.ob-tyw rt{font-size:var(--fs-md)}
+.ob-tye{color:var(--mut);font-size:var(--fs-md)}
+.ob-try .pick{grid-template-columns:repeat(4,1fr);gap:var(--sp-2)}
+.ob-try .pick button{min-height:56px;border-radius:var(--r-md)}
+.ob-tyr{display:flex;gap:var(--sp-2)}
+.ob-tyr input[type=text].ans{flex:1;min-width:0;height:48px;font-size:var(--fs-lg);border-radius:var(--r-md)}
+.ob-tyr .btn2{flex:none;min-height:48px}
+.ob-tyf{display:flex;align-items:center;justify-content:center;gap:var(--sp-1);min-height:1.5em;margin:var(--sp-3) 0 0;font-size:var(--fs-sm);text-align:center;color:var(--mut)}
+.ob-tyf:is(.ok,.warn,.bad){font-weight:700}
+.ob-tyf.ok{color:var(--ok)}
+.ob-tyf.warn{color:var(--warn)}
+.ob-tyf.bad{color:var(--bad)}
+/* the guide's tones, in the first run */
+.ob-gd{display:flex;flex-direction:column;gap:var(--sp-3)}
+.ob-gd .sg{border-radius:var(--r-lg);animation:none;background:var(--card);border-color:var(--rule)}
+.ob-gd ol.gd-tn li{min-height:52px;margin:0}
 .cr-b{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center}
 .cr-ring{width:116px;height:116px;margin-bottom:18px;border-radius:50%;border:3px dashed var(--seal);display:grid;place-items:center;color:var(--seal);font:900 46px/1 var(--tc);transform:rotate(-6deg)}
 .cr-b h1{font-size:26px}

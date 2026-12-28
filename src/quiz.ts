@@ -49,7 +49,7 @@ function next() {
   const c = cur.c;
   const nm: Record<string, string> = { h: "hanzi", p: "pinyin", e: "English" };
   const flash = flashNow();
-  $("ql").textContent = flash ? (cur.intro ? "New word: flip to meet it" : "Flashcard: recall the " + L.map(f => nm[f]).join(" + ")) : sess.cl ? "Type the missing characters" : cur.intro ? "New word: type it once" : L.length > 1 ? "Type " + L.map(f => nm[f]).join(" + ") : a === "h" ? (pickOn() ? "Pick the hanzi" : "Type the hanzi") : a === "p" ? "Type the pinyin" : "Type the English";
+  $("ql").textContent = flash ? (cur.intro ? "New word: flip to meet it" : "Flashcard: recall the " + L.map(f => nm[f]).join(" + ")) : sess.cl ? "Type the missing characters" : cur.intro ? (a === "h" && pickOn() ? "New word: pick it once" : "New word: type it once") : L.length > 1 ? "Type " + L.map(f => nm[f]).join(" + ") : a === "h" ? (pickOn() ? "Pick the hanzi" : "Type the hanzi") : a === "p" ? "Type the pinyin" : "Type the English";
   paintTag();
   const q = $("qp");
   const x = $("qx");

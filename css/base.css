@@ -70,6 +70,8 @@
   --ac:var(--ln);--acs:var(--ln-soft);--onac:var(--on-ln);--ok:var(--logo);--bad:var(--seal);--warn:var(--gold);
   --ink-red:var(--seal);--ink-gold:var(--gold);--ink-indigo:var(--ink-black);--ink-plum:var(--seal);--ink-ochre:var(--gold);
   --ease:cubic-bezier(.2,.75,.2,1)}
+/* spacing and corners (design/DESIGN-RULES.md, 4 and 5): screens move onto them as they are reworked */
+:root{--sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--sp-6:32px;--sp-7:48px;--r-sm:4px;--r-md:8px;--r-lg:14px;--r-pill:999px}
 
 /* ---------- base ---------- */
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}

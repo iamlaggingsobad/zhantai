@@ -151,7 +151,7 @@ async function boot() {
     catch (e) {
       /* storage refused: Home says so */
     }
-    if (obNeed(n)) {
+    if (obNeed(n) && !await obBeen()) {
       obShow();
     } else {
       await home();
@@ -166,7 +166,7 @@ async function boot() {
   ready();
 }
 
-/* ---------- first run: welcome, pick a line, how much a day, the first ticket ---------- */
+/* ---------- first run: the lines it offers (its steps are further down; its questions and first ride in setup.ts) ---------- */
 /* every line, as the screens paint it: the six books of A Course in Contemporary Chinese (Taipei Metro lines), then the
    free lines for other decks (src/metro.ts). zi is the line's Hanzi (紅, 高鐵), c its colour, tx its colour for text on
    paper, on the text on its colour */
@@ -310,6 +310,7 @@ function deckStop(d: Deck | null | undefined, g: string | undefined): MetroStop 
   }
   return freeStop(h[0], h[1], k + 1);
 }
+/* how much a day; obPlan -1: another number, set in Settings before setting up again */
 const OB_PLANS = [
   { t: "Light", n: 5 },
   { t: "Steady", n: 10 },
@@ -322,22 +323,67 @@ let obFrom = 1;
 /* someone new: no books, never finished or skipped the first run, not signed in */
 const obNeed = (books: number) => !books && LS.get("ob", "0") !== "1" && !(typeof clSignedIn === "function" && clSignedIn());
 
-/* the steps in order: welcome, pick a line, where you get on, how much a day */
-const OB_STEPS = ["ob1", "ob2", "obon", "ob3"] as const;
-function obStep(k: number) {
-  OB_STEPS.forEach((id, i) => $(id).classList.toggle("hid", i + 1 !== k));
-  $("ob").dataset.step = String(k);
-  scrollTo(0, 0);
-  if (k === 3) {
-    obOn();
-  }
-  if (k === 4) {
-    obTicket();
+/* the steps, in order: welcome, what to learn first, how much you know (setup.ts); then a beginner gets how much a day and
+   a look at tones, anyone else picks a line, where to get on, and how much a day. "Set up again" leaves the welcome out */
+type ObId = "ob1" | "obq1" | "obq2" | "ob2" | "obon" | "ob3" | "obtn";
+const OB_ALL: ObId[] = ["ob1", "obq1", "obq2", "ob2", "obon", "ob3", "obtn"];
+const obPath = (): ObId[] => [...(obAgain ? [] : ["ob1"] as const), "obq1", "obq2", ...(obKnow ? ["ob2", "obon", "ob3"] as const : ["ob3", "obtn"] as const)];
+const obAt = () => ($("ob").dataset.step || "ob1") as ObId;
+/* "Step 2 of 4": the welcome isn't counted */
+function obCount() {
+  const p: ObId[] = obPath().filter(x => x !== "ob1");
+  const s = $(obAt()).querySelector(".ob-top small");
+  if (s) {
+    s.textContent = "Step " + (p.indexOf(obAt()) + 1) + " of " + p.length;
   }
 }
+function obStep(id: ObId) {
+  OB_ALL.forEach(x => $(x).classList.toggle("hid", x !== id));
+  $("ob").dataset.step = id;
+  obCount();
+  scrollTo(0, 0);
+  /* the button that was pressed is gone: the keyboard and screen readers go on from the new step's heading */
+  const h = $(id).querySelector("h1")!;
+  if (id !== "ob1") {
+    h.tabIndex = -1;
+    h.focus({ preventScroll: true });
+  }
+  if (id === "obq1") {
+    obTry();
+  }
+  if (id === "obon") {
+    obOn();
+  }
+  if (id === "ob3") {
+    /* a beginner looks at the tones next, while the book downloads; anyone else departs from here */
+    obLabel();
+    obTicket();
+  }
+  if (id === "obtn") {
+    obTones();
+  }
+}
+/** the step after this one; one step back, false on the first */
+const obNext = () => obStep(obPath()[obPath().indexOf(obAt()) + 1]);
+const obLabel = () => $("obdep").textContent = obKnow ? "Depart" : "Next";
 function obShow() {
   show_("ob");
+  obStart();
   $("obcode").classList.toggle("hid", !(typeof clOn === "function" && clOn()));
+  obPaint();
+  obStep(obPath()[0]);
+}
+/* every step's choices, as they are now */
+function obPaint() {
+  obAsk();
+  obLs();
+  obOpts($("obplan"), "obp", OB_PLANS.map(p => ({ t: p.t, s: p.n + " new words a day, about " + p.n + " minutes" })), obPlan, i => {
+    obPlan = i;
+    obSet.add("plan");
+    obTicket();
+  });
+}
+function obLs() {
   /* each line: its square, name and book, where to start, and its ends with the number of stations (MT9-First-A) */
   obOpts($("oblines"), "obl", OB_LINES.slice(0, BOOK_LINES).map((l, i) => {
     const a = metroStopAt(i, 1);
@@ -345,23 +391,25 @@ function obShow() {
   }), obLine, i => {
     obLine = i;
     obFrom = 1;
+    obSet.add("line").add("from");
     obBoard();
   });
   obBoard();
-  obOpts($("obplan"), "obp", OB_PLANS.map(p => ({ t: p.t, s: p.n + " new words a day, about " + p.n + " minutes" })), obPlan, i => {
-    obPlan = i;
-    obTicket();
-  });
-  obStep(1);
 }
-/* the system back button on the first run: one step back; on its first step, false (the app's exit) */
+/* the system back button on the first run: one step back; on its first step, false (the app's exit), or Home when setting
+   up again */
 function obBack(): boolean {
-  if ($("obdep").disabled) {
+  if (obBusy) {
     return true;
   }
-  const k = +($("ob").dataset.step || "1");
-  if (k > 1) {
-    obStep(k - 1);
+  const p = obPath();
+  const k = p.indexOf(obAt());
+  if (k > 0) {
+    obStep(p[k - 1]);
+    return true;
+  }
+  if (obAgain) {
+    void home();
     return true;
   }
   return false;
@@ -393,7 +441,7 @@ function obOpts(box: HTMLElement, name: string, items: { t: string; tb?: string;
     if (o.lang) {
       t.lang = "zh-TW";
     }
-    l.querySelector(".ob-ot small")!.textContent = o.s;
+    l.querySelector(".ob-ot small")!.append(...zhRuns(o.s));
     if (o.hi) {
       l.querySelector(".ob-ot small")!.className = "ob-hi";
     }
@@ -432,9 +480,10 @@ function obOn() {
   const first = metroStopAt(li, 1)!;
   obOpts($("obonw"), "obw", [
     { t: "From the first station", s: first.zh + " " + first.code + ", lesson 1" },
-    { t: "I already know some lessons", s: "Pick the first lesson you want to study" },
+    { t: "From a later station", s: "Pick the first lesson you want to study" },
   ], obFrom > 1 ? 1 : 0, i => {
     obFrom = i ? 2 : 1;
+    obSet.add("from");
     obOnList();
   });
   obOnList();
@@ -455,6 +504,7 @@ function obOnList() {
       return { t: sp.zh, lang: true, st: sp, s: sp.en + " · Lesson " + (k + 2) };
     }), obFrom - 2, i => {
       obFrom = i + 2;
+      obSet.add("from");
       obOnTags();
     });
     [...box.children].forEach(r => {
@@ -476,73 +526,16 @@ function obOnTags() {
 /* the first ticket: the station you get on at, on the line picked, at the pace picked */
 function obTicket() {
   const l = OB_LINES[obLine];
-  const p = OB_PLANS[obPlan];
+  const n = obWords();
   const sp = metroStopAt(obLine, obFrom)!;
   const t = $("obtk");
+  /* setting up again while riding a deck of your own: it has no station here */
+  t.classList.toggle("hid", !!obOwn && !obSet.has("line"));
   t.innerHTML = '<div class="ob-tl" aria-hidden="true"></div><div class="ob-tm"><small>Next station <span lang="zh-TW">下一站</span></small><span class="st-nm"></span><span></span></div>';
   t.style.setProperty("--c", l.c);
   t.style.setProperty("--on", l.on);
   setLine(t, obLine);
   t.querySelector(".ob-tl")!.innerHTML = stopTag(sp, "big");
   stopName(t.querySelector(".st-nm")!, sp, "");
-  t.querySelector(".ob-tm>span:last-child")!.textContent = l.en + ", Book " + (obLine + 1) + " · " + p.n + " new words · about " + p.n + " min";
+  t.querySelector(".ob-tm>span:last-child")!.textContent = l.en + ", Book " + (obLine + 1) + " · " + n + " new words · about " + n + " min";
 }
-const obDone = () => LS.set("ob", "1");
-$("obgo").onclick = () => obStep(2);
-$("ob2n").onclick = () => obStep(3);
-$("ob2b").onclick = () => obStep(1);
-$("obonn").onclick = () => obStep(4);
-$("obonb").onclick = () => obStep(2);
-$("ob3b").onclick = () => obStep(3);
-/* your own Anki deck, or no book yet: the list of books under Trip */
-$("obown").onclick = $("obskip").onclick = () => {
-  obDone();
-  void trip();
-};
-$("obcode").onclick = () => {
-  obDone();
-  void trip();
-  $("achave").click();
-};
-/* Depart: install the book (it downloads once), keep the pace, and start the first ride */
-$("obdep").onclick = async () => {
-  const b = $("obdep");
-  const st = $("obst");
-  const p = OB_PLANS[obPlan];
-  b.disabled = true;
-  $("ob3b").disabled = true;
-  $("obskip").classList.add("hid");
-  LS.set("nwcap", String(p.n));
-  LS.set("nn", String(p.n));
-  st.textContent = "Getting the book ready…";
-  try {
-    await ghInstall(["ACICC_Book" + (obLine + 1) + ".apkg"], { stay: true, on: t => st.textContent = t });
-    const ds = await dbAll("decks");
-    if (!ds.length) {
-      throw new Error("the book didn’t install");
-    }
-    /* got on at a later station: ride from it to the line's end; the stations before stay unstamped */
-    const d = ds.find(x => acicc(x) === obLine);
-    if (d && obFrom > 1) {
-      const gs = [...new Set(d.cards.map(c => c.g).filter(Boolean))].sort() as string[];
-      const a = gs.find(g => lessonNum(g) === obFrom);
-      if (a) {
-        LS.set("lr_" + d.id, a + "|" + gs[gs.length - 1]);
-      }
-    }
-  }
-  catch (e: any) {
-    st.textContent = "Couldn’t get the book: " + ((e && e.message) || e) + ". Check the connection and try again.";
-    b.disabled = false;
-    $("ob3b").disabled = false;
-    b.textContent = "Try again";
-    $("obskip").classList.remove("hid");
-    return;
-  }
-  obDone();
-  b.disabled = false;
-  $("ob3b").disabled = false;
-  st.textContent = "";
-  await home();
-  await depart();
-};

@@ -78,7 +78,13 @@ async function finishSession(o: SessionResult) {
   const big = arrived ? "到站" : r >= .9 ? "優" : r >= .7 ? "好" : "加油";
   zh.textContent = big;
   h.append(zh, " " + (arrived ? "You made it" : drill ? (o.title || "Drill done") : r >= .9 ? "Excellent" : r >= .7 ? "Good work" : "Keep going"));
-  $("dsub").textContent = drill ? (tot ? o.right + " of " + tot + " right first try" : "")
+  /* the 3-word ride at the end of setting up: a warmer word, and one way on, to Home and its tour */
+  const first = !!sess.first && !drill;
+  if (first && !arrived) {
+    h.replaceChildren(zhSpan("好的開始"), " A good start");
+    (h.firstChild as HTMLElement).className = "zh";
+  }
+  $("dsub").textContent = first && !arrived ? "Your first " + plural(tot, "word") + ", and a stamp for today." : drill ? (tot ? o.right + " of " + tot + " right first try" : "")
     : arrived ? (perfect ? "Every word right. Ticket stamped, plus the 滿分 seal." : "Your ticket got its stamp.")
     : perfect ? "Every word right: the 滿分 seal." : "Ride done. " + (num ? "Keep riding to stamp " + (sp ? sp.zh : stn) + "." : "");
   $("dtix").classList.toggle("met", !!sp);
@@ -110,7 +116,7 @@ async function finishSession(o: SessionResult) {
   }
   const ds_ = $("dts");
   ds_.textContent = drill ? (o.title || "") : arrived ? (num ? "Lesson " + num + (half ? ", part 1" : "") + " done" : "Station done") + (sp ? " · " + fmtD(today()) : "")
-    : here && here.prog ? here.prog.l + " of " + here.prog.n + " words learned" : tot ? o.right + " of " + tot + " right first try" : "";
+    : first && here && here.prog ? tot + " of " + here.prog.n + " words started" : here && here.prog ? here.prog.l + " of " + here.prog.n + " words learned" : tot ? o.right + " of " + tot + " right first try" : "";
   if (sp && sp.title) {
     const ti = document.createElement("span");
     ti.className = "fin-ti";
@@ -272,10 +278,15 @@ async function finishSession(o: SessionResult) {
     nb.innerHTML = ic("arrow") + "<span>Next book (" + chain.length + " left)</span>";
     /* mid-ride: on to the next stop. Next station: Home works out the next ride; ride it when there is one, else stay */
     const go = $("dgo");
+    $("again").classList.toggle("hid", first);
     go.classList.toggle("hid", drill || !!chain.length);
     // one text node: a span would be its own flex item in the button and break the line
-    go.textContent = then ? "Next: " + then.en : arrived && sn ? "Ride to " + sn.zh : "Next station";
+    go.textContent = then ? "Next: " + then.en : first ? "On to Home" : arrived && sn ? "Ride to " + sn.zh : "Next station";
     go.onclick = async () => {
+      if (first) {
+        backFromSession();
+        return;
+      }
       if (then) {
         fromHome = false;
         await rideNext();

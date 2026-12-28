@@ -2,6 +2,8 @@
 /* ---- type (style guide): Source Sans 3 for the interface and headings (700), Noto Sans TC 700/900 for bold display
    hanzi (--tc: station names, the logo, seal text, the practice card's word), Source Serif 4 + Noto Serif TC for the
    finished prompt; the trickiest words list and the finish screen's missed words are sans (canvas MT7) ---- */
+/* the type scale (design/DESIGN-RULES.md, 3): rem, so the phone's own text size applies. Screens move onto it as they are reworked */
+:root{--fs-xs:.75rem;--fs-sm:.875rem;--fs-md:1rem;--fs-lg:1.125rem;--fs-xl:1.375rem;--fs-2xl:1.75rem}
 :root{--tc:"Noto Sans TC","Han",var(--sans);--ui:"Source Sans 3","Noto Sans TC","Han","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;--zh:"Source Sans 3","PingFang TC","Microsoft JhengHei","Noto Sans CJK TC","Noto Sans TC",system-ui,sans-serif;--serif:"Source Serif 4","Noto Serif TC","Han",Georgia,"Times New Roman",serif;--sans:"Source Sans 3","Noto Serif TC","Han","Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
 body{font-family:var(--sans);font-size-adjust:.52}
 /* Source Sans 3 is the companion of Source Serif 4: same skeleton, so the two read as one family; .52 lifts its small x-height to stay readable at caption sizes */

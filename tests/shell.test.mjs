@@ -24,7 +24,7 @@ const back = async (page) => {
   await page.waitForTimeout(300);
 };
 
-test("someone new gets the first run: welcome, pick a line, how much a day; back steps back", async () => {
+test("someone new gets the first run: welcome, what to learn, how much you know, a line, how much a day; back steps back", async () => {
   const { page, context, errors } = await openApp(app);
   await page.waitForTimeout(300);
   assert.equal(await scr(page), "ob");
@@ -32,6 +32,11 @@ test("someone new gets the first run: welcome, pick a line, how much a day; back
   assert.equal(await page.isVisible("#splash"), false, "the loading screen is gone");
   assert.equal(await page.isVisible("#obcode"), false, "no sync code without accounts");
   await page.click("#obgo");
+  assert.equal(await page.innerText("#obq1 .ob-top small"), "Step 1 of 4");
+  await page.click("#obq1n");
+  await page.click("#obknow .ob-o:nth-child(2)");
+  assert.equal(await page.innerText("#obq2 .ob-top small"), "Step 2 of 5", "someone who knows a little also picks a line and a station");
+  await page.click("#obq2n");
   assert.equal(await page.locator("#oblines .ob-o").count(), 6, "six lines");
   assert.equal(await page.locator("#oblines input:checked").inputValue(), "0", "Book 1 picked");
   assert.match(await page.innerText("#oblines .ob-o:nth-child(1)"), /淡水信義線 Book 1\s+New to Chinese\? Start here\s+淡水 → 廣慈\/奉天宮 · 29 stations/);
@@ -78,6 +83,9 @@ test("first run Depart: the book installs, the pace is kept and the first ride s
   });
   await page.waitForTimeout(300);
   await page.click("#obgo");
+  await page.click("#obq1n");
+  await page.click("#obknow .ob-o:nth-child(2)");
+  await page.click("#obq2n");
   await page.click("#ob2n");
   await page.click("#obonn");
   await page.click("#obplan .ob-o:nth-child(1)");

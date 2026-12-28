@@ -41,6 +41,8 @@ interface ToneDrill {
   conf: Record<string, number>;
   missed: TnQ[];
   answered: boolean;
+  /** a short drill inside something else (setting up): what comes after it, in place of the finish screen */
+  then?: () => void;
   cur?: TnQ;
   opts?: TnOpt[];
 }
@@ -125,11 +127,24 @@ function tnOptions(q: TnQ, pool: TnQ[]) {
 }
 let tn: ToneDrill | null = null;
 
-function tnStart() {
+/* o: a short drill for setting up: n questions from lesson g, its shortest words. False when the book hasn't enough audio */
+function tnStart(o?: { n: number; g: string; then: () => void }) {
   const pool = deck!.cards.map((c, i) => ({ c, i, w: tnWord(c) })).filter(x => x.w) as TnQ[];
+  if (o) {
+    const near = pool.filter(x => x.c.g === o.g);
+    const from = (near.length >= Math.max(4, o.n) ? near : pool).filter(x => x.w.every(y => y.t > 0));
+    if (from.length < Math.max(4, o.n)) {
+      return false;
+    }
+    const qs = tshuf(from).sort((a, b) => a.w.length - b.w.length).slice(0, o.n);
+    tn = { pool, qs, k: 0, ok: 0, conf: {}, missed: [], answered: true, then: o.then };
+    show_("tn");
+    tnNext();
+    return true;
+  }
   if (pool.length < 4) {
     void uiAlert("Not enough audio", "The tone drill needs at least four cards with audio and pinyin.");
-    return;
+    return false;
   }
   const TC = toneConfTop();
   const hard = (x: TnQ) => {
@@ -140,6 +155,18 @@ function tnStart() {
   tn = { pool, qs, k: 0, ok: 0, conf: {}, missed: [], answered: true };
   show_("tn");
   tnNext();
+  return true;
+}
+/* the short drill is over, or left early: on to what comes after it */
+function tnThen() {
+  const then = tn?.then;
+  if (!then) {
+    return false;
+  }
+  aud.pause();
+  tn = null;
+  then();
+  return true;
 }
 
 function tnNext() {
@@ -274,7 +301,7 @@ async function tnAnswer(i: number) {
   }
   $("tscore").textContent = tn!.ok + " / " + tn!.k + " right";
   $("tpb").style.width = (100 * tn!.k / tn!.qs.length) + "%";
-  $("tnext").textContent = tn!.k >= tn!.qs.length ? "Finish" : "Next";
+  $("tnext").textContent = tn!.k >= tn!.qs.length ? (tn!.then ? "On to your first ride" : "Finish") : "Next";
   $("tnext").classList.remove("hid");
   $("tnext").focus();
   await logBump(today(), 1, good ? 1 : 0);
@@ -282,6 +309,9 @@ async function tnAnswer(i: number) {
 }
 
 function tnFinish() {
+  if (tnThen()) {
+    return;
+  }
   const c = Object.entries(tn!.conf).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, v]) => k.replace("→", " heard as ") + " (" + v + "×)").join("\n");
   const nm = (t: string) => t === "0" ? "neutral" : ["1st", "2nd", "3rd", "4th"][+t - 1] + " tone";
   const msg = "Tone drill" + (c ? "\nMost mixed up: " + Object.entries(tn!.conf).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, v]) => {
@@ -293,11 +323,14 @@ function tnFinish() {
   tn = null;
   void finishSession({ right: t.ok, total: t.qs.length, missed: t.missed.map(q => ({ i: q.i, c: q.c })), kind: "tone", title: msg });
 }
-$("tone").onclick = tnStart;
+$("tone").onclick = () => void tnStart();
 $("tplay").onclick = () => tnPlay(1);
 $("tslow").onclick = () => tnPlay(SLOW);
 $("tnext").onclick = () => tnNext();
 $("tq").onclick = () => {
+  if (tnThen()) {
+    return;
+  }
   aud.pause();
   tn = null;
   void openDeck(deck!.id);

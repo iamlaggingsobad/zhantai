@@ -183,6 +183,8 @@ interface Sess {
   mk?: string;
   fc?: boolean;
   cl?: boolean;
+  /** the 3-word ride at the end of setting up (setup.ts) */
+  first?: boolean;
   /** cards dealt so far this session (the practice screen's "7 / 17") */
   k?: number;
   /** where it rides to: its lesson and station, all its stops, which ride it is (quiz.ts) */

@@ -174,6 +174,8 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   ios-tip.ts        on an iPhone's browser, a one-time tip to add the app to the Home Screen (Safari can delete
                     a site's data after about a week without a visit)
   shell.ts          tabs (Home, Trip, Stamps, Settings), banners, loading and error screens, first run
+  setup.ts          setting up: what to learn first (with a word to try), how much you know, a look at tones and a short
+                    tone drill, the 3-word first ride, Settings › Set up again
   guide.ts          beginner's guide: welcome tour of the tabs and Depart, first-ride tips with a spotlight, one-time tips (Home's ride, Change ride), Settings › Beginner's guide chapters (install, tabs, rides, stamps, typing, sign-in) with Show me
   main.ts           start-up
   types.d.ts        the types the scripts share (cards, progress, the review log…); the account API's come from
@@ -262,7 +264,8 @@ run's `screenshots-chromium-N` / `screenshots-webkit-N` artifacts (one per test 
 | `tests/idcard.test.mjs` | Your card on Home: it turns over, studying earns cards (older days count), a card not earned can only be looked at, the name, photo and stamp you pick, Edit card on a small phone |
 | `tests/storage.test.mjs` | A v1 database upgrades (the review log store is added); a future storage version opens without losing data |
 | `tests/grading.test.mjs` | Every meaning, pinyin and zhuyin in the six books: right answers in any normal form are accepted, wrong ones aren't |
-| `tests/shell.test.mjs` | Tabs and the PC sidebar, back from a tab, the first run (pick a line, pace, Depart), banners, the error screen |
+| `tests/setup.test.mjs` | Setting up: the two questions and Try it, the defaults of every Skip, tones and the short drill, the 3-word first ride, Set up again, Settings › Cards ask for |
+| `tests/shell.test.mjs` | Tabs and the PC sidebar, back from a tab, the first run (its steps, pick a line, pace, Depart), banners, the error screen |
 | `tests/study.test.mjs` | Sessions, FSRS and Simple scheduling, undo, Back, lesson tags, the daily limit, flashcards, moving on to the next lesson |
 | `tests/ride.test.mjs` | Home's ride through a lesson: warm-up, the next part, its new words, done for today, leaving midway, the stamp once every part is done |
 | `tests/review-log.test.mjs` | Every answer is logged with grade, timing and FSRS state; Undo, Mark correct, flashcards, backup and restore |

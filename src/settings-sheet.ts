@@ -154,6 +154,7 @@ function paintSettings() {
   document.querySelectorAll<HTMLInputElement>('#mtseg input').forEach(i => i.checked = i.value === m);
   $("sgv").textContent = LS.get("goal", "20");
   paintReading();
+  paintAsks();
   paintSched();
   paintAcct();
   paintBackup();

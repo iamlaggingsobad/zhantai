@@ -28,10 +28,5 @@
     "@typescript-eslint/no-explicit-any": {
       "count": 3
     }
-  },
-  "src/shell.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    }
   }
 }
