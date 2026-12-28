@@ -184,6 +184,13 @@ self.addEventListener("fetch", (e: FetchEvent) => {
       void caches.open(LIBS).then(c => c.put(r, z));
     }
     return y;
+  }, (err: unknown) => {
+    /* the train window's art, offline and not seen before: the window does without. Said as an answer, since a failed
+       one counts as an error of the page in Safari */
+    if (/\/train\//.test(u.pathname)) {
+      return new Response(null, { status: 504 });
+    }
+    throw err;
   })));
 });
 
