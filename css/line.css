@@ -516,3 +516,5 @@
 .lt.lt .lt-fm.lt-nx{padding-top:0}
 .lt-lg .lt-hs .lt-fm.lt-n6 b{font-size:18px}
 .lt-lg .lt-hs .lt-to.lt-n6 b{font-size:34px}
+/* two long names side by side: off the ticket's edge */
+.lt-lg .lt-hs .lt-fm:is(.lt-n5,.lt-n6)~.lt-to.lt-n6:not(.lt-nx) b{font-size:30px}
