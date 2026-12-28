@@ -353,10 +353,11 @@ function hereSt() {
   return ml && ml.les.length && tm.net.lis.includes(tm.cur) ? ml.les[ml.at]?.sid || "" : "";
 }
 
-/** the map's SVG for a mode and the current selection (the view is only the viewBox, set apart). */
-function mapSvg(mode: MMMode) {
+/** the map's SVG for a mode and the current selection (the view is only the viewBox, set apart). only: draw that line
+    alone, with its stations (Where you are on Home) */
+function mapSvg(mode: MMMode, only = -1) {
   if (tm.net.layout) {
-    return layoutSvg(tm.net.layout);
+    return layoutSvg(tm.net.layout, only);
   }
   const fz = MM_FZ[mode] / (mode === "far" ? 1 : mmK());
   /* on a phone, zoomed out and one step in, names shrink a little and any that would still sit on another name or
@@ -370,6 +371,7 @@ function mapSvg(mode: MMMode) {
   const lessonSt = new Set<string>();
   tm.lines.forEach(ml => ml.les.forEach(x => lessonSt.add(x.sid)));
   const onSel = (sid: string) => sel >= 0 && linesAt(sid).includes(sel);
+  const keep = (sid: string) => only < 0 || linesAt(sid).includes(only);
   /* tags close in; one step out on a phone only your lessons, the rest round markers on the line so the map stays calm
      (picked 2026-12-15); a big screen keeps every tag there, the empty ones faded; before any lesson, all tags */
   const tagged = (sid: string) => mode !== "far" && (!dim || onSel(sid)) && (mode === "tag" || !phone || !lessonSt.size || lessonSt.has(sid));
@@ -387,6 +389,9 @@ function mapSvg(mode: MMMode) {
   const o: string[] = [];
   const ends: [number, number, number, number, number][] = [];
   net.lis.forEach(li => {
+    if (only >= 0 && li !== only) {
+      return;
+    }
     const l = ALL_LINES[li];
     const on = tm.lines.has(li);
     const col = on ? lnFill(li) : "var(--rule)";
@@ -423,7 +428,7 @@ function mapSvg(mode: MMMode) {
   /* which stations are named: with a line picked, its stations; close in, all; further out only your lessons, the rest
      a faded tag or marker with no name, so the map stays calm (2026-12-15). Before any lesson: further out all, right
      out the changes, so the map isn't bare */
-  const which = Object.keys(net.st).filter(sid => (dim ? onSel(sid) : mode === "tag" || lessonSt.has(sid)
+  const which = Object.keys(net.st).filter(sid => keep(sid) && (dim ? onSel(sid) : mode === "tag" || lessonSt.has(sid)
     || !lessonSt.size && (mode === "mini" || linesAt(sid).length > 1)));
   const en = mode === "tag";
   const avoid = ends.map(e => [e[3] - 13 * fz, e[4] - 13 * fz, 26 * fz, 26 * fz] as [number, number, number, number]);
@@ -433,7 +438,7 @@ function mapSvg(mode: MMMode) {
     const v = net.st[sid];
     const li = linesAt(sid)[0];
     const t = li >= METRO_LINES.length ? METRO_XFER[ALL_LINES[li].code + ":" + v.codes[0]] : "";
-    if (!t) {
+    if (!t || !keep(sid)) {
       continue;
     }
     const path = lineStations(li);
@@ -446,7 +451,7 @@ function mapSvg(mode: MMMode) {
   }
   const ms = 18 * fz;
   marks.forEach(([x, y]) => avoid.push([x - ms / 2 - 2, y - ms / 2 - 2, ms + 4, ms + 4]));
-  const sides = placeLabels(which, en, fz, ext, avoid, mmNameK + "|" + net.id + "|" + mode + "|" + sel + "|" + here + "|" + [...tm.lines.values()].map(l => l.li + ":" + l.les.length).join());
+  const sides = placeLabels(which, en, fz, ext, avoid, mmNameK + "|" + net.id + "|" + mode + "|" + sel + "|" + only + "|" + here + "|" + [...tm.lines.values()].map(l => l.li + ":" + l.les.length).join());
   const named = new Set(which);
   if (thin) {
     /* first come, first named: where you are, then your line now, then your other lessons; a name that would sit on
@@ -454,7 +459,7 @@ function mapSvg(mode: MMMode) {
     const rank = (sid: string) => sid === here ? 0 : linesAt(sid).includes(tm.cur) ? 1 : 2;
     const kept: number[][] = [];
     const over = (a: number[], b: number[]) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
-    const dots = Object.keys(net.st).map(o => {
+    const dots = Object.keys(net.st).filter(keep).map(o => {
       const [ox, oy] = mmP(net.st[o].x, net.st[o].y);
       const [ew, eh] = ext[o];
       return [o, ox - ew, oy - eh, 2 * ew, 2 * eh] as [string, number, number, number, number];
@@ -470,6 +475,9 @@ function mapSvg(mode: MMMode) {
     }
   }
   for (const sid of Object.keys(net.st)) {
+    if (!keep(sid)) {
+      continue;
+    }
     const v = net.st[sid];
     const [x, y] = mmP(v.x, v.y);
     const ls = linesAt(sid);
@@ -563,8 +571,8 @@ function mapSvg(mode: MMMode) {
 /** Taipei's map from its traced layout (N7b, src/metro-map.ts): drawn once at one size, as every name and tag has its
     place at every zoom; zooming only moves the view, and English names and the tags' letters and numbers fade in as
     they grow big enough to read (--en, --tn, set by drawMap). A line you ride is in its colour, the rest a grey dotted
-    trace; a lesson station is outlined in its line's colour, a stamped one filled. */
-function layoutSvg(L: MetroMap) {
+    trace; a lesson station is outlined in its line's colour, a stamped one filled. only: that line alone (Where you are) */
+function layoutSvg(L: MetroMap, only = -1) {
   const k = G.k;
   const sel = tm.selLine;
   const dim = sel >= 0;
@@ -573,9 +581,13 @@ function layoutSvg(L: MetroMap) {
   const lessonSt = new Set<string>();
   tm.lines.forEach(ml => ml.les.forEach(x => lessonSt.add(x.sid)));
   const onSel = (sid: string) => sel >= 0 && linesAt(sid).includes(sel);
+  const keep = (sid: string) => only < 0 || linesAt(sid).includes(only);
   const o: string[] = [];
   const draw = net.draw ?? net.routes;
   net.lis.forEach(li => {
+    if (only >= 0 && li !== only) {
+      return;
+    }
     const on = tm.lines.has(li);
     const col = on ? lnFill(li) : "var(--rule)";
     const op = dim && li !== sel ? .22 : 1;
@@ -595,6 +607,9 @@ function layoutSvg(L: MetroMap) {
   const bs = 18 * k;
   for (const [code, bx0, by0] of L.BADGE) {
     const li = ALL_LINES.findIndex(l => l.code === code);
+    if (only >= 0 && li !== only) {
+      continue;
+    }
     const on = tm.lines.has(li);
     const [bx, by] = mmP(bx0, by0);
     o.push(`<g class="mm-end" data-line="${li}" opacity="${dim && li !== sel ? .22 : 1}"><rect x="${f1(bx - bs / 2)}" y="${f1(by - bs / 2)}" width="${f1(bs)}" height="${f1(bs)}" rx="${f1(bs * .24)}" style="fill:${on ? lnFill(li) : "var(--rule)"};stroke-width:${f1(2.4 * k)}"/>`
@@ -619,6 +634,9 @@ function layoutSvg(L: MetroMap) {
       + `<text class="mm-tn" x="${f1(cx)}" y="${f1(y + TH * .36)}" font-size="${f1(TH * .44)}" style="fill:${tc}">${num}</text>`;
   };
   for (const sid of Object.keys(net.st)) {
+    if (!keep(sid)) {
+      continue;
+    }
     const [x, y] = mmXY(sid);
     const codes = L.C[sid] ?? net.st[sid].codes;
     const split = L.SPLIT[sid];
@@ -984,6 +1002,218 @@ function mapHome(anim = false) {
   const [mx, my] = midOf(all);
   viewAt((hx + mx) / 2, (hy + my) / 2, Math.sqrt(s0 * Math.max(s0, 1)), anim);
 }
+
+/* Home on a computer: Where you are (canvas MT5-PC-Today D2). The line you ride alone, so it is light to draw, to drag,
+   zoom (wheel, + and −) and tap: a station shows its name and lesson, with Open in Trip; the pin goes back to where you
+   are. Its own view, apart from Trip's map. */
+const wh = { li: -1, net: TAIPEI_NET, g: G, view: { x: 0, y: 0, w: 0, h: 0 }, sel: "", drawn: "" };
+
+/** runs f with Where you are's map in place of Trip's (the drawing reads tm.net, G and what is picked) */
+function onWh<T>(f: () => T): T {
+  const [n, g, sl, ss] = [tm.net, G, tm.selLine, tm.selSt];
+  tm.net = wh.net;
+  G = wh.g;
+  tm.selLine = -1;
+  tm.selSt = wh.sel;
+  try {
+    return f();
+  } finally {
+    [tm.net, G, tm.selLine, tm.selSt] = [n, g, sl, ss];
+  }
+}
+
+/** the line's stations (SVG units), for the view's widest and its start */
+const whPts = () => onWh(() => wh.net.routes[wh.li].flat().map(mmXY));
+
+function whClamp() {
+  const box = $("tdmpb");
+  const bw = box.clientWidth || 400;
+  const bh = box.clientHeight || 280;
+  const pts = whPts();
+  const xs = pts.map(p => p[0]);
+  const ys = pts.map(p => p[1]);
+  const [x0, x1, y0, y1] = [Math.min(...xs) - 120, Math.max(...xs) + 120, Math.min(...ys) - 120, Math.max(...ys) + 120];
+  const v = wh.view;
+  const w = Math.min(Math.max(x1 - x0, (y1 - y0) * bw / bh), Math.max(bw / mmMaxS(wh.net), v.w));
+  const cx = v.x + v.w / 2;
+  const cy = v.y + v.h / 2;
+  v.w = w;
+  v.h = w * bh / bw;
+  v.x = Math.min(Math.max(cx - v.w / 2, x0 - v.w / 3), x1 - v.w * 2 / 3);
+  v.y = Math.min(Math.max(cy - v.h / 2, y0 - v.h / 3), y1 - v.h * 2 / 3);
+}
+
+/** back to the station you're at, between it and the whole line (the line's middle before its first lesson) */
+function whHome() {
+  const box = $("tdmpb");
+  const bw = box.clientWidth || 400;
+  const bh = box.clientHeight || 280;
+  const pts = whPts();
+  const [mx, my] = midOf(pts);
+  const xs = pts.map(p => p[0]);
+  const ys = pts.map(p => p[1]);
+  const fit = Math.min(bw / (Math.max(...xs) - Math.min(...xs) + 160), bh / (Math.max(...ys) - Math.min(...ys) + 160));
+  const sid = tm.cur === wh.li ? onWh(hereSt) : "";
+  const s = sid ? Math.max(fit, .9) : fit;
+  let [x, y] = sid ? onWh(() => mmXY(sid)) : [mx, my];
+  /* the station off the middle, towards the rest of its line, so an end station doesn't leave half the map bare */
+  const lean = (to: number, from: number, most: number) => Math.min(most, Math.max(-most, to - from));
+  x += lean(mx, x, bw / s * .28);
+  y += lean(my, y, bh / s * .28);
+  wh.view = { x: x - bw / s / 2, y: y - bh / s / 2, w: bw / s, h: bh / s };
+  whClamp();
+}
+
+function whDraw(force = false) {
+  const svg = $("tdmpb").querySelector("svg");
+  if (!svg || !wh.view.w) {
+    return;
+  }
+  const mode = modeAt($("tdmpb").clientWidth / wh.view.w);
+  const key = wh.li + "|" + (wh.net.layout ? "" : mode) + "|" + wh.sel + "|" + tm.cur;
+  mmFade($("tdmpb"), wh.net, $("tdmpb").clientWidth / wh.view.w);
+  if (force || key !== wh.drawn) {
+    svg.querySelector(".mm-g")!.innerHTML = onWh(() => mapSvg(mode, wh.li));
+    wh.drawn = key;
+  }
+  const v = wh.view;
+  svg.setAttribute("viewBox", [v.x, v.y, v.w, v.h].map(f1).join(" "));
+}
+
+function whZoom(k: number, px?: number, py?: number, anim = false) {
+  const box = $("tdmpb");
+  const v = wh.view;
+  const from = { ...v };
+  const fx = (px ?? box.clientWidth / 2) / box.clientWidth;
+  const fy = (py ?? box.clientHeight / 2) / box.clientHeight;
+  const ax = v.x + v.w * fx;
+  const ay = v.y + v.h * fy;
+  wh.view = { x: ax - v.w / k * fx, y: ay - v.h / k * fy, w: v.w / k, h: v.h / k };
+  whClamp();
+  if (!anim) {
+    whDraw();
+    return;
+  }
+  const to = { ...wh.view };
+  wh.view = from;
+  glide(q => {
+    wh.view = q;
+    whDraw();
+  }, from, to, () => whDraw());
+}
+
+/** a tapped station: its names and lesson, and Open in Trip; none puts the card away */
+function whPick(sid: string) {
+  wh.sel = sid;
+  const c = $("tdmpb").querySelector<HTMLElement>(".wh-c")!;
+  c.classList.toggle("hid", !sid);
+  whDraw();
+  if (!sid) {
+    return;
+  }
+  const v = wh.net.st[sid];
+  const ml = tm.lines.get(wh.li);
+  const i = ml ? ml.les.findIndex(x => x.sid === sid) : -1;
+  const st = !ml || i < 0 ? "No lesson here" : (ml.les[i].plan ? stopSays(ml.les[i]) : "Lesson " + (i + 1) + " of " + ml.les.length) + (ml.les[i].ok ? " · stamped" : i === ml.at ? " · next" : "");
+  c.innerHTML = `<div><b lang="zh-TW">${escH(v.zh)}</b><span>${escH(v.en)}</span><small>${st}</small></div>`
+    + `<button class="lnk" type="button">Open in Trip</button><button class="ib" type="button" aria-label="Close" title="Close">${ic("x")}</button>`;
+  const li = wh.li;
+  c.querySelector<HTMLElement>(".lnk")!.onclick = () => trip().then(() => {
+    if (tm.tw || tm.net !== netOf(li)) {
+      dropPanel();
+      setNet(netOf(li));
+    }
+    openStation(sid, li);
+  });
+  c.querySelector<HTMLElement>(".ib")!.onclick = () => whPick("");
+}
+
+function whGestures(svg: SVGSVGElement) {
+  let last: { x: number; y: number } | null = null;
+  let down: { x: number; y: number; moved: boolean } | null = null;
+  svg.addEventListener("pointerdown", e => {
+    svg.setPointerCapture(e.pointerId);
+    last = { x: e.clientX, y: e.clientY };
+    down = { x: e.clientX, y: e.clientY, moved: false };
+  });
+  svg.addEventListener("pointermove", e => {
+    if (!last || !down) {
+      return;
+    }
+    if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) {
+      down.moved = true;
+    }
+    if (down.moved) {
+      const r = svg.getBoundingClientRect();
+      wh.view.x -= (e.clientX - last.x) * wh.view.w / r.width;
+      wh.view.y -= (e.clientY - last.y) * wh.view.h / r.height;
+      whClamp();
+      whDraw();
+    }
+    last = { x: e.clientX, y: e.clientY };
+  });
+  const up = (e: PointerEvent) => {
+    if (e.type === "pointerup" && down && !down.moved) {
+      const el = document.elementFromPoint(e.clientX, e.clientY);
+      const st = el ? el.closest<SVGElement>("[data-st]") : null;
+      whPick(st ? st.dataset.st! : "");
+    }
+    last = down = null;
+  };
+  svg.addEventListener("pointerup", up);
+  svg.addEventListener("pointercancel", up);
+  svg.addEventListener("wheel", e => {
+    e.preventDefault();
+    const r = svg.getBoundingClientRect();
+    whZoom(Math.exp(-e.deltaY * (e.deltaMode ? 40 : 1) / 400), e.clientX - r.left, e.clientY - r.top);
+  }, { passive: false });
+}
+
+function paintWhere() {
+  const box = $("tdmpb");
+  const li = tm.lines.has(tm.cur) ? tm.cur : [...tm.lines.keys()][0] ?? -1;
+  if (!box.clientWidth || !box.clientHeight || li < 0) {
+    if (li < 0) {
+      box.textContent = "";
+      wh.li = -1;
+    }
+    return;
+  }
+  if (!box.querySelector("svg")) {
+    box.innerHTML = '<svg role="img"><g class="mm-g"></g></svg><div class="wh-c hid"></div>'
+      + '<div class="mm-ctl"><div class="mm-zm">'
+      + '<button class="ib" type="button" data-z="1" aria-label="Zoom in" title="Zoom in">' + ic("plus") + "</button>"
+      + '<button class="ib" type="button" data-z="-1" aria-label="Zoom out" title="Zoom out">' + ic("minus") + "</button>"
+      + '<button class="ib" type="button" data-z="0" aria-label="Where you are" title="Where you are">' + ic("pin") + "</button></div></div>";
+    whGestures(box.querySelector("svg")!);
+    box.querySelectorAll<HTMLElement>(".mm-ctl button").forEach(b => b.onclick = () => {
+      const z = +b.dataset.z!;
+      if (z) {
+        whZoom(mmStep($("tdmpb").clientWidth / wh.view.w, z, wh.net), undefined, undefined, true);
+      } else {
+        whHome();
+        whDraw();
+      }
+    });
+    wh.li = -1;
+  }
+  if (li !== wh.li || !wh.view.w) {
+    wh.li = li;
+    wh.net = netOf(li);
+    wh.g = geoOf(wh.net);
+    wh.sel = "";
+    box.querySelector(".wh-c")!.classList.add("hid");
+    whHome();
+  } else {
+    whClamp();
+  }
+  box.querySelector("svg")!.setAttribute("aria-label", "Map of the " + ALL_LINES[li].en + (tm.cur === li ? ", round the station you're at" : "") + ". Drag to move, scroll to zoom, tap a station for its lesson.");
+  whDraw(true);
+}
+/* here and not in home.js, which loads first: a size change can come before this script has run */
+/* drawn in the next frame, not inside the observer: a redraw that moves anything on the page then is just another
+   change, not a "ResizeObserver loop" error */
+new ResizeObserver(() => requestAnimationFrame(() => paintWhere())).observe($("tdmpb"));
 
 /* drag, pinch, scroll; a tap that hardly moved picks a station or a line, or puts back the whole map. Like a maps app
    (a beta tester's idea, 2026-12-16): a drag let go while moving glides on and slows down, a pinch also moves the map

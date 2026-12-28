@@ -273,6 +273,10 @@ interface DomIds {
   "tdl": HTMLElementTagNameMap["ol"];
   "allbtn": HTMLElementTagNameMap["button"];
   "today": HTMLElementTagNameMap["div"];
+  "tdmp": HTMLElementTagNameMap["section"];
+  "tdmph": HTMLElementTagNameMap["h2"];
+  "tdmpo": HTMLElementTagNameMap["button"];
+  "tdmpb": HTMLElementTagNameMap["div"];
   "tdwd": HTMLElementTagNameMap["section"];
   "hm": HTMLElementTagNameMap["section"];
   "trip": HTMLElementTagNameMap["section"];

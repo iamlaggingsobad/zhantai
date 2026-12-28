@@ -255,6 +255,10 @@ function paintCard(li: number, d: Deck, days: number, got: number, all: number) 
   $("idc").classList.remove("hid");
 }
 
+/* Where you are (Home on a computer): its link opens Trip; the map itself moves and zooms (trip.ts), and trip.js, loaded
+   after this, redraws it when its box changes size */
+$("tdmpo").onclick = () => trip();
+
 /* one word a day from the book: one already met when there are a few, otherwise one from its first lesson */
 function paintWord(d: Deck, p: Prog) {
   const box = $("tdwd");
@@ -502,7 +506,7 @@ async function home(to?: "trip") {
   /* no book yet: one column, so the welcome sits in the middle of a computer's screen */
   $("td").classList.toggle("td-0", !ds.length);
   if (!ds.length) {
-    (["idc", "tkln", "tdl", "allbtn", "tdwd"] as const).forEach(id => $(id).classList.add("hid"));
+    (["idc", "tkln", "tdl", "allbtn", "tdwd", "tdmp"] as const).forEach(id => $(id).classList.add("hid"));
     $("home").removeAttribute("style");
     ["--ln", "--ln-tx", "--on-ln", "--ln-soft", "--bt", "--on-bt"].forEach(k => document.documentElement.style.removeProperty(k));
     LS.set("rideln", "");
@@ -540,6 +544,11 @@ async function home(to?: "trip") {
   const li = paint();
   const over = !r.stops.length || (N === 0 && !!r.en && LS.get("rideD", "") === today());
   drawRide(rideD, li, over);
+  $("tdmp").classList.remove("hid");
+  /* trip.js may not have run yet on the first paint: its size watcher draws the map then */
+  if (typeof paintWhere === "function") {
+    paintWhere();
+  }
   if (!over) {
     guideTicket();
     return;

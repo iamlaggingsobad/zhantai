@@ -197,6 +197,43 @@ test("Home: Depart is on screen above the tabs on a small phone; on a computer y
   await context.close();
 });
 
+test("Home on a computer: Where you are shows your line alone and moves, zooms and opens a station in place", async () => {
+  const { page, context, errors } = await openApp(app, { device: "desktop" });
+  await seed(page, { cards, local: { si: "0", ob: "1" } });
+  await page.waitForSelector("#tdmpb svg .mm-st");
+  const lines = await page.evaluate(() => [...new Set([...document.querySelectorAll("#tdmpb [data-line]")].map((e) => e.dataset.line))]);
+  assert.equal(lines.length, 1, "only the line you ride: " + lines);
+  const vb = () => page.evaluate(() => $("tdmpb").querySelector("svg").getAttribute("viewBox").split(" ").map(Number));
+  const v0 = await vb();
+  await page.click('#tdmpb [data-z="1"]');
+  // + glides in, about a quarter of a second
+  await page.waitForTimeout(400);
+  const v1 = await vb();
+  assert.ok(v1[2] < v0[2], "+ zooms in: " + v0 + " → " + v1);
+  const box = await page.locator("#tdmpb").boundingBox();
+  await page.mouse.move(box.x + 60, box.y + 60);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 100, box.y + 90, { steps: 5 });
+  await page.mouse.up();
+  const v2 = await vb();
+  assert.ok(v2[0] !== v1[0] || v2[1] !== v1[1], "a drag moves it");
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.scr), "home", "and stays on Home");
+  await page.click('#tdmpb [data-z="0"]');
+  // the click lands on the station's lifted plate, drawn over its tap area, as a person's would
+  await page.locator("#tdmpb .mm-st:has(.mm-pl.here) .mm-tap").click({ force: true });
+  await page.waitForSelector("#tdmpb .wh-c:not(.hid)");
+  assert.match(await page.innerText("#tdmpb .wh-c"), /Lesson 1 · next/);
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await page.isVisible("#tdmp"), false, "not on a phone");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.click("#tdmpb .wh-c .lnk");
+  await page.waitForTimeout(500);
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.scr), "trip", "Open in Trip");
+  assert.ok(await page.isVisible("#tpan"), "with the station's card open");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("on a computer, Home's welcome for someone with no book sits in the middle of the screen", async () => {
   const { page, context, errors } = await openApp(app, { viewport: { width: 1280, height: 800 } });
   await page.evaluate(() => localStorage.setItem("ob", "1"));
