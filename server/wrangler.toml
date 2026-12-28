@@ -28,6 +28,20 @@ database_name = "zhantai-audio"
 database_id = "b091031a-36ce-4922-b352-ed0caa7aae3a"
 migrations_dir = "migrations-books"
 
+# The original recordings, which replace those: a database for every 460 MB (scripts/books/upload.mjs). Books 1 and 2 so far;
+# the other books play the old ones above.
+[[d1_databases]]
+binding = "AUDIO_1"
+database_name = "zhantai-audio-1"
+database_id = "74c589cc-9351-4889-b2ff-766374551b29"
+migrations_dir = "migrations-books"
+
+[[d1_databases]]
+binding = "AUDIO_2"
+database_name = "zhantai-audio-2"
+database_id = "a41dcd4f-b61b-4b33-b56a-af84314afb53"
+migrations_dir = "migrations-books"
+
 # Rate limits, counted per minute (period must be 10 or 60 seconds). namespace_id is any number unique in the account.
 # Sign-in: per IP address. Everything else: per signed-in user; a first sync of all six books takes about 20 requests.
 [[ratelimits]]
