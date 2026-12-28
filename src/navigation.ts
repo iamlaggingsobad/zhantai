@@ -94,7 +94,16 @@ async function appBack() {
     case "imp":
       $("ib").click();
       return true;
-    case "trip":
+    case "trip": {
+      /* a station's card, then its line's, close first */
+      const x = $("tpan").classList.contains("hid") ? null : $("tpan").querySelector<HTMLElement>(".tp-x");
+      if (x) {
+        x.click();
+      } else {
+        void home();
+      }
+      return true;
+    }
     case "crash":
       void home();
       return true;
@@ -107,13 +116,13 @@ async function appBack() {
   return false;
 }
 /* Escape on a computer goes back from a line's page, Add a deck, a drill, a session's end and a stamp book opened from a
-   line, as the back arrow does. The lesson, the ride and everything that opens over a screen have their own */
+   line, as the back arrow does, and closes a station's or line's card on the Trip map. The lesson, the ride and everything that opens over a screen have their own */
 addEventListener("keydown", e => {
   if (e.key !== "Escape" || e.isComposing || e.repeat || lmPin || document.querySelector(".dlg:not(.hid),.sheet:not(.hid),.tipl,#dmenu:not(.hid),#gpop:not(.hid),#carmn")) {
     return;
   }
   const s = cur_() || "";
-  if ((e.target as Element).closest?.("input[type=text],select,textarea") || !(["dk", "imp", "tn", "mw", "done"].includes(s) || s === "book" && !$("bb").classList.contains("hid"))) {
+  if ((e.target as Element).closest?.("input[type=text],select,textarea") || !(["dk", "imp", "tn", "mw", "done"].includes(s) || s === "book" && !$("bb").classList.contains("hid") || s === "trip" && !$("tpan").classList.contains("hid"))) {
     return;
   }
   e.preventDefault();

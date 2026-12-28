@@ -1074,3 +1074,32 @@ test("Your lines is a departure board: the book you ride first with Depart, the 
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test("Escape on a computer, or back on a phone, closes a station's card, then its line's, and only then leaves the map", async () => {
+  for (const device of ["desktop", "android"]) {
+    const { page, context, errors } = await openApp(app, { device });
+    await seed(page, { cards, local: { si: "0", ob: "1" } });
+    await page.evaluate(() => trip());
+    await page.waitForTimeout(400);
+    const back = async () => {
+      if (device === "desktop") await page.keyboard.press("Escape");
+      else await page.goBack();
+      await page.waitForTimeout(300);
+    };
+    await page.evaluate(() => {
+      openLine(1);
+      openStation(Object.keys(tm.net.st).find((s) => linesAt(s).includes(1)), 1);
+    });
+    assert.ok(await page.evaluate(() => !!tm.selSt), "a station's card is open");
+    await back();
+    assert.equal(await page.evaluate(() => tm.selSt), "", device + ": back to the line's card");
+    assert.ok(await page.isVisible("#tpan"));
+    await back();
+    assert.ok(await page.isHidden("#tpan"), device + ": the line's card closes");
+    assert.equal(await page.evaluate(() => cur_()), "trip");
+    await back();
+    assert.equal(await page.evaluate(() => cur_()), device === "desktop" ? "trip" : "home");
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+});
