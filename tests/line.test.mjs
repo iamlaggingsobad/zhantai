@@ -468,3 +468,26 @@ test("rename: a name another deck has is asked again with what you typed", async
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test("a computer: a deck file dropped on Add a deck is read; another kind of file is refused and the app stays", async () => {
+  const { page, context, errors } = await openApp(app, { device: "desktop" });
+  await page.evaluate(() => {
+    localStorage.setItem("ob", "1");
+    $("new").click();
+  });
+  /* a drop on the page beside the box; true when the browser is kept from opening the file itself */
+  const drop = (name, text) => page.evaluate(([name, text]) => {
+    const e = new Event("drop", { bubbles: true, cancelable: true });
+    e.dataTransfer = { types: ["Files"], files: [new File([text], name)] };
+    document.body.dispatchEvent(e);
+    return e.defaultPrevented;
+  }, [name, text]);
+  assert.equal(await drop("photo.png", "x"), true);
+  assert.match(await page.innerText("#msg"), /isn’t a deck file/);
+  assert.ok(await page.isHidden("#map"));
+  assert.equal(await drop("Mine.tsv", cards.slice(0, 12).map((c) => [c.h, c.p, c.e, c.g + "-I-01"].join("\t")).join("\n")), true);
+  await page.waitForSelector("#map:not(.hid)");
+  assert.equal(await page.inputValue("#dn"), "Mine");
+  assert.deepEqual(errors, []);
+  await context.close();
+});

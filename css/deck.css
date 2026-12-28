@@ -279,6 +279,8 @@
 .drop .i{width:34px;height:34px;color:var(--ln-tx)}
 .drop input{display:none}
 .drop b{color:var(--tx)}
+.drop-pc{display:none}
+@media (min-width:1024px){.drop-pc{display:inline}}
 .fl{display:flex;align-items:center;gap:10px;margin-top:10px}
 .fl>span{width:34px;text-align:center;font-size:20px;color:var(--ln-tx);font-weight:700;flex:none}
 .fl select,.fl input{flex:1;min-width:0}
@@ -296,6 +298,7 @@
 .frl b span{font-family:var(--tc);font-weight:900}
 .frl small{display:block;margin-top:2px;color:var(--mut);font-size:13px;line-height:1.35}
 #imp .drop{border-color:var(--ln);border-radius:14px;background:var(--card)}
+#impk.over .drop{border-style:solid;background:var(--ln-soft)}
 .im-f{margin:16px 2px 0;font-size:13.5px;color:var(--mut)}
 .imsum{display:flex;align-items:center;gap:12px;margin-top:12px;border:0;border-radius:14px;background:var(--card)}
 .imsum>div{display:flex;flex-direction:column;min-width:0}

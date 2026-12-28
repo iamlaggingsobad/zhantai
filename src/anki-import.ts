@@ -187,6 +187,40 @@ $("file").onchange = async (e: Event | { target: { files: File[] } }) => {
   }
 };
 
+/* a computer: a deck file dropped anywhere on Add a deck is read as one chosen there. Without this, a file dropped a
+   little beside the box replaced the app in the tab */
+{
+  const over = (on: boolean) => $("impk").classList.toggle("over", on);
+  const files = (e: DragEvent) => !$("imp").classList.contains("hid") && !!e.dataTransfer && [...e.dataTransfer.types].includes("Files");
+  addEventListener("dragover", e => {
+    if (files(e)) {
+      e.preventDefault();
+      over(true);
+    }
+  });
+  addEventListener("dragleave", e => {
+    if (!e.relatedTarget) {
+      over(false);
+    }
+  });
+  addEventListener("drop", e => {
+    if (!files(e)) {
+      return;
+    }
+    e.preventDefault();
+    over(false);
+    const f = e.dataTransfer!.files[0];
+    if (!f || $("impk").classList.contains("hid")) {
+      return;
+    }
+    if (!/\.(apkg|colpkg|txt|csv|tsv)$/i.test(f.name)) {
+      $("msg").textContent = "“" + f.name + "” isn’t a deck file. Choose an .apkg, .txt, .csv or .tsv.";
+      return;
+    }
+    void ($("file").onchange as unknown as FilePick)({ target: { files: [f] } });
+  });
+}
+
 /* the selects' values are numbers as text: they index groups and rows the same way */
 function fillFields(): void {
   const g = groups[$("grp").value as unknown as number];
