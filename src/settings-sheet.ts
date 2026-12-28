@@ -197,11 +197,7 @@ document.querySelectorAll<HTMLInputElement>('#thseg input').forEach(i => i.oncha
   const r = document.documentElement;
   if (v === "system") {
     delete r.dataset.theme;
-    try {
-      localStorage.removeItem("theme");
-    }
-    catch (e) {
-    }
+    LS.del("theme");
   } else {
     r.dataset.theme = v;
     LS.set("theme", v);
@@ -215,11 +211,7 @@ document.querySelectorAll<HTMLInputElement>('#thseg input').forEach(i => i.oncha
    and stamps into fades (html.rm) */
 document.querySelectorAll<HTMLInputElement>('#mtseg input').forEach(i => i.onchange = () => {
   if (i.value === "auto") {
-    try {
-      localStorage.removeItem("motion");
-    }
-    catch (e) {
-    }
+    LS.del("motion");
   } else {
     LS.set("motion", i.value);
   }

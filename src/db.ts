@@ -50,22 +50,155 @@ const tx = async <T,>(s: StoreName, m: IDBTransactionMode, f: (o: IDBObjectStore
     const t = d.transaction(s, m);
     const q = f(t.objectStore(s));
     t.oncomplete = () => res((q && q.result) as T);
-    t.onerror = () => rej(t.error || new Error("the browser refused the save"));
+    t.onerror = e => rej((e.target as IDBRequest).error || t.error || new Error("the browser refused the save"));
     t.onabort = () => rej(t.error || new Error("the browser cancelled the save"));
   });
 };
 const warn = (m: string) => {
   const w = $("warn");
+  delete w.dataset.full;
   w.textContent = "⚠ " + m;
   w.classList.remove("hid");
 };
-$("warn").onclick = () => $("warn").classList.add("hid");
+$("warn").onclick = () => {
+  if ($("warn").dataset.full) {
+    fullShut = Date.now();
+  }
+  $("warn").classList.add("hid");
+};
 /* e: whatever a failed save threw (an Error, or a DOMException from IndexedDB) */
 const saveFail = (e: any) => warn("Couldn’t save your progress (" + ((e && e.message) || e) + "). Use Export progress to keep a copy, and check the browser’s storage is not full or blocked.");
-const dbGet = <S extends StoreName>(s: S, k: IDBValidKey) => tx(s, "readonly", o => o.get(k) as IDBRequest<Stores[S] | undefined>);
-const dbAll = <S extends StoreName>(s: S) => tx(s, "readonly", o => o.getAll() as IDBRequest<Stores[S][]>);
-const dbPut = <S extends StoreName>(s: S, v: Stores[S]) => tx(s, "readwrite", o => o.put(v));
-const dbDel = (s: StoreName, k: IDBValidKey) => tx(s, "readwrite", o => o.delete(k));
+
+/* ---------- a full phone ----------
+   Progress the device refuses to save is held in memory instead: here (answers) and in lsHeld (core.ts: done marks,
+   stamps, choices). Everything reads it from there, so studying goes on and a sync still sends it. A note says it, and
+   it is saved by itself once there is room. Only closing the app before that loses it. */
+type Kept = "prog" | "log" | "revs";
+const dbHeld: { [S in Kept]: Map<IDBValidKey, Stores[S]> } = { prog: new Map(), log: new Map(), revs: new Map() };
+const heldIn = <S extends StoreName>(s: S) => (dbHeld as unknown as Partial<Record<StoreName, Map<IDBValidKey, Stores[S]>>>)[s];
+const anyHeld = () => fullBusy || lsHeld.size + dbHeld.prog.size + dbHeld.log.size + dbHeld.revs.size > 0;
+
+const dbGet = async <S extends StoreName>(s: S, k: IDBValidKey): Promise<Stores[S] | undefined> => {
+  const v = await tx(s, "readonly", o => o.get(k) as IDBRequest<Stores[S] | undefined>);
+  const h = heldIn(s)?.get(k);
+  return h ? structuredClone(h) : v;
+};
+const dbAll = async <S extends StoreName>(s: S): Promise<Stores[S][]> => {
+  const a = await tx(s, "readonly", o => o.getAll() as IDBRequest<Stores[S][]>);
+  const h = heldIn(s);
+  return h?.size ? [...a.filter(x => !h.has(x.id)), ...[...h.values()].map(x => structuredClone(x))] : a;
+};
+const dbPut = async <S extends StoreName>(s: S, v: Stores[S]) => {
+  /* v was read from here (dbGet) and changed, so it has what is held. That goes now, not once v is saved: a retry
+     (saveAgain) in between would put it over v */
+  const h = heldIn(s);
+  const was = h?.get(v.id);
+  h?.delete(v.id);
+  try {
+    return await tx(s, "readwrite", o => o.put(v));
+  }
+  catch (e) {
+    if (was && !h!.has(v.id)) {
+      h!.set(v.id, was);
+    }
+    throw e;
+  }
+};
+const dbDel = (s: StoreName, k: IDBValidKey) => {
+  heldIn(s)?.delete(k);
+  return tx(s, "readwrite", o => o.delete(k));
+};
+/** dbPut for studying: what the device refuses is held and saved later. False: held */
+async function dbKeep<S extends Kept>(s: S, v: Stores[S]): Promise<boolean> {
+  try {
+    await dbPut(s, v);
+    return true;
+  }
+  catch (e) {
+    heldIn(s)!.set(v.id, structuredClone(v));
+    fullSay(isFull(e));
+    return false;
+  }
+}
+
+let fullT = 0;
+let fullBusy = false;
+/** when the note was tapped away: it stays away for five minutes */
+let fullShut = 0;
+const fullStay = (e: Event) => e.preventDefault();
+
+/** something couldn't be saved: says so, and keeps trying. full: because there is no room */
+function fullSay(full: boolean) {
+  if (!anyHeld()) {
+    return;
+  }
+  if (!fullT) {
+    fullT = window.setInterval(() => void saveAgain(), 20e3);
+    addEventListener("beforeunload", fullStay);
+  }
+  const w = $("warn");
+  if (Date.now() - fullShut < 5 * 60e3 || w.dataset.full && !w.classList.contains("hid")) {
+    return;
+  }
+  const b = document.createElement("b");
+  b.append(zhSpan(full ? "儲存空間已滿" : "無法儲存"), full ? " Storage is full." : " Can’t save right now.");
+  w.dataset.full = "1";
+  w.replaceChildren(b, " New progress is kept only while the app is open. " + (full ? "Free some space on this device and it saves by itself." : "It keeps trying by itself."));
+  w.classList.remove("hid");
+}
+
+/** tries again to save what is held */
+async function saveAgain() {
+  if (fullBusy || !anyHeld()) {
+    return;
+  }
+  fullBusy = true;
+  try {
+    for (const s of ["prog", "revs"] as const) {
+      for (const v of [...dbHeld[s].values()]) {
+        // not one that was saved or deleted meanwhile
+        if (heldIn(s)!.get(v.id) === v) {
+          await dbPut(s, v);
+        }
+      }
+    }
+    for (const id of [...dbHeld.log.keys()]) {
+      await logEdit(id as string, l => l || null);
+    }
+  }
+  catch (e) {
+    // still full
+  }
+  const again = (ks: string[]) => ks.forEach(k => {
+    try {
+      localStorage.setItem(k, lsHeld.get(k)!);
+      lsHeld.delete(k);
+    }
+    catch (e) {
+      // still no room for this one
+    }
+  });
+  const marks = ["clSince", "clRevSince"];
+  again([...lsHeld.keys()].filter(k => !marks.includes(k)));
+  // how far the last sync got (clMark): only once all the rest is saved
+  if (lsHeld.size + dbHeld.prog.size + dbHeld.log.size + dbHeld.revs.size === marks.filter(k => lsHeld.has(k)).length) {
+    again(marks.filter(k => lsHeld.has(k)));
+  }
+  fullBusy = false;
+  if (anyHeld()) {
+    return;
+  }
+  clearInterval(fullT);
+  fullT = fullShut = 0;
+  removeEventListener("beforeunload", fullStay);
+  const w = $("warn");
+  if (w.dataset.full) {
+    delete w.dataset.full;
+    w.classList.add("hid");
+  }
+  toast("Saved. Your new progress is on this device now.", 3000);
+}
+document.addEventListener("visibilitychange", () => void saveAgain());
 dbp.then(() => navigator.storage && navigator.storage.persist && navigator.storage.persist()).catch(() => {
 });
 const dbKeys = (s: StoreName) => tx(s, "readonly", o => o.getAllKeys());
@@ -87,16 +220,41 @@ function logAdd(l: LogDay, dn: number, dok: number): LogDay {
   return l;
 }
 /* change a day's counts inside one transaction: answers are saved without waiting for each other, and two saves that
-   both read the count before either wrote it would lose one answer. onlyIfThere: leave a missing day missing (undo) */
-const logEdit = (id: string, f: (l: LogDay | undefined) => LogDay | null) => tx("log", "readwrite", o => {
-  const g = o.get(id) as IDBRequest<LogDay | undefined>;
-  g.onsuccess = () => {
-    const l = f(g.result);
-    if (l) {
-      o.put(l);
+   both read the count before either wrote it would lose one answer. A full phone's count is held (dbKeep).
+   onlyIfThere: leave a missing day missing (undo) */
+async function logEdit(id: string, f: (l: LogDay | undefined) => LogDay | null) {
+  let was: LogDay | undefined;
+  let l: LogDay | null = null;
+  let bad: unknown;
+  try {
+    await tx("log", "readwrite", o => {
+      const g = o.get(id) as IDBRequest<LogDay | undefined>;
+      g.onsuccess = () => {
+        was = dbHeld.log.get(id);
+        l = f(was ? structuredClone(was) : g.result);
+        if (l) {
+          try {
+            o.put(l);
+          }
+          catch (e) {
+            bad = e;
+            o.transaction.abort();
+          }
+        }
+      };
+    });
+    if (was) {
+      dbHeld.log.delete(id);
     }
-  };
-});
+  }
+  catch (e) {
+    if (!l) {
+      throw e;
+    }
+    dbHeld.log.set(id, l);
+    fullSay(isFull(bad || e));
+  }
+}
 const logBump = (id: string, dn: number, dok: number, onlyIfThere?: boolean) => logEdit(id, l => (l || !onlyIfThere) ? logAdd(l || { id, n: 0, ok: 0 }, dn, dok) : null);
 const putMany = <S extends StoreName>(s: S, a: Stores[S][]) => tx(s, "readwrite", o => {
   a.forEach(v => o.put(v));
@@ -119,7 +277,7 @@ const putMany = <S extends StoreName>(s: S, a: Stores[S][]) => tx(s, "readwrite"
 const REV_MS_MAX = 600000;
 /* % 32 (not 36): 256 divides evenly, so every character is equally likely */
 const newId = () => Date.now().toString(36) + "-" + [...crypto.getRandomValues(new Uint8Array(8))].map(b => (b % 32).toString(32)).join("");
-const revPut = (r: Rev) => dbPut("revs", r);
+const revPut = (r: Rev) => dbKeep("revs", r);
 const revGet = (id: string) => dbGet("revs", id);
 const revInt = (v: unknown) => Math.max(0, Math.round(Number.isFinite(+(v as number)) ? +(v as number) : 0));
 const REV_ID = /^[A-Za-z0-9_-]{8,40}$/;
@@ -154,7 +312,11 @@ function revOut(r: Rev): Rev {
 }
 
 /* every answer still to sync */
-const revsQueued = () => tx("revs", "readonly", o => o.index("q").getAll() as IDBRequest<Rev[]>);
+const revsQueued = async () => {
+  const a = await tx("revs", "readonly", o => o.index("q").getAll() as IDBRequest<Rev[]>);
+  const h = dbHeld.revs;
+  return [...a.filter(r => !h.has(r.id)), ...[...h.values()].filter(r => r.q)];
+};
 
 /* the answers a sync is sending right now (cloud.js clPushRevs): the server may already have them */
 const revSending = new Set<string>();

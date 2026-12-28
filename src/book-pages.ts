@@ -33,6 +33,8 @@ const bp = {
 };
 /** whose list was fetched since the start: the account (or sandbox) it was for */
 let bpTried = "";
+/** when that was */
+let bpAt = 0;
 
 /* the owner's sandbox reads them without an account: on Next with this device's unlock token, on this PC (npm run
    serve) straight from plan/books. An account that is signed in outside the sandbox is used as anywhere. */
@@ -86,7 +88,7 @@ async function bpJoin() {
     }
     toast("Books invite: " + message, 5000);
   }
-  localStorage.removeItem("bpInv");
+  LS.del("bpInv");
   bpTried = "";
 }
 
@@ -109,7 +111,9 @@ function bpHas(g: string | undefined) {
   return !!(m && v && v.sections.some(s => s.n === +m[2]));
 }
 
-/** once per start, and after signing in: which volumes there are. Pages that changed, or may no longer be read, go */
+/** at the start, after signing in, and with each sync, once a minute at most: which volumes there are, so access given
+    while the app is open shows without a restart (not while a lesson or the pages are open: they'd change under the
+    reader). Pages that changed, or may no longer be read, go */
 async function bpSync() {
   if (!navigator.onLine || !("caches" in window)) {
     return;
@@ -117,10 +121,11 @@ async function bpSync() {
   await bpJoin();
   await reqCheck();
   const who = bpWho();
-  if (!who || bpTried === who) {
+  if (!who || (bpTried === who && (Date.now() - bpAt < 6e4 || ["bp", "ls"].includes(cur_() || "")))) {
     return;
   }
   bpTried = who;
+  bpAt = Date.now();
   try {
     const { vols } = await bpApi<BooksResult>("/books");
     if (bpWho() !== who) {
@@ -155,8 +160,8 @@ async function bpSync() {
 /** signed out: the pages leave this device too */
 async function bpClear() {
   bpTried = "";
+  LS.del("books");
   try {
-    localStorage.removeItem("books");
     if ("caches" in window) {
       await caches.delete(BP_CACHE);
     }

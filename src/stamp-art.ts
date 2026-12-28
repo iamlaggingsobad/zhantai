@@ -1,16 +1,20 @@
 /* ---------- the real station stamps (車站紀念章, plan/BOOKS.md) ----------
-   For everyone, signed in or not (server/src/art.ts, GET /art; not in the public repo). Downloaded at start, kept
-   offline in the Cache Storage "zt-art" and shown through blob: URLs, one per station code (stamps/R28). Until it is
-   in (first start offline, or no server set up) the app's own drawings show (landmarks.ts). */
+   For everyone, signed in or not (server/src/art.ts, GET /art; not in the public repo). Only what is needed is downloaded
+   (all 136 are 4.6 MB): the lines being studied, and any other stamp when it is drawn on a screen (artStamp). Kept offline
+   in the Cache Storage "zt-art" and shown through blob: URLs, one per station code (stamps/R28). Until one is in, the
+   app's own drawing shows (landmarks.ts), and is swapped for it. */
 const ART_CACHE = "zt-art";
 /** stamps/R28 → a blob: URL of its image */
 const artUrls = new Map<string, string>();
-let artTried = false;
+/** what the server has, key → tag: asked for once per start, when something is needed */
+let artHas: Map<string, string> | null = null;
+/** drawn on a screen without its art */
+const artWant = new Set<string>();
 
 const artOk = () => "caches" in window;
 const artReq = (key: string) => CL.api + "/art/" + key;
 
-/** repaint what shows stamps, once new art is in */
+/** repaint what shows stamps, once art is taken away */
 function artRepaint() {
   if (!$("book").classList.contains("hid")) {
     const from = bookFrom;
@@ -21,11 +25,48 @@ function artRepaint() {
   }
 }
 
-/** at start: the art kept on this device, then what is new on the server */
+/** a station's real stamp in the line's ink. Not on this device yet: what alt draws, while it is fetched and then swapped in */
+function artStamp(sp: MetroStop | null, ink: string, rot: number | undefined, alt: () => string) {
+  const s = realStamp(sp, ink, rot);
+  if (s || !sp || sp.li >= METRO_LINES.length || !artOk() || !clOn()) {
+    return s || alt();
+  }
+  const key = "stamps/" + sp.code;
+  if (artHas && !artHas.has(key)) {
+    // the server has none
+    return alt();
+  }
+  if (!artWant.has(key)) {
+    artWant.add(key);
+    clearTimeout(artT);
+    artT = window.setTimeout(() => void artSync(), 60);
+  }
+  return alt().replace("<svg ", `<svg data-art="${sp.code}" data-li="${sp.li}" data-ink="${escH(ink)}" data-rot="${rot || 0}" `);
+}
+let artT = 0;
+/** the drawings on screen whose art is in now */
+function artSwap() {
+  document.querySelectorAll<SVGElement>("svg[data-art]").forEach(e => {
+    const d = e.dataset;
+    const s = realStamp(stopAtCode(+d.li!, d.art!), d.ink!, +d.rot!);
+    if (s) {
+      e.outerHTML = s;
+    }
+  });
+}
+
+/** ends when the art kept on this device is read */
+let artKept: Promise<void> = Promise.resolve();
+/** at start: the art kept on this device, then what else is needed or has changed */
 async function artOpen() {
   if (!artOk()) {
     return;
   }
+  await (artKept = artRead());
+  artSwap();
+  await artSync();
+}
+async function artRead() {
   try {
     // open() would create an empty cache on a device that never downloaded any art
     const c = await caches.has(ART_CACHE) ? await caches.open(ART_CACHE) : null;
@@ -38,83 +79,117 @@ async function artOpen() {
     }
   }
   catch (e) {
-    return;
+    // no cache here: the drawings stay, or what is needed comes from the server
   }
-  if (artUrls.size) {
-    artRepaint();
-  }
-  await artSync();
 }
 
-/** once per start (and again after a sync, if that one failed): download what is new or changed (most starts: one
-    small list, nothing else). No account data goes with it, so the sandbox may ask too */
-async function artSync() {
-  if (artTried || !artOk() || !clOn() || !navigator.onLine) {
+/** the stamps of the lines being studied: a book ridden last, or with a word answered */
+async function artLines() {
+  const out: string[] = [];
+  const last = LS.get("lastDeck", "");
+  for (const d of await dbAll("decks")) {
+    const li = acicc(d);
+    if (li < 0) {
+      continue;
+    }
+    const p = d.id === last ? null : await dbGet("prog", d.id);
+    if (d.id === last || [p?.c, ...Object.values(p?.m || {})].some(r => Object.keys(r || {}).length)) {
+      out.push(...lineStops(li).map(s => "stamps/" + s.code));
+    }
+  }
+  return out;
+}
+
+let artRun: Promise<void> | null = null;
+let artMore = false;
+/** downloads what is needed and new or changed (most times nothing, or one small list). At start, after a sync or a ride,
+    back online, and when a stamp is drawn without its art. No account data goes with it, so the sandbox may ask too */
+function artSync(): Promise<void> {
+  if (artRun) {
+    artMore = true;
+    return artRun;
+  }
+  return artRun = artGet().catch(() => {
+    // offline or the server is away: the next time
+  }).then(() => {
+    artRun = null;
+    if (artMore) {
+      artMore = false;
+      return artSync();
+    }
+  });
+}
+
+async function artGet() {
+  if (!artOk() || !clOn() || !navigator.onLine) {
     return;
   }
-  artTried = true;
+  await artKept;
+  const want = new Set([...artWant, ...await artLines()]);
+  if (artHas ? [...want].every(k => artUrls.has(k) || !artHas!.has(k)) : !want.size && !artUrls.size) {
+    return;
+  }
   const get = (path: string) => fetch(CL.api + path);
-  try {
+  const tags = JSON.parse(LS.get("artTags", "{}")) as Record<string, string>;
+  if (!artHas) {
     const r = await get("/art");
     if (!r.ok) {
-      artTried = false;
       return;
     }
-    const { items } = await r.json() as ArtList;
-    const tags = JSON.parse(LS.get("artTags", "{}")) as Record<string, string>;
-    const c = await caches.open(ART_CACHE);
-    let changed = false;
-    // what is new or changed, 40 files a request (one request each would run into the rate limit)
-    const need = items.filter(it => tags[it.key] !== it.etag || !artUrls.has(it.key)).map(it => it.key);
-    for (let i = 0; i < need.length; i += 40) {
-      const f = await get("/art?keys=" + need.slice(i, i + 40).map(encodeURIComponent).join(","));
-      if (!f.ok) {
-        // the rest after the next sync
-        artTried = false;
-        break;
-      }
-      for (const it of (await f.json() as ArtList).items) {
-        if (!it.body) {
-          continue;
-        }
-        const blob = new Blob([Uint8Array.from(atob(it.body), ch => ch.charCodeAt(0))], { type: it.type || "image/png" });
-        await c.put(artReq(it.key), new Response(blob, { headers: { "Content-Type": blob.type } }));
-        const old = artUrls.get(it.key);
-        if (old) {
-          URL.revokeObjectURL(old);
-        }
-        artUrls.set(it.key, URL.createObjectURL(blob));
-        tags[it.key] = it.etag;
-        changed = true;
-      }
+    artHas = new Map((await r.json() as ArtList).items.map(it => [it.key, it.etag]));
+  }
+  const c = await caches.open(ART_CACHE);
+  // what is on this device and changed, or is needed and isn't here; 40 files a request (one request each would run into
+  // the rate limit)
+  const need = [...artHas].filter(([k, tag]) => artUrls.has(k) ? tags[k] !== tag : want.has(k)).map(([k]) => k);
+  // what is on a screen now comes first
+  need.sort((a, b) => +artWant.has(b) - +artWant.has(a));
+  for (let i = 0; i < need.length; i += 40) {
+    const f = await get("/art?keys=" + need.slice(i, i + 40).map(encodeURIComponent).join(","));
+    if (!f.ok) {
+      // the rest next time
+      break;
     }
-    // taken off the server: off the device too
-    const keep = new Set(items.map(it => it.key));
-    for (const key of [...artUrls.keys()].filter(k => !keep.has(k))) {
-      await c.delete(artReq(key));
-      URL.revokeObjectURL(artUrls.get(key)!);
-      artUrls.delete(key);
-      delete tags[key];
-      changed = true;
+    for (const it of (await f.json() as ArtList).items) {
+      if (!it.body) {
+        continue;
+      }
+      const blob = new Blob([Uint8Array.from(atob(it.body), ch => ch.charCodeAt(0))], { type: it.type || "image/png" });
+      await c.put(artReq(it.key), new Response(blob, { headers: { "Content-Type": blob.type } }));
+      const old = artUrls.get(it.key);
+      artUrls.set(it.key, URL.createObjectURL(blob));
+      if (old) {
+        URL.revokeObjectURL(old);
+      }
+      tags[it.key] = it.etag;
+      artWant.delete(it.key);
     }
     LS.set("artTags", JSON.stringify(tags));
-    if (changed) {
-      artRepaint();
-    }
+    artSwap();
   }
-  catch (e) {
-    // offline or the server is away: try again after the next sync, or next start
-    artTried = false;
+  // taken off the server: off the device too. One that was never downloaded is not that
+  const gone = [...artUrls.keys()].filter(k => !artHas!.has(k));
+  for (const key of gone) {
+    await c.delete(artReq(key));
+    URL.revokeObjectURL(artUrls.get(key)!);
+    artUrls.delete(key);
+    delete tags[key];
+  }
+  if (gone.length) {
+    LS.set("artTags", JSON.stringify(tags));
+    artRepaint();
   }
 }
+addEventListener("online", () => void artSync());
 
 /** forget all of it (tests; a fresh download next time) */
 async function artClear() {
   artUrls.forEach(u => URL.revokeObjectURL(u));
   artUrls.clear();
-  artTried = false;
+  artWant.clear();
+  artHas = null;
+  LS.del("artTags");
   try {
-    localStorage.removeItem("artTags");
     if (artOk()) {
       await caches.delete(ART_CACHE);
     }

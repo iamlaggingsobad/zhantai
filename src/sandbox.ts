@@ -332,7 +332,7 @@ function sbxStampArt(p: SbxPage, o: Stamp) {
   }
   const ink = "var(--l" + (p.li! + 1) + "-st, var(--l" + (p.li! + 1) + "))";
   const big = o.num ? stationBig(o.num) : o.big || stationBig(0);
-  return realStamp(sp, ink, -8) || lmStamp(sp, ink, big, -8) || stampSVG({ shape: "circle", ink, big, label: sp.zh, rot: -8 });
+  return artStamp(sp, ink, -8, () => lmStamp(sp, ink, big, -8) || stampSVG({ shape: "circle", ink, big, label: sp.zh, rot: -8 }));
 }
 
 /* everything the sandbox owns goes: progress, the day log, the review log and settings (books stay installed) */
@@ -345,6 +345,7 @@ async function sbxWipe() {
   for (const k of [...sbxKeys(), "sbxStOff", "sbxStWas"]) {
     localStorage.removeItem(k);
   }
+  [lsHeld, dbHeld.prog, dbHeld.log, dbHeld.revs].forEach(h => h.clear());
 }
 
 /* reload, and open the panel again afterwards */

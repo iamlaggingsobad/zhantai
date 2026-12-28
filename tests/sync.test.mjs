@@ -383,29 +383,106 @@ test("review log: signing in to an account sends the whole log once", async () =
   assert.deepEqual(A.errors, []);
 });
 
-test("real station stamps: every device downloads them, signed in or not, in a few requests, and keeps them offline", async () => {
-  // a 1×1 PNG for 50 stations: more than one batch of 40
-  const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGP4DwABAQEAWk1v8QAAAABJRU5ErkJggg==";
-  for (let i = 1; i <= 50; i++) {
-    api.exec("INSERT INTO art (key, type, body, etag, updated) VALUES (?, 'image/png', ?, ?, 1) ON CONFLICT (key) DO NOTHING", "stamps/T" + i, png, "e" + i);
-  }
+/* ---- the real station stamps (src/stamp-art.ts): a 1×1 PNG for every station here ---- */
+const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGP4DwABAQEAWk1v8QAAAABJRU5ErkJggg==";
+async function withArt() {
   const A = await openApp(app, { cloud: { api: api.url, googleClientId: api.clientId } });
-  await seed(A.page, { cards });
-  await A.page.evaluate(() => artClear());
-  let n = 0;
-  A.page.on("request", (r) => r.url().includes("/art") && n++);
+  const codes = await A.page.evaluate(() => METRO_BOOKS.flatMap((_, li) => lineStops(li).map((s) => s.code)));
+  assert.equal(codes.length, 136);
+  for (const c of codes) {
+    api.exec("INSERT INTO art (key, type, body, etag, updated) VALUES (?, 'image/png', ?, 'e1', 1) ON CONFLICT (key) DO UPDATE SET etag = 'e1'", "stamps/" + c, PNG);
+  }
+  A.asked = [];
+  A.page.on("request", (r) => r.url().includes("/art") && A.asked.push(decodeURIComponent(r.url().split("/art")[1])));
+  return A;
+}
+const artOn = (page) => page.evaluate(() => [...artUrls.keys()].map((k) => k.slice(7)).sort());
+const noArt = (A) => A.context.route("**/*", (r) => /\/art(\?|$)/.test(r.request().url()) ? r.abort() : r.fallback());
+/** a start of the app, with its stamps settled */
+async function again(A) {
+  A.asked.length = 0;
+  await A.page.reload();
+  await A.page.waitForFunction(() => typeof artSync === "function" && appReady);
+  await A.page.evaluate(() => artKept.then(() => artSync()));
+}
+
+test("real station stamps: none at a first start, then the lines being studied, in a few requests", async () => {
+  const A = await withArt();
   await A.page.evaluate(() => artSync());
-  assert.equal(await A.page.evaluate(() => clSignedIn()), false, "signed out");
-  assert.equal(await A.page.evaluate(() => artUrls.size), 50, "every stamp is on the device");
-  assert.ok(n <= 4, "the list and two batches, not a request per file: " + n);
-  assert.equal(await A.page.evaluate(async () => (await (await caches.open("zt-art")).keys()).length), 50, "kept for offline use");
-  n = 0;
-  await A.page.evaluate(() => {
-    artTried = false;
-    return artSync();
-  });
-  assert.equal(n, 1, "nothing new: only the list");
+  assert.deepEqual(A.asked, [], "a new device downloads none, nor their list");
+
+  await seed(A.page, { cards });
+  await A.page.evaluate(() => artSync());
+  assert.deepEqual(await artOn(A.page), [], "a book added but not begun");
+
+  await A.page.evaluate(() => dbPut("prog", { id: "d1", c: {}, m: { h: { 0: { b: 1, d: 1, s: 1, r: 1, w: 0, t: 1 } } } }));
+  await again(A);
+  const red = await artOn(A.page);
+  assert.equal(red.length, 29);
+  assert.ok(red.every((c) => c[0] === "R"), "Book 1's line and no other: " + red);
+  assert.equal(A.asked.length, 2, "the list and one batch, not a request per file: " + A.asked);
+  assert.equal(await A.page.evaluate(async () => (await (await caches.open("zt-art")).keys()).length), 29, "kept for offline use");
+  await again(A);
+  assert.deepEqual(A.asked, [""], "nothing new: only the list");
+  await A.page.evaluate(() => artSync());
+  assert.deepEqual(A.asked, [""], "and once per start");
   assert.deepEqual(A.errors, []);
+  await A.context.close();
+});
+
+test("real station stamps: one of another line comes when it is on screen, and shows offline after that", async () => {
+  const A = await withArt();
+  await seed(A.page, { cards, local: { stamps: '{"tone":"2026-11-30","S:G19":"2026-12-01","S:BL23":"2026-12-02"}' } });
+  /* the page of the book with this station; no line but the Red one has its book on this device */
+  const show = (li, code) => A.page.evaluate(async ([li, code]) => {
+    await openBook("Milestones");
+    bkSel = "line:" + li;
+    bkPage = Math.floor(lineStops(li).findIndex((s) => s.code === code) / perView());
+    bkPaint();
+  }, [li, code]);
+  const cell = (code) => `#bkb .bkcell[data-id="S:${code}"] svg`;
+  await show(1, "G19");
+  await A.page.waitForSelector(cell("G19") + ".st-real", { state: "attached" });
+  assert.deepEqual(await artOn(A.page), ["G19"], "that one only: the Blue line's isn't on screen");
+  // offline from now on, also after a restart
+  await noArt(A);
+  await again(A);
+  await show(1, "G19");
+  await A.page.waitForSelector(cell("G19") + ".st-real", { state: "attached" });
+  await show(2, "BL23");
+  await A.page.waitForSelector(cell("BL23"), { state: "attached" });
+  await A.page.evaluate(() => artSync());
+  assert.equal(await A.page.locator(cell("BL23") + ".st-real").count(), 0, "one never seen shows the app's drawing");
+  assert.deepEqual(await artOn(A.page), ["G19"]);
+  assert.deepEqual(A.errors, []);
+  await A.context.close();
+});
+
+test("real station stamps: a device that has them all from an older version keeps them, changed ones renewed", async () => {
+  const A = await withArt();
+  await A.page.evaluate(async (png) => {
+    const c = await caches.open("zt-art");
+    const tags = {};
+    const b = Uint8Array.from(atob(png), (x) => x.charCodeAt(0));
+    for (const { code } of METRO_BOOKS.flatMap((_, li) => lineStops(li))) {
+      await c.put(artReq("stamps/" + code), new Response(new Blob([b], { type: "image/png" }), { headers: { "Content-Type": "image/png" } }));
+      tags["stamps/" + code] = "e1";
+    }
+    LS.set("artTags", JSON.stringify(tags));
+  }, PNG);
+  await again(A);
+  assert.equal((await artOn(A.page)).length, 136, "all still here, without a book");
+  assert.deepEqual(A.asked, [""], "only the list");
+  api.exec("UPDATE art SET etag = 'e2' WHERE key = 'stamps/BR05'");
+  api.exec("DELETE FROM art WHERE key = 'stamps/Y20'");
+  await again(A);
+  assert.deepEqual(A.asked, ["", "?keys=stamps/BR05"]);
+  assert.equal((await artOn(A.page)).includes("Y20"), false, "taken off the server: off the device");
+  await noArt(A);
+  await again(A);
+  assert.equal((await artOn(A.page)).length, 135, "offline: every one still shows");
+  assert.deepEqual(A.errors, []);
+  await A.context.close();
 });
 
 /* ---- lesson progress and the picks on Home's card (LSN_DECK and PICK_DECK in src/cloud.ts) ---- */

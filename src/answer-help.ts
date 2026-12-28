@@ -493,8 +493,7 @@ $("mnote").addEventListener("input", () => {
     (prog!.u || (prog!.u = {}))[i] = { t: v.trim(), at: Date.now() };
     LS.set("lastEdit", String(Date.now()));
     try {
-      await dbPut("prog", prog!);
-      $("mnst").textContent = "Saved";
+      $("mnst").textContent = await dbKeep("prog", prog!) ? "Saved" : "Not saved yet";
     }
     catch (e) {
       $("mnst").textContent = "Couldn’t save";

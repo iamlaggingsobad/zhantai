@@ -47,7 +47,7 @@ async function record(i: number, m: string, ok: boolean, fix: boolean, hint: boo
       c.d = addDays(sod(), 3);
     }
   }
-  await dbPut("prog", prog!);
+  await dbKeep("prog", prog!);
   await logBump(today(), fix ? 0 : 1, ok && !hint ? 1 : 0);
   return revLog(i, m, g, c, now, t0, fs ? st0 : null, fs, fix, was);
 }
@@ -430,7 +430,7 @@ async function undo() {
       await logBump(today(), -1, L.r === "ok" && !L.h ? -1 : 0, true);
       await revUndo(rv && rv.id);
       LS.set("lastEdit", String(Date.now()));
-      await dbPut("prog", prog!);
+      await dbKeep("prog", prog!);
     }
   }
   hist = hist.filter(h => h.card !== L.card);

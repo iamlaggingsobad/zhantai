@@ -438,6 +438,17 @@ async function clPush() {
   return ch.length;
 }
 
+/** how far a pull got. While a full phone holds progress in memory only (db.ts), this is too: a start after that was lost
+    pulls everything again */
+function clMark(k: "clSince" | "clRevSince", v: string) {
+  if (anyHeld()) {
+    LS.del(k);
+    lsHeld.set(k, v);
+  } else {
+    LS.set(k, v);
+  }
+}
+
 async function clPull() {
   const ds = await dbAll("decks");
   /* a book installed since the last sync may already have progress on the server, and an update may know picks the
@@ -555,7 +566,7 @@ async function clPull() {
   sentSave(sent);
   /* the next pull starts 5 minutes early: a push that started before this pull may still be writing rows stamped
      with its start time. Pulling a row twice is harmless (the merge above keeps the newer record). */
-  LS.set("clSince", String(Math.max(0, now - 5 * 60000)));
+  clMark("clSince", String(Math.max(0, now - 5 * 60000)));
   LS.set("clDecks", keys);
   return pulled;
 }
@@ -569,12 +580,10 @@ async function clPull() {
    restored from a backup (rs), which the server stores unmoved. */
 const revsDone = (sent: { id: string; v: number }[], skew: number, now: number) => tx("revs", "readwrite", o => {
   for (const s of sent) {
-    const g = o.get(s.id);
-    g.onsuccess = () => {
-      const r = g.result;
+    const done = (r: Rev | undefined) => {
       /* only if it wasn't changed (Undo) while the push was on its way */
       if (!r || int0(r.v) !== s.v) {
-        return;
+        return false;
       }
       if (r.sy == null && now && !r.rs) {
         r.t = fixTime(int0(r.t), skew, now);
@@ -582,7 +591,18 @@ const revsDone = (sent: { id: string; v: number }[], skew: number, now: number) 
       delete r.q;
       delete r.rs;
       r.sy = int0(r.v);
-      o.put(r);
+      return true;
+    };
+    /* held by a full phone (db.ts): saved like this once there is room */
+    if (dbHeld.revs.has(s.id)) {
+      done(dbHeld.revs.get(s.id));
+      continue;
+    }
+    const g = o.get(s.id) as IDBRequest<Rev | undefined>;
+    g.onsuccess = () => {
+      if (done(g.result)) {
+        o.put(g.result);
+      }
     };
   }
 });
@@ -674,7 +694,7 @@ async function clPullRevs() {
     after = r.next;
   } while (after);
   /* 5 minutes early, like the cards: a push still being written is picked up next time */
-  LS.set("clRevSince", String(Math.max(0, now - 5 * 60000)));
+  clMark("clRevSince", String(Math.max(0, now - 5 * 60000)));
   return n;
 }
 
@@ -744,7 +764,7 @@ async function clSyncOnce(quiet?: boolean): Promise<SyncDone> {
   }
   catch (e: any) {
     paintAcct("Couldn’t sync: " + e.message);
-    banner("sync", "bad", "Couldn’t sync", "Your progress is safe on this device (" + e.message + ").", { label: "Try again", fn: () => cloudSync() });
+    banner("sync", "bad", "Couldn’t sync", anyHeld() ? "This device is full, so new progress isn’t saved on it yet." : "Your progress is safe on this device (" + e.message + ").", { label: "Try again", fn: () => cloudSync() });
   }
   finally {
     clBusy = false;
@@ -755,6 +775,8 @@ async function clSyncOnce(quiet?: boolean): Promise<SyncDone> {
 /* ---- signing in and out ---- */
 
 function clForget() {
+  /* and what a full phone holds of the account (core.ts) */
+  [...lsHeld.keys()].filter(k => /^(cl|req|books$)/.test(k)).forEach(k => lsHeld.delete(k));
   bpTried = "";
   unbanner("sync");
   ["clTok", "clUser", "clCode", "clSince", "clSent", "clInit", "clLast", "clDecks", "clSkew", "clRevSince", "clRevFull", "books", "reqSt", "reqAt", "reqGo"].forEach(k => {
@@ -1142,7 +1164,7 @@ $("cdlgr").onclick = async () => {
   }
   try {
     await api<OkResult>("DELETE", "/me/code");
-    localStorage.removeItem("clCode");
+    LS.del("clCode");
     LS.set("clUser", JSON.stringify({ ...(clUser() || {}), code: false }));
     $("cdlgo").click();
   }

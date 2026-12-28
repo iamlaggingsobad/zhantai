@@ -51,9 +51,10 @@ async function signedIn(sub, net) {
   await o.page.waitForFunction(() => !!localStorage.getItem("clLast"));
   return o;
 }
-/* answers one card right, in pinyin */
-async function answerOne(page) {
+/* answers one card right, in pinyin; begun: once the session has started */
+async function answerOne(page, begun) {
   await startSession(page, "p");
+  await begun?.();
   await page.fill("#ansbox input", await page.evaluate(() => cur.c.p));
   await page.click("#go");
   await page.waitForSelector("#fb.ok");
@@ -194,6 +195,134 @@ test("a slow list of books doesn't hold up the home screen", async () => {
   await page.evaluate(() => trip());
   await openLines(page);
   await page.waitForSelector("#ghnew .gh-row", { timeout: 10000 });
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+/* ---- a full phone: the browser refuses every save (localStorage and IndexedDB) until there is room ---- */
+/** runs before the app: window.phoneFull(true) fills the phone, phoneFull(false) makes room */
+function fullPhone() {
+  let full = false;
+  window.phoneFull = (on) => (full = on);
+  const refuse = (o, k) => {
+    const real = o[k];
+    o[k] = function (...a) {
+      if (full) {
+        throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
+      }
+      return real.apply(this, a);
+    };
+  };
+  refuse(Storage.prototype, "setItem");
+  refuse(IDBObjectStore.prototype, "put");
+}
+const fill = (page) => page.evaluate(async () => {
+  // the book's word types are saved once after it is installed: not what this is about
+  await deckMetaAll();
+  phoneFull(true);
+});
+const progress = (page) => page.evaluate(async () => ({
+  tick: !!lsMap("lsOk")["b1.l01.t1"], fin: !!lsMap("lsFin").B1L01, stamp: !!stampsGot().perfect, card: LS.get("idCard", ""),
+  word: getRec((await dbGet("prog", "d1")) || { c: {} }, "h", 0)?.s || 0, day: (await logs())[today()]?.n || 0, revs: (await dbAll("revs")).length,
+}));
+const ALL = { tick: true, fin: true, stamp: true, card: "octo", word: 2, day: 2, revs: 2 };
+/** a tick, a finished lesson, a stamp, a card choice and two answers */
+const study = (page) => page.evaluate(async () => {
+  await openDeck("d1");
+  lsMark("b1.l01.t1");
+  lsAdd("lsFin", ["B1L01"]);
+  award("perfect");
+  pickSet("idCard", "octo");
+  await record(0, "h", true, false, false);
+  await record(0, "h", true, false, false);
+  await home();
+});
+
+test("a full phone: ticks, stamps, a card choice and answers are kept while the app is open, it says so, and they are saved once there is room", async () => {
+  const { page, context, errors } = await openApp(app, { init: fullPhone });
+  await seed(page, { cards });
+  assert.ok(await page.evaluate(() => Object.hasOwn(CARDS, "octo")));
+  await fill(page);
+  await study(page);
+  assert.deepEqual(await progress(page), ALL, "all of it still counts after going Home");
+  assert.match(await page.innerText("#warn"), /儲存空間已滿 Storage is full\. New progress is kept only while the app is open\. Free some space/);
+  assert.equal(await page.isVisible("#warn"), true);
+
+  // tapped away, it stays away for a while; what is held doesn't depend on it
+  await page.click("#warn");
+  await page.evaluate(() => lsMark("b1.l01.v1"));
+  assert.equal(await page.isVisible("#warn"), false);
+  await page.evaluate(() => { fullShut = Date.now() - 6 * 60e3; lsMark("b1.l01.t2"); });
+  assert.equal(await page.isVisible("#warn"), true, "said again five minutes later");
+
+  // still full: nothing lost by trying
+  await page.evaluate(() => saveAgain());
+  assert.deepEqual(await progress(page), ALL);
+
+  await page.evaluate(() => { phoneFull(false); document.dispatchEvent(new Event("visibilitychange")); });
+  await page.waitForFunction(() => !anyHeld());
+  assert.equal(await page.isVisible("#warn"), false, "the note goes");
+  assert.match(await page.innerText("#toast"), /Saved/);
+  await page.reload();
+  await page.waitForFunction(() => typeof home === "function");
+  assert.deepEqual(await progress(page), ALL, "saved: there after a restart");
+  assert.deepEqual(await page.evaluate(() => Object.keys(lsMap("lsOk")).sort()), ["b1.l01.t1", "b1.l01.t2", "b1.l01.v1"]);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("a full phone: Undo takes a held answer back", async () => {
+  const { page, context, errors } = await openApp(app, { init: fullPhone });
+  await seed(page, { cards, local: { si: "0", aa: "0", rb: "0" } });
+  await answerOne(page, () => fill(page));
+  await page.evaluate(() => lastRec.p);
+  assert.equal(await answered(page), 1);
+  await page.evaluate(() => undo());
+  assert.equal(await answered(page), 0);
+  assert.deepEqual(await page.evaluate(async () => [(await logs())[today()]?.n || 0, (await dbAll("revs")).length, (await revsQueued()).length]), [0, 0, 0]);
+  await page.evaluate(() => { phoneFull(false); return saveAgain(); });
+  assert.equal(await page.evaluate(() => anyHeld()), false);
+  assert.equal(await answered(page), 0);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("a full phone with an account: a sync still sends it all, and after a restart it comes back from the account", async () => {
+  const cloud = { api: api.url, googleClientId: api.clientId };
+  const { page, context, errors } = await openApp(app, { init: fullPhone, cloud });
+  await seed(page, { cards });
+  await page.evaluate((c) => onGoogle({ credential: c }), await api.googleToken("full"));
+  await page.evaluate(() => cloudSync());
+  await fill(page);
+  await study(page);
+  const r = await page.evaluate(() => cloudSync());
+  assert.ok(r && r.pushed > 0, "sent");
+  assert.equal(await page.evaluate(async () => (await revsQueued()).length), 0, "the answers' log too");
+  // closed before there was room: this device never saved any of it
+  await page.reload();
+  await page.waitForFunction(() => typeof cloudSync === "function" && clSignedIn());
+  await page.evaluate(() => cloudSync());
+  const p = await progress(page);
+  assert.deepEqual({ ...p, day: ALL.day }, ALL);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("a full phone: signing out drops what was held of the account, and another tab's newer ticks aren't lost", async () => {
+  const { page, context, errors } = await openApp(app, { init: fullPhone });
+  await seed(page, { cards });
+  const r = await page.evaluate(() => {
+    phoneFull(true);
+    LS.set("clUser", "someone");
+    lsMark("b1.l01.t1");
+    LS.set("goal", "30");
+    clForget();
+    // another tab got its own tick and goal saved
+    dispatchEvent(new StorageEvent("storage", { key: "lsOk", newValue: '{"b1.l01.t2":1}' }));
+    dispatchEvent(new StorageEvent("storage", { key: "goal", newValue: "40" }));
+    return [LS.get("clUser", ""), Object.keys(lsMap("lsOk")).sort(), lsHeld.has("goal")];
+  });
+  assert.deepEqual(r, ["", ["b1.l01.t1", "b1.l01.t2"], false]);
   assert.deepEqual(errors, []);
   await context.close();
 });

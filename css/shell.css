@@ -73,6 +73,8 @@ html.tabs-on .app{padding-bottom:calc(78px + env(safe-area-inset-bottom) + var(-
 .bn.warn .bn-a{background:var(--gold)}
 .bn-a:hover{filter:brightness(1.08)}
 #warn.bn{display:block;margin-top:12px;cursor:pointer;text-align:left;font-size:14.5px}
+/* a lesson and the book pages cover the whole screen: there it stands over their foot, where toasts do */
+html[data-scr=ls] #warn,html[data-scr=bp] #warn{position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:40;max-width:640px;margin:0 auto}
 
 /* ---------- toasts: a card that follows the theme (light card in light mode, dark card in dark), with a dot in the
    colour of the line you ride (ink before any book); overlays.css places it ---------- */

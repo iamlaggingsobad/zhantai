@@ -13,7 +13,30 @@ const stOpen = (q: StQ) => q.it.k === "free";
 /** a stamp was earned here: closing redraws the screen behind (closeLesson) */
 let stNew = false;
 
-const stKeep = () => LS.set("stAt", st && !st.end && (st.at || st.said) ? JSON.stringify(st) : "");
+/** the tests left half way are kept, each by its stop: this many, the oldest goes first */
+const ST_KEEP = 10;
+function stLeft(): Record<string, StRun> {
+  try {
+    const o = JSON.parse(LS.get("stAt", "")) as Record<string, StRun> | StRun;
+    // before there was one for each stop, the only one was kept as it is
+    return typeof o.code === "string" ? { [o.code]: o as StRun } : o as Record<string, StRun>;
+  }
+  catch (e) {
+    // nothing kept
+    return {};
+  }
+}
+function stKeep() {
+  const all = stLeft();
+  if (st) {
+    delete all[st.code];
+    if (!st.end && (st.at || st.said)) {
+      all[st.code] = st;
+    }
+  }
+  const left = Object.entries(all).slice(-ST_KEEP);
+  LS.set("stAt", left.length ? JSON.stringify(Object.fromEntries(left)) : "");
+}
 const stSets = (l: Lesson) => l.parts.flatMap(p => p.sets || []);
 const stFrom = (s: LsSet): StQ[] => s.items.map(it => ({ it, ask: s.ask || s.en, read: s.read ? [s.read].flat() : undefined, pic: s.pic, hear: it.hear || s.hear }));
 
@@ -169,14 +192,7 @@ async function openStop(code: string, did: string) {
   $("lsm").replaceChildren(lsEl("p", "ls-msg", "Loading…"));
   lsShut();
   show_("ls");
-  let was: StRun | null = null;
-  try {
-    was = JSON.parse(LS.get("stAt", "")) as StRun;
-  }
-  catch (e) {
-    // nothing kept
-  }
-  const next = was?.code === code ? was : await stMake(d, li, code, p);
+  const next = stLeft()[code] || await stMake(d, li, code, p);
   if (run !== ls.run) {
     return;
   }
@@ -318,7 +334,7 @@ function stDone() {
   const box = lsEl("div", "ls-w ls-end");
   if (pass) {
     const s = lsEl("div", "ls-stamp");
-    s.innerHTML = realStamp(sp, ink) || lmStamp(sp, ink, stopKind(sp.plan!).zh) || stampSVG({ shape: "circle", ink, big: stopKind(sp.plan!).zh, label: sp.zh });
+    s.innerHTML = artStamp(sp, ink, 0, () => lmStamp(sp, ink, stopKind(sp.plan!).zh) || stampSVG({ shape: "circle", ink, big: stopKind(sp.plan!).zh, label: sp.zh }));
     box.append(s);
   }
   const h = lsEl("h2", "", pass ? had ? "Still got it" : "Stamped" : "Not yet");

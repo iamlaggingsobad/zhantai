@@ -76,6 +76,41 @@ test("signed out, or not allowed: no Book pages button, and the pages can't be o
   await o.context.close();
 });
 
+test("access given while the app is open shows without a restart; an open lesson isn't changed under its reader", async () => {
+  const { page, context, errors } = await signedIn("later", false, { device: PHONE });
+  await page.evaluate(() => home());
+  /* back to the app after a while: a sync, and the list with it */
+  const back = () => page.evaluate(async () => {
+    bpAt = Math.min(bpAt, Date.now() - 61e3);
+    LS.set("clLast", "0");
+    document.dispatchEvent(new Event("visibilitychange"));
+    await clRun;
+    await new Promise((ok) => setTimeout(ok, 300));
+  });
+  await back();
+  assert.equal(await page.evaluate(() => bpHas("B1L01")), false);
+  api.exec("UPDATE users SET books_at = 1 WHERE email = 'later@example.com'");
+  let n = 0;
+  page.on("request", (r) => /\/books$/.test(r.url()) && n++);
+  await page.evaluate(() => bpSync());
+  assert.equal(n, 0, "not asked again within a minute");
+  await back();
+  assert.equal(n, 1);
+  assert.equal(await page.evaluate(() => bpHas("B1L01")), true, "open without a restart");
+  await page.evaluate(() => openDeck("d1"));
+  assert.equal(await page.isVisible("#bpgo"), true, "Book pages on the line page");
+
+  api.exec("UPDATE users SET books_at = NULL WHERE email = 'later@example.com'");
+  await page.click("#bpgo");
+  await back();
+  assert.equal(await page.evaluate(() => bpHas("B1L01")), true, "taken back only once the pages are shut");
+  await page.click("#bpb");
+  await back();
+  assert.equal(await page.evaluate(() => bpHas("B1L01")), false);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("allowed: the lesson opens on its first page; next, swipe, workbook, lesson list, and back", async () => {
   const { page, context, errors } = await signedIn("reader", true, { device: PHONE });
   await page.click("#bpgo");

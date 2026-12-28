@@ -353,6 +353,37 @@ test("a test left after a wrong answer counts it: it goes on with the next quest
   await context.close();
 });
 
+test("a test left half way is still there after another stop's test, and one kept by an older version is too", async () => {
+  const { page, context, errors } = await open("");
+  // left by the version that kept only one: Lesson 1's review, one answered
+  await stop(page, "R22");
+  await answer(page);
+  await page.click("#lsnx");
+  const q = await page.evaluate(() => { LS.set("stAt", JSON.stringify(st)); return st.qs[1].it.q; });
+  await page.click("#lsb");
+
+  await stop(page, "R22A");
+  await page.click("#lsnx");
+  await answer(page, false);
+  await page.click("#lsb");
+  await stop(page, "R22");
+  assert.match(await page.innerText("#lsm"), /2 of /, "goes on at its second question");
+  assert.equal(await page.evaluate(() => st.qs[st.at].it.q), q, "the same questions");
+  await page.click("#lsb");
+  await stop(page, "R22A");
+  assert.match(await page.innerText("#lsm"), /2 of /);
+  assert.deepEqual(await page.evaluate(() => st.miss), [0], "with its wrong answer");
+
+  // finished: only that one is forgotten
+  await page.evaluate(() => stDone());
+  assert.deepEqual(await page.evaluate(() => Object.keys(stLeft())), ["R22"]);
+  // ten at most, the oldest goes
+  await page.evaluate(() => { for (let i = 0; i < 12; i++) { st = { ...st, code: "T" + i, end: false, at: 1 }; stKeep(); } });
+  assert.deepEqual(await page.evaluate(() => Object.keys(stLeft())), Array.from({ length: 10 }, (_, i) => "T" + (i + 2)));
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("a long lesson opens by its half: its dialogue, words and grammar; the practice comes with the second", async () => {
   const { page, context, errors } = await open("halves");
   const parts = async (half) => {

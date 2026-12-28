@@ -399,10 +399,14 @@ async function lsTrack(page: number) {
   if (had) {
     return had;
   }
-  const url = URL.createObjectURL(await lsPage(vol, page));
-  if (run === ls.run) {
-    lsTracks.set(key, url);
+  const b = await lsPage(vol, page);
+  if (run !== ls.run) {
+    // closed meanwhile: an address made now would never be let go
+    throw new Error("closed");
   }
+  // a second tap while it loaded: one address for both
+  const url = lsTracks.get(key) || URL.createObjectURL(b);
+  lsTracks.set(key, url);
   return url;
 }
 
@@ -436,7 +440,7 @@ async function lsPlay([page, from, to]: LsAu, stop: () => void, at?: (t: number)
     url = await lsTrack(page);
   }
   catch (e) {
-    return false;
+    return turn !== lsTurn;
   }
   if (turn !== lsTurn) {
     return true;
@@ -835,14 +839,21 @@ async function lsQuiz(ws: string[]) {
   const g = ls.g;
   lsHush();
   await openDeck(ls.did);
-  if ([...$("lf").options].some(x => x.value === g)) {
-    pickLesson(g);
-  }
   // words, not sentences, this once
   $("sm").checked = false;
   lsWords = new Set(ws);
   lsRet = g;
-  start();
+  // this lesson's cards, for these words only: the lesson picked on the book stays as it is
+  const picked = lr;
+  if ([...$("lf").options].some(x => x.value === g)) {
+    lr = [g, g];
+  }
+  try {
+    start();
+  }
+  finally {
+    lr = picked;
+  }
 }
 
 /* ---------- a grammar point or a practice set: opened one by one ---------- */

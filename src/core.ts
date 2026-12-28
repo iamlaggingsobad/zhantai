@@ -163,7 +163,14 @@ function loadJS(src: string): Promise<unknown> {
   }));
 }
 const need = (k: keyof typeof LIBS) => LIBS[k].reduce((p: Promise<unknown>, src) => p.then(() => loadJS(src)), Promise.resolve());
+/* what a full phone refused to keep: held here while the app is open, read back like the rest, and saved again once there
+   is room (saveAgain in db.ts, which also says so) */
+const lsHeld = new Map<string, string>();
 const LS = { get<T extends string | null>(k: string, d: T): string | T {
+    const h = lsHeld.get(k);
+    if (h != null) {
+      return h;
+    }
     try {
       const v = localStorage.getItem(k);
       return v == null ? d : v;
@@ -174,10 +181,47 @@ const LS = { get<T extends string | null>(k: string, d: T): string | T {
   }, set(k: string, v: string) {
     try {
       localStorage.setItem(k, v);
+      lsHeld.delete(k);
+    }
+    catch (e) {
+      lsHeld.set(k, v);
+      if (isFull(e) && document.readyState === "loading") {
+        // db.ts isn't in yet
+        document.addEventListener("DOMContentLoaded", () => fullSay(true), { once: true });
+      } else if (isFull(e)) {
+        fullSay(true);
+      }
+    }
+  }, del(k: string) {
+    lsHeld.delete(k);
+    try {
+      localStorage.removeItem(k);
     }
     catch (e) {
     }
   } };
+/** a save refused because the storage is full (Firefox has a name of its own for it) */
+const isFull = (e: unknown) => /quota/i.test((e as DOMException | null)?.name || "");
+/* another tab saved the same thing meanwhile: done marks and stamps add up; of anything else the newer one stays */
+addEventListener("storage", e => {
+  if (e.key == null) {
+    lsHeld.clear();
+    return;
+  }
+  const h = lsHeld.get(e.key);
+  if (h == null) {
+    return;
+  }
+  lsHeld.delete(e.key);
+  if (e.newValue && ["lsOk", "lsFin", "stamps"].includes(e.key)) {
+    try {
+      lsHeld.set(e.key, JSON.stringify({ ...JSON.parse(e.newValue), ...JSON.parse(h) }));
+    }
+    catch (x) {
+      lsHeld.set(e.key, h);
+    }
+  }
+});
 
 /* less motion: Settings › Reduce motion On (LS motion "less"), or on Auto the device's own Reduce Motion
    (design/DESIGN-RULES.md D9). html.rm says the same to the CSS (set early by index.html's head script, kept here when

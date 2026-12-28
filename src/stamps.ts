@@ -413,7 +413,7 @@ function bkCell(o: Stamp, li: number | null, got: Record<string, string>, i: num
     // the line's stamp ink: its colour, a deeper shade for the two yellow lines on white paper (--l4-st, --l5-st)
     const ink = "var(--l" + (li! + 1) + "-st, var(--l" + (li! + 1) + "))";
     st.innerHTML = station
-      ? realStamp(sp, ink, o.rot) || lmStamp(sp, ink, o.num ? stationBig(o.num) : o.big || stationBig(0), o.rot) || stampSVG({ shape: "circle", ink, big: o.num ? stationBig(o.num) : o.big || stationBig(0), label: name, rot: o.rot })
+      ? artStamp(sp, ink, o.rot, () => lmStamp(sp, ink, o.num ? stationBig(o.num) : o.big || stationBig(0), o.rot) || stampSVG({ shape: "circle", ink, big: o.num ? stationBig(o.num) : o.big || stationBig(0), label: name, rot: o.rot }))
       : stampSVG({ ...o, label: "", date: o.shape === "circle" ? fmtD(got[o.id] || o.date) : "" });
     if (seal) {
       st.insertAdjacentHTML("beforeend", '<span class="bk-seal" aria-hidden="true"><span lang="zh-TW">滿</span><span lang="zh-TW">分</span></span>');

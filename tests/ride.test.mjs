@@ -212,3 +212,23 @@ test("Depart tapped while Home is drawn again still leaves, and a second tap cha
   assert.deepEqual(r, ["quiz", true, 0, 0]);
   assert.deepEqual(errors, []);
 });
+
+test("a warm-up after listening practice still has every review, also words without a recording", async () => {
+  const { page, context, errors } = await open({ 0: DUE, 1: DUE, 2: DUE });
+  await page.evaluate(async () => {
+    const d = await dbGet("decks", "d1");
+    d.cards.forEach((c, i) => { c.a = i === 1 ? "x.mp3" : ""; });
+    await dbPut("decks", d);
+    await openDeck("d1");
+    $("plis").click();
+  });
+  assert.deepEqual(await page.evaluate(() => [cur_(), sess.ao, cur.i]), ["quiz", true, 1], "listening: the word with a recording");
+  await page.evaluate(() => home());
+  await page.waitForSelector("#tdl button");
+  assert.match((await stops(page))[0], /Warm-up/);
+  await page.evaluate(() => depart());
+  await page.waitForFunction(() => cur_() === "quiz" && !sess.ao);
+  assert.equal(await page.evaluate(() => queue.length + 1), 3);
+  assert.deepEqual(errors, []);
+  await context.close();
+});

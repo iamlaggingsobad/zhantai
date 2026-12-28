@@ -619,7 +619,7 @@ function start(weak?: boolean) {
   total = 0;
   seen = new Set();
   missed = [];
-  $("qn").textContent = reviewAhead ? "Nothing is due " + (lr ? "in " + $("lrs").textContent.split(" · ")[0] + " " : "") + "right now, so you’re reviewing ahead." : "Today’s new-word limit (" + cap + ") is reached, so this session is reviews only.";
+  $("qn").textContent = reviewAhead && only ? "None of these words are due yet, so you’re reviewing ahead." : reviewAhead ? "Nothing is due " + (lr ? "in " + $("lrs").textContent.split(" · ")[0] + " " : "") + "right now, so you’re reviewing ahead." : "Today’s new-word limit (" + cap + ") is reached, so this session is reviews only.";
   $("qn").classList.toggle("hid", !reviewAhead && !(capped && !fresh.length));
   show_("quiz");
   next();

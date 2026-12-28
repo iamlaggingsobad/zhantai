@@ -189,6 +189,59 @@ test("words: the quiz keeps to them and comes back to the lesson", async () => {
   await context.close();
 });
 
+test("Quiz me on an old lesson leaves the lesson picked on the book alone", async () => {
+  const { page, context, errors } = await open("quizold");
+  await page.click("#lsb");
+  const picked = () => page.evaluate(() => [LS.get("lr_d1", ""), $("lf").value, $("lt").value, lr]);
+  const to = await page.evaluate(() => { const o = [...$("lf").options].map((x) => x.value).find((x) => x !== "B1L01"); pickLesson(o); return o; });
+  const was = await picked();
+  assert.equal(was[0], to + "|" + to);
+  await page.evaluate(() => openLesson("B1L01", "d1"));
+  await page.waitForSelector("#lsm h2");
+  await page.click("#lsnx");
+  await page.click(".ls-q");
+  await page.waitForSelector("#quiz", { state: "visible" });
+  assert.deepEqual(await page.evaluate(() => [...new Set([cur, ...queue].map((x) => x.c.h))].sort()), ["來", "你"].sort(), "this lesson's words");
+  assert.deepEqual(await picked(), was);
+  await page.evaluate(() => $("quit").click());
+  await page.waitForSelector("#lsm h2");
+  await page.click("#lsb");
+  assert.deepEqual(await picked(), was, "and after it");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("a lesson closed while a recording loads keeps none of it in memory; two taps load it once", async () => {
+  const { page, context, errors } = await open("leaky");
+  const r = await page.evaluate(async () => {
+    const live = new Set();
+    const make = URL.createObjectURL, drop = URL.revokeObjectURL;
+    URL.createObjectURL = (b) => { const u = make.call(URL, b); live.add(u); return u; };
+    URL.revokeObjectURL = (u) => { live.delete(u); drop.call(URL, u); };
+    const page = lsPage;
+    const slow = [];
+    lsPage = async (v, n) => { if (/a$/.test(v)) await new Promise((ok) => slow.push(ok)); return page(v, n); };
+    const go = async () => { while (slow.length) slow.pop()(); await new Promise((ok) => setTimeout(ok, 100)); };
+    await openLesson("B1L02", "d1");
+    await go();
+    live.clear();
+    lsPlay([1, 0.5, 1.2], () => {});
+    closeLesson();
+    await go();
+    const closed = live.size;
+    await openLesson("B1L02", "d1");
+    lsPlay([1, 0.5, 1.2], () => {});
+    lsPlay([1, 0.5, 1.2], () => {});
+    await go();
+    const open = live.size;
+    closeLesson();
+    return { closed, open, end: live.size };
+  });
+  assert.deepEqual(r, { closed: 0, open: 1, end: 0 });
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("practice: typed, picked and ordered answers are checked, kept, and finish the part", async () => {
   const { page, context, errors } = await open("writer");
   await page.click("#lsnx");

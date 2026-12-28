@@ -84,7 +84,7 @@ function cardStop(): MetroStop | null {
   const k = LS.get("idStamp", "");
   return k === "-" ? null : cdF.stops.find(s => s.code === k) || cdF.stops[cdF.stops.length - 1] || null;
 }
-const cardStampSVG = (s: MetroStop | null) => s ? realStamp(s, "#b23a2c", -7) || lmStamp(s, "#b23a2c", stationBig(0), -7) || stampSVG({ shape: "circle", ink: "#b23a2c", big: stationBig(0), label: s.zh, rot: -7 }) : "";
+const cardStampSVG = (s: MetroStop | null) => s ? artStamp(s, "#b23a2c", -7, () => lmStamp(s, "#b23a2c", stationBig(0), -7) || stampSVG({ shape: "circle", ink: "#b23a2c", big: stationBig(0), label: s.zh, rot: -7 })) : "";
 
 const cardFront = (k: string) => `<svg class="cd-s" viewBox="0 0 343 216" aria-hidden="true">${CARDS[k].s(cardFit)}</svg>`;
 function cardBack(k: string) {
