@@ -293,10 +293,15 @@ html[data-py=b] .tkey .rb{line-height:1.2}
   #set .sh-h{display:grid;grid-template-columns:360px auto minmax(0,1fr) auto;gap:0;min-height:60px;padding:0 var(--sp-5) 0 0}
   .set-l{display:block;padding-left:var(--sp-5)}
   #set .sh-h h2{padding-left:var(--sp-5);font-size:var(--fs-lg)}
-  #setbk{margin:0 -20px 0 var(--sp-3)}
+  /* each in its own column, also while the way back is hidden */
+  #setbk{grid-column:2;margin:0 -20px 0 var(--sp-3)}
+  #set .sh-h h2{grid-column:3}
+  #setx{grid-column:4}
   #set .sh-b{display:grid;grid-template-columns:360px minmax(0,1fr);gap:0;padding:0;overflow:hidden}
   #sp-main.spg{padding:var(--sp-1) var(--sp-4) var(--sp-5);border-right:1px solid var(--rule)}
   .spg{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:var(--sp-1) var(--sp-5) var(--sp-5)}
+  /* the page scrolls; its cards never shrink and cut their rows off */
+  .spg>*{flex:none}
   #set .spg:not(#sp-main){max-width:none;margin:0}
   #set .spg:not(#sp-main)>:not(.syc,.syd){max-width:600px}
   #set :is(.snr,.sacc)[aria-current]{background:var(--ln-soft)}

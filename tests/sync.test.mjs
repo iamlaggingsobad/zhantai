@@ -251,12 +251,13 @@ test("a sync leaves Change ride open as it is, and the ride it starts has the pu
     openRide();
   });
   await A.page.waitForTimeout(300);
-  await A.page.fill("#nn", "7");
+  await A.page.click("#nnp");
+  const nn = await A.page.inputValue("#nn");
   const res = await sync(A.page);
   assert.ok(res.pulled > 0);
   await A.page.waitForFunction(() => !!(prog.m || {}).h?.[4]);
   assert.ok(await A.page.isVisible("#ride"), "still open");
-  assert.equal(await A.page.inputValue("#nn"), "7", "with what was being typed");
+  assert.equal(await A.page.inputValue("#nn"), nn, "with what was picked");
   await A.page.click("#rdx");
   await A.page.waitForSelector("#ride", { state: "hidden" });
   assert.deepEqual([...A.errors, ...B.errors], []);

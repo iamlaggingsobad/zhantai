@@ -604,6 +604,7 @@ async function openDeck(id: string, back?: boolean) {
   }
   dmenu(false);
   closeRide(true);
+  const at = cur_() === "dk" ? scrollY : back && scrAt.dk || 0;
   show_("dk", back);
   LS.set("lastDeck", id);
   $("dt").textContent = prettyDeck(deck!.name);
@@ -624,6 +625,8 @@ async function openDeck(id: string, back?: boolean) {
   $("pk").checked = LS.get("pk", "0") === "1";
   $("aa").checked = LS.get("aa", "1") === "1";
   renderDeck();
+  // drawing it anew moved it a little in Safari
+  scrollTo(0, at);
 }
 /** new progress came in by sync while the line's page is open. Change ride, when open, stays as it is: only the numbers
     behind it are read again, so the ride it starts has them */

@@ -243,10 +243,10 @@ async function mergeDupes() {
       removed++;
     }
   }
-  return removed ? "Merged " + removed + " duplicate deck(s); " + merged + " card records carried over." : "No duplicate decks found.";
+  return removed ? "Merged " + removed + " duplicate book(s); " + merged + " card records carried over." : "No duplicate books found.";
 }
 $("mrg").onclick = async () => {
-  if (!await uiConfirm("Merge duplicate decks?", "Decks with the same cards are combined into one. Progress is merged and the extra copy is removed.", { ok: "Merge" })) {
+  if (!await uiConfirm("Merge duplicate books?", "Books with the same cards are combined into one. Progress is merged and the extra copy is removed.", { ok: "Merge" })) {
     return;
   }
   try {

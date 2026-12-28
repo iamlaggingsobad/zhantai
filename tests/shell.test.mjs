@@ -126,6 +126,8 @@ test("tabs: Home, Trip, Stamps and Settings; a book is under Trip; back goes to 
   await back(page);
   assert.equal(await scr(page), "trip", "back from a book: Trip");
   await back(page);
+  assert.equal(await scr(page), "trip", "the line's card, still open, closes first");
+  await back(page);
   assert.equal(await scr(page), "home", "back from Trip: Home");
   await page.tap("#tbbook");
   assert.equal(await scr(page), "book");

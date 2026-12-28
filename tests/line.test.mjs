@@ -491,3 +491,27 @@ test("a computer: a deck file dropped on Add a deck is read; another kind of fil
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test("Delete deck: Enter on Cancel, Escape or a click beside the question keeps the deck", async () => {
+  const { page, context, errors } = await openApp(app, { device: "desktop" });
+  await seed(page, { cards });
+  await page.evaluate(() => openDeck("d1"));
+  for (const how of ["enter", "esc", "beside"]) {
+    await page.evaluate(() => void $("del").click());
+    await page.waitForSelector("#dlg:not(.hid)");
+    await page.waitForTimeout(100);
+    if (how === "enter") {
+      await page.focus("#dlgc");
+      await page.keyboard.press("Enter");
+    } else if (how === "esc") {
+      await page.keyboard.press("Escape");
+    } else {
+      await page.mouse.click(5, 5);
+    }
+    await page.waitForSelector("#dlg.hid", { state: "attached" });
+    await page.waitForTimeout(100);
+    assert.equal(await page.evaluate(() => dbAll("decks").then((d) => d.length)), 1, how);
+  }
+  assert.deepEqual(errors, []);
+  await context.close();
+});

@@ -154,9 +154,10 @@ function openSettings(pg?: SetPage) {
   paintSettings();
   setPg = "main";
   setTop = 0;
-  $("set").querySelector(".sh-b")!.scrollTop = $("sp-main").scrollTop = 0;
   setPage(pg || "main");
   s.className = "sheet";
+  // only now: a hidden sheet can't be scrolled, and comes back where it was
+  s.querySelectorAll(".sh-b,.spg").forEach(e => e.scrollTop = 0);
   sfx("sopen");
   document.documentElement.classList.add("noscroll");
   setTimeout(() => ($("setbk").classList.contains("hid") ? $("setx") : $("setbk")).focus(), 60);

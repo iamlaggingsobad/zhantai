@@ -188,6 +188,25 @@ test("a computer shows the list with its page beside it: one click each, summari
   await context.close();
 });
 
+test("a computer: every row of a card shows in full on a low window, × at the right edge", async () => {
+  for (const height of [860, 640]) {
+    const { page, context, errors } = await openApp(app, { viewport: { width: 1024, height } });
+    await seed(page, { cards, local: { ob: "1" } });
+    await page.evaluate(() => openSettings());
+    for (const pg of ["plan", "card", "snd", "py", "help", "guide"]) {
+      await page.evaluate((p) => setPage(p), pg);
+      const r = await page.evaluate(() => ({
+        cut: [...document.querySelectorAll("#set .spg:not(.hid) .sg")].filter((e) => e.scrollHeight > e.clientHeight + 1).length,
+        gap: $("setp").getBoundingClientRect().right - $("setx").getBoundingClientRect().right,
+      }));
+      assert.equal(r.cut, 0, pg + " at " + height + ": no card cuts its rows off");
+      assert.ok(r.gap >= 0 && r.gap < 30, pg + ": × " + r.gap + "px from the edge");
+    }
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+});
+
 test("PC and dark: the code page sits in a centred column", async () => {
   const { page, context, errors } = await openApp(app, { device: "desktop", cloud: { api: "http://127.0.0.1:9/" } });
   await seed(page, { cards, local: { ob: "1", theme: "dark" } });
