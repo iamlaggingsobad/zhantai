@@ -58,16 +58,21 @@ test("home: the book, its counts and Start", async () => {
   await context.close();
 });
 
-test("Home's month: an LED board, a frame on each day studied, a full block when the goal was met, today red, a day's answers on a tap", async () => {
+test("Home's timetable: a departure board, a row a day with what was answered, what comes back and a status; a phone opens it from the flame", async () => {
   const o = await openApp(app, { device: PHONE, clock: NOW, init: SEEDED, reducedMotion: "reduce" });
-  await seed(o.page, { cards, logs: [{ id: "2026-11-30", n: 25, ok: 20 }, { id: "2026-12-01", n: 12, ok: 9 }], local: { si: "0", aa: "0", rb: "0", seenV: "v999.0.0", iosTip: "1" } });
+  const back = { b: 2, d: new Date("2026-12-02T09:00:00").getTime(), s: 2, r: 2, w: 0, t: 1 };
+  await seed(o.page, { cards, prog: { m: { h: { 3: back, 4: back } } }, logs: [{ id: "2026-11-29", n: 3, ok: 2 }, { id: "2026-11-30", n: 25, ok: 20 }, { id: "2026-12-01", n: 12, ok: 9 }], local: { si: "0", aa: "0", rb: "0", seenV: "v999.0.0", iosTip: "1" } });
   const { page, context, errors } = o;
   await settle(page);
-  assert.equal(await page.innerText("#hm .cal-s"), "1 day studied this month");
-  assert.equal(await page.getAttribute("#hm .cd.now", "class"), "cd now on");
-  /* the lights: a red frame round today, whose number is lit red; a day off is dim amber */
+  assert.equal(await page.isVisible("#hm"), false, "not on a phone's Home");
+  await page.click("#gset");
+  assert.match(await page.innerText("#gpop"), /12 \/ 20 answers/);
+  await page.waitForSelector("#gpop .tt-g .led-c");
+  const rows = () => page.$$eval("#hm .tt-r", (r) => r.map((e) => e.textContent.trim()));
+  assert.deepEqual(await rows(), ["六 28 休息 Rest", "日 29 3 cards 短程 Short", "一 30 25 cards 到站 Arrived", "二 1 12/20 cards 候車 Boarding", "三 2 2 cards 預定 Planned", "四 3", "五 4"]);
+  /* the lights: today's row is red, a day ridden bright, a day to come turned low */
   const lit = (q) => page.evaluate((s) => {
-    const c = document.querySelector("#hm .cal-g .led-c"), b = document.querySelector(s).getBoundingClientRect(), r = c.getBoundingClientRect(), k = c.width / r.width;
+    const c = document.querySelector("#hm .tt-g .led-c"), b = document.querySelector(s).getBoundingClientRect(), r = c.getBoundingClientRect(), k = c.width / r.width;
     const d = c.getContext("2d").getImageData((b.left - r.left) * k, (b.top - r.top) * k, b.width * k, b.height * k).data;
     const has = { red: 0, on: 0, low: 0 };
     for (let i = 0; i < d.length; i += 4) {
@@ -75,21 +80,20 @@ test("Home's month: an LED board, a frame on each day studied, a full block when
         has[d[i] < 230 ? "low" : d[i + 1] < 120 ? "red" : "on"]++;
       }
     }
-    return has;
+    return Object.keys(has).filter((x) => has[x] > 20);
   }, q);
-  const now = await lit("#hm .cd.now"), off = await lit("#hm .cd.fut");
-  assert.ok(now.red > 100 && !now.on && !now.low, "today is red: " + JSON.stringify(now));
-  assert.ok(off.low > 20 && !off.red && !off.on, "another day is dim: " + JSON.stringify(off));
-  await page.click("#hm .cd.now");
-  assert.match(await page.innerText("#hm .cal-s"), /12 answered · 75% correct/);
-  await page.click('#hm [aria-label="Previous month"]');
-  assert.match(await page.innerText("#hm .cal-t"), /十一月 November 2026/);
-  assert.equal(await page.locator("#hm .cd.met:not(.adj)").count(), 1);
-  await page.click("#gset");
-  assert.match(await page.innerText("#gpop"), /12 \/ 20 answers/, "the flame shows the goal only");
-  assert.equal(await page.locator("#gpop .cd").count(), 0);
+  assert.deepEqual([await lit(".tt-r.now"), await lit(".tt-r.met"), await lit(".tt-r.fut")], [["red"], ["on"], ["low"]]);
+  await page.click('#hm [aria-label="A week back"]');
+  assert.match((await rows())[6], /^五 27/);
+  await page.click("#hm .tt-now");
+  assert.match((await rows())[3], /^二 1 /);
   await page.evaluate(() => appBack());
-  assert.equal(await page.isVisible("#gpop"), false);
+  assert.equal(await page.isVisible("#hm"), false, "back closes it");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  assert.equal(await page.isVisible("#td > #hm .led-c"), true, "a computer has it on Home, lit");
+  await page.click("#gset");
+  assert.equal(await page.isVisible("#gpop"), true);
+  assert.equal(await page.locator("#gpop #hm").count(), 0, "and only the goal in the flame");
   assert.deepEqual(errors, []);
   await context.close();
 });

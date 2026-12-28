@@ -1,26 +1,43 @@
-/* LearnTW · Home screen, calendar and the deck screen */
+/* Zhàntái · Home screen, its timetable and the deck screen */
 
-/* ---------- activity calendar: month view, with a whole-year view ---------- */
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const WD = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const ZM = ["一月", "二月", "三月", "四月", "五月", "六月", "七月", "八月", "九月", "十月", "十一月", "十二月"];
+/* ---------- the timetable 時刻表: a station's departure board, a row a day (an LED board, led.ts) ---------- */
 const pad2 = (n: number) => String(n).padStart(2, "0");
 const dkey = (y: number, mo: number, d: number) => y + "-" + pad2(mo + 1) + "-" + pad2(d);
-/** the calendar's state: year, month, v the view ("m" month, "y" year), sel the day tapped */
-interface CalState {
-  y: number;
-  m: number;
-  v: "m" | "y";
-  sel: string | null;
+/** a day of the timetable: run says how it went ("now" today, "fut" to come, "met" goal reached, "lo" some answers,
+    "off" none), n the cards answered or coming back, st its status */
+interface TtRow {
+  run: "now" | "fut" | "met" | "lo" | "off";
+  wd: string;
+  d: number;
+  n: string;
+  st: [zh: string, en: string];
 }
-let cal: CalState = { y: new Date().getFullYear(), m: new Date().getMonth(), v: "m", sel: null };
+/* the days shown: three back, today, three to come; ttAt moves them by whole weeks */
+let ttAt = 0;
+let ttRows: TtRow[] = [];
 
-/** a day against the goal: today, still to come, goal met, some answers, none */
-const dayRun = (k: string, tk: string, n: number, g: number) => k === tk ? "now" : k > tk ? "fut" : n >= g ? "met" : n ? "lo" : "off";
+/** the timetable's days. due: how many words come back on a day, by its key */
+function ttDays(L: Record<string, LogDay>, goal: number, due: Record<string, number>): TtRow[] {
+  const tk = today();
+  return [-3, -2, -1, 0, 1, 2, 3].map(i => {
+    const dt = new Date(addDays(sod(), ttAt * 7 + i));
+    const k = dkey(dt.getFullYear(), dt.getMonth(), dt.getDate());
+    const n = L[k]?.n || 0;
+    const met = n >= Math.max(1, goal);
+    const o = { wd: "日一二三四五六"[dt.getDay()], d: dt.getDate() };
+    if (k === tk) {
+      return { ...o, run: "now", n: n + "/" + goal, st: met ? ["到站", "Arrived"] : ["候車", "Boarding"] };
+    }
+    if (k > tk) {
+      const r = due[k] || 0;
+      return { ...o, run: "fut", n: r ? String(r) : "", st: r ? ["預定", "Planned"] : ["", ""] };
+    }
+    return { ...o, run: met ? "met" : n ? "lo" : "off", n: n ? String(n) : "", st: met ? ["到站", "Arrived"] : n ? ["短程", "Short"] : ["休息", "Rest"] };
+  });
+}
 
-/** the month's lights over its words (led.ts): the title, the weekdays, the days and the line under them. A day is a lit
-    block when the goal was met, a frame for a few answers, dim for none; today is red */
-function ledCal() {
+/** the board's lights over its words: today red, days ridden bright, the rest turned low */
+function ttLights() {
   const el = $("hm");
   el.querySelectorAll(".led-c").forEach(c => c.remove());
   const over = (q: string, draw: (x: CanvasRenderingContext2D, W: number, H: number) => void) => {
@@ -29,44 +46,38 @@ function ledCal() {
       e.append(led(e.clientWidth, e.clientHeight, 2, draw));
     }
   };
-  over(".cal-t", (x, W, H) => {
+  /* where the three columns start, in lights: the status as far right as its longest words allow */
+  const cols = (x: CanvasRenderingContext2D, W: number) => [0, 44, Math.floor(W - Math.max(...ttRows.map(r => 27 + ledWide(x, r.st[1], 10)), 24 + ledWide(x, "Status", 10)))];
+  over(".tt-t", (x, W, H) => {
     const y = Math.round(H / 2) + 5;
-    const e = ledText(x, cal.v === "y" ? cal.y + "年" : ZM[cal.m], 0, y, 14);
-    if (cal.v === "m") {
-      const long = MONTHS[cal.m] + " " + cal.y;
-      ledText(x, e + 5 + ledWide(x, long, 11) <= W ? long : MONTHS[cal.m].slice(0, 3) + " " + cal.y, e + 5, y - 1, 11);
+    const e = ledText(x, "時刻表", 0, y, 14) + 5;
+    if (e + ledWide(x, "Timetable", 11) <= W) {
+      ledText(x, "Timetable", e, y - 1, 11);
     }
   });
-  over(".cal-w", (x, W, H) => {
-    x.textAlign = "center";
-    [..."一二三四五六日"].forEach((z, i) => ledText(x, z, Math.round((i + .5) * W / 7), Math.round(H / 2) + 4, 11, LED.low));
-  });
-  over(".cal-g", (x, W, H) => {
-    const ds = [...el.querySelectorAll<HTMLElement>(".cd")];
-    const h = H / (ds.length / 7);
-    ds.forEach((b, i) => {
-      const has = (c: string) => b.classList.contains(c);
-      if (has("adj")) {
-        return;
-      }
-      const X = Math.round((i % 7 + .5) * W / 7);
-      const Y = Math.round((Math.floor(i / 7) + .5) * h);
-      const col = has("now") ? LED.red : has("on") ? LED.on : LED.low;
-      x.fillStyle = col;
-      if (has("on")) {
-        x.fillRect(X - 9, Y - 7, 18, 15);
-        if (!has("met")) {
-          x.clearRect(X - 8, Y - 6, 16, 13);
-        }
-      }
-      ledNum(x, +b.textContent!, X, Y - 3, has("met") ? LED.board : col);
+  over(".tt-h", (x, W, H) => {
+    const y = Math.round(H / 2) + 4;
+    const c = cols(x, W);
+    [["日期", "Day"], ["卡片", "Cards"], ["狀態", "Status"]].forEach(([zh, en], i) => {
+      /* both names where they fit, else the English */
+      const both = zh + " " + en;
+      ledText(x, c[i] + ledWide(x, both, 10) + 5 <= (c[i + 1] ?? W + 6) ? both : en, c[i], y, 10, LED.low);
     });
   });
-  over(".cal-s", (x, W, H) => {
-    const s = el.querySelector(".cal-s span")!.textContent!;
-    const px = Math.max(8, Math.min(11, Math.floor(11 * W / ledWide(x, s, 11))));
-    x.textAlign = "center";
-    ledText(x, s, Math.round(W / 2), Math.round(H / 2) + 4, px);
+  over(".tt-g", (x, W, H) => {
+    const [, c1, c2] = cols(x, W);
+    ttRows.forEach((r, i) => {
+      const y = Math.round((i + .5) * H / ttRows.length) + 4;
+      const col = r.run === "now" ? LED.red : r.run === "met" || r.run === "lo" ? LED.on : LED.low;
+      ledText(x, r.wd, 0, y, 12, col);
+      ledNum(x, r.d, 23, y - 8, col);
+      ledText(x, r.n || "–", c1, y, 11, col);
+      if (r.st[0]) {
+        ledText(x, r.st[1], ledText(x, r.st[0], c2, y, 12, col) + 3, y, 10, col);
+      } else {
+        ledText(x, "–", c2, y, 10, col);
+      }
+    });
   });
 }
 /* again when its box changes size, and once the fonts are in */
@@ -75,210 +86,40 @@ function ledCal() {
   new ResizeObserver(() => requestAnimationFrame(() => {
     if ($("hm").clientWidth !== w) {
       w = $("hm").clientWidth;
-      ledCal();
+      ttLights();
     }
   })).observe($("hm"));
-  document.fonts.addEventListener("loadingdone", () => ledCal());
+  document.fonts.addEventListener("loadingdone", () => ttLights());
 }
 
-/* the month on Home: which days you studied, nothing more; a tap on a day tells its answers */
-function paintCal(L: Record<string, LogDay>, goal: number, dir?: number) {
+/* a computer has it under your card; on a phone it opens from the streak flame, so Home stays short (2026-12-28) */
+{
+  const pc = matchMedia("(min-width:1024px)");
+  const place = () => pc.matches ? $("td").append($("hm")) : $("gpop").append($("hm"));
+  pc.addEventListener("change", place);
+  place();
+}
+
+/** the timetable, with ‹ › a week at a time; dir: which way it just moved */
+function paintTimetable(L: Record<string, LogDay>, goal: number, due: Record<string, number>, dir = 0) {
   const el = $("hm");
-  el.textContent = "";
-  const now = new Date();
-  const tk = dkey(now.getFullYear(), now.getMonth(), now.getDate());
-  const g = Math.max(1, goal);
-  const shade = (n: number) => {
-    if (!n) {
-      return "";
-    }
-    const a = Math.min(1, .2 + .8 * n / g);
-    return "background:color-mix(in srgb,var(--ac) " + Math.round(a * 100) + "%,var(--card));";
+  ttRows = ttDays(L, goal, due);
+  const zh = (t: string) => t ? '<span lang="zh-TW">' + t + "</span> " : "";
+  el.innerHTML = '<div class="tt-b"><h2 class="tt-t"><span lang="zh-TW">時刻表</span> Timetable</h2>'
+    + (ttAt ? '<button class="tt-now" type="button">Today</button>' : "")
+    + '<button class="tt-n" type="button" aria-label="A week back">‹</button><button class="tt-n" type="button" aria-label="A week on">›</button></div>'
+    + '<div class="tt-h" aria-hidden="true"></div><ul class="tt-g' + (dir ? " slide" + (dir > 0 ? "r" : "l") : "") + '">'
+    + ttRows.map(r => '<li class="tt-r ' + r.run + '">' + zh(r.wd) + r.d + " " + (r.n ? r.n + (r.n === "1" ? " card " : " cards ") : "") + zh(r.st[0]) + r.st[1] + "</li>").join("") + "</ul>";
+  const go = (to: number) => {
+    const d = Math.sign(to - ttAt);
+    ttAt = to;
+    paintTimetable(L, goal, due, d);
   };
-  const info = (k: string): { n: number; ok?: number } => L[k] || { n: 0, ok: 0 };
-  const off = (y: number, mo: number) => (new Date(y, mo, 1).getDay() + 6) % 7;
-  const dim = (y: number, mo: number) => new Date(y, mo + 1, 0).getDate();
-  const sum = (y: number, mo?: number) => {
-    let n = 0;
-    let ok = 0;
-    let days = 0;
-    for (let q = mo == null ? 0 : mo; q < (mo == null ? 12 : mo + 1); q++) {
-      for (let d = 1; d <= dim(y, q); d++) {
-        const r = info(dkey(y, q, d));
-        if (r.n) {
-          n += r.n;
-          ok += r.ok || 0;
-          days++;
-        }
-      }
-    }
-    return { n, ok, days };
-  };
-  const nav = (t: string, lab: string, fn: () => void) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "cal-n";
-    b.textContent = t;
-    b.setAttribute("aria-label", lab);
-    b.onclick = fn;
-    return b;
-  };
-  const step = (d: number) => {
-    if (cal.v === "y") {
-      cal.y += d;
-    } else {
-      cal.m += d;
-      if (cal.m < 0) {
-        cal.m = 11;
-        cal.y--;
-      }
-      if (cal.m > 11) {
-        cal.m = 0;
-        cal.y++;
-      }
-    }
-    cal.sel = null;
-    paintCal(L, goal, d);
-  };
-  const top = document.createElement("div");
-  top.className = "cal-x";
-  const topIn = document.createElement("div");
-  top.appendChild(topIn);
-  const hd = document.createElement("div");
-  hd.className = "cal-h";
-  const tt = document.createElement("button");
-  tt.type = "button";
-  tt.className = "cal-t";
-  tt.innerHTML = cal.v === "y" ? '<span class="zh" lang="zh-TW">' + cal.y + "年</span> " + cal.y : '<span class="zh" lang="zh-TW">' + ZM[cal.m] + "</span> " + MONTHS[cal.m] + " " + cal.y;
-  tt.title = cal.v === "y" ? "Back to the month" : "Show the whole year";
-  tt.onclick = () => {
-    cal.v = cal.v === "y" ? "m" : "y";
-    cal.sel = null;
-    paintCal(L, goal, 0);
-  };
-  hd.append(tt);
-  const isNow = cal.y === now.getFullYear() && (cal.v === "y" || cal.m === now.getMonth());
-  if (!isNow) {
-    const td = document.createElement("button");
-    td.type = "button";
-    td.className = "cal-td";
-    td.textContent = "Today";
-    td.onclick = () => {
-      const d = (cal.y * 12 + cal.m) < (now.getFullYear() * 12 + now.getMonth()) ? 1 : -1;
-      cal.y = now.getFullYear();
-      cal.m = now.getMonth();
-      cal.v = "m";
-      cal.sel = null;
-      paintCal(L, goal, d);
-    };
-    hd.append(td);
-  }
-  hd.append(nav("‹", cal.v === "y" ? "Previous year" : "Previous month", () => step(-1)), nav("›", cal.v === "y" ? "Next year" : "Next month", () => step(1)));
-  topIn.appendChild(hd);
-  el.appendChild(top);
-  const bot = document.createElement("div");
-  bot.className = "cal-x";
-  const sm = document.createElement("div");
-  sm.className = "cal-s";
-  bot.appendChild(sm);
-  const say = (s: string) => {
-    const e = document.createElement("span");
-    e.textContent = s;
-    sm.replaceChildren(e);
-  };
-  if (cal.v === "y") {
-    const grid = document.createElement("div");
-    grid.className = "cal-y" + (dir ? " slide" + (dir > 0 ? "r" : "l") : "");
-    for (let q = 0; q < 12; q++) {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "cal-m" + (cal.y === now.getFullYear() && q === now.getMonth() ? " cur" : "");
-      b.setAttribute("aria-label", MONTHS[q] + " " + cal.y);
-      const t = document.createElement("b");
-      t.innerHTML = '<span class="zh" lang="zh-TW">' + ZM[q] + "</span> " + MONTHS[q].slice(0, 3);
-      const mg = document.createElement("div");
-      mg.className = "mg";
-      let h = "";
-      for (let z = 0; z < off(cal.y, q); z++) {
-        h += '<i class="z"></i>';
-      }
-      for (let d = 1; d <= dim(cal.y, q); d++) {
-        const k = dkey(cal.y, q, d);
-        h += '<i class="' + (k === tk ? "now" : "") + '" style="' + shade(info(k).n) + '"></i>';
-      }
-      mg.innerHTML = h;
-      b.append(t, mg);
-      b.onclick = () => {
-        cal.m = q;
-        cal.v = "m";
-        cal.sel = null;
-        paintCal(L, goal, 0);
-      };
-      grid.append(b);
-    }
-    el.append(grid);
-    const t = sum(cal.y);
-    say(t.days + (t.days === 1 ? " day" : " days") + " studied in " + cal.y);
-    el.append(bot);
-    ledCal();
-    return;
-  }
-  const w = document.createElement("div");
-  w.className = "cal-w";
-  WD.forEach((x, i) => {
-    const s2 = document.createElement("span");
-    s2.innerHTML = '<span class="zh" lang="zh-TW">' + "一二三四五六日"[i] + "</span>";
-    s2.setAttribute("aria-label", x);
-    w.append(s2);
-  });
-  el.append(w);
-  /* whole weeks, Monday first, with the neighbouring months' days in pencil so the current week is always complete */
-  const first = new Date(cal.y, cal.m, 1, 12);
-  const start = new Date(first.getTime() - off(cal.y, cal.m) * DAY);
-  const cells: Date[] = [];
-  for (let k = 0;; k++) {
-    const d = new Date(start.getTime() + k * DAY);
-    if (k % 7 === 0 && k > 0 && (d.getMonth() !== cal.m)) {
-      break;
-    }
-    cells.push(d);
-  }
-  const gr = document.createElement("div");
-  gr.className = "cal-g" + (dir ? " slide" + (dir > 0 ? "r" : "l") : "");
-  cells.forEach(dt => {
-    const k = dkey(dt.getFullYear(), dt.getMonth(), dt.getDate());
-    const r = info(k);
-    const adj = dt.getMonth() !== cal.m;
-    const b = document.createElement("button");
-    b.type = "button";
-    const d = dt.getDate();
-    const run = dayRun(k, tk, r.n, g);
-    b.className = "cd " + run + (r.n ? " on" : "") + (run === "now" && r.n >= g ? " met" : "") + (adj ? " adj" : "") + (k === cal.sel ? " sel" : "");
-    b.innerHTML = '<span class="dn">' + d + "</span>";
-    b.setAttribute("aria-label", k + ": " + r.n + " answers");
-    if (adj) {
-      b.tabIndex = -1;
-    }
-    b.onclick = () => {
-      if (adj) {
-        return;
-      }
-      cal.sel = cal.sel === k ? null : k;
-      paintCal(L, goal, 0);
-    };
-    gr.append(b);
-  });
-  el.append(gr);
-  if (cal.sel) {
-    const r = info(cal.sel);
-    const dt = new Date(cal.sel + "T12:00:00");
-    say(dt.toLocaleDateString("en", { month: "short", day: "numeric" }) + " · " + (r.n ? r.n + " answered · " + pct(r.ok || 0, r.n) + " correct" : "no practice"));
-  } else {
-    const t = sum(cal.y, cal.m);
-    say(t.n ? t.days + (t.days === 1 ? " day" : " days") + " studied this month" : "No days studied this month");
-  }
-  el.append(bot);
-  ledCal();
+  const [back, on] = el.querySelectorAll<HTMLButtonElement>(".tt-n");
+  back.onclick = () => go(ttAt - 1);
+  on.onclick = () => go(ttAt + 1);
+  el.querySelector<HTMLButtonElement>(".tt-now")?.addEventListener("click", () => go(0));
+  ttLights();
 }
 
 /* ---------- Home: your card, the ride (ride.ts) and the word of the day ---------- */
@@ -433,7 +274,6 @@ async function home(to?: "trip") {
       }
     };
   }
-  paintCal(m, goal);
   $("hm").classList.toggle("hid", !ds.length);
   $("decks").innerHTML = "";
   const dueList: { id: string; due: number }[] = [];
@@ -447,6 +287,17 @@ async function home(to?: "trip") {
     }
   }, 50);
   const P = new Map((await Promise.all(ds.map(d => dbGet("prog", d.id)))).map((x, i) => [ds[i].id, x || { id: ds[i].id, c: {} }]));
+  /* the days to come on the timetable: how many words come back on each */
+  const due: Record<string, number> = {};
+  for (const d of ds) {
+    for (const c of Object.values((P.get(d.id)!.m || {})[rideMode(d)] || {})) {
+      if (c.d >= addDays(sod(), 1) && c.d < 8e15) {
+        const k = new Date(c.d).toLocaleDateString("sv");
+        due[k] = (due[k] || 0) + 1;
+      }
+    }
+  }
+  paintTimetable(m, goal, due);
   const pre = { m, ds, P };
   const gotS = stampsGot();
   const mapL = new Map<number, MapLine>();

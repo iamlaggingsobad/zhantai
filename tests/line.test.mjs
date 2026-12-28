@@ -49,7 +49,7 @@ test("this line's numbers: the board, the words by stage; no week or calendar on
   assert.equal(await page.locator("#lbd .ws").count(), 4);
   assert.match(await page.innerText("#lbd"), /待複習[\s\S]*正確[\s\S]*已學[\s\S]*熟練/);
   assert.match(await page.innerText("#lsg"), /New\s*\d+/);
-  assert.equal(await page.locator("#dk #hm, #dk .dep, #dk #stt").count(), 0, "the calendar stays on Home");
+  assert.equal(await page.locator("#dk #hm, #dk .dep, #dk #stt").count(), 0, "the timetable stays on Home");
   assert.ok(await page.isHidden("#ltw"), "no trickiest words before any are missed");
   assert.deepEqual(errors, []);
   await context.close();

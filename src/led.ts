@@ -1,4 +1,4 @@
-/* Zhàntái · LED boards, as in a metro car: whatever is drawn becomes lit dots on black. Shared by Home's month (home.ts)
+/* Zhàntái · LED boards, as in a metro car: whatever is drawn becomes lit dots on black. Shared by Home's timetable (home.ts)
    and the lesson header. The picture is only for the eye: the words stay in the page for screen readers and taps. */
 
 /** a board's lights: amber, red, and amber turned low (still 4.5:1 on the board). */

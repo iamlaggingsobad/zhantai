@@ -108,7 +108,7 @@ wrangler.toml     the site on Cloudflare: a Worker with only static assets, serv
 css/              styles, loaded in this order
   base.css          colour tokens (light/dark), base elements, animations
   controls.css      buttons, inputs, collapsible sections
-  home.css          header, Home (your card, the ride), the line page's ticket, book list, calendar, stamp-book row, What's new and the iPhone tip
+  home.css          header, Home (your card, the ride), the line page's ticket, book list, timetable, stamp-book row, What's new and the iPhone tip
   forms.css         switches, steppers, chips
   deck.css          deck screen, statistics panels, import screen
   quiz.css          question card, answers, pinyin over hanzi, tone drill
@@ -135,8 +135,8 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   metro.ts          the metro data: the six Taipei Metro lines the books ride (stations, codes, colours, the
                     station of each lesson), the free lines other decks ride with their city maps, Taiwan's outline
   landmarks.ts      landmark stamps: our own drawing for each lesson station
-  led.ts            LED boards, as in a metro car: Home's month
-  home.ts           Home (your card, the word of the day, the calendar) and Trip (the books), deck screen
+  led.ts            LED boards, as in a metro car: Home's timetable
+  home.ts           Home (your card, the word of the day, the timetable) and Trip (the books), deck screen
   dialog.ts         in-app dialogs (instead of alert / confirm / prompt)
   stamps.ts         stamps and the Stamps tab
   trip.ts           the Trip tab's map: the Taipei Metro (pan, zoom, a line's card, a station's card, Depart), each

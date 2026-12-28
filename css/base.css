@@ -133,7 +133,6 @@ li{margin:3px 0;font-size:14px}
 details[open]>:not(summary){animation:rise .28s var(--ease) both}
 .tix{animation:rise .42s var(--ease) both}
 .tix-s svg{animation:stamp .5s .28s var(--ease) both}
-.cd.on::before{animation:dab .38s var(--ease) both}
 .press{animation:stamp .5s var(--ease) both}
 #thm svg{animation:spin .4s var(--ease)}
 .deck .dk-st{transition:transform .25s var(--ease)}
