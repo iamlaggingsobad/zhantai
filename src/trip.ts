@@ -2546,7 +2546,8 @@ function paintTripMap(lines: MapLine[], cur: number) {
   mapLabel();
   requestAnimationFrame(() => {
     drawMap(true);
-    if (tm.selLine >= 0 && !$("tpan").classList.contains("hid")) {
+    // a station's card stays: only a line's says what the new numbers change
+    if (tm.selLine >= 0 && !tm.selSt && !$("tpan").classList.contains("hid")) {
       openLine(tm.selLine, true);
     }
   });

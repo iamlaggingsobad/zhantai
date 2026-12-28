@@ -134,6 +134,9 @@ test("Escape on a computer, or back on a phone, closes a station's card, then it
       openStation(Object.keys(tm.net.st).find((s) => linesAt(s).includes(1)), 1);
     });
     assert.ok(await page.evaluate(() => !!tm.selSt), "a station's card is open");
+    await page.evaluate(() => redraw());
+    await page.waitForTimeout(100);
+    assert.ok(await page.evaluate(() => !!tm.selSt), device + ": Trip drawn again (after a sync) leaves it open");
     await back();
     assert.equal(await page.evaluate(() => tm.selSt), "", device + ": back to the line's card");
     assert.ok(await page.isVisible("#tpan"));
@@ -1136,7 +1139,9 @@ test("Your lines, the keyboard and the slide: Enter opens a row and then its lin
   await page.keyboard.press("Enter");
   await page.waitForSelector("#dk:not(.hid)");
   await page.keyboard.press("Escape");
-  await page.waitForFunction(() => document.activeElement.closest?.(".deck")?.dataset.id === "b3");
+  await page.waitForSelector("#trip:not(.hid)");
+  /* the rows are drawn again first; until then WebKit still counts the old one as focused */
+  await page.waitForFunction(() => homeNow.then(() => !!document.querySelector("#decks .deck.open") && document.activeElement.closest?.(".deck")?.dataset.id === "b3"));
   assert.deepEqual(await openRows(page), ["b3"], "Esc on the page: back on its row, still open, with the keyboard");
   await page.evaluate(() => openLine(2));
   /* the arrows walk its stations; a station's card closes back onto that station, and Esc goes back a step at a time */
