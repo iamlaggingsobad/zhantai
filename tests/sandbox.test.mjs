@@ -34,7 +34,7 @@ async function act(page, sel, ask = false) {
   await page.waitForTimeout(300);
 }
 /* every section of the panel open (they are shut but Presets by default) */
-const ALL = { sbxT: "1", sbxSecs: "pre,ed,dt,tu,dl,sy,sv,nw,ld,ev,sd" };
+const ALL = { sbxT: "1", sbxSecs: "pre,ed,st,dt,tu,dl,sy,sv,nw,ld,ev,sd" };
 async function openPanel(page) {
   await page.evaluate(() => sbxOpen());
   await page.waitForSelector("#sbx #sbxst");
@@ -69,6 +69,49 @@ test("presets make a state, its seed code rebuilds it after a reset, and the dat
   assert.ok(ahead > 6.9 * 864e5 && ahead < 7.1 * 864e5, "a week ahead: " + ahead);
   assert.equal((await state(page)).streak, 0, "a week off breaks the streak");
   assert.match(await page.textContent("#sbxpill"), /\+7d/);
+  assert.deepEqual(errors, []);
+});
+
+test("the stamps tester gives, removes, fills and resets stamps, and never touches the words", async () => {
+  const { page, errors } = await openApp(app);
+  await seed(page, { cards, local: { ...ALL, stampsInit: "1" } });
+  await openPanel(page);
+  await act(page, "[data-p=mid]", true);
+  const mid = await state(page);
+  const got = () => page.evaluate(() => JSON.parse(localStorage.getItem("stamps") || "{}"));
+  const before = await got();
+  assert.ok(before["L:ACICC_Book1:B1L01"], "mid-trip: the first station is stamped");
+  const own = () => page.evaluate(async () => (await stampCatalog()).filter((o) => o.ok || stampsGot()[o.id]).length);
+  const tap = async (a) => {
+    await page.click(`#sbx [data-a=${a}]`);
+    await page.waitForTimeout(250);
+  };
+
+  assert.match(await page.locator("#sbxsl option").nth(0).innerText(), /淡水信義線 Book 1$/);
+  assert.equal(await page.locator("#sbxsl option").count(), 7, "six lines and the milestones");
+  await page.selectOption("#sbxss", "L:ACICC_Book1:B1L01");
+  await tap("sttake");
+  assert.equal((await got())["L:ACICC_Book1:B1L01"], undefined);
+  await page.evaluate(() => checkStamps());
+  assert.equal((await got())["L:ACICC_Book1:B1L01"], undefined, "its learned words don't stamp it again");
+  await page.check("#sbxsm");
+  await tap("stgive");
+  assert.ok((await got())["L:ACICC_Book1:B1L01"] && (await got())["M:ACICC_Book1:B1L01"], "given, with the 滿分 seal");
+  assert.equal(await page.locator("#sbxstg.go svg.st").count(), 1, "and the stamping plays");
+  assert.equal(await page.locator("#sbxstg .fin-seal").count(), 1);
+
+  await tap("stall");
+  assert.equal(await own(), await page.evaluate(async () => (await stampCatalog()).length), "everything is stamped");
+  await tap("stnone");
+  assert.equal(await own(), 0, "nothing is stamped");
+  await tap("stback");
+  assert.deepEqual(await got(), before, "the stamps from before the first change");
+  assert.deepEqual(await state(page), mid, "the words, due cards and streak never changed");
+
+  await page.selectOption("#sbxsl", "1");
+  await tap("stgive");
+  assert.match(await page.textContent("#toast"), /Install Book 2 first/, "a line without its book can only be looked at");
+  assert.deepEqual(await got(), before);
   assert.deepEqual(errors, []);
 });
 

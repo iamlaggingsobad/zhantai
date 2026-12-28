@@ -255,6 +255,86 @@ function sbxKeys() {
   return out;
 }
 
+/* ---------- the stamps tester ---------- */
+
+/* stamps taken away by hand: a station whose words are learned would earn its stamp again at once, so while the sandbox
+   is on these count as not earned, wherever stamps are counted (stamps.ts). The words themselves are left alone. */
+const sbxOffList = () => (sbxLs("sbxStOff") || "").split("\n").filter(Boolean);
+function sbxTaken<T extends { id: string; ok: boolean }>(xs: T[]): T[] {
+  if (sbxOn()) {
+    const off = new Set(sbxOffList());
+    xs.forEach(o => {
+      o.ok = o.ok && !off.has(o.id);
+    });
+  }
+  return xs;
+}
+
+/** gives (or takes) stamps on this device. The stamps from before the first change are kept, for sbxStampBack */
+function sbxStampSet(ids: string[], on: boolean) {
+  const got = stampsGot();
+  if (sbxLs("sbxStWas") == null) {
+    localStorage.setItem("sbxStWas", JSON.stringify(got));
+  }
+  const off = new Set(sbxOffList());
+  ids.forEach(id => {
+    if (on) {
+      got[id] ||= today();
+      off.delete(id);
+    } else {
+      delete got[id];
+      // its 滿分 seal goes with it
+      delete got["M:" + id.slice(2)];
+      off.add(id);
+    }
+  });
+  LS.set("stamps", JSON.stringify(got));
+  localStorage.setItem("sbxStOff", [...off].join("\n"));
+}
+
+/** the stamps as they were before the tester changed any */
+function sbxStampBack() {
+  const was = sbxLs("sbxStWas");
+  if (was != null) {
+    LS.set("stamps", was);
+  }
+  localStorage.removeItem("sbxStWas");
+  localStorage.removeItem("sbxStOff");
+}
+
+/** every stamp the tester can give, by page (a book's line, the milestones), as the Stamps tab lists them */
+interface SbxPage {
+  key: string;
+  name: string;
+  li: number | null;
+  d?: Deck;
+  items: Stamp[];
+}
+async function sbxStampPages(): Promise<SbxPage[]> {
+  const ds = await dbAll("decks");
+  const cat = await stampCatalog();
+  const out: SbxPage[] = OB_LINES.slice(0, METRO_BOOKS.length).map((l, li) => {
+    const d = ds.find(x => acicc(x) === li);
+    // without its book a line's stamps can be looked at and replayed, not given: they are kept by the book's name
+    return { key: String(li), name: l.zh + " Book " + (li + 1) + (d ? "" : " (not installed)"), li, d, items: d ? lineSeq(cat.filter(o => o.grp === d.name), d, li)
+      : lineStops(li).map(p => ({ id: "S:" + p.code, code: p.code, plan: p.plan, label: METRO_STATIONS[p.st].zh, ok: false, num: p.lesson || undefined })) };
+  });
+  out.push({ key: "ms", name: "Milestones", li: null, items: cat.filter(o => o.grp === "Milestones") });
+  return out;
+}
+const sbxStopOf = (p: SbxPage, o: Stamp) => p.li == null || !isStop(o) ? null : o.id.startsWith("S:") ? stopAtCode(p.li, o.id.slice(2)) : stampStop(p.d, o);
+
+/** the stamp itself, as the finish screen presses it (session-end.ts) */
+function sbxStampArt(p: SbxPage, o: Stamp) {
+  const sp = sbxStopOf(p, o);
+  if (!sp) {
+    return stampSVG({ ...o, label: "", date: o.shape === "circle" ? fmtD(today()) : "" });
+  }
+  const ink = "var(--l" + (p.li! + 1) + "-st, var(--l" + (p.li! + 1) + "))";
+  const big = o.num ? stationBig(o.num) : o.big || stationBig(0);
+  return realStamp(sp, ink, -8) || lmStamp(sp, ink, big, -8) || stampSVG({ shape: "circle", ink, big, label: sp.zh, rot: -8 });
+}
+
 /* everything the sandbox owns goes: progress, the day log, the review log and settings (books stay installed) */
 async function sbxWipe() {
   for (const s of ["prog", "log", "revs"] as const) {
@@ -262,7 +342,7 @@ async function sbxWipe() {
       o.clear();
     });
   }
-  for (const k of sbxKeys()) {
+  for (const k of [...sbxKeys(), "sbxStOff", "sbxStWas"]) {
     localStorage.removeItem(k);
   }
 }
@@ -766,6 +846,12 @@ const SBX_CSS = `
 .sbx-p .sbx-x{border:0;font-size:20px;min-height:0}
 .sbx-p .sbx-lv{border-color:var(--bad);color:var(--bad)}
 .sbx-p .sbx-o{color:var(--tx);font-size:12px;word-break:break-word}
+.sbx-stg{position:relative;display:grid;place-items:center;width:180px;height:180px;margin:6px auto;border-radius:10px;background:var(--page);overflow:hidden}
+.sbx-stg>svg{width:150px;height:150px}
+.sbx-stg.go>svg{animation:press .62s cubic-bezier(.3,.6,.4,1) both;transform-origin:50% 55%}
+.sbx-stg.go>.fin-seal{animation:press .5s .37s cubic-bezier(.3,.6,.4,1) both}
+.sbx-stg>.fin-seal{right:12px;top:12px}
+.rm .sbx-stg.go>*{animation:fade .3s both!important}
 .sbx-pill{position:fixed;left:8px;bottom:calc(env(safe-area-inset-bottom) + 72px);z-index:28;background:#d81b1b;color:#fff;border:0;border-radius:99px;padding:5px 10px;font:600 12px/1 system-ui;box-shadow:0 1px 4px rgba(0,0,0,.3);cursor:pointer}
 `;
 
@@ -820,6 +906,12 @@ async function sbxOpen() {
       + "<div class=\"sbx-r\">Station <select id=\"sbxst2\"></select>" + btn("data-a=\"jump\"", "Jump here") + "</div>"
       + "<div class=\"sbx-r\">Words learned <input id=\"sbxw\" type=\"number\" min=\"0\" value=\"0\"> due now <input id=\"sbxdu\" type=\"number\" min=\"0\" value=\"0\">" + btn("data-a=\"words\"", "Set") + "</div>"
       + "<div class=\"sbx-r\">Streak <input id=\"sbxsk\" type=\"number\" min=\"0\" value=\"5\"> days <label><input id=\"sbxtd\" type=\"checkbox\" checked> incl. today</label>" + btn("data-a=\"streak\"", "Set") + "</div>")
+    + sec("st", "Stamps", "<div class=\"sbx-r\">Line <select id=\"sbxsl\"></select></div><div class=\"sbx-r\">Stamp <select id=\"sbxss\"></select>" + btn("data-a=\"stp\" aria-label=\"Previous stamp\"", "‹") + btn("data-a=\"stn\" aria-label=\"Next stamp\"", "›") + "</div>"
+      + "<div class=\"sbx-stg\" id=\"sbxstg\"></div>"
+      + "<div class=\"sbx-r\">" + btn("data-a=\"stgo\"", "Replay the stamping") + "<label><input id=\"sbxsm\" type=\"checkbox\"> with the <span lang=\"zh-TW\">滿分</span> seal</label></div>"
+      + "<div class=\"sbx-r\">" + btn("data-a=\"stgive\"", "Give") + btn("data-a=\"sttake\"", "Remove") + btn("data-a=\"stline\"", "Fill this line") + btn("data-a=\"stall\"", "Fill everything") + btn("data-a=\"stnone\"", "Remove all") + "</div>"
+      + "<div class=\"sbx-r\">" + btn("data-a=\"stback\"", "Reset stamps") + btn("data-a=\"stsee\"", "See it in Stamps") + "</div>"
+      + "<p class=\"sbx-o\" id=\"sbxsc\"></p><p>Changes stamps only, never your words. A removed stamp stays off until you give it or reset. Reset puts back the stamps from before you changed any.</p>")
     + sec("dt", "Date", "<div class=\"sbx-r\">" + btn("data-t=\"1\"", "+1 day") + btn("data-t=\"7\"", "+1 week") + btn("data-t=\"30\"", "+30 days") + btn("data-a=\"midn\"", "Just before midnight") + btn("data-t=\"0\"", "Real date") + "</div><p>Due cards, streaks and stamps follow the fake date.</p>")
     + sec("tu", "Tutorials and notes", "<div class=\"sbx-r\">" + Object.keys(SBX_TUTOR).map(k => btn("data-u=\"" + k + "\"", SBX_TUTOR[k].label)).join("") + btn("data-a=\"tuall\"", "All of them") + "</div><p>The first run (welcome, no books): preset Fresh install.</p>")
     + sec("dl", "Books and downloads", "<div class=\"sbx-r\">Remove <select id=\"sbxrm\">" + ds.map(d => opt(d.id, prettyDeck(d.name))).join("") + "</select>" + btn("data-a=\"rm\"", "Remove") + btn("data-a=\"rmall\"", "Remove all") + "</div>"
@@ -925,6 +1017,59 @@ async function sbxOpen() {
     await paintBook();
   }
   q("#sbxbk").onchange = () => void paintBook();
+  /* the stamps tester: the line and stamp picked stay picked while the panel is open */
+  let pages: SbxPage[] = [];
+  const pg = () => pages.find(p => p.key === q<HTMLSelectElement>("#sbxsl").value) || pages[0];
+  const pick = () => pg().items.find(o => o.id === q<HTMLSelectElement>("#sbxss").value) || pg().items[0];
+  const stage = (go: boolean) => {
+    const g = q("#sbxstg");
+    const seal = q<HTMLInputElement>("#sbxsm").checked && isStop(pick());
+    g.classList.remove("go");
+    g.innerHTML = sbxStampArt(pg(), pick()) + (seal ? "<span class=\"fin-seal\" aria-hidden=\"true\"><span lang=\"zh-TW\">滿</span><span lang=\"zh-TW\">分</span></span>" : "");
+    if (go) {
+      void g.offsetWidth;
+      g.classList.add("go");
+      sfx("press", FIN.hit);
+      if (seal) {
+        sfx("seal", FIN.seal - FIN.at + FIN.hit * .8);
+      }
+    }
+  };
+  const paintStamps = async (sel = "") => {
+    pages = await sbxStampPages();
+    const got = stampsGot();
+    const own = (o: Stamp) => o.ok || !!got[o.id];
+    const sl = q<HTMLSelectElement>("#sbxsl");
+    const at = sl.value || String(Math.max(0, pages.findIndex(p => p.d)));
+    sl.innerHTML = pages.map(p => opt(p.key, p.name)).join("");
+    sl.value = at;
+    const p = pg();
+    const ss = q<HTMLSelectElement>("#sbxss");
+    ss.innerHTML = p.items.map(o => {
+      const sp = sbxStopOf(p, o);
+      return opt(o.id, (own(o) ? "✓ " : "") + (sp ? sp.code + " " + sp.zh : o.label));
+    }).join("");
+    if (p.items.some(o => o.id === sel)) {
+      ss.value = sel;
+    }
+    q("#sbxsc").textContent = pages.map(x => x.name.split(" ")[0] + " " + x.items.filter(own).length + "/" + x.items.length).join(" · ");
+    q<HTMLInputElement>("#sbxsm").checked = !!got["M:" + pick().id.slice(2)];
+    stage(false);
+  };
+  await paintStamps();
+  q("#sbxsl").onchange = () => void paintStamps();
+  q("#sbxss").onchange = () => void paintStamps(q<HTMLSelectElement>("#sbxss").value);
+  q("#sbxsm").onchange = () => stage(false);
+  /* a change of stamps shows at once; only starting the sandbox reloads */
+  const stampDo = async (f: () => void) => {
+    const id = pick().id;
+    const was = sbxOn();
+    await sbxDo(f, !was);
+    if (was) {
+      await paintStamps(id);
+      artRepaint();
+    }
+  };
   const num = (id: string) => Math.max(0, Math.round(+q<HTMLInputElement>(id).value || 0));
   const needBook = () => {
     const d = bk();
@@ -1012,6 +1157,39 @@ async function sbxOpen() {
           await sbxStamps();
         });
       }
+    } else if (a === "stp" || a === "stn") {
+      const xs = pg().items;
+      const i = xs.indexOf(pick()) + (a === "stn" ? 1 : -1);
+      await paintStamps(xs[(i + xs.length) % xs.length].id);
+      stage(true);
+    } else if (a === "stgo") {
+      stage(true);
+    } else if (a === "stgive" || a === "sttake" || a === "stline") {
+      const p = pg();
+      const o = pick();
+      if (p.li != null && !p.d) {
+        toast("Install Book " + (p.li + 1) + " first", 3000);
+        return;
+      }
+      const seal = q<HTMLInputElement>("#sbxsm").checked && isStop(o);
+      await stampDo(() => {
+        sbxStampSet(a === "stline" ? p.items.map(x => x.id) : [o.id], a !== "sttake");
+        if (a === "stgive") {
+          sbxStampSet(["M:" + o.id.slice(2)], seal);
+        }
+      });
+      if (a === "stgive") {
+        stage(true);
+      }
+    } else if (a === "stall" || a === "stnone") {
+      const ids = pages.filter(p => p.li == null || p.d).flatMap(p => p.items.map(o => o.id));
+      await stampDo(() => sbxStampSet(ids, a === "stall"));
+    } else if (a === "stback") {
+      await stampDo(sbxStampBack);
+    } else if (a === "stsee") {
+      const p = pg();
+      close();
+      await openBook(p.d ? p.d.name : p.li == null ? "Milestones" : null);
     } else if (a === "words") {
       const d = needBook();
       if (d) {

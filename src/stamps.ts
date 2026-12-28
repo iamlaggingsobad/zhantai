@@ -217,6 +217,9 @@ function lessonStamps(d: Deck, p: Pick<Prog, "c" | "m">) {
     stamp S:R21, earned with that half's words, or with the whole lesson), the reviews, the side trips and the book review
     (S:R25, earned on their own page). Any other deck: its lessons */
 function lineStamps(d: Deck, p: Pick<Prog, "c" | "m">): (Stamp & { g: string })[] {
+  return sbxTaken(lineStampsOf(d, p));
+}
+function lineStampsOf(d: Deck, p: Pick<Prog, "c" | "m">): (Stamp & { g: string })[] {
   const ls: (Stamp & { g: string })[] = lessonStamps(d, p);
   const li = acicc(d);
   if (li < 0 || !METRO_BOOKS[li]?.stops) {
@@ -287,7 +290,7 @@ async function stampCatalog(pre?: StampPre) {
   out.forEach(o => {
     o.date = got[o.id] || "";
   });
-  return out;
+  return sbxTaken(out);
 }
 
 /* record newly earned stamps; returns the new ones */
