@@ -434,12 +434,13 @@ test("an answer can be recorded and played: it stays on the device, and the micr
   await page.evaluate(() => {
     window.off = 0;
     window.asked = 0;
-    navigator.mediaDevices.getUserMedia = async () => {
+    /* the whole object, not one method on WebKit's own: that one can be thrown away and made anew, without the method */
+    Object.defineProperty(navigator, "mediaDevices", { value: { getUserMedia: async () => {
       if (!window.asked++) {
         throw new DOMException("no", "NotAllowedError");
       }
       return { getTracks: () => [{ stop: () => window.off++ }] };
-    };
+    } } });
     window.MediaRecorder = class {
       state = "inactive";
       mimeType = "audio/webm";
