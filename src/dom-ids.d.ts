@@ -278,8 +278,8 @@ interface DomIds {
   "td": HTMLElementTagNameMap["div"];
   "idc": HTMLElementTagNameMap["section"];
   "tkln": HTMLElementTagNameMap["button"];
-  "tdl": HTMLElementTagNameMap["ol"];
   "rdwhy": HTMLElementTagNameMap["p"];
+  "tdl": HTMLElementTagNameMap["ol"];
   "allbtn": HTMLElementTagNameMap["button"];
   "today": HTMLElementTagNameMap["div"];
   "tdmp": HTMLElementTagNameMap["section"];
