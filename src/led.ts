@@ -58,24 +58,3 @@ function ledText(x: CanvasRenderingContext2D, t: string, X: number, Y: number, p
   x.fillText(t, X, Y);
   return X + x.measureText(t).width;
 }
-
-/* the numbers 0 to 9, 5 lights wide and 7 high, a row a number: type this small drawn from a font would blur */
-const LED_NUM = [[14, 17, 17, 17, 17, 17, 14], [4, 12, 4, 4, 4, 4, 14], [14, 17, 1, 2, 4, 8, 31], [31, 2, 4, 2, 1, 17, 14], [2, 6, 10, 18, 31, 2, 2],
-  [31, 16, 30, 1, 1, 17, 14], [6, 8, 16, 30, 17, 17, 14], [31, 1, 2, 4, 8, 8, 8], [14, 17, 17, 14, 17, 17, 14], [14, 17, 17, 15, 1, 2, 12]];
-
-/** a number with its middle at X and its top at Y */
-function ledNum(x: CanvasRenderingContext2D, n: number, X: number, Y: number, col = LED.on) {
-  const s = String(n);
-  let l = Math.round(X - (s.length * 6 - 1) / 2);
-  x.fillStyle = col;
-  for (const ch of s) {
-    LED_NUM[+ch].forEach((r, j) => {
-      for (let i = 0; i < 5; i++) {
-        if (r >> (4 - i) & 1) {
-          x.fillRect(l + i, Y + j, 1, 1);
-        }
-      }
-    });
-    l += 6;
-  }
-}

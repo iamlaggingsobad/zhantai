@@ -36,7 +36,7 @@ function ttDays(L: Record<string, LogDay>, goal: number, due: Record<string, num
   });
 }
 
-/** the board's lights over its words: today red, days ridden bright, the rest turned low */
+/** the board's lights over its words, one weight throughout: today red, days ridden bright, the rest turned low */
 function ttLights() {
   const el = $("hm");
   el.querySelectorAll(".led-c").forEach(c => c.remove());
@@ -47,7 +47,7 @@ function ttLights() {
     }
   };
   /* where the three columns start, in lights: the status as far right as its longest words allow */
-  const cols = (x: CanvasRenderingContext2D, W: number) => [0, 44, Math.floor(W - Math.max(...ttRows.map(r => 27 + ledWide(x, r.st[1], 10)), 24 + ledWide(x, "Status", 10)))];
+  const cols = (x: CanvasRenderingContext2D, W: number) => [0, 38, Math.floor(W - Math.max(...ttRows.map(r => 27 + ledWide(x, r.st[1], 11)), ledWide(x, "狀態 Status", 11)))];
   over(".tt-t", (x, W, H) => {
     const y = Math.round(H / 2) + 5;
     const e = ledText(x, "時刻表", 0, y, 14) + 5;
@@ -61,7 +61,7 @@ function ttLights() {
     [["日期", "Day"], ["卡片", "Cards"], ["狀態", "Status"]].forEach(([zh, en], i) => {
       /* both names where they fit, else the English */
       const both = zh + " " + en;
-      ledText(x, c[i] + ledWide(x, both, 10) + 5 <= (c[i + 1] ?? W + 6) ? both : en, c[i], y, 10, LED.low);
+      ledText(x, c[i] + ledWide(x, both, 11) + 5 <= (c[i + 1] ?? W + 6) ? both : en, c[i], y, 11, LED.low);
     });
   });
   over(".tt-g", (x, W, H) => {
@@ -70,12 +70,13 @@ function ttLights() {
       const y = Math.round((i + .5) * H / ttRows.length) + 4;
       const col = r.run === "now" ? LED.red : r.run === "met" || r.run === "lo" ? LED.on : LED.low;
       ledText(x, r.wd, 0, y, 12, col);
-      ledNum(x, r.d, 23, y - 8, col);
+      const d = String(r.d);
+      ledText(x, d, Math.round(30 - ledWide(x, d, 11)), y, 11, col);
       ledText(x, r.n || "–", c1, y, 11, col);
       if (r.st[0]) {
-        ledText(x, r.st[1], ledText(x, r.st[0], c2, y, 12, col) + 3, y, 10, col);
+        ledText(x, r.st[1], ledText(x, r.st[0], c2, y, 12, col) + 3, y, 11, col);
       } else {
-        ledText(x, "–", c2, y, 10, col);
+        ledText(x, "–", c2, y, 11, col);
       }
     });
   });
