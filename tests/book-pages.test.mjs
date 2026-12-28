@@ -62,7 +62,7 @@ async function signedIn(sub, allow, opts = {}) {
 }
 const count = (page) => page.innerText("#bpn");
 const shown = (page) => page.waitForFunction(() => {
-  const i = document.querySelector("#bps").children[bp.at]?.querySelector("img");
+  const i = document.querySelector(`#bps [data-k="${bp.at}"] img`);
   return i && i.complete && i.naturalWidth > 0;
 });
 const cached = (page) => page.evaluate(async () => (await caches.has("zt-books")) ? (await (await caches.open("zt-books")).keys()).length : 0);
@@ -109,7 +109,7 @@ test("zoom: buttons, limits, and the next page opens whole-page again only with 
   const { page, context, errors } = await signedIn("zoomer", true, { device: "desktop" });
   await page.click("#bpgo");
   await shown(page);
-  const w = () => page.evaluate(() => $("bps").children[bp.at].querySelector("img").getBoundingClientRect().width);
+  const w = () => page.evaluate(() => document.querySelector(`#bps [data-k="${bp.at}"] img`).getBoundingClientRect().width);
   const w1 = await w();
   assert.ok(await page.evaluate(() => { const i = $("bps").children[0].querySelector("img").getBoundingClientRect(); const b = $("bps").getBoundingClientRect(); return i.top >= b.top - 1 && i.bottom <= b.bottom + 1; }), "a whole page fits on a computer");
   assert.equal(await page.isDisabled("#bpzo"), true);
@@ -122,9 +122,158 @@ test("zoom: buttons, limits, and the next page opens whole-page again only with 
   for (let i = 0; i < 3; i++) await page.click("#bpzo");
   assert.ok(Math.abs((await w()) - w1) < 1);
   await page.keyboard.press("ArrowRight");
-  assert.equal(await count(page), "2 / 8");
+  assert.equal(await count(page), "2–3 / 8");
   await page.keyboard.press("Escape");
   assert.equal(await page.isVisible("#dk"), true);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("a wide screen shows two pages as printed: odd numbers on the right; one page by choice, and on a narrow window", async () => {
+  const { page, context, errors } = await signedIn("spread", true, { device: "desktop" });
+  await page.click("#bpgo");
+  await shown(page);
+  const views = () => page.evaluate(() => bp.slides.map((p) => p.join()).join(" "));
+  assert.equal(await views(), "-1,0 1,2 3,4 5,6 7,-1", "printed page 1 is a right-hand page");
+  await page.click("#bpx");
+  assert.equal(await count(page), "2–3 / 8");
+  await page.waitForFunction(() => [1, 2].every((k) => bpCell(k).querySelector("img")?.naturalWidth));
+  await page.waitForFunction(() => $("bps").scrollLeft === $("bps").clientWidth);
+  const at = await page.evaluate(() => [1, 2].map((k) => bpCell(k).getBoundingClientRect().toJSON()));
+  assert.ok(at[0].left >= 0 && at[0].right <= at[1].left && at[1].right <= 1280 && at[0].top === at[1].top, "side by side on the screen");
+  assert.ok((await page.locator("#bps img").count()) <= 6, "only the pages nearby are decoded");
+  await page.click("#bp2");
+  assert.equal(await count(page), "2 / 8");
+  await page.click("#bpx");
+  await page.keyboard.press("2");
+  assert.equal(await count(page), "2–3 / 8", "the spread the page is in");
+  await page.setViewportSize({ width: 800, height: 900 });
+  await page.waitForFunction(() => $("bpn").textContent === "3 / 8");
+  assert.equal(await page.isVisible("#bp2"), false);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.waitForFunction(() => $("bpn").textContent === "2–3 / 8");
+  await page.selectOption("#bpl", { index: 0 });
+  assert.equal(await views(), "0,-1", "the contents start on a left-hand page");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("fit width, go to a printed page number in another lesson, and the keyboard", async () => {
+  const { page, context, errors } = await signedIn("keys", true, { device: "desktop" });
+  await page.click("#bpgo");
+  await shown(page);
+  const w = () => page.evaluate(() => bpCell(bp.at).getBoundingClientRect().width);
+  await page.click("#bpfw");
+  assert.ok(Math.abs(await w() * 2 - 1262) < 4, "the two pages fill the window: " + await w());
+  await page.keyboard.press("ArrowRight");
+  assert.ok(Math.abs(await w() * 2 - 1262) < 4, "kept on the next page");
+  await page.keyboard.press("PageDown");
+  await page.waitForFunction(() => $("bps").children[bpSl()].scrollTop > 50);
+  assert.equal(await count(page), "2–3 / 8", "down the page first");
+  await page.keyboard.press("0");
+  assert.equal(await page.getAttribute("#bpfw", "aria-pressed"), "false");
+  await page.keyboard.press("PageDown");
+  assert.equal(await count(page), "4–5 / 8", "a page that fits: the next one");
+  await page.keyboard.press("End");
+  assert.equal(await count(page), "8 / 8");
+  await page.keyboard.press("Home");
+  assert.equal(await count(page), "1 / 8");
+  await page.keyboard.press("g");
+  await page.waitForSelector("#dlgi", { state: "visible" });
+  assert.equal(await page.inputValue("#dlgi"), "1");
+  await page.fill("#dlgi", "10");
+  await page.click("#dlgo");
+  await page.waitForFunction(() => $("bpn").textContent === "2–3 / 3");
+  assert.equal(await page.locator("#bpl option:checked").innerText(), "Lesson 2 · 我的家人");
+  await page.click("#bpn");
+  await page.waitForSelector("#dlgi", { state: "visible" });
+  await page.fill("#dlgi", "99");
+  await page.click("#dlgo");
+  await page.waitForFunction(() => /no page 99/.test($("toast").textContent));
+  assert.equal(await count(page), "2–3 / 3");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("the magnifier shows the spot under the pointer larger; Escape puts it down before it closes the book", async () => {
+  const { page, context, errors } = await signedIn("lens", true, { device: "desktop" });
+  await page.click("#bpgo");
+  await shown(page);
+  await page.click("#bplb");
+  const r = await page.evaluate(() => bpCell(0).getBoundingClientRect().toJSON());
+  const [x, y] = [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2)];
+  await page.mouse.move(x, y);
+  assert.equal(await page.isVisible("#bpz"), true);
+  const z = await page.evaluate(() => {
+    const s = $("bpz").style;
+    const b = $("bpz").getBoundingClientRect();
+    return { size: parseFloat(s.backgroundSize), pos: s.backgroundPosition.split(" ").map(parseFloat), w: $("bpz").clientWidth, h: $("bpz").clientHeight, mid: [b.left + b.width / 2, b.top + b.height / 2] };
+  });
+  const k = z.size / r.width;
+  assert.ok(k >= 1.5, "larger: " + k);
+  assert.ok(Math.abs(z.w / 2 - z.pos[0] - (x - r.left) * k) < 2 && Math.abs(z.h / 2 - z.pos[1] - (y - r.top) * k) < 2, "the same spot is in its middle");
+  assert.ok(Math.abs(z.mid[0] - x) < 3 && Math.abs(z.mid[1] - y) < 3);
+  await page.mouse.move(5, y);
+  assert.equal(await page.isVisible("#bpz"), false, "off the page: away");
+  await page.keyboard.press("Escape");
+  assert.equal(await page.getAttribute("#bplb", "aria-pressed"), "false");
+  assert.equal(await page.isVisible("#bp"), true);
+  await page.keyboard.press("Escape");
+  assert.equal(await page.isVisible("#bp"), false);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("the highlighter: a drag marks, it stays at its place on the page when zoomed and reopened, a tap removes it", async () => {
+  const { page, context, errors } = await signedIn("marker", true, { device: "desktop" });
+  await page.click("#bpgo");
+  await shown(page);
+  const drag = async (y1, y2) => {
+    const r = await page.evaluate(() => bpCell(bp.at).getBoundingClientRect().toJSON());
+    await page.mouse.move(r.left + r.width * 0.25, r.top + r.height * y1);
+    await page.mouse.down();
+    await page.mouse.move(r.left + r.width * 0.5, r.top + r.height * y1, { steps: 3 });
+    await page.mouse.move(r.left + r.width * 0.75, r.top + r.height * y2, { steps: 3 });
+    await page.mouse.up();
+  };
+  const spot = () => page.evaluate(() => {
+    const c = bpCell(0).getBoundingClientRect();
+    const m = bpCell(0).querySelector(".bp-m").getBoundingClientRect();
+    return [(m.left - c.left) / c.width, (m.top - c.top) / c.height, m.width / c.width, m.height / c.height];
+  });
+  const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 0.01);
+  await drag(0.3, 0.3);
+  assert.equal(await page.locator(".bp-m").count(), 0, "nothing without the tool");
+  await page.click("#bph");
+  assert.match(await page.innerText("#toast"), /this device only/);
+  await drag(0.3, 0.3);
+  assert.ok(near(await spot(), [0.25, 0.288, 0.5, 0.024]), "a line high: " + await spot());
+  await drag(0.5, 0.7);
+  assert.equal(await page.locator(".bp-m").count(), 2);
+  await page.keyboard.press("+");
+  assert.ok(near(await spot(), [0.25, 0.288, 0.5, 0.024]), "zooms with the page");
+  await page.keyboard.press("0");
+  await page.click("#bpb");
+  await page.click("#bpgo");
+  await shown(page);
+  assert.equal(await page.locator(".bp-m").count(), 2, "still there");
+  assert.equal(await page.getAttribute("#bph", "aria-pressed"), "false", "the tool was put down");
+  await page.keyboard.press("h");
+  await page.locator(".bp-m").first().click();
+  assert.equal(await page.locator(".bp-m").count(), 1);
+  assert.deepEqual(await page.evaluate(() => Object.entries(JSON.parse(localStorage.getItem("bpHl"))).map(([k, v]) => [k, v.length])), [["b1t/2", 1]]);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("a phone keeps one page and only the tools that fit", async () => {
+  const { page, context, errors } = await signedIn("small", true, { device: PHONE });
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.click("#bpgo");
+  await shown(page);
+  assert.equal(await count(page), "1 / 8");
+  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll(".bp-f button")].filter((b) => b.offsetWidth).map((b) => b.id)), ["bpzo", "bpzi", "bph", "bpp", "bpn", "bpx"]);
+  assert.ok(await page.evaluate(() => [...document.querySelectorAll(".bp-f button")].every((b) => !b.offsetWidth || (b.offsetWidth >= 44 && b.getBoundingClientRect().left >= 0 && b.getBoundingClientRect().right <= innerWidth))), "all on the screen, 44 px or more");
   assert.deepEqual(errors, []);
   await context.close();
 });

@@ -115,7 +115,7 @@ css/              styles, loaded in this order
   stamps.css        stamps, Stamps tab, Trip map, end-of-session screen
   overlays.css      stroke order, dialogs, toasts, Settings pages, beginner tips and guide
   shell.css         tabs (bottom bar, PC sidebar), banners, loading screen, first run, error screen
-  books.css         the Book pages reader
+  books.css         the Book pages reader (one page or two, magnifier, highlights)
   lesson.css        the interactive lessons
   type.css          which font goes where (Source Serif 4, Source Sans 3, Noto Serif TC; files in fonts/)
 
@@ -157,7 +157,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   cloud.ts          accounts (Sign in with Google, or a sync code with its QR link) and syncing progress with the server
   lesson.ts         Lesson: a book lesson one part at a time, with checked answers, the book's recordings and recording yourself; same access as Book pages
   stop.ts           Stop: a review, the side trip or the book review, as a test that stamps the station
-  book-pages.ts     Book pages: a lesson's book pages, for accounts the admin allowed or invited; kept offline once opened
+  book-pages.ts     Book pages: a lesson's book pages, for accounts the admin allowed or invited; kept offline once opened; two pages on a wide screen, fit width, go to page, magnifier, highlights (on this device only)
   feedback.ts       Settings › Send feedback: message, screenshot, app details; waits offline, sent to the server's /feedback
   (changelog.js     every version's changes, for What's new: made by the build from CHANGELOG.md)
   whats-new.ts      the "Updated to …" note after an update, and Settings › What's new

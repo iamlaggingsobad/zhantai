@@ -46,6 +46,9 @@ interface DomIds {
   "i-link": SVGElementTagNameMap["symbol"];
   "i-copy": SVGElementTagNameMap["symbol"];
   "i-search": SVGElementTagNameMap["symbol"];
+  "i-fitw": SVGElementTagNameMap["symbol"];
+  "i-spread": SVGElementTagNameMap["symbol"];
+  "i-marker": SVGElementTagNameMap["symbol"];
   "i-sliders": SVGElementTagNameMap["symbol"];
   "i-ticket": SVGElementTagNameMap["symbol"];
   "i-map": SVGElementTagNameMap["symbol"];
@@ -562,9 +565,14 @@ interface DomIds {
   "bps": HTMLElementTagNameMap["div"];
   "bpzo": HTMLElementTagNameMap["button"];
   "bpzi": HTMLElementTagNameMap["button"];
+  "bpfw": HTMLElementTagNameMap["button"];
+  "bplb": HTMLElementTagNameMap["button"];
+  "bph": HTMLElementTagNameMap["button"];
+  "bp2": HTMLElementTagNameMap["button"];
   "bpp": HTMLElementTagNameMap["button"];
-  "bpn": HTMLElementTagNameMap["output"];
+  "bpn": HTMLElementTagNameMap["button"];
   "bpx": HTMLElementTagNameMap["button"];
+  "bpz": HTMLElementTagNameMap["div"];
   "ls": HTMLElementTagNameMap["section"];
   "lsb": HTMLElementTagNameMap["button"];
   "lstag": HTMLElementTagNameMap["span"];

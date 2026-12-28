@@ -16,6 +16,15 @@ const bp = {
   /** the page in view, counted from 0 within the section */
   at: 0,
   zoom: 1,
+  /** fit width is on: kept while pages turn and the window changes size */
+  fit: false,
+  /** two pages side by side; slides: the pages of each view, -1 where the spread has none */
+  two: false,
+  slides: [] as number[][],
+  /** what the pointer does on a page */
+  tool: "" as "" | "lens" | "hl",
+  /** why the pages still missing can't be shown */
+  why: "",
   /** the lesson last read, to keep it when switching between textbook and workbook */
   n: 1,
   /** raised each time a section opens: a slower download of the one before then stops */
@@ -193,6 +202,7 @@ function openPages(g: string, at?: { kind: "t" | "w"; page: number }) {
 function closePages() {
   bp.run++;
   bpDrop();
+  bpTool("");
   $("bps").replaceChildren();
   show_(bp.from);
 }
@@ -232,28 +242,77 @@ function bpDrop() {
   bp.urls.clear();
 }
 
-/** shows a section: a slide per page, at the page last read */
-function bpOpen(i: number) {
-  const v = bpVol();
-  const s = v.sections[i];
+/* ---- one page or two: a wide screen shows the open book, the left and right page as printed ---- */
+const bpWide = matchMedia("(min-width:1024px) and (min-aspect-ratio:5/4)");
+const bpTwo = () => bpWide.matches && LS.get("bpOne", "") !== "1";
+/** where the printed page 1 is: the first page of lesson 1, in all twelve volumes */
+const bpP1 = () => bpVol().sections.find(s => s.n)?.from ?? 1;
+
+/** the pages of each view. A lesson starts on a right-hand page (odd numbers); the contents before lesson 1 on a left one */
+function bpSlides(): number[][] {
+  const s = bpVol().sections[bp.sec];
+  const len = s.to - s.from + 1;
+  if (!bp.two) {
+    return Array.from({ length: len }, (_, k) => [k]);
+  }
+  const out: number[][] = [];
+  const p1 = bpP1();
+  for (let k = s.from >= p1 && (s.from - p1) % 2 === 0 ? -1 : 0; k < len; k += 2) {
+    out.push([k, k + 1 < len ? k + 1 : -1]);
+  }
+  return out;
+}
+/** the view with page k */
+const bpSl = (k = bp.at) => bp.slides.findIndex(p => p.includes(k));
+const bpCell = (k: number) => $("bps").querySelector<HTMLElement>(`[data-k="${k}"]`);
+
+/** shows a section, at page k or the page last read */
+function bpOpen(i: number, k?: number) {
+  const s = bpVol().sections[i];
   bp.sec = i;
   if (s.n) {
     bp.n = s.n;
   }
   bpDrop();
-  bpZoom(1);
+  bp.why = "";
   $("bpl").value = String(i);
-  const len = s.to - s.from + 1;
-  $("bps").replaceChildren(...Array.from({ length: len }, (_, k) => {
+  bp.at = Math.min(k ?? (bpAts()[bpAtKey()] || 0), s.to - s.from);
+  bpLay();
+  void bpLoad();
+}
+
+/** the views of the section, one or two pages each, at the page in view */
+function bpLay() {
+  bp.two = bpTwo();
+  bp.slides = bpSlides();
+  const len = bp.slides.flat().filter(k => k >= 0).length;
+  const fit = bp.fit;
+  $("bps").classList.toggle("two", bp.two);
+  $("bp2").classList.toggle("hid", !bpWide.matches);
+  $("bp2").setAttribute("aria-pressed", String(bp.two));
+  $("bps").replaceChildren(...bp.slides.map(ks => {
     const d = document.createElement("div");
     d.className = "bp-p";
-    d.innerHTML = "<p>Loading…</p>";
-    d.setAttribute("aria-label", `Page ${k + 1} of ${len}`);
+    d.append(...ks.map(k => {
+      const c = document.createElement("div");
+      c.className = "bp-c wait";
+      if (k >= 0) {
+        c.dataset.k = String(k);
+        c.setAttribute("role", "group");
+        c.setAttribute("aria-label", `Page ${k + 1} of ${len}`);
+        c.innerHTML = "<p>Loading…</p>";
+      }
+      return c;
+    }));
     return d;
   }));
-  bp.at = -1;
-  bpGo(Math.min(bpAts()[bpAtKey()] || 0, len - 1), false);
-  void bpLoad();
+  bpZoom(1);
+  bpGo(bpSl(), false);
+  bpPaint();
+  bpFail();
+  if (fit) {
+    bpFit();
+  }
 }
 
 /** every page of the section, from this device or the server: the ones from the page in view on first */
@@ -302,20 +361,28 @@ async function bpLoad() {
     if (run !== bp.run) {
       return;
     }
-    const why = navigator.onLine ? "Couldn’t load this page: " + (e as Error).message + "." : "You’re offline, and this lesson isn’t on this device yet.";
-    [...$("bps").children].forEach((d, k) => {
-      if (!bp.urls.has(k)) {
-        const p = document.createElement("p");
-        p.textContent = why;
-        const b = document.createElement("button");
-        b.className = "btn2";
-        b.type = "button";
-        b.textContent = "Try again";
-        b.onclick = () => bpOpen(bp.sec);
-        d.replaceChildren(p, b);
-      }
-    });
+    bp.why = navigator.onLine ? "Couldn’t load this page: " + (e as Error).message + "." : "You’re offline, and this lesson isn’t on this device yet.";
+    bpFail();
   }
+}
+
+/** the pages that couldn't be loaded say why */
+function bpFail() {
+  if (!bp.why) {
+    return;
+  }
+  $("bps").querySelectorAll<HTMLElement>("[data-k]").forEach(d => {
+    if (!bp.urls.has(+d.dataset.k!)) {
+      const p = document.createElement("p");
+      p.textContent = bp.why;
+      const b = document.createElement("button");
+      b.className = "btn2";
+      b.type = "button";
+      b.textContent = "Try again";
+      b.onclick = () => bpOpen(bp.sec);
+      d.replaceChildren(p, b);
+    }
+  });
 }
 
 function bpPut(k: number, b: Blob) {
@@ -323,59 +390,95 @@ function bpPut(k: number, b: Blob) {
   bpShow();
 }
 
-/** only the pages near the one in view are decoded: a whole lesson at once is too much memory for a phone */
+/** only the pages near the ones in view are decoded: a whole lesson at once is too much memory for a phone */
 function bpShow() {
-  [...$("bps").children].forEach((d, k) => {
+  const now = bpSl();
+  bp.slides.forEach((ks, i) => ks.forEach(k => {
     const url = bp.urls.get(k);
-    const img = d.querySelector("img");
     if (!url) {
       return;
     }
-    if (Math.abs(k - bp.at) > 2) {
-      img?.remove();
+    const c = bpCell(k)!;
+    const img = c.querySelector("img");
+    if (Math.abs(i - now) > (bp.two ? 1 : 2)) {
+      if (img) {
+        c.classList.add("wait");
+        c.replaceChildren();
+      }
       return;
     }
     if (!img) {
       const n = new Image();
+      n.decoding = "async";
       n.src = url;
       n.alt = `Book page ${k + 1}`;
       n.draggable = false;
-      d.replaceChildren(n);
+      c.classList.remove("wait");
+      c.replaceChildren(n, ...(bpHls()[bpHlKey(k)] || []).map(bpMark));
     }
-  });
+  }));
 }
 
-/** the page in view changed (a swipe, a button, an arrow key) */
-function bpSeen(k: number) {
-  const len = $("bps").children.length;
-  if (k === bp.at || k < 0 || k >= len) {
-    return;
-  }
-  bp.at = k;
-  $("bpn").textContent = `${k + 1} / ${len}`;
-  $("bpp").disabled = k === 0;
-  $("bpx").disabled = k === len - 1;
-  LS.set("bpAt", JSON.stringify({ ...bpAts(), [bpAtKey()]: k }));
+/** the counter and the arrows, and the scans around the view */
+function bpPaint() {
+  const i = bpSl();
+  const ks = bp.slides[i].filter(k => k >= 0).map(k => k + 1);
+  $("bpn").textContent = `${ks.join("–")} / ${Math.max(...bp.slides.flat()) + 1}`;
+  $("bpp").disabled = i === 0;
+  $("bpx").disabled = i === bp.slides.length - 1;
+  LS.set("bpAt", JSON.stringify({ ...bpAts(), [bpAtKey()]: bp.at }));
   bpShow();
 }
 
-function bpGo(k: number, anim = true) {
+/** another view came up (a swipe, a button, an arrow key) */
+function bpSeen(i: number) {
+  if (!bp.slides[i] || i === bpSl()) {
+    return;
+  }
+  bp.at = bp.slides[i].find(k => k >= 0)!;
+  bpPaint();
+}
+
+function bpGo(i: number, anim = true) {
   const box = $("bps");
-  const d = box.children[k] as HTMLElement | undefined;
+  const d = box.children[i] as HTMLElement | undefined;
   if (!d) {
     return;
   }
   box.scrollTo({ left: d.offsetLeft, behavior: anim && !lessMotion() ? "smooth" : "instant" });
-  d.scrollTop = 0;
-  bpSeen(k);
+  d.scrollTo(0, 0);
+  bpSeen(i);
+}
+
+/** to a page by the number printed on it, in any lesson of this volume */
+async function bpAsk() {
+  const v = bpVol();
+  const p1 = bpP1();
+  const now = v.sections[bp.sec].from + bp.at - p1 + 1;
+  const a = await uiDialog({ title: "Go to page", body: `The number printed on the page, 1 to ${v.pages - p1 + 1}.`, input: now > 0 ? String(now) : "", type: "number", ok: "Go", zi: "頁" });
+  if (!a) {
+    return;
+  }
+  const page = p1 + Math.round(+a) - 1;
+  const i = v.sections.findIndex(s => page >= p1 && page >= s.from && page <= s.to);
+  if (i < 0) {
+    toast("There’s no page " + a);
+  } else if (i === bp.sec) {
+    bpGo(bpSl(page - v.sections[i].from), false);
+  } else {
+    bpOpen(i, page - v.sections[i].from);
+  }
 }
 
 /** zoom z, keeping the point (x, y) of the page box under the finger; the middle without one */
-function bpZoom(z: number, x?: number, y?: number) {
+function bpZoom(z: number, x?: number, y?: number, fit = false) {
   const box = $("bps");
-  const d = box.children[bp.at] as HTMLElement | undefined;
+  const d = box.children[bpSl()] as HTMLElement | undefined;
   const was = bp.zoom;
-  bp.zoom = Math.min(BP_ZOOM[BP_ZOOM.length - 1], Math.max(1, z));
+  // fit width may need more than 3x on a very wide screen
+  bp.zoom = Math.min(fit ? 9 : BP_ZOOM[BP_ZOOM.length - 1], Math.max(1, z));
+  bp.fit = fit;
+  $("bpfw").setAttribute("aria-pressed", String(fit));
   const k = bp.zoom / was;
   const px = x ?? box.clientWidth / 2;
   const py = y ?? box.clientHeight / 2;
@@ -390,14 +493,179 @@ function bpZoom(z: number, x?: number, y?: number) {
 }
 const bpStep = (d: number) => bpZoom(d > 0 ? BP_ZOOM.find(z => z > bp.zoom + .01) ?? 3 : [...BP_ZOOM].reverse().find(z => z < bp.zoom - .01) ?? 1);
 
+/** the page, or the two, as wide as the screen (less a scroll bar), from the top */
+function bpFit() {
+  const box = $("bps");
+  const d = box.children[bpSl()] as HTMLElement;
+  const w = d.children[0].getBoundingClientRect().width / bp.zoom;
+  bpZoom((box.clientWidth - 18) / (w * (bp.two ? 2 : 1)), undefined, undefined, true);
+  d.scrollTop = 0;
+}
+
+/** down (1) or up (-1) a screenful; at the end of the page, to the next one */
+function bpScroll(dir: 1 | -1) {
+  const d = $("bps").children[bpSl()];
+  const left = dir > 0 ? d.scrollHeight - d.clientHeight - d.scrollTop : d.scrollTop;
+  if (left > 2) {
+    d.scrollBy({ top: dir * d.clientHeight * .9, behavior: lessMotion() ? "instant" : "smooth" });
+  } else {
+    bpGo(bpSl() + dir);
+  }
+}
+
+/* ---- tools: the magnifier and the highlighter, one at a time ---- */
+function bpTool(t: typeof bp.tool) {
+  bp.tool = bp.tool === t ? "" : t;
+  $("bps").classList.toggle("lens", bp.tool === "lens");
+  $("bps").classList.toggle("hl", bp.tool === "hl");
+  $("bplb").setAttribute("aria-pressed", String(bp.tool === "lens"));
+  $("bph").setAttribute("aria-pressed", String(bp.tool === "hl"));
+  $("bpz").classList.add("hid");
+  if (bp.tool === "hl" && !LS.get("bpHlTip", "")) {
+    LS.set("bpHlTip", "1");
+    toast("Drag over the text. Tap a highlight to remove it. Saved on this device only.", 5000);
+  }
+}
+
+/** the magnifier over the page under the pointer; above a finger, which would cover it */
+function bpLens(e: PointerEvent) {
+  const z = $("bpz");
+  const img = document.elementFromPoint(e.clientX, e.clientY)?.closest(".bp-c")?.querySelector("img");
+  z.classList.toggle("hid", !img);
+  if (!img) {
+    return;
+  }
+  const r = img.getBoundingClientRect();
+  // the scan's own size where it is larger than shown: sharp
+  const k = Math.min(2.5, Math.max(1.5, img.naturalWidth / r.width));
+  const [w, h] = [z.clientWidth, z.clientHeight];
+  z.style.backgroundImage = `url("${img.src}")`;
+  z.style.backgroundSize = `${r.width * k}px ${r.height * k}px`;
+  z.style.backgroundPosition = `${w / 2 - (e.clientX - r.left) * k}px ${h / 2 - (e.clientY - r.top) * k}px`;
+  z.style.transform = `translate(${e.clientX - w / 2}px,${e.clientY - h / 2 - (e.pointerType === "mouse" ? 0 : h / 2 + 32)}px)`;
+}
+
+/* highlights: boxes on the scan, [left, top, width, height] as fractions of the page. Only on this device (localStorage
+   bpHl, by volume and page), never synced; signing out keeps them, as it does the progress */
+type BpBox = [number, number, number, number];
+const bpHlKey = (k: number) => `b${bp.book}${bp.kind}/${bpVol().sections[bp.sec].from + k}`;
+function bpHls(): Record<string, BpBox[]> {
+  try {
+    return JSON.parse(LS.get("bpHl", "{}")) as Record<string, BpBox[]>;
+  }
+  catch (e) {
+    return {};
+  }
+}
+function bpHlSet(k: number, f: (l: BpBox[]) => BpBox[]) {
+  const all = bpHls();
+  const l = f(all[bpHlKey(k)] || []);
+  if (l.length) {
+    all[bpHlKey(k)] = l;
+  } else {
+    delete all[bpHlKey(k)];
+  }
+  LS.set("bpHl", JSON.stringify(all));
+}
+function bpMark(b: BpBox) {
+  const m = document.createElement("div");
+  m.className = "bp-m";
+  bpMarkAt(m, b);
+  return m;
+}
+function bpMarkAt(m: HTMLElement, b: BpBox) {
+  [m.style.left, m.style.top, m.style.width, m.style.height] = b.map(x => x * 100 + "%");
+}
+
+{
+  const box = $("bps");
+  let cell: HTMLElement | null = null;
+  let mark: HTMLElement | null = null;
+  let hit: Element | null = null;
+  let from = [0, 0];
+  let b: BpBox = [0, 0, 0, 0];
+  const place = (e: PointerEvent) => {
+    const r = cell!.getBoundingClientRect();
+    return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height].map(x => Math.min(1, Math.max(0, x)));
+  };
+  const drop = () => {
+    mark?.remove();
+    cell = mark = null;
+  };
+  box.addEventListener("pointerdown", e => {
+    if (bp.tool === "lens") {
+      bpLens(e);
+      return;
+    }
+    // a second finger is a pinch, not a highlight
+    drop();
+    const c = (e.target as Element).closest<HTMLElement>(".bp-c");
+    if (bp.tool !== "hl" || !e.isPrimary || e.button || !c?.querySelector("img")) {
+      return;
+    }
+    cell = c;
+    hit = (e.target as Element).closest(".bp-m");
+    from = place(e);
+    box.setPointerCapture(e.pointerId);
+  });
+  box.addEventListener("pointermove", e => {
+    if (bp.tool === "lens") {
+      bpLens(e);
+      return;
+    }
+    if (!cell || !e.isPrimary) {
+      return;
+    }
+    const [x, y] = place(e);
+    if (!mark) {
+      const r = cell.getBoundingClientRect();
+      if (Math.hypot((x - from[0]) * r.width, (y - from[1]) * r.height) < 6) {
+        return;
+      }
+      cell.append(mark = bpMark(b));
+    }
+    const h = Math.abs(y - from[1]);
+    // along a line of text: a band as high as the line, as a marker pen draws
+    b = [Math.min(x, from[0]), h < .024 ? from[1] - .012 : Math.min(y, from[1]), Math.abs(x - from[0]), Math.max(h, .024)].map(n => Math.round(n * 1e4) / 1e4) as BpBox;
+    bpMarkAt(mark, b);
+  });
+  box.addEventListener("pointerup", e => {
+    if (!cell || !e.isPrimary) {
+      return;
+    }
+    const k = +cell.dataset.k!;
+    if (mark) {
+      const add = b;
+      bpHlSet(k, l => [...l, add]);
+    } else if (hit) {
+      const i = [...cell.querySelectorAll(".bp-m")].indexOf(hit);
+      bpHlSet(k, l => l.filter((_, j) => j !== i));
+      hit.remove();
+    }
+    cell = mark = null;
+  });
+  box.addEventListener("pointercancel", drop);
+  box.addEventListener("pointerleave", () => $("bpz").classList.add("hid"));
+}
+
 $("bpb").onclick = closePages;
 $("bpt").onclick = () => bpKind("t");
 $("bpw").onclick = () => bpKind("w");
 $("bpl").onchange = () => bpOpen(+$("bpl").value);
-$("bpp").onclick = () => bpGo(bp.at - 1);
-$("bpx").onclick = () => bpGo(bp.at + 1);
+$("bpp").onclick = () => bpGo(bpSl() - 1);
+$("bpx").onclick = () => bpGo(bpSl() + 1);
 $("bpzo").onclick = () => bpStep(-1);
 $("bpzi").onclick = () => bpStep(1);
+const bpFitGo = () => bp.fit ? bpZoom(1) : bpFit();
+const bpTwoGo = () => {
+  LS.set("bpOne", bp.two ? "1" : "");
+  bpLay();
+};
+$("bpfw").onclick = bpFitGo;
+$("bp2").onclick = bpTwoGo;
+$("bplb").onclick = () => bpTool("lens");
+$("bph").onclick = () => bpTool("hl");
+$("bpn").onclick = () => void bpAsk();
 $("bpgo").onclick = () => openPages($("bpgo").dataset.g!);
 
 {
@@ -408,17 +676,33 @@ $("bpgo").onclick = () => openPages($("bpgo").dataset.g!);
     clearTimeout(settle);
     settle = window.setTimeout(() => bpSeen(Math.round(box.scrollLeft / Math.max(1, box.clientWidth))), 80);
   }, { passive: true });
-  /* turning the phone keeps the page */
+  /* turning the phone, or another window size, keeps the page */
   addEventListener("resize", () => {
-    if (!$("bp").classList.contains("hid")) {
-      bpGo(bp.at, false);
+    if ($("bp").classList.contains("hid")) {
+      return;
+    }
+    if (bp.tool === "lens" && innerWidth < 1024) {
+      bpTool("");
+    }
+    if (bpTwo() !== bp.two) {
+      bpLay();
+      return;
+    }
+    $("bp2").classList.toggle("hid", !bpWide.matches);
+    bpGo(bpSl(), false);
+    if (bp.fit) {
+      bpFit();
     }
   });
   const at = (cx: number, cy: number): [number, number] => {
     const r = box.getBoundingClientRect();
     return [cx - r.left, cy - r.top];
   };
-  box.addEventListener("dblclick", e => bpZoom(bp.zoom > 1 ? 1 : 2, ...at(e.clientX, e.clientY)));
+  box.addEventListener("dblclick", e => {
+    if (!bp.tool) {
+      bpZoom(bp.zoom > 1 ? 1 : 2, ...at(e.clientX, e.clientY));
+    }
+  });
   /* pinch: two fingers zoom the page itself, not the whole app */
   let gap = 0;
   let z0 = 1;
@@ -447,10 +731,34 @@ $("bpgo").onclick = () => openPages($("bpgo").dataset.g!);
   }, { passive: false });
 }
 document.addEventListener("keydown", e => {
-  if ($("bp").classList.contains("hid") || e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).tagName === "SELECT") {
+  const el = (e.target as HTMLElement).tagName;
+  if ($("bp").classList.contains("hid") || !$("dlg").classList.contains("hid") || e.ctrlKey || e.metaKey || e.altKey || el === "SELECT" || (el === "BUTTON" && e.key === " ")) {
     return;
   }
-  const f = ({ ArrowLeft: () => bpGo(bp.at - 1), ArrowRight: () => bpGo(bp.at + 1), "+": () => bpStep(1), "=": () => bpStep(1), "-": () => bpStep(-1), Escape: closePages } as Record<string, () => void>)[e.key];
+  const wide = innerWidth >= 1024;
+  const by = (top: number) => $("bps").children[bpSl()].scrollBy({ top });
+  const f = ({
+    ArrowLeft: () => bpGo(bpSl() - 1),
+    ArrowRight: () => bpGo(bpSl() + 1),
+    ArrowUp: () => by(-60),
+    ArrowDown: () => by(60),
+    PageUp: () => bpScroll(-1),
+    PageDown: () => bpScroll(1),
+    " ": () => bpScroll(e.shiftKey ? -1 : 1),
+    Home: () => bpGo(0),
+    End: () => bpGo(bp.slides.length - 1),
+    "+": () => bpStep(1),
+    "=": () => bpStep(1),
+    "-": () => bpStep(-1),
+    0: () => bpZoom(1),
+    2: () => bpWide.matches && bpTwoGo(),
+    w: () => wide && bpFitGo(),
+    m: () => wide && bpTool("lens"),
+    h: () => bpTool("hl"),
+    g: () => void bpAsk(),
+    // the tool goes first, then the book
+    Escape: () => bp.tool ? bpTool("") : closePages(),
+  } as Record<string, () => void>)[e.key.length === 1 ? e.key.toLowerCase() : e.key];
   if (f) {
     e.preventDefault();
     f();
