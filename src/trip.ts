@@ -1876,8 +1876,15 @@ function paintLit() {
   }
   const mine = [...g.querySelectorAll<SVGElement>("[data-l]")];
   const has = (el: SVGElement) => el.dataset.l!.split(" ").includes(String(li));
-  // a line that isn't on the map on show fades nothing
-  const on = li >= 0 && mine.some(has);
+  // a line that isn't in the part of the map on show fades nothing: the map would only go pale
+  const m = $("tmap").getBoundingClientRect();
+  const on = li >= 0 && mine.some(el => {
+    if (!has(el) || !tm.tw && el.dataset.st == null) {
+      return false;
+    }
+    const b = el.getBoundingClientRect();
+    return b.right > m.left && b.left < m.right && b.bottom > m.top && b.top < m.bottom;
+  });
   g.classList.toggle("lit", on);
   g.querySelectorAll(".mm-glow.lt").forEach(x => x.remove());
   for (const el of mine) {

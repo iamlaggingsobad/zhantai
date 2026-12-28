@@ -510,7 +510,10 @@ if (window.visualViewport) {
   const fit = () => {
     const kb = Math.max(0, innerHeight - vv.height - vv.offsetTop);
     document.documentElement.style.setProperty("--kb", kb > 80 ? kb + "px" : "0px");
-    carKb(kb > 80);
+    // train.ts may not be in yet: the window can change size while the app loads
+    if (typeof carKb === "function") {
+      carKb(kb > 80);
+    }
     if (kb > 80 && !$("quiz").classList.contains("hid")) {
       const g = $("go");
       if (g) {

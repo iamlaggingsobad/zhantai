@@ -394,6 +394,17 @@ async function withArt() {
 }
 const artOn = (page) => page.evaluate(() => [...artUrls.keys()].map((k) => k.slice(7)).sort());
 const noArt = (A) => A.context.route("**/*", (r) => /\/art(\?|$)/.test(r.request().url()) ? r.abort() : r.fallback());
+/** Playwright's WebKit empties the Cache Storage on a reload on some systems (Windows): nothing to test there */
+const dropsCache = async (page, t) => {
+  await page.evaluate(async () => (await caches.open("probe")).put("/probe", new Response("1")));
+  await page.reload();
+  const kept = await page.evaluate(async () => !!(await caches.match("/probe")));
+  await page.evaluate(() => caches.delete("probe"));
+  if (!kept) {
+    t.skip("this browser build forgets its caches on a reload");
+  }
+  return !kept;
+};
 /** a start of the app, with its stamps settled */
 async function again(A) {
   A.asked.length = 0;
@@ -402,8 +413,12 @@ async function again(A) {
   await A.page.evaluate(() => artKept.then(() => artSync()));
 }
 
-test("real station stamps: none at a first start, then the lines being studied, in a few requests", async () => {
+test("real station stamps: none at a first start, then the lines being studied, in a few requests", async (t) => {
   const A = await withArt();
+  if (await dropsCache(A.page, t)) {
+    return A.context.close();
+  }
+  A.asked.length = 0;
   await A.page.evaluate(() => artSync());
   assert.deepEqual(A.asked, [], "a new device downloads none, nor their list");
 
@@ -426,8 +441,11 @@ test("real station stamps: none at a first start, then the lines being studied, 
   await A.context.close();
 });
 
-test("real station stamps: one of another line comes when it is on screen, and shows offline after that", async () => {
+test("real station stamps: one of another line comes when it is on screen, and shows offline after that", async (t) => {
   const A = await withArt();
+  if (await dropsCache(A.page, t)) {
+    return A.context.close();
+  }
   await seed(A.page, { cards, local: { stamps: '{"tone":"2026-11-30","S:G19":"2026-12-01","S:BL23":"2026-12-02"}' } });
   /* the page of the book with this station; no line but the Red one has its book on this device */
   const show = (li, code) => A.page.evaluate(async ([li, code]) => {
@@ -454,8 +472,11 @@ test("real station stamps: one of another line comes when it is on screen, and s
   await A.context.close();
 });
 
-test("real station stamps: a device that has them all from an older version keeps them, changed ones renewed", async () => {
+test("real station stamps: a device that has them all from an older version keeps them, changed ones renewed", async (t) => {
   const A = await withArt();
+  if (await dropsCache(A.page, t)) {
+    return A.context.close();
+  }
   await A.page.evaluate(async (png) => {
     const c = await caches.open("zt-art");
     const tags = {};

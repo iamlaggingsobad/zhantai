@@ -380,7 +380,7 @@
 .lb-le{flex:1;min-width:0;color:var(--mut);font:400 var(--fs-sm)/1.35 var(--sans)}
 .lb-le [lang]{color:var(--ink);font-family:var(--tc);font-weight:700}
 .lb-le small{display:block;font-size:inherit}
-.lb-go{flex:none;min-width:112px;height:44px}
+.lb-go{flex:none;width:112px;height:44px;padding:0 var(--sp-3)}
 /* pointed at, or lit from the map, in the line's own colour (14%: small text on it stays over 4.5:1); pressed, stronger. A row never shrinks: its square is
    a piece of the line */
 .lb :is(.deck,.gh-row).lit{background:color-mix(in srgb,var(--ln) 14%,var(--card))}
@@ -426,7 +426,7 @@
   .trw.dock .trl-b:after{content:"";display:block;height:14px}
   /* a phone's board: narrower names, and the lesson's Chinese under its number */
   .lb{--lb1:132px}
-  .lb-go{min-width:96px;padding:0 var(--sp-3)}
+  .lb-go{width:96px}
   .lb-le [lang]{display:block}
   /* a line's panel or a station's card: a sheet over the map in the bar's place */
   .trw.dock .tpan{position:fixed;z-index:16;left:0;right:0;bottom:var(--tabh,64px);max-height:max(120px,min(60dvh,calc(100dvh - var(--mt,180px) - var(--tabh,64px) - 24px)));margin:0;overflow:auto;overscroll-behavior:contain;border-radius:16px 16px 0 0;box-shadow:0 -10px 30px -12px rgba(0,0,0,.35)}

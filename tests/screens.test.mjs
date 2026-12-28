@@ -118,20 +118,20 @@ test("Home's timetable: a new week turns its rows like blocks, a press while the
     const hm = document.getElementById("hm");
     ls.forEach((l) => hm.querySelector(`[aria-label="${l}"]`).click());
     const a = hm.getAnimations({ subtree: true });
-    return { turning: a.length, back: a.filter((x) => x.playbackRate < 0).length, ends: [...new Set(a.map((x) => x.effect.getComputedTiming().endTime))], tall: [...new Set([...hm.querySelectorAll(".tt-r")].map((r) => r.offsetHeight))], now: hm.querySelector(".tt-f:not([aria-hidden])").textContent.trim().slice(0, 4) };
+    return { turning: a.length, dir: ttMove && (ttMove.on ? 1 : -1), ends: [...new Set(a.map((x) => x.effect.getComputedTiming().endTime))], tall: [...new Set([...hm.querySelectorAll(".tt-r")].map((r) => r.offsetHeight))], now: hm.querySelector(".tt-f:not([aria-hidden])").textContent.trim().slice(0, 4) };
   }, labels);
   const rest = async () => {
     await page.waitForFunction(() => document.querySelectorAll("#hm .tt-f").length === 7);
     return page.$eval("#hm .tt-r", (r) => r.textContent.trim().slice(0, 4));
   };
   const on = "A week on", back = "A week back";
-  assert.deepEqual(await press(on), { turning: 14, back: 0, ends: [500], tall: [36], now: "六 5 " });
+  assert.deepEqual(await press(on), { turning: 14, dir: 1, ends: [500], tall: [36], now: "六 5 " });
   assert.equal(await rest(), "六 5 ");
-  assert.deepEqual(await press(on, on, on), { turning: 14, back: 0, ends: [500], tall: [36], now: "六 26" }, "no queue");
+  assert.deepEqual(await press(on, on, on), { turning: 14, dir: 1, ends: [500], tall: [36], now: "六 26" }, "no queue");
   assert.equal(await rest(), "六 26");
   /* back while it turns on: the same turn runs the other way */
   const r = await press(on, back);
-  assert.deepEqual([r.turning, r.back, r.now], [14, 14, "六 26"]);
+  assert.deepEqual([r.turning, r.dir, r.now], [14, -1, "六 26"]);
   assert.equal(await rest(), "六 26");
   assert.equal(await page.$$eval("#hm .tt-f", (l) => l.filter((e) => getComputedStyle(e).transform !== "none").length), 0, "at rest nothing is transformed");
   const swipe = (dx, dy) => page.$eval("#hm .tt-g", (el, [x, y]) => {

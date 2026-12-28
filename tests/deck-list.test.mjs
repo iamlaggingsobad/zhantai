@@ -91,7 +91,7 @@ test("after restoring six books on a computer: Trip's board stays under the head
   assert.equal(await page.locator("#decks .deck.cur .lb-go").count(), 1, "one Depart");
   await page.evaluate(() => {
     localStorage.setItem("lastDeck", allDecks.find(d => /Book3/.test(d.name)).id);
-    return home();
+    return trip();
   });
   assert.deepEqual(await rows.locator(".nm small").allTextContents(), ["Book 3", "Book 1", "Book 2", "Book 4", "Book 5", "Book 6"], "Book 1 was started in English");
   assert.doesNotMatch(await page.innerText("#trip"), /not started/, "nothing repeated on every row");

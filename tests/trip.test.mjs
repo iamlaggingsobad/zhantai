@@ -1035,7 +1035,16 @@ test("Your lines is a departure board: the book you ride first with Depart, the 
   await rows.nth(0).locator(".nm").hover();
   assert.equal(await lit(), "2");
   assert.equal(await rows.nth(0).evaluate(r => r.classList.contains("lit")), true);
-  await page.locator("#ghnew .gh-row").first().locator(".nm").hover();
+  /* a line outside the part of the map on show: its row only, the map doesn't go pale for nothing */
+  const more = page.locator("#ghnew .gh-row").first();
+  await more.locator(".nm").hover();
+  assert.equal(await more.evaluate((r) => r.classList.contains("lit")), true);
+  assert.equal(await page.locator("#tmap .mm-g.lit").count(), 0);
+  for (let i = 0; i < 6 && await page.isEnabled('#tmap [data-z="-1"]'); i++) {
+    await page.click('#tmap [data-z="-1"]');
+    await page.waitForTimeout(350);
+  }
+  await more.locator(".nm").hover();
   assert.equal(await lit(), "3", "a book not here yet lights its line too");
   await page.mouse.move(2, 2);
   assert.equal(await page.locator("#tmap .mm-g.lit, #tmap .hi, #trl .lit").count(), 0, "nothing stays lit");
