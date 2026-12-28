@@ -136,7 +136,7 @@ html.rm .idc>.cd-f,html.rm .idc>.cd-b{transition:none}
 .cd-tabs{flex:none;display:flex;margin-top:8px;border-bottom:1px solid var(--rule)}
 .cd-tabs button{flex:1;min-height:44px;padding:0;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--mut);font:400 14px/1 var(--sans);cursor:pointer}
 .cd-tabs [aria-pressed=true]{border-color:var(--ln);color:var(--ink);font-weight:700}
-.cd-pn{flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain;height:min(320px,42vh);min-height:120px;margin:0 -16px -16px;padding:12px 16px 16px}
+.cd-pn{flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain;scroll-padding:8px;height:min(320px,42vh);min-height:120px;margin:0 -16px -16px;padding:12px 16px 16px}
 .cd-pn .pv{margin:12px 0 0;font-size:14px}
 .cd-jk{margin:12px 0 0;font-size:14px;line-height:1.4;color:var(--mut)}
 .cd-pn>.cd-jk{margin:0 0 12px}
@@ -158,7 +158,10 @@ html.rm .idc>.cd-f,html.rm .idc>.cd-b{transition:none}
 .cd-ps .cd-av{flex:none;width:100%;height:auto;aspect-ratio:1;border-radius:8px;margin-bottom:4px}
 .cd-so{display:grid;flex:none;place-items:center;aspect-ratio:1;border-radius:8px;margin-bottom:4px;background:#f7f6f1;color:#24231f}
 .cd-so svg{width:100%;height:auto}
-.cd-pn [aria-pressed=true]>:first-child{outline:3px solid var(--ink);outline-offset:2px}
+/* the picked one's outline is drawn inside its own picture, so no edge of the scrolling box can cut it: ink, with a
+   paper line within to part it from the drawing */
+.cd-pn [aria-pressed=true]>:first-child{position:relative}
+.cd-pn [aria-pressed=true]>:first-child::after{content:"";position:absolute;inset:0;border:3px solid var(--ink);border-radius:inherit;box-shadow:inset 0 0 0 2px var(--paper)}
 .cd-up{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;margin-top:16px;cursor:pointer}
 .cd-up input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .cd-up:focus-within{outline:3px solid var(--focus);outline-offset:2px}
@@ -173,7 +176,7 @@ html.rm .idc>.cd-f,html.rm .idc>.cd-b{transition:none}
   .cd-pv .cd-st{width:68px}
   .cd-sd>.cd-jk{margin-top:16px}
   .cd-tabs{margin-top:0}
-  /* the room on the left is for the picked one's outline (5px), which the scrolling box would cut */
+  /* the room on the left is for the focus ring (5px), which the scrolling box would cut */
   .cd-pn{height:auto;min-height:0;margin:0 -24px 0 -8px;padding:16px 24px 24px 8px}
   .cd-cs{grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 16px}
   .cd-ps{grid-template-columns:repeat(6,minmax(0,1fr));gap:16px}

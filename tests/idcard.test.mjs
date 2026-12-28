@@ -118,7 +118,7 @@ test("the pictures: every id once in a group, the first ones kept, each named in
 });
 
 for (const [name, viewport] of [["phone", { width: 390, height: 844 }], ["computer", { width: 1280, height: 800 }]]) {
-  test("picking a picture, " + name + ": nothing moves, and its outline is whole", async () => {
+  test("picking a picture, " + name + ": nothing moves, and no edge cuts its outline", async () => {
     const { page, context, errors } = await open({ viewport });
     await edit(page, "Picture");
     const at = () => page.$$eval("#cdpn [data-k]", (b) => b.map((x) => { const r = x.firstElementChild.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(); }));
@@ -127,11 +127,21 @@ for (const [name, viewport] of [["phone", { width: 390, height: 844 }], ["comput
       await page.evaluate((x) => document.querySelector(`#cdpn [data-k="${x}"]`).click(), k);
       assert.equal(await ls(page, "idPic"), k);
       assert.deepEqual(await at(), was, k);
-      // the scrolling box cuts what is outside it: its left edge and its top, unscrolled
-      const room = await page.evaluate((x) => { const r = document.querySelector(`#cdpn [data-k="${x}"]`).firstElementChild.getBoundingClientRect(); const p = $("cdpn").getBoundingClientRect(); return [r.x - p.x, r.y - p.y]; }, k);
-      assert.ok(room[0] >= 5 && room[1] >= 5, k + ": " + room);
     }
     assert.equal(await page.locator("#cdpn [aria-pressed=true]").count(), 1);
+    // scrolled so the picture touches the box's top edge: the outline is inside the picture, so it isn't cut
+    const [room, moved, ring] = await page.evaluate(() => {
+      const p = $("cdpn");
+      const pic = () => document.querySelector('#cdpn [data-k="deer"]').firstElementChild;
+      p.scrollTop += pic().getBoundingClientRect().y - p.getBoundingClientRect().y;
+      const top = p.scrollTop;
+      pic().parentElement.click();
+      const [r, b, a] = [pic().getBoundingClientRect(), p.getBoundingClientRect(), getComputedStyle(pic(), "::after")];
+      return [[r.x - b.x, r.y - b.y], p.scrollTop - top, [a.position, a.top, a.left, a.right, a.bottom, a.borderTopWidth, a.borderLeftWidth, getComputedStyle(pic()).outlineStyle]];
+    });
+    assert.ok(room[0] >= 0 && room[1] > -1, "the whole picture shows: " + room);
+    assert.equal(moved, 0);
+    assert.deepEqual(ring, ["absolute", "0px", "0px", "0px", "0px", "3px", "3px", "none"]);
     assert.deepEqual(errors, []);
     await context.close();
   });
