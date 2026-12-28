@@ -1129,7 +1129,7 @@ function lsItem(it: LsItem, done: () => void) {
   }
   const was = lsDone(it.id);
   if (it.k === "pick") {
-    const row = lsEl("div", "ls-o");
+    const row = lsEl("div", it.op ? "ls-o" : "ls-o ls-pk");
     lsChoices(it).forEach(o => {
       const b = lsBtn("ls-op", "", () => {
         const also = !!it.also?.includes(o);

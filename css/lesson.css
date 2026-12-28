@@ -93,6 +93,9 @@ textarea.ls-in{min-height:112px;resize:vertical}
 .ls-pg i{display:block;height:100%;background:var(--ln)}
 #ls .ls-no{margin:0;font-size:var(--f2);color:var(--mut);font-variant-numeric:tabular-nums}
 .ls-qh{margin:0 0 var(--p3);font-weight:900;font-size:var(--f5);line-height:1.25}
+/* a test's answers: one per row, easy to tap; pictures and words to put in order stay side by side */
+.ls-one .ls-pk{flex-direction:column}
+.ls-one .ls-pk .ls-op{width:100%;text-align:start}
 /* no answer yet: Skip is the quiet way on */
 .ls-f .ls-skip{border:1px solid var(--rule);background:var(--card);color:var(--ink)}
 .ls-hear{gap:var(--p2);width:100%;margin-bottom:var(--p3)}

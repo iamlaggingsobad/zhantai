@@ -235,7 +235,7 @@ function stDraw() {
   bar.setAttribute("aria-hidden", "true");
   (bar.firstChild as HTMLElement).style.width = 100 * at / qs.length + "%";
   $("lsn").replaceChildren(bar);
-  const box = lsEl("div", "ls-w", lsEl("p", "ls-no", `${at + 1} of ${qs.length}`), lsEl("h2", "ls-qh", ...zhRuns(q.ask || "")));
+  const box = lsEl("div", "ls-w ls-one", lsEl("p", "ls-no", `${at + 1} of ${qs.length}`), lsEl("h2", "ls-qh", ...zhRuns(q.ask || "")));
   if (q.hear) {
     const t = lsTurns(q.hear);
     const b = lsBtn("btn2 ls-hear", "", () => void lsSay(t));

@@ -86,10 +86,11 @@ document.addEventListener("keydown", e => {
 
 /* ---------- people's names ---------- */
 
-/* Settings › People's names: "n" learn them like other words, "l" learn them after every other new word, "s" skip */
+/* Settings › People's names: "l" learn them after their lesson's other new words (unless changed), "n" in book order, "s" skip.
+   Only the order of words not started yet: progress is kept by card, so a change never touches it */
 const namesMode = () => {
-  const v = LS.get("names", "n");
-  return v === "l" || v === "s" ? v : "n";
+  const v = LS.get("names", "l");
+  return v === "n" || v === "s" ? v : "l";
 };
 
 /* Whether a card is asked in this mode. A person's English is only a description ("a woman from Taiwan" fits several
@@ -107,8 +108,18 @@ function wordOn(c: Card, a: string, ao: boolean, sent?: boolean): boolean {
   return promptOf(a, ao) !== "e" || both;
 }
 
-/* new words in book order, with names moved to the end when Settings says to learn them last */
-const namesLast = <T extends { c: Card },>(list: T[]) => namesMode() === "l" ? [...list.filter(x => !x.c.nm), ...list.filter(x => x.c.nm)] : list;
+/* new words in book order, each lesson's names moved to its end when Settings says to learn them last */
+function namesLast<T extends { c: Card }>(list: T[]): T[] {
+  if (namesMode() !== "l") {
+    return list;
+  }
+  const by = new Map<string, T[]>();
+  for (const x of list) {
+    const g = x.c.g || "";
+    by.set(g, [...(by.get(g) || []), x]);
+  }
+  return [...by.values()].flatMap(xs => [...xs.filter(x => !x.c.nm), ...xs.filter(x => x.c.nm)]);
+}
 
 /* Typing the English for a person: the English is only a description, so the name itself (in pinyin, tones
    optional: "Chen Yuemei") or just "name" counts as right too. */

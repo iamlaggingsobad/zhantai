@@ -126,7 +126,7 @@ test("a combined label explains both parts", async () => {
 });
 
 test("the new-word intro card shows the label too", async () => {
-  const { page, errors } = await fresh({ si: "1" });
+  const { page, errors } = await fresh({ si: "1", names: "n" });
   await upgraded(page);
   await startSession(page, "p");
   assert.equal(await page.evaluate(() => !!cur.intro), true);
@@ -134,20 +134,32 @@ test("the new-word intro card shows the label too", async () => {
   assert.deepEqual(errors, []);
 });
 
-test("People's names: learn last moves them after the other new words; skip leaves them out", async () => {
+test("People's names: last in their lesson unless changed; learn keeps the book's order; skip leaves them out", async () => {
   const people = ["陳月美", "李明華", "王開文"];
-  const a = await fresh({ nn: "40" });
+  const a = await fresh({ nn: "40", names: "n" });
   await upgraded(a.page);
   await startSession(a.page, "p");
-  assert.deepEqual((await sessionWords(a.page)).slice(0, 3), people, "normal: in book order");
+  assert.deepEqual((await sessionWords(a.page)).slice(0, 3), people, "learn: in book order");
   assert.deepEqual(a.errors, []);
 
-  const b = await fresh({ names: "l" });
+  const b = await fresh();
   await upgraded(b.page);
   await startAll(b.page, "p");
   const lastWords = await sessionWords(b.page);
-  assert.deepEqual(lastWords.slice(-3), people, "last: after every other new word");
+  const first = cards.filter((x) => x.g === cards[0].g).length;
+  assert.deepEqual(lastWords.slice(first - 3, first), people, "nothing picked: after their lesson's other new words, before the next lesson");
   assert.equal(lastWords.length, cards.length);
+  // each lesson keeps its own names; what is picked changes the order only, never a card's saved progress
+  const two = await b.page.evaluate(async () => {
+    const list = [["B1L01", 1], ["B1L01"], ["B1L02", 1], ["B1L02"]].map(([g, nm], i) => ({ i, c: { g, nm } }));
+    const before = JSON.stringify(await dbGet("prog", "d1"));
+    const out = ["l", "n"].map((v) => {
+      LS.set("names", v);
+      return namesLast(list).map((x) => x.i);
+    });
+    return { out, same: before === JSON.stringify(await dbGet("prog", "d1")) };
+  });
+  assert.deepEqual(two, { out: [[1, 0, 3, 2], [0, 1, 2, 3]], same: true });
 
   const c = await fresh({ names: "s" });
   await upgraded(c.page);
@@ -179,7 +191,7 @@ test("a person's name is never asked from its English alone", async () => {
 });
 
 test("typing the English for a person: their name in pinyin or just “name” counts as right", async () => {
-  const { page, errors } = await fresh();
+  const { page, errors } = await fresh({ names: "n" });
   await upgraded(page);
   await startSession(page, "e");
   assert.equal(await page.evaluate(() => cur.c.h), "陳月美");

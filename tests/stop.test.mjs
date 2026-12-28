@@ -245,6 +245,11 @@ test("a lesson stamped before it had two stops stamps both, on the same day, and
 test("without the books, a review asks the deck's own words; 80% stamps it, less doesn't; a wrong first try counts", async () => {
   const { page, context, errors } = await open();
   await stop(page, "R25");
+  // the answers stand one per row, all the same width
+  const box = await page.evaluate(() => [...document.querySelectorAll("#lsm .ls-pk .ls-op")].map((b) => b.getBoundingClientRect()).map((b) => [b.top, b.width]));
+  assert.equal(box.length, 4);
+  assert.equal(new Set(box.map((b) => b[0])).size, 4, "one per row");
+  assert.equal(new Set(box.map((b) => b[1])).size, 1, "as wide as each other");
   const n = await page.evaluate(() => st.qs.length);
   assert.equal(n, 15);
   assert.match(await page.innerText(".ls-h"), /R25[\s\S]*關渡 複習[\s\S]*Lessons 1–3/);
