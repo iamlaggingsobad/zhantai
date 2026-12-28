@@ -105,6 +105,19 @@ async function appBack() {
   }
   return false;
 }
+/* Escape on a computer goes back from a line's page, Add a deck, a drill, a session's end and a stamp book opened from a
+   line, as the back arrow does. The lesson, the ride and everything that opens over a screen have their own */
+addEventListener("keydown", e => {
+  if (e.key !== "Escape" || e.isComposing || e.repeat || lmPin || document.querySelector(".dlg:not(.hid),.sheet:not(.hid),.tipl,#dmenu:not(.hid),#gpop:not(.hid),#carmn")) {
+    return;
+  }
+  const s = cur_() || "";
+  if ((e.target as Element).closest?.("input[type=text],select,textarea") || !(["dk", "imp", "tn", "mw", "done"].includes(s) || s === "book" && !$("bb").classList.contains("hid"))) {
+    return;
+  }
+  e.preventDefault();
+  void appBack();
+}, true);
 addEventListener("popstate", async () => {
   if (await appBack()) {
     exitArm = 0;

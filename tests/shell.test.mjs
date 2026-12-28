@@ -286,3 +286,38 @@ test("back on a phone closes Edit card, Change cover, Sign and the sync code fir
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test("computer: Escape goes back from a line's page, Add a deck, a drill and the line's stamps; what is open over it closes first", async () => {
+  const { page, context, errors } = await openApp(app, { device: "desktop" });
+  await seed(page, { cards, local: { si: "0" } });
+  const esc = async () => {
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(350);
+    return scr(page);
+  };
+  await page.evaluate(() => openDeck("d1"));
+  await page.waitForTimeout(300);
+  await page.click("#dmo");
+  assert.equal(await esc(), "dk", "the ⋯ menu first");
+  assert.ok(await page.isHidden("#dmenu"));
+  await page.click("#dcr");
+  await page.waitForTimeout(100);
+  assert.equal(await esc(), "dk", "then Change ride");
+  assert.ok(await page.isHidden("#ride"));
+  await page.click("#lstb");
+  assert.equal(await scr(page), "book");
+  assert.equal(await esc(), "dk", "the line's stamps: back to the line");
+  assert.equal(await esc(), "trip");
+  assert.equal(await esc(), "trip", "a tab stays");
+  await page.evaluate(() => $("new").click());
+  await page.waitForTimeout(100);
+  await page.evaluate(() => document.activeElement.blur());
+  assert.equal(await esc(), "trip", "Add a deck");
+  await page.evaluate(async () => {
+    await openDeck("d1");
+    show_("done");
+  });
+  assert.equal(await esc(), "dk", "a session's end");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
