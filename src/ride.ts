@@ -31,6 +31,27 @@ interface Ride {
 let ride: Ride | null = null;
 /** the last lesson asked for didn't come */
 let rideMiss = false;
+/** ms: how long Home waits for a lesson's text. On a weak signal the ride is words only, not a Home without Depart */
+const RIDE_WAIT = 4000;
+let rideBy = 0;
+/** the lessons Home was drawn again for: once each, also where the device can't keep them */
+const rideLate = new Set<string>();
+/** a lesson's text, or an error once the wait is over. It still comes in: then Home is drawn again with it */
+function rideText(vol: string, page: number): Promise<Blob> {
+  const p = lsPage(vol, page);
+  return new Promise((ok, no) => {
+    const t = setTimeout(() => {
+      no(new Error("slow"));
+      p.then(() => {
+        if (!rideLate.has(vol + page) && !ride?.on && !$("home").classList.contains("hid")) {
+          rideLate.add(vol + page);
+          void home();
+        }
+      }, () => undefined);
+    }, Math.max(300, rideBy - Date.now()));
+    p.then(ok, no).finally(() => clearTimeout(t));
+  });
+}
 
 /** the answer mode a book was last ridden in */
 const rideMode = (d: Deck) => {
@@ -49,7 +70,7 @@ async function rideLeft(d: Deck, p: Prog, g: string) {
   const [, b, n] = /^B(\d+)L(\d+)$/.exec(g)!;
   let l: Lesson;
   try {
-    l = JSON.parse(await (await lsPage(`b${+b}m`, +n)).text()) as Lesson;
+    l = JSON.parse(await (await rideText(`b${+b}m`, +n)).text()) as Lesson;
   }
   catch (e) {
     rideMiss = true;
@@ -90,16 +111,22 @@ async function rideLesson(d: Deck, p: Prog, next: string) {
   return null;
 }
 
+/** the most reviews a warm-up takes from a book */
+const rideRev = (id: string) => +LS.get("n@" + id, LS.get("n", "20")) || 20;
+
 /** what Depart rides now. due: the books with reviews; d: the book to go on with; cap: new words still allowed today */
 async function planRide(due: { id: string; due: number }[], d: Deck, p: Prog, cap: number): Promise<Ride> {
   const stops: RideStop[] = [];
-  const n = due.reduce((a, x) => a + Math.min(x.due, +LS.get("n@" + x.id, LS.get("n", "20")) || 20), 0);
+  const n = due.reduce((a, x) => a + Math.min(x.due, rideRev(x.id)), 0);
   if (n) {
     stops.push({ k: "warm", zh: "暖身", en: "Warm-up", sub: plural(n, "word") + " to review", min: rideMin(n, 0), ids: due.map(x => x.id) });
   }
   const nx = nextNew(d, p, LS.get("mode", "h"));
   rideMiss = false;
-  const most = Math.min(+LS.get("nn@" + d.id, LS.get("nn", "10")) || 10, cap);
+  rideBy = Date.now() + RIDE_WAIT;
+  /* Reviews first (Settings): no new words while more of this book's reviews wait than the warm-up takes */
+  const wait = LS.get("rf", "1") === "1" && (due.find(x => x.id === d.id)?.due || 0) > rideRev(d.id);
+  const most = wait ? 0 : Math.min(+LS.get("nn@" + d.id, LS.get("nn", "10")) || 10, cap);
   const les = await rideLesson(d, p, nx?.g || "");
   const words = (ws: string[] | undefined, k: number, v?: LsPart) => {
     if (k > 0) {
@@ -134,7 +161,18 @@ const rideHere = () => !!ride?.on && ride.stops[ride.at]?.k === "part" && ls.g =
 
 /** starts Home's ride, at its first stop or the one tapped */
 async function depart(at = 0) {
-  if (ride?.stops[at]) {
+  if (!ride) {
+    // Home is being drawn again (a sync brought something in): its ride is there in a moment
+    for (let h; h !== homeNow;) {
+      h = homeNow;
+      await h;
+    }
+    if (cur_() !== "home") {
+      return;
+    }
+  }
+  // a second tap while the first one opens its stop changes nothing
+  if (ride?.stops[at] && !ride.on) {
     ride.on = true;
     ride.at = at;
     await rideStep();
@@ -193,6 +231,7 @@ async function rideDone(): Promise<Stamp[]> {
   const d = r.en ? await dbGet("decks", r.did) : null;
   if (d) {
     pickSet("rideD", today());
+    rideBy = Date.now() + RIDE_WAIT;
     await rideLeft(d, (await dbGet("prog", r.did)) || { id: r.did, c: {} }, r.g);
   }
   return checkStamps();

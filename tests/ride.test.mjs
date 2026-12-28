@@ -156,3 +156,59 @@ test("a ride without the lesson says why, with Sign in where that helps", async 
   assert.equal(await page.innerText("#rdwhy button"), "Request full access", "signed in: asking is all that helps");
   assert.deepEqual(errors, []);
 });
+
+test("a weak signal: words only after the wait, and the lesson once it is here", async () => {
+  const { page, errors } = await open();
+  await page.evaluate((l) => {
+    const text = new Promise((r) => {
+      window.arrive = () => r(new Blob([JSON.stringify(l)]));
+    });
+    window.lsPage = () => text;
+    $("tdl").textContent = "";
+    void home();
+  }, LESSON);
+  await page.waitForFunction(() => $("tdl").querySelector("button"), null, { timeout: 9000 });
+  assert.deepEqual(await stops(page), ["生詞 New words"], "Home doesn't wait longer than RIDE_WAIT");
+  await page.evaluate(() => {
+    window.arrive();
+  });
+  await page.waitForFunction(() => /Dialogue 1/.test($("tdl").textContent));
+  assert.deepEqual(errors, []);
+});
+
+test("Learn new words off: the ride has no stop for new words, nor an offer of extra ones", async () => {
+  const { page, errors } = await open({ 3: DUE }, { ln: "0" });
+  assert.deepEqual(await stops(page), ["暖身 Warm-up", "對話一 Dialogue 1"]);
+  await page.evaluate(() => {
+    window.lsPage = async () => {
+      throw new Error("offline");
+    };
+    return dbPut("prog", { id: "d1", m: { h: { 3: { b: 2, d: 9e12, s: 2, r: 2, w: 0, t: 1 } } } }).then(() => home());
+  });
+  assert.match(await page.innerText("#today"), /All done for today/);
+  assert.equal(await page.evaluate(() => !!$("tdx")), false, "no extra new words");
+  assert.deepEqual(errors, []);
+});
+
+test("Reviews first: no new words while more reviews wait than the warm-up takes", async () => {
+  const due = { 7: DUE, 8: DUE, 9: DUE };
+  const { page, errors } = await open(due, { "n@d1": "2" });
+  assert.deepEqual(await stops(page), ["暖身 Warm-up", "對話一 Dialogue 1"]);
+  await page.evaluate(() => {
+    localStorage.setItem("rf", "0");
+    return home();
+  });
+  assert.deepEqual(await stops(page), ["暖身 Warm-up", "對話一 Dialogue 1", "生詞一 New words 1"], "switched off: both");
+  assert.deepEqual(errors, []);
+});
+
+test("Depart tapped while Home is drawn again still leaves, and a second tap changes nothing", async () => {
+  const { page, errors } = await open({ 3: DUE });
+  const r = await page.evaluate(async () => {
+    void home();
+    await Promise.all([depart(), depart()]);
+    return [cur_(), ride?.on, ride?.at, chain.length];
+  });
+  assert.deepEqual(r, ["quiz", true, 0, 0]);
+  assert.deepEqual(errors, []);
+});

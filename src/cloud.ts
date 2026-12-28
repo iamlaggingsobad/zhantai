@@ -1198,6 +1198,10 @@ $("acdel").onclick = async () => {
   if (!await uiConfirm("Delete your account?", "This removes your account and all progress stored online, for good. Progress on this device stays.", { ok: "Delete account", zi: "刪", danger: true })) {
     return;
   }
+  /* one under way ends first: what it notes as sent (clSent) would keep this progress out of the account signed in to next */
+  while (clBusy) {
+    await new Promise(r => setTimeout(r, 50));
+  }
   try {
     await api<OkResult>("DELETE", "/me");
     clForget();

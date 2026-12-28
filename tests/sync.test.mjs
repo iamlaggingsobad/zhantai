@@ -634,3 +634,48 @@ test("signed out, lessons and picks stay on the device; Delete account removes t
   assert.deepEqual([o.ok, o.name], [["b1.l01.t1", "b1.l01.v1"], "Alone"]);
   assert.deepEqual(A.errors, []);
 });
+
+/** holds the server's answers to a sync until window.go(); window.held ends when one is waiting */
+const slowSync = (page) => page.evaluate(() => {
+  const real = window.fetch;
+  const gate = new Promise((r) => {
+    window.go = r;
+  });
+  window.held = new Promise((r) => {
+    window.fetch = async (u, o) => {
+      const a = await real(u, o);
+      if (/\/sync/.test(String(u && u.url || u))) {
+        r();
+        await gate;
+      }
+      return a;
+    };
+  });
+});
+
+test("Delete account while a sync runs: the account signed in to next gets everything", async () => {
+  const A = await device("deleted", { m: { h: { 0: R(T0, 1) } } }, []);
+  await sync(A.page);
+  await A.page.evaluate(async (r) => {
+    const p = await dbGet("prog", "d1");
+    p.m.h[1] = r;
+    await dbPut("prog", p);
+  }, R(T0 + 1000, 2));
+  await slowSync(A.page);
+  await A.page.evaluate(async () => {
+    void cloudSync(true);
+    await window.held;
+    const out = $("acdel").onclick();
+    await new Promise((r) => setTimeout(r, 100));
+    $("dlgo").click();
+    setTimeout(window.go, 700);
+    await out;
+    await new Promise((r) => setTimeout(r, 500));
+  });
+  assert.equal(await A.page.evaluate(() => clSignedIn()), false);
+  await A.page.evaluate((c) => onGoogle({ credential: c }), await api.googleToken("after-deleted"));
+  const next = await device("after-deleted", {}, []);
+  assert.ok(await card(next.page, 0) && await card(next.page, 1), "both cards");
+  assert.ok(await card(A.page, 1), "and they stay on this device");
+  assert.deepEqual([...A.errors, ...next.errors], []);
+});

@@ -140,11 +140,19 @@ function paintWord(d: Deck, p: Prog) {
 const dueTom = (ds: Deck[], P: Map<string, Prog>) => ds.reduce((a, d) => a + Object.values((P.get(d.id)!.m || {})[rideMode(d)] || {}).filter(r => dueTomorrow(r.d)).length, 0);
 
 let homeRun = 0;
+/** ends when Home, as last asked for, is drawn */
+let homeNow: Promise<void> = Promise.resolve();
 /* Home, or with to "trip" the Trip tab: both are drawn together, they share the list of books */
-async function home(to?: "trip") {
+function home(to?: "trip"): Promise<void> {
+  return homeNow = drawHome(to);
+}
+async function drawHome(to?: "trip") {
   show_(to === "trip" ? "trip" : "home");
   updSync();
   lr = null;
+  // before anything is awaited: a ride started meanwhile must not be wiped
+  chain = [];
+  ride = null;
   const run = ++homeRun;
   let ds;
   try {
@@ -362,10 +370,10 @@ async function home(to?: "trip") {
   const stampsReady = LS.get("stampsInit", "0") === "1" ? Promise.resolve() : checkStamps(pre).then(() => LS.set("stampsInit", "1"));
   const N = dueList.reduce((a, x) => a + x.due, 0);
   const cap = newCap();
-  const leftNew = cap ? Math.max(0, cap - newCount()) : 1e9;
+  // Learn new words off (Settings): the ride has reviews, and a lesson's parts to read or answer
+  const lnOn = LS.get("ln", "1") === "1";
+  const leftNew = !lnOn ? 0 : cap ? Math.max(0, cap - newCount()) : 1e9;
   const last = ds.find(d => d.id === lastId && newN[d.id] > 0) || ds.find(d => newN[d.id] > 0);
-  chain = [];
-  ride = null;
   $("today").textContent = "";
   /* no book yet: one column, so the welcome sits in the middle of a computer's screen */
   $("td").classList.toggle("td-0", !ds.length);
@@ -426,7 +434,7 @@ async function home(to?: "trip") {
   const got = stampsGot();
   const lst = lessonStamps(rideD, P.get(rideD.id)!).filter(o => stamped(o, got)).pop();
   const tom = dueTom(ds, P);
-  const more = r.stops.length ? "Ride on: " + r.stops[0].en : last ? "Ride 5 extra new words" : "";
+  const more = r.stops.length ? "Ride on: " + r.stops[0].en : last && lnOn ? "Ride 5 extra new words" : "";
   $("today").innerHTML = '<div class="td-done"><span class="td-ds"></span><b>All done for today</b><p></p>' + (more ? '<button class="btn2" id="tdx" type="button"></button>' : "") + "</div>";
   $("today").querySelector(".td-ds")!.innerHTML = lst ? stampSVG({ shape: "circle", ink: "var(--ln-tx)", rot: hashRot(lst.id), big: zhNum(lst.num || 0) }) : stampSVG({ shape: "circle", ink: "var(--ln)", rot: -6, big: "到" });
   $("today").querySelector("p")!.textContent = (tom ? "Next train tomorrow: " + plural(tom, "word") + " to review." : "Next train tomorrow.") + (more ? " Want more now?" : "");
