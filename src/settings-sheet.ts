@@ -42,6 +42,7 @@ function setPage(pg: SetPage) {
   }
   if (pg === "req" && typeof paintReq === "function") {
     paintReq();
+    void reqAsk();
   }
   if (/^g\d$/.test(pg)) {
     guideOpened(+pg.slice(1));

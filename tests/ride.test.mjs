@@ -142,7 +142,7 @@ test("a ride without the lesson says why, with Sign in where that helps", async 
     window.bpVols = () => ({});
     CL.api = "http://accounts.invalid";
   });
-  assert.match(await why(), /Until you sign in, this ride is words only\. Sign in$/);
+  assert.match(await why(), /Until you sign in, this ride is words only\. Sign in Request full access$/);
   await page.click("#rdwhy button");
   await page.waitForSelector("#sp-sync", { state: "visible" });
   await page.keyboard.press("Escape");
@@ -153,6 +153,6 @@ test("a ride without the lesson says why, with Sign in where that helps", async 
   assert.equal(await why(), "", "not known until the server has listed the books");
   await page.evaluate(() => localStorage.setItem("books", "{}"));
   assert.match(await why(), /this one isn’t/);
-  assert.equal(await page.isVisible("#rdwhy button"), false);
+  assert.equal(await page.innerText("#rdwhy button"), "Request full access", "signed in: asking is all that helps");
   assert.deepEqual(errors, []);
 });

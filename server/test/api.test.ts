@@ -658,6 +658,18 @@ async function linkedGoogle(tok: string, sub: string) {
   return signIn(sub, "device-gggg");
 }
 
+test("codes: linking an empty Google account brings its request for full access along, a decline included, and leaves none behind", async () => {
+  const g = await signIn("asked-first");
+  const gid = (env.DB.db.prepare("SELECT id FROM users WHERE google_sub = 'asked-first'").get() as any).id;
+  assert.equal((await call("POST", "/books/request", { name: "Asked first" }, g)).status, 200);
+  env.DB.db.prepare("UPDATE access_requests SET status = 'declined', decided_at = ? WHERE user_id = ?").run(Date.now(), gid);
+  const a = await newCodeAccount();
+  await linkedGoogle(a.token, "asked-first");
+  assert.equal((await call("GET", "/books/request", undefined, a.token)).body.status, "declined");
+  assert.equal((await call("POST", "/books/request", { name: "Again" }, a.token)).status, 409);
+  assert.equal((env.DB.db.prepare("SELECT COUNT(*) AS n FROM access_requests WHERE user_id = ?").get(gid) as any).n, 0);
+});
+
 test("codes: a Google account can add a code; either one then opens the same progress", async () => {
   const g = await signIn("google-adds-code");
   await call("POST", "/sync/push", { device: "device-aaaa", cards: [card("他|tā|he", 2000, 2)] }, g);

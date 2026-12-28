@@ -378,6 +378,15 @@ test("Request full access: signed out signs in first, then the form; offline say
   await page.evaluate(() => cloudSync());
   await page.waitForFunction(() => bpHas("B1L01"), null, { timeout: 8000 });
   assert.equal(await page.evaluate(() => localStorage.getItem("reqSt")), "approved");
+  // access taken back since: the page asks the server, so it offers the form again instead of saying Approved
+  api.exec("UPDATE users SET books_at = NULL WHERE id = (SELECT user_id FROM access_requests WHERE name = 'Asker')");
+  await page.evaluate(() => {
+    closeSettings();
+    localStorage.setItem("books", "{}");
+    reqOpen();
+  });
+  await page.waitForSelector("#rqf:not(.hid)", { timeout: 8000 });
+  assert.equal(await page.evaluate(() => localStorage.getItem("reqSt")), "none");
   assert.deepEqual(errors, []);
   await context.close();
 });

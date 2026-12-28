@@ -931,20 +931,35 @@ async function reqCheck() {
       setPage("req");
     }
   }
-  if (reqSt() !== "open") {
+  if (reqSt() === "open") {
+    await reqAsk();
+  }
+}
+
+/** asks where this account's request stands: on each sync while it waits, and whenever its page opens (it may have been
+    sent on another device, or access taken back since) */
+async function reqAsk() {
+  if (!clSignedIn() || bpSbx() || !navigator.onLine) {
     return;
   }
+  const who = bpWho(), was = reqSt();
   try {
     const r = await api<AccessRequestResult>("GET", "/books/request");
-    if (r.status === reqSt()) {
+    if (bpWho() !== who) {
       return;
     }
     LS.set("reqSt", r.status);
-    if (r.status === "approved") {
+    if (r.at) {
+      LS.set("reqAt", String(r.at));
+    }
+    if (r.status === "approved" && !bpAny()) {
       // fetch the list again now: the lessons open without signing in again
       bpTried = "";
+      void bpSync();
+    }
+    if (was === "open" && r.status === "approved") {
       toast("Your request was approved: lessons and book pages open on each station.", 5000);
-    } else if (r.status === "declined") {
+    } else if (was === "open" && r.status === "declined") {
       toast("Your request for full access wasn’t approved this time.", 5000);
     }
     if (!$("set").classList.contains("hid") && setPg === "req") {

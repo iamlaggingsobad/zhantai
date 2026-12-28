@@ -172,7 +172,9 @@ export async function linkGoogle(req: Request, env: Env, s: Session): Promise<Re
   const steps = other
     ? [
         env.DB.prepare("UPDATE book_invites SET used_by = ? WHERE used_by = ?").bind(s.userId, other.id),
-        ...["sessions", "users"].map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE ${t === "users" ? "id" : "user_id"} = ?`).bind(other.id)),
+        // its request for full access comes along too (a decline still counts), unless this account has its own
+        env.DB.prepare("UPDATE OR IGNORE access_requests SET user_id = ? WHERE user_id = ?").bind(s.userId, other.id),
+        ...["access_requests", "sessions", "users"].map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE ${t === "users" ? "id" : "user_id"} = ?`).bind(other.id)),
       ]
     : [];
   await env.DB.batch([

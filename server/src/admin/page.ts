@@ -53,6 +53,8 @@ nav a[aria-current=page]{background:var(--adm);color:var(--on-adm)}
 h1{margin:0;font-size:24px;font-weight:700}
 h2{font-size:17px;font-weight:700;margin:22px 0 10px}
 .tbn{margin-left:auto;min-width:22px;height:22px;padding:0 7px;border-radius:11px;background:var(--bad,#b23a2c);color:#fff;font-size:12.5px;font-weight:700;display:inline-grid;place-items:center;font-variant-numeric:tabular-nums}
+/* on a phone each request is a block, so Approve and Decline are in sight */
+@media(max-width:699.98px){.reqs :is(table,tbody,tr,td){display:block}.reqs tr:first-child{display:none}.reqs td{border:0!important;padding:4px 12px}.reqs tr+tr{border-top:1px solid var(--rule);padding:8px 0}}
 .req{display:grid;gap:4px}.req .note{white-space:pre-wrap;overflow-wrap:anywhere}.req p{margin:0}
 .pill{height:30px;padding:0 12px;border-radius:15px;background:var(--card);display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:700;white-space:nowrap}
 .pill::before{content:"";width:8px;height:8px;border-radius:4px;background:var(--l1)}
@@ -390,7 +392,7 @@ async function requestsCard() {
     if (what === "decline" && !confirm("Decline the request from " + x.name + "? They stay locked, and can ask again in 14 days.")) return;
     try { await api("/api/requests/" + encodeURIComponent(x.id) + "/" + what, {}); toast(what === "approve" ? "Approved: the books open on their next start" : "Declined"); show(); } catch (e) { toast(e.message); }
   };
-  return h("section", { cls: "card" }, h("h2", {}, "Requests for full access (" + r.open + ")"),
+  return h("section", { cls: "card reqs" }, h("h2", {}, "Requests for full access (" + r.open + ")"),
     table(["Name and note", "Account", "Asked", ""], r.requests.map((x) => h("tr", {},
       h("td", { cls: "req" }, h("b", {}, x.name), x.note ? h("p", { cls: "note" }, x.note) : h("p", { cls: "mut" }, "No note"), x.asks > 1 ? h("p", { cls: "mut" }, "Asked " + x.asks + " times") : null),
       h("td", {}, x.nickname || "", x.email ? h("div", { cls: "mut" }, x.email) : h("div", { cls: "mut" }, x.google ? "Google" : "Sync code"), h("div", { cls: "mut" }, x.id)),
