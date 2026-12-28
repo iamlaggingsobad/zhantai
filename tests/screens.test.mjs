@@ -67,22 +67,14 @@ test("Home's timetable: a departure board, a row a day with what was answered, w
   assert.equal(await page.isVisible("#hm"), false, "not on a phone's Home");
   await page.click("#gset");
   assert.match(await page.innerText("#gpop"), /12 \/ 20 answers/);
-  await page.waitForSelector("#gpop .tt-g .led-c");
+  await page.waitForSelector("#gpop .tt-r");
   const rows = () => page.$$eval("#hm .tt-r", (r) => r.map((e) => e.textContent.trim()));
-  assert.deepEqual(await rows(), ["六 28 休息 Rest", "日 29 3 cards 短程 Short", "一 30 25 cards 到站 Arrived", "二 1 12/20 cards 候車 Boarding", "三 2 2 cards 預定 Planned", "四 3", "五 4"]);
-  /* the lights: today's row is red, a day ridden bright, a day to come turned low */
-  const lit = (q) => page.evaluate((s) => {
-    const c = document.querySelector("#hm .tt-g .led-c"), b = document.querySelector(s).getBoundingClientRect(), r = c.getBoundingClientRect(), k = c.width / r.width;
-    const d = c.getContext("2d").getImageData((b.left - r.left) * k, (b.top - r.top) * k, b.width * k, b.height * k).data;
-    const has = { red: 0, on: 0, low: 0 };
-    for (let i = 0; i < d.length; i += 4) {
-      if (d[i + 3] > 250) {
-        has[d[i] < 230 ? "low" : d[i + 1] < 120 ? "red" : "on"]++;
-      }
-    }
-    return Object.keys(has).filter((x) => has[x] > 20);
-  }, q);
-  assert.deepEqual([await lit(".tt-r.now"), await lit(".tt-r.met"), await lit(".tt-r.fut")], [["red"], ["on"], ["low"]]);
+  assert.deepEqual(await rows(), ["六 28 –休息 Rest", "日 29 3 cards 短程 Short", "一 30 25 cards 到站 Arrived", "二 1 12/20 cards 候車 Boarding", "三 2 2 cards 預定 Planned", "四 3 ––", "五 4 ––"]);
+  /* today's row is red, a day ridden bright, a day to come turned low; real text (never drawn as dots), none cut off */
+  const lit = (q) => page.$eval(q, (e) => getComputedStyle(e).color);
+  assert.deepEqual([await lit(".tt-r.now"), await lit(".tt-r.met"), await lit(".tt-r.fut")], ["rgb(255, 106, 92)", "rgb(255, 181, 46)", "rgb(201, 143, 46)"]);
+  assert.equal(await page.locator("#hm canvas").count(), 0);
+  assert.deepEqual(await page.$$eval("#hm .tt-h > span, #hm .tt-r > span", (l) => l.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent)), []);
   await page.click('#hm [aria-label="A week back"]');
   assert.match((await rows())[6], /^五 27/);
   await page.click("#hm .tt-now");
@@ -90,8 +82,8 @@ test("Home's timetable: a departure board, a row a day with what was answered, w
   await page.evaluate(() => appBack());
   assert.equal(await page.isVisible("#hm"), false, "back closes it");
   await page.setViewportSize({ width: 1280, height: 800 });
-  /* a computer has it on Home, lit (the move and its lights follow the resize a moment later) */
-  await page.waitForSelector("#td > #hm .tt-g .led-c");
+  /* a computer has it on Home (it moves a moment after the resize) */
+  await page.waitForSelector("#td > #hm .tt-r");
   await page.click("#gset");
   assert.equal(await page.isVisible("#gpop"), true);
   assert.equal(await page.locator("#gpop #hm").count(), 0, "and only the goal in the flame");

@@ -1,6 +1,6 @@
 /* Zhàntái · Home screen, its timetable and the deck screen */
 
-/* ---------- the timetable 時刻表: a station's departure board, a row a day (an LED board, led.ts) ---------- */
+/* ---------- the timetable 時刻表: a station's departure board, a row a day (the board: .led-b, home.css) ---------- */
 const pad2 = (n: number) => String(n).padStart(2, "0");
 const dkey = (y: number, mo: number, d: number) => y + "-" + pad2(mo + 1) + "-" + pad2(d);
 /** a day of the timetable: run says how it went ("now" today, "fut" to come, "met" goal reached, "lo" some answers,
@@ -36,63 +36,6 @@ function ttDays(L: Record<string, LogDay>, goal: number, due: Record<string, num
   });
 }
 
-/** the board's lights over its words, one weight throughout: today red, days ridden bright, the rest turned low */
-function ttLights() {
-  const el = $("hm");
-  el.querySelectorAll(".led-c").forEach(c => c.remove());
-  const over = (q: string, draw: (x: CanvasRenderingContext2D, W: number, H: number) => void) => {
-    const e = el.querySelector<HTMLElement>(q);
-    if (e && e.clientWidth) {
-      e.append(led(e.clientWidth, e.clientHeight, 2, draw));
-    }
-  };
-  /* where the three columns start, in lights: the status as far right as its longest words allow */
-  const cols = (x: CanvasRenderingContext2D, W: number) => [0, 38, Math.floor(W - Math.max(...ttRows.map(r => 27 + ledWide(x, r.st[1], 11)), ledWide(x, "狀態 Status", 11)))];
-  over(".tt-t", (x, W, H) => {
-    const y = Math.round(H / 2) + 5;
-    const e = ledText(x, "時刻表", 0, y, 14) + 5;
-    if (e + ledWide(x, "Timetable", 11) <= W) {
-      ledText(x, "Timetable", e, y - 1, 11);
-    }
-  });
-  over(".tt-h", (x, W, H) => {
-    const y = Math.round(H / 2) + 4;
-    const c = cols(x, W);
-    [["日期", "Day"], ["卡片", "Cards"], ["狀態", "Status"]].forEach(([zh, en], i) => {
-      /* both names where they fit, else the English */
-      const both = zh + " " + en;
-      ledText(x, c[i] + ledWide(x, both, 11) + 5 <= (c[i + 1] ?? W + 6) ? both : en, c[i], y, 11, LED.low);
-    });
-  });
-  over(".tt-g", (x, W, H) => {
-    const [, c1, c2] = cols(x, W);
-    ttRows.forEach((r, i) => {
-      const y = Math.round((i + .5) * H / ttRows.length) + 4;
-      const col = r.run === "now" ? LED.red : r.run === "met" || r.run === "lo" ? LED.on : LED.low;
-      ledText(x, r.wd, 0, y, 12, col);
-      const d = String(r.d);
-      ledText(x, d, Math.round(30 - ledWide(x, d, 11)), y, 11, col);
-      ledText(x, r.n || "–", c1, y, 11, col);
-      if (r.st[0]) {
-        ledText(x, r.st[1], ledText(x, r.st[0], c2, y, 12, col) + 3, y, 11, col);
-      } else {
-        ledText(x, "–", c2, y, 11, col);
-      }
-    });
-  });
-}
-/* again when its box changes size, and once the fonts are in */
-{
-  let w = 0;
-  new ResizeObserver(() => requestAnimationFrame(() => {
-    if ($("hm").clientWidth !== w) {
-      w = $("hm").clientWidth;
-      ttLights();
-    }
-  })).observe($("hm"));
-  document.fonts.addEventListener("loadingdone", () => ttLights());
-}
-
 /* a computer has it under your card; on a phone it opens from the streak flame, so Home stays short (2026-12-28) */
 {
   const pc = matchMedia("(min-width:1024px)");
@@ -106,11 +49,14 @@ function paintTimetable(L: Record<string, LogDay>, goal: number, due: Record<str
   const el = $("hm");
   ttRows = ttDays(L, goal, due);
   const zh = (t: string) => t ? '<span lang="zh-TW">' + t + "</span> " : "";
+  const none = '<i aria-hidden="true">–</i>';
   el.innerHTML = '<div class="tt-b"><h2 class="tt-t"><span lang="zh-TW">時刻表</span> Timetable</h2>'
     + (ttAt ? '<button class="tt-now" type="button">Today</button>' : "")
     + '<button class="tt-n" type="button" aria-label="A week back">‹</button><button class="tt-n" type="button" aria-label="A week on">›</button></div>'
-    + '<div class="tt-h" aria-hidden="true"></div><ul class="tt-g' + (dir ? " slide" + (dir > 0 ? "r" : "l") : "") + '">'
-    + ttRows.map(r => '<li class="tt-r ' + r.run + '">' + zh(r.wd) + r.d + " " + (r.n ? r.n + (r.n === "1" ? " card " : " cards ") : "") + zh(r.st[0]) + r.st[1] + "</li>").join("") + "</ul>";
+    + '<div class="tt-h" aria-hidden="true">' + [["日期", "Day"], ["卡片", "Cards"], ["狀態", "Status"]].map(([z, en]) => "<span>" + zh(z) + en + "</span>").join("") + "</div>"
+    + '<ul class="tt-g' + (dir ? " slide" + (dir > 0 ? "r" : "l") : "") + '">'
+    + ttRows.map(r => '<li class="tt-r ' + r.run + '"><span>' + zh(r.wd) + "<b>" + r.d + "</b> </span><span>"
+      + (r.n ? r.n + '<i class="tt-k">' + (r.n === "1" ? " card " : " cards ") + "</i>" : none) + "</span><span>" + (r.st[1] ? zh(r.st[0]) + r.st[1] : none) + "</span></li>").join("") + "</ul>";
   const go = (to: number) => {
     const d = Math.sign(to - ttAt);
     ttAt = to;
@@ -120,7 +66,6 @@ function paintTimetable(L: Record<string, LogDay>, goal: number, due: Record<str
   back.onclick = () => go(ttAt - 1);
   on.onclick = () => go(ttAt + 1);
   el.querySelector<HTMLButtonElement>(".tt-now")?.addEventListener("click", () => go(0));
-  ttLights();
 }
 
 /* ---------- Home: your card, the ride (ride.ts) and the word of the day ---------- */

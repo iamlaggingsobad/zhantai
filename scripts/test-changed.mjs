@@ -34,7 +34,6 @@ export const SRC = {
   "fsrs": ["study", "review-log"],
   "grading": ["grading", "practice"],
   "guide": ["guide"],
-  "led": ["screens"],
   "card-art": ["idcard"],
   "idcard": ["idcard", "study"],
   "home": ["screens", "shell", "line", "deck-list", "lang"],

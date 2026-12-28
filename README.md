@@ -135,7 +135,6 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   metro.ts          the metro data: the six Taipei Metro lines the books ride (stations, codes, colours, the
                     station of each lesson), the free lines other decks ride with their city maps, Taiwan's outline
   landmarks.ts      landmark stamps: our own drawing for each lesson station
-  led.ts            LED boards, as in a metro car: Home's timetable
   card-art.ts       the cards themselves: parodies of real metro cards, drawn here (no real logos)
   idcard.ts         your card on Home: it turns over, cards earned by studying, Edit card
   home.ts           Home (your card, the word of the day, the timetable) and Trip (the books), deck screen
