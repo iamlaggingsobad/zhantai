@@ -153,11 +153,19 @@ async function lsFetch(vol: string, page: number): Promise<Blob> {
     return had.blob();
   }
   const key = `${vol}/${String(page).padStart(3, "0")}`;
-  const { pages } = await bpApi<BookPages>("/books/pages?keys=" + key);
-  if (!pages[key]) {
+  const bits: Uint8Array<ArrayBuffer>[] = [];
+  // a recording is up to 7 MB: it comes in pieces (a server from before that sends it whole)
+  for (let at: number | undefined = 0; at !== undefined;) {
+    const r: BookPages = await bpApi<BookPages>("/books/pages?keys=" + key + (vol[2] === "a" ? "&at=" + at : ""));
+    if (r.pages[key]) {
+      bits.push(Uint8Array.from(atob(r.pages[key]), ch => ch.charCodeAt(0)));
+    }
+    at = r.next;
+  }
+  if (!bits.length) {
     throw new Error("it is missing on the server");
   }
-  const b = new Blob([Uint8Array.from(atob(pages[key]), ch => ch.charCodeAt(0))], { type: { m: "application/json", a: "audio/mp4" }[vol[2]] || "image/webp" });
+  const b = new Blob(bits, { type: { m: "application/json", a: v.mime || "audio/mp4" }[vol[2]] || "image/webp" });
   await c.put(url, new Response(b, { headers: { "Content-Type": b.type } })).catch(() => undefined);
   return b;
 }

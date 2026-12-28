@@ -27,7 +27,7 @@ export function watched(path) {
 /** the book pages and lessons for the sandbox on this PC (src/book-pages.ts, src/lesson.ts), from plan/books and
     plan/lessons (private; none without them), answered
     as the API would (server/src/books.ts). This server listens on 127.0.0.1 only. */
-export async function localBooks(url, res, dir = join(ROOT, "plan", "books"), lessons = join(ROOT, "plan", "lessons")) {
+export async function localBooks(url, res, dir = join(ROOT, "plan", "books"), lessons = join(ROOT, "plan", "lessons"), books = join(ROOT, "..", "ACCIC Books")) {
   if (url.pathname !== "/books" && url.pathname !== "/books/pages") {
     return false;
   }
@@ -43,7 +43,7 @@ export async function localBooks(url, res, dir = join(ROOT, "plan", "books"), le
     try {
       const rev = "l" + Math.floor((await stat(list)).mtimeMs).toString(36);
       const { vols } = JSON.parse(await readFile(list, "utf8"));
-      const audio = join(dir, "audio.json");
+      const audio = join(dir, "originals.json");
       const heard = await readFile(audio, "utf8").then(JSON.parse, () => ({ vols: {} }));
       const heardRev = await stat(audio).then((s) => "a" + Math.floor(s.mtimeMs).toString(36), () => "");
       Object.entries(heard.vols).forEach(([k, v]) => (more[k] = { ...v, rev: heardRev }));
@@ -53,13 +53,19 @@ export async function localBooks(url, res, dir = join(ROOT, "plan", "books"), le
     }
   }
   const pages = {};
+  // the recordings are read from the folder of the book files, next to this one
+  const { files } = await readFile(join(dir, "originals.json"), "utf8").then(JSON.parse, () => ({ files: {} }));
   for (const k of (url.searchParams.get("keys") ?? "").split(",").filter((x) => /^b[1-6][twma]\/\d{3}$/.test(x))) {
     const l = les[k.slice(0, 3)]?.pages[k.slice(4)];
     if (l) {
       pages[k] = l.toString("base64");
       continue;
     }
-    const f = await readFile(join(dir, "pages", k + (k[2] === "a" ? ".m4a" : ".webp"))).catch(() => null);
+    const sound = files?.[k.slice(0, 3)]?.[+k.slice(4) - 1];
+    if (k[2] === "a" && !sound) {
+      continue;
+    }
+    const f = await readFile(sound ? join(books, sound) : join(dir, "pages", k + ".webp")).catch(() => null);
     if (f) {
       pages[k] = f.toString("base64");
     }

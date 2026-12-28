@@ -82,8 +82,13 @@ before(async () => {
     }
     api.execBooks("INSERT INTO volumes VALUES (?, 'aaa', ?)", vol, JSON.stringify(v));
   }
-  api.execAudio("INSERT INTO page_parts VALUES ('b1a/001', 0, ?)", tone());
-  api.execAudio("INSERT INTO volumes VALUES ('b1a', 'aaa', ?)", JSON.stringify({ pages: 2, sections: [{ n: 2, from: 1, to: 2 }] }));
+  // in 40 parts, so the app has to ask for its two pieces
+  const t = tone();
+  const step = Math.ceil(t.length / 160) * 4;
+  for (let i = 0; i * step < t.length; i++) {
+    api.execAudio("INSERT INTO page_parts VALUES ('b1a/001', ?, ?)", i, t.slice(i * step, (i + 1) * step));
+  }
+  api.execAudio("INSERT INTO volumes VALUES ('b1a', 'aaa', ?)", JSON.stringify({ pages: 2, sections: [{ n: 2, from: 1, to: 2 }], mime: "audio/wav" }));
   await context.close();
 });
 after(async () => {

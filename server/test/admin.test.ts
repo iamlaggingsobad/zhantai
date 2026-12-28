@@ -8,6 +8,7 @@ import admin from "../src/admin/index.ts";
 import { setAccessCertFetcher } from "../src/admin/access.ts";
 import { DELETE_GRACE_DAYS, daily, maskEmail } from "../src/admin/api.ts";
 import { b64urlDecode, b64urlEncode, setCertFetcher } from "../src/auth.ts";
+import { PIECE } from "../src/books";
 import { D1Shim } from "./d1-shim.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -374,6 +375,26 @@ test("book pages: only for accounts the admin allowed, in batches, and never a h
   env.AUDIO = audio;
   assert.deepEqual(Object.keys((await get("/books")).body.vols), ["b1t", "b1a"], "the recordings are listed too");
   assert.deepEqual((await get("/books/pages?keys=b1a/001,b1t/002")).body, { pages: { "b1a/001": "EEEE", "b1t/002": "CCCC" } });
+
+  // the originals, spread over two databases: they replace the old copies of their volume, all of it
+  const one = new D1Shim(join(here, "..", "migrations-books"));
+  const two = new D1Shim(join(here, "..", "migrations-books"));
+  audio.db.prepare("INSERT INTO page_parts VALUES ('b1a/002', 0, 'OLD2')").run();
+  audio.db.prepare("INSERT INTO page_parts VALUES ('b2a/001', 0, 'OLDB')").run();
+  one.db.prepare("INSERT INTO page_parts VALUES ('b1a/001', 0, 'NEW1')").run();
+  env.AUDIO_1 = one;
+  env.AUDIO_2 = two;
+  assert.deepEqual((await get("/books/pages?keys=b1a/001")).body, { pages: { "b1a/001": "EEEE" } }, "half uploaded: still the old copy");
+  for (let i = 0; i < PIECE + 1; i++) two.db.prepare("INSERT INTO page_parts VALUES ('b1a/002', ?, ?)").run(i, i === PIECE ? "LAST" : "AAAA");
+  one.db.prepare("INSERT INTO volumes VALUES ('b1a', 'r3', ?)").run(JSON.stringify({ ...info, mime: "audio/mpeg" }));
+  assert.deepEqual((await get("/books")).body.vols.b1a, { ...info, mime: "audio/mpeg", rev: "r3" });
+  assert.deepEqual((await get("/books/pages?keys=b1a/001,b2a/001")).body, { pages: { "b1a/001": "NEW1", "b2a/001": "OLDB" } });
+  assert.deepEqual((await get("/books/pages?keys=b1a/001&at=0")).body, { pages: { "b1a/001": "NEW1" } });
+  assert.deepEqual((await get("/books/pages?keys=b1a/002&at=0")).body, { pages: { "b1a/002": "AAAA".repeat(PIECE) }, next: PIECE });
+  assert.deepEqual((await get("/books/pages?keys=b1a/002&at=" + PIECE)).body, { pages: { "b1a/002": "LAST" } });
+  for (const bad of ["keys=b1a/001,b1a/002&at=0", "keys=b1a/001&at=x", "keys=b1a/001&at=-1"]) assert.equal((await get("/books/pages?" + bad)).status, 400, bad);
+  delete env.AUDIO_1;
+  delete env.AUDIO_2;
 
   assert.equal((await adm("POST", `/api/users/${id}/books-off`, {})).status, 200);
   assert.equal((await get("/books/pages?keys=b1t/001")).status, 403);

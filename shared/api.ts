@@ -140,6 +140,11 @@ export interface BookVolume {
   rev: string;
   pages: number;
   sections: BookSection[];
+  /** recordings: what their files are; audio/mp4 when it isn't said */
+  mime?: string;
+  /** recordings: the tracks printed on a page of the textbook or workbook, top to bottom: [track, height of its mark on the page
+      from 0 (top) to 1]; no height when the page has no mark for it */
+  on?: Partial<Record<"t" | "w", Record<string, [track: number, y?: number][]>>>;
 }
 
 /** GET /books: volumes by id, b1t = book 1 textbook, b1w = its workbook, b1m = its interactive lessons, b1a = its recordings; none when the account isn't allowed */
@@ -167,9 +172,11 @@ export interface AccessRequestResult {
   at?: number;
 }
 
-/** GET /books/pages?keys=b1t/051,b1t/052: WebP in base64 (b1m/001: lesson 1 as JSON, b1a/001: a recording as M4A, in base64) */
+/** GET /books/pages?keys=b1t/051,b1t/052: WebP in base64 (b1m/001: lesson 1 as JSON, b1a/001: a recording, in base64). With &at=0, one page in pieces */
 export interface BookPages {
   pages: Record<string, string>;
+  /** the at of the next piece; none: that was the last */
+  next?: number;
 }
 
 export interface ReviewsResult {

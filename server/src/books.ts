@@ -1,13 +1,15 @@
 /* Book pages: scans of the textbooks and workbooks, only for the accounts the admin allowed (users.books_at). They live
    in a database of their own (binding BOOKS, migrations-books/), filled by scripts/books/upload.mjs. The books' recordings
-   are read the same way, from a second one (binding AUDIO, the same tables), as a database may hold 500 MB.
+   are read the same way, from others (bindings AUDIO_1 to AUDIO_5, the same tables), as a database may hold 500 MB: a volume's tracks
+   may be spread over them. AUDIO has the smaller, worse-sounding copies from before 2026-12-28: only for a volume the others don't have.
    An account gets in from the admin panel, or with an invite link made there: one account per link, for INVITE_DAYS.
    The owner's sandbox on Next reads them without an account, with its unlock token (admin/sandbox.ts).
      POST /books/join         { code } of an invite link: this account may read them from now on (and any open request closes)
      GET  /books/request      where this account's request for full access stands
      POST /books/request      { name, note? }: ask the admin for full access; one open request per account
      GET /books               the volumes and their lessons; { vols: {} } for an account that isn't allowed
-     GET /books/pages?keys=   up to PAGE_BATCH pages (b1t/051,b1t/052) as WebP in base64, lessons (b1m/001) as JSON, or recordings (b1a/001) as M4A; 403 when not allowed */
+     GET /books/pages?keys=   up to PAGE_BATCH pages (b1t/051,b1t/052) as WebP in base64, lessons (b1m/001) as JSON, or recordings (b1a/001) as MP3; 403 when not allowed
+     GET /books/pages?keys=b1a/001&at=0   one long page in pieces: "next" is the at of the following piece, when there is one */
 import type { AccessRequestBody, AccessRequestResult, BookJoinBody, BookPages, BookVolume, BooksResult, OkResult } from "../../shared/api";
 import { b64urlDecode, sha256hex } from "./auth";
 import { HttpError, json, readJson, str, type Env } from "./http";
@@ -17,6 +19,12 @@ const PAGE_KEY = /^b[1-6][twma]\/\d{3}$/;
 
 /** pages one request may ask for: under 1 MB of answer */
 export const PAGE_BATCH = 6;
+
+/** a piece of a long page: this many parts of 90,000 characters (scripts/books/upload.mjs), 2.2 MB of a recording */
+export const PIECE = 32;
+
+/** the databases with the original recordings */
+const originals = (env: Env) => [env.AUDIO_1, env.AUDIO_2, env.AUDIO_3, env.AUDIO_4, env.AUDIO_5].filter((d) => !!d);
 
 /** an invite link works this long, once */
 export const INVITE_DAYS = 14;
@@ -130,7 +138,8 @@ async function allowed(env: Env, userId: Reader): Promise<boolean> {
 export async function bookList(env: Env, userId: Reader): Promise<Response> {
   const vols: Record<string, BookVolume> = {};
   if (env.BOOKS && (await allowed(env, userId))) {
-    const dbs = env.AUDIO ? [env.BOOKS, env.AUDIO] : [env.BOOKS];
+    // a volume in two of them: the last one counts, so the originals
+    const dbs = [env.BOOKS, ...(env.AUDIO ? [env.AUDIO] : []), ...originals(env)];
     const lists = await Promise.all(dbs.map((db) => db.prepare("SELECT vol, rev, info FROM volumes ORDER BY vol").all<{ vol: string; rev: string; info: string }>()));
     for (const v of lists.flatMap((r) => r.results ?? [])) vols[v.vol] = { ...(JSON.parse(v.info) as Omit<BookVolume, "rev">), rev: v.rev };
   }
@@ -141,16 +150,30 @@ export async function bookPages(url: URL, env: Env, userId: Reader): Promise<Res
   if (!env.BOOKS || !(await allowed(env, userId))) throw new HttpError(403, "this account can't open the book pages");
   const keys = (url.searchParams.get("keys") ?? "").split(",");
   if (keys.length > PAGE_BATCH || !keys.every((k) => PAGE_KEY.test(k))) throw new HttpError(400, `keys: 1 to ${PAGE_BATCH} valid pages`);
+  const at = url.searchParams.get("at");
+  if (at !== null && (keys.length > 1 || !/^\d{1,4}$/.test(at))) throw new HttpError(400, "at: a number, with one page");
+  const from = Number(at ?? 0);
   const pages: Record<string, string> = {};
+  let parts = 0;
   const read = async (db: D1Database | undefined, ks: string[]) => {
     if (!db || !ks.length) return;
     const r = await db
-      .prepare(`SELECT key, body FROM page_parts WHERE key IN (${ks.map(() => "?").join(",")}) ORDER BY key, part`)
+      .prepare(`SELECT key, body FROM page_parts WHERE key IN (${ks.map(() => "?").join(",")})${at === null ? "" : ` AND part >= ${from} AND part < ${from + PIECE}`} ORDER BY key, part`)
       .bind(...ks)
       .all<{ key: string; body: string }>();
     for (const p of r.results ?? []) pages[p.key] = (pages[p.key] ?? "") + p.body;
+    parts += r.results?.length ?? 0;
   };
-  const sound = (k: string) => k[2] === "a";
-  await Promise.all([read(env.BOOKS, keys.filter((k) => !sound(k))), read(env.AUDIO, keys.filter(sound))]);
+  const sounds = keys.filter((k) => k[2] === "a");
+  /* a volume comes whole from the originals or whole from the old copies: their tracks aren't the same */
+  const vols = [...new Set(sounds.map((k) => k.slice(0, 3)))];
+  const lists = vols.length ? await Promise.all(originals(env).map((db) => db.prepare("SELECT vol FROM volumes").all<{ vol: string }>())) : [];
+  const has = new Set(lists.flatMap((r) => r.results ?? []).map((v) => v.vol));
+  await Promise.all([
+    read(env.BOOKS, keys.filter((k) => k[2] !== "a")),
+    read(env.AUDIO, sounds.filter((k) => !has.has(k.slice(0, 3)))),
+    ...originals(env).map((db) => read(db, sounds.filter((k) => has.has(k.slice(0, 3))))),
+  ]);
+  if (at !== null && parts === PIECE) return json({ pages, next: from + PIECE } satisfies BookPages);
   return json({ pages } satisfies BookPages);
 }
