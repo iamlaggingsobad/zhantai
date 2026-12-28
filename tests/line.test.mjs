@@ -447,3 +447,24 @@ test("import: Enter in the line's name imports it, once however often it is pres
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test("rename: a name another deck has is asked again with what you typed", async () => {
+  const { page, context, errors } = await line();
+  await page.evaluate(() => dbPut("decks", { ...deck, id: "d2", name: "My words", src: "My words" }));
+  await page.click("#dmo");
+  await page.click("#ren");
+  await page.waitForSelector("#dlg:not(.hid)");
+  await page.fill("#dlgi", "my words");
+  await page.click("#dlgo");
+  await page.waitForTimeout(400);
+  assert.ok(await page.isVisible("#dlg"), "still asking");
+  assert.match(await page.innerText("#dlgb"), /already named “My words”/);
+  assert.equal(await page.inputValue("#dlgi"), "my words");
+  await page.fill("#dlgi", "Travel words");
+  await page.click("#dlgo");
+  await page.waitForTimeout(400);
+  assert.ok(await page.isHidden("#dlg"));
+  assert.equal(await page.evaluate(async () => (await dbGet("decks", "d1")).name), "Travel words");
+  assert.deepEqual(errors, []);
+  await context.close();
+});

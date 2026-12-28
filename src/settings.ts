@@ -119,13 +119,15 @@ $("reset").onclick = async () => {
   }
 };
 $("ren").onclick = async () => {
-  const n = ((await uiPrompt("Rename deck", "", deck!.name, { zi: "名" })) || "").trim();
+  const ds = await dbAll("decks");
+  let n = deck!.name;
+  let dup: Deck | undefined;
+  /* a name another deck has: asked again with what was typed */
+  do {
+    n = ((await uiPrompt("Rename deck", dup ? "Another deck is already named “" + dup.name + "”." : "", n, { zi: "名" })) || "").trim();
+    dup = ds.find(d => d.id !== deck!.id && d.name.toLowerCase() === n.toLowerCase());
+  } while (dup);
   if (!n || n === deck!.name) {
-    return;
-  }
-  const dup = (await dbAll("decks")).find(d => d.id !== deck!.id && d.name.toLowerCase() === n.toLowerCase());
-  if (dup) {
-    void uiAlert("Name taken", "Another deck is already named “" + dup.name + "”.");
     return;
   }
   const was = deck!.name;
