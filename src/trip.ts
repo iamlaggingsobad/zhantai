@@ -903,9 +903,10 @@ function clampView(v: MMView = tm.view) {
   v.w = w;
   v.h = w * bh / bw;
   v.x = Math.min(Math.max(cx - v.w / 2, -v.w / 3), W - v.w * 2 / 3);
-  v.y = Math.min(Math.max(cy - v.h / 2, -v.h / 3), H - v.h * 2 / 3);
-  // the whole map fits one way: it sits in the middle that way (of the part not under a card)
+  // the part not under a card or Your lines: the map's foot can come up into it
   const vh = v.h * visH() / bh;
+  v.y = Math.min(Math.max(cy - v.h / 2, -v.h / 3), H - vh * 2 / 3);
+  // the whole map fits one way: it sits in the middle that way
   if (v.w >= W * .999) {
     v.x = (W - v.w) / 2;
   }
@@ -2032,6 +2033,8 @@ function leaveLine() {
 /** Trip comes up again, from a line's page or another tab: no card, no line picked, and the whole map if it was on one */
 function tripBack() {
   dropPanel();
+  // the row the mouse was on when Trip was left never saw it go
+  tm.lit = -1;
   paintLit();
   if (tm.view.w && $("tmap").clientWidth) {
     drawMap();
@@ -2385,6 +2388,9 @@ function trlSet(open: boolean) {
   // more of the map shows, or less: the line opened fits in it again
   if (tm.foc >= 0 && tm.auto) {
     moveTo(fitLine(tm.foc));
+  } else if (!open && tm.view.w && !mvTo) {
+    clampView();
+    drawMap();
   }
 }
 const trlTabs = () => parseFloat(getComputedStyle($("trip")).getPropertyValue("--tabh")) || 64;

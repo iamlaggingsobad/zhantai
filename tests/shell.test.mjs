@@ -126,9 +126,7 @@ test("tabs: Home, Trip, Stamps and Settings; a book is under Trip; back goes to 
   await back(page);
   assert.equal(await scr(page), "trip", "back from a book: Trip");
   await back(page);
-  assert.equal(await scr(page), "trip", "the line's card, still open, closes first");
-  await back(page);
-  assert.equal(await scr(page), "home", "back from Trip: Home");
+  assert.equal(await scr(page), "home", "back from Trip, whose card went when its page opened: Home");
   await page.tap("#tbbook");
   assert.equal(await scr(page), "book");
   assert.equal(await page.isVisible("#bb"), false, "a tab has no back arrow");

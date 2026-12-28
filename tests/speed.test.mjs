@@ -116,7 +116,7 @@ test("speed: the map following Your lines leaves its frames free", { skip }, asy
   await page.waitForSelector("#ghnew .gh-row");
   await page.waitForTimeout(500);
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 6 });
-  const rows = page.locator("#ghnew .gh-row .nm");
+  const rows = page.locator("#ghnew .gh-row:not(.upd) .nm");
   const all = [];
   const took = [];
   for (const i of [0, 2, 1, 3]) {

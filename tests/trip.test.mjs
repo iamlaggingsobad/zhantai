@@ -36,7 +36,7 @@ test("Trip: the metro map with your stations, and the list of lines", async () =
   assert.equal(await page.locator("#tmap .mm-pl.here").count(), 1, "the station you're at sits on its plate");
   // every name stays at full strength, also under the map's buttons (2026-12-17: never hide station names)
   assert.equal(await page.locator("#tmap .mm-under").count(), 0, "no name faded under the buttons");
-  assert.match(await page.getAttribute("#tmap svg", "aria-label"), /Your lines: Tamsui-Xinyi Line \(ACICC Book 1\)\. You are at station 2 of 11, Hongshulin, on the Tamsui-Xinyi Line\./);
+  assert.match(await page.getAttribute("#tmap svg", "aria-label"), /Your lines: Tamsui-Xinyi Line \(Book 1\)\. You are at station 2 of 11, Hongshulin, on the Tamsui-Xinyi Line\./);
   /* Trip A: the map runs from the header down to Your lines, shut in a bar over the tabs with your lines' squares */
   const box = (s) => page.locator(s).boundingBox();
   const [mp, dk, tb] = [await box("#tmap"), await box("#trl"), await box("#tabs")];
@@ -109,8 +109,9 @@ test("Trip: the metro map with your stations, and the list of lines", async () =
   assert.equal(await page.evaluate(() => Math.abs(mmScale() - 1) < .01), true, "Where you are goes back close in");
   await page.tap("#trlgr");
   await page.waitForTimeout(400);
-  // the book you ride is the row open: a tap on it goes to its line's page
+  // the book you ride is the row open: a tap on it opens its card, whose Line page goes to its page
   await row.locator(".nm").tap();
+  await page.tap("#tpan .tp-ln");
   await page.waitForTimeout(300);
   assert.equal(await page.evaluate(() => document.querySelector("#tabs [aria-current]")?.dataset.tab), "trip", "a line's page sits under Trip");
   assert.equal(await page.isVisible("#dk"), true);
@@ -1187,8 +1188,10 @@ test("a line's card: it opens at the next stop, says what is due where, and Depa
     assert.ok(v.wide <= 0, device + ": no sideways scroll");
     /* a station's card and back: the list where it was */
     if (device === "desktop") {
-      const top = await page.evaluate(() => document.querySelector("#tpan .tp-ls").scrollTop = 40);
-      await page.locator("#tpan .tp-r button").nth(3).click();
+      const stop = page.locator("#tpan .tp-r button").nth(3);
+      await stop.scrollIntoViewIfNeeded();
+      const top = await page.evaluate(() => document.querySelector("#tpan .tp-ls").scrollTop);
+      await stop.click();
       await page.click("#tpan .tp-x");
       assert.equal(await page.evaluate(() => document.querySelector("#tpan .tp-ls").scrollTop), top);
     }
@@ -1219,6 +1222,7 @@ test("the map follows Your lines: to a line opened, straight on to the next, out
     /* another tab, in the middle of a move */
     await row("b3").click();
     await page.evaluate(() => home());
+    await page.mouse.move(2, 2);
     await page.waitForTimeout(100);
     await page.evaluate(() => trip());
     await page.waitForFunction(() => homeNow.then(() => true));
@@ -1241,6 +1245,32 @@ test("the map follows Your lines: to a line opened, straight on to the next, out
     assert.deepEqual(errors, []);
     await context.close();
   }
+});
+
+test("on a phone, a line opened in Your lines shows whole on the map above the sheet; the sheet pulled down leaves no map off the screen", async () => {
+  const { page, context, errors } = await threeBooks({ device: "android" });
+  const out = await page.evaluate(() => {
+    const top = visH();
+    return METRO_LINES.map((l, i) => {
+      const v = fitLine(i);
+      const s = $("tmap").clientWidth / v.w;
+      const [, y0, , y1] = lineBounds(tm.net.layout, i);
+      return [l.en, Math.round((y0 - v.y) * s), Math.round((y1 - v.y) * s), Math.round(top)];
+    }).filter(([, y0, y1, h]) => y0 < 0 || y1 > h);
+  });
+  assert.deepEqual(out, [], "each line, top to foot, over the sheet");
+  /* dragged up to the map's foot, then the sheet shut: the map comes back into the bigger box */
+  await page.evaluate(() => {
+    byHand();
+    tm.view.y = 1e6;
+    clampView();
+    drawMap();
+  });
+  await page.tap("#trltg");
+  await page.waitForTimeout(450);
+  assert.ok(await page.evaluate(() => tm.view.y <= G.h - tm.view.h * 2 / 3 + 1), "not past the map's foot");
+  assert.deepEqual(errors, []);
+  await context.close();
 });
 
 test("the map's own moves: one curve of 500 to 800 ms, a new pick carries on from where it is, nothing drawn blurred or past its picture; Reduce motion jumps", async () => {
