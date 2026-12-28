@@ -411,3 +411,22 @@ test("side trip descriptions are never cut short, on the smallest phone or the n
     await context.close();
   }
 });
+
+test("a question's Cancel with Enter cancels: the deck isn't reset", async () => {
+  const { page, context, errors } = await line();
+  const reset = async (key) => {
+    await page.click("#dmo");
+    await page.click("#reset");
+    await page.waitForSelector("#dlg:not(.hid)");
+    await page.waitForTimeout(80);
+    if (key) await page.focus("#dlgc");
+    await page.keyboard.press("Enter");
+    await page.waitForSelector("#dlg.hid", { state: "attached" });
+    await page.waitForTimeout(200);
+    return page.evaluate(async () => (await dbGet("prog", "d1"))?.rs || 0);
+  };
+  assert.equal(await reset(true), 0, "Enter on Cancel");
+  assert.ok(await reset(false) > 0, "Enter elsewhere is the main button, as before");
+  assert.deepEqual(errors, []);
+  await context.close();
+});

@@ -63,7 +63,8 @@ function uiDialog(o: DlgOpts): Promise<string | boolean | null> {
       } else if (e.key === "Enter" && !e.isComposing) {
         e.preventDefault();
         e.stopPropagation();
-        ok.click();
+        // on Cancel, Enter means Cancel
+        (document.activeElement === cc ? cc : ok).click();
       }
     };
     ok.onclick = () => done(o.input != null ? i.value : true);
