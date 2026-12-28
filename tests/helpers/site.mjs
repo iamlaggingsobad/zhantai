@@ -9,7 +9,7 @@
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { join, extname } from "node:path";
-import { DIST, launch, contextOptions, siteFile, builtSite } from "./app.mjs";
+import { DIST, launch, contextOptions, siteFile, builtSite, hush } from "./app.mjs";
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".md": "text/markdown" };
 
@@ -131,6 +131,7 @@ export async function serveSite({ cloud = { api: "", googleClientId: "" } } = {}
 export async function openSite(site, { device = null, onlyFrom = null, init = null } = {}) {
   const b = await launch();
   const context = await b.newContext({ ...contextOptions(device), serviceWorkers: "allow" });
+  await context.addInitScript(hush);
   /* beginner tips off, as in openApp */
   await context.addInitScript(() => {
     try {

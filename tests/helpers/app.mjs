@@ -74,6 +74,11 @@ export async function closeBrowser() {
   browser = undefined;
 }
 
+/** an init script: the computer's voice says nothing in tests. It is the system's own, so the browser's mute misses it */
+export function hush() {
+  if (window.speechSynthesis) speechSynthesis.speak = () => {};
+}
+
 /** the options for a new browser context on `device` (a DEVICES key), or a plain 400×860 window */
 export function contextOptions(device) {
   if (!device) {
@@ -105,6 +110,7 @@ export async function openApp(app, { cloud = { api: "", googleClientId: "" }, co
   if (clock) {
     await context.clock.setFixedTime(clock);
   }
+  await context.addInitScript(hush);
   /* the beginner tips (spotlights over the screen) stay off unless a test asks for them: they'd cover what it taps */
   if (!tips) {
     await context.addInitScript(() => {
