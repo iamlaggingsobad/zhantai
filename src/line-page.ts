@@ -803,10 +803,11 @@ const lpStep = (by: 1 | -1) => {
 };
 $("lpbk").onclick = () => lpStep(-1);
 $("lpfw").onclick = () => lpStep(1);
-new ResizeObserver(() => {
+/* a frame later, as on Trip: laid out in the observer's own round, WebKit reports a "ResizeObserver loop" error */
+new ResizeObserver(() => requestAnimationFrame(() => {
   lpFit();
   lpPut();
-}).observe($("lp"));
+})).observe($("lp"));
 for (const q of [lpWide, lpThree]) {
   q.addEventListener("change", () => {
     if (deck && !$("dk").classList.contains("hid")) {
