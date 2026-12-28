@@ -1,6 +1,6 @@
 /* Zhàntái · Your lines, the board beside Trip's map: its rows open in place, one at a time (filbert, 2026-12-28). A click on
    a closed row opens it (its next lesson, what's left today, Depart) and moves the map to its line; a click on the open one,
-   anywhere but Depart, opens the line's page. Opening a row only looks: the book you ride stays the one ridden last. The rows
+   anywhere but Depart, opens the line's card with every station (openLine in trip.ts; its page is one press further). Opening a row only looks: the book you ride stays the one ridden last. The rows
    themselves are made in home.ts (lineRow) and deck-install.ts (More books). */
 
 /** the row open ("" none): a book's id, or "gh:" and the file of one not here yet; and the book ridden last when it was
@@ -18,7 +18,7 @@ const rowId = (r: HTMLElement) => r.dataset.id || "gh:" + r.dataset.n;
 /** the row of the line you ride, unless that line is done */
 const ridden = () => document.querySelector<HTMLElement>("#decks .deck.cur");
 
-/** makes a row open in place. more: what it shows then; li: its line on the map; page: opens its page */
+/** makes a row open in place. more: what it shows then; li: its line on the map; page: what a click does once it is open */
 function rowOpens(r: HTMLElement, li: number, more: () => HTMLElement, page: () => void) {
   rowMore.set(r, more);
   r.querySelector(".lb-r")!.setAttribute("aria-expanded", "false");

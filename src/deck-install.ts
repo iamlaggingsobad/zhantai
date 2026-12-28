@@ -430,8 +430,7 @@ async function ghNewDecks() {
         rowOpens(r, li, () => {
           const more = document.createElement("div");
           more.className = "lb-x";
-          more.innerHTML = '<span class="lb-le"><span>Lesson 1</span> <span lang="zh-TW"></span><small></small></span>';
-          more.querySelector("[lang]")!.textContent = METRO_BOOKS[li].titles[0] || "";
+          more.innerHTML = rowLesson(METRO_BOOKS[li].titles[0] || "", "Lesson 1");
           more.querySelector("small")!.textContent = n + " stations. Install it to ride";
           return more;
         }, foldRow);

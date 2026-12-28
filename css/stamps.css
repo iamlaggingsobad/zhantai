@@ -274,19 +274,42 @@
 .tpan{margin:0 0 16px;padding:14px 16px;border-radius:14px;background:var(--card);box-shadow:var(--sh)}
 .tp-h{display:flex;align-items:center;gap:12px}
 .tp-h .tp-x{margin-left:auto}
-.tp-bd{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:10px;font:900 22px/1 var(--tc)}
-.tp-t{display:flex;flex-direction:column;gap:2px;min-width:0}
-.tp-t b{font:700 20px/1.25 var(--tc)}
-.tp-t small{color:var(--mut);font-size:14px}
+.tp-t{display:flex;flex:1;flex-direction:column;min-width:0}
+.tp-t b{font:700 var(--fs-md)/1.3 var(--tc)}
+.tp-t small{overflow:hidden;color:var(--mut);font:400 var(--fs-xs)/1.35 var(--sans);text-overflow:ellipsis;white-space:nowrap}
 .tp-no{color:var(--mut);margin:12px 0 0}
 .tp-add{margin-top:12px}
-.tp-pr{display:flex;align-items:center;gap:10px;margin-top:14px;color:var(--mut);font-size:14px}
-.tp-bar{flex:1;height:6px;border-radius:3px;background:var(--rule);overflow:hidden}
-.tp-bar i{display:block;height:100%;background:var(--ln)}
 .tpan .tp-go{width:100%;margin-top:12px}
 /* the grip that opens a line's short card on a phone; a computer's card is always whole */
 .tpan>.grip{display:none}
-.tp-ls{list-style:none;margin:10px -8px 0;padding:0}
+.tpan:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+/* a line's card (filbert, 2026-12-29): the board's open row grown to the whole line. Its square runs down beside the next stop
+   and Depart; the line goes on from under it, 44px wide too, so the names stand under the names */
+.tpan.tp-line{padding:0;overflow:hidden auto}
+.tp-top{position:relative;padding:var(--sp-2) var(--sp-4) var(--sp-4) 56px;border-bottom:1px solid var(--rule);background:color-mix(in srgb,var(--ln) 7%,var(--card))}
+.tp-top>.lb-sq{position:absolute;left:0;top:0;bottom:0;width:44px;justify-content:flex-start;padding-top:var(--sp-3)}
+.tp-top>.lb-sq b{font-size:var(--fs-xl)}
+.tp-top>.lb-sq b.z2{font-size:var(--fs-sm)}
+.tp-top .tp-h{min-height:48px}
+.tp-top .tp-x{margin-right:calc(var(--sp-3)*-1);border-color:transparent;background:none;color:var(--ink)}
+/* back to the board: a computer's board has a dark head, and so has the card in its place */
+.tp-bk{display:none;background:var(--brd);color:var(--on-brd)}
+.tp-bk button{display:flex;align-items:center;gap:var(--sp-2);min-height:44px;padding:0 var(--sp-4) 0 var(--sp-3);border:0;background:none;color:inherit;font:700 var(--fs-md)/1 var(--sans);cursor:pointer}
+.tp-bk .i{width:20px;height:20px}
+.tp-bk button:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+@media (hover:hover){.tp-bk button:hover{text-decoration:underline;text-underline-offset:3px}}
+.tp-st{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--sp-3);margin-top:var(--sp-1)}
+.tp-st>div{min-width:0}
+.tp-st>div b{display:block;font:900 calc(var(--fs-2xl)*var(--sz,1))/1.25 var(--tc);white-space:nowrap}
+.tp-st>div b[lang=en]{font:700 var(--fs-xl)/1.4 var(--sans)}
+.tp-st>div small{display:block;overflow:hidden;color:var(--mut);font:400 var(--fs-sm)/1.35 var(--sans);text-overflow:ellipsis;white-space:nowrap}
+.tp-st p{flex:none;display:flex;flex-direction:column;margin:var(--sp-1) 0 0;color:var(--mut);font:400 var(--fs-sm)/1.5 var(--sans);text-align:right;font-variant-numeric:tabular-nums}
+.tp-st p b{color:var(--ink)}
+.tp-le{margin-top:var(--sp-2)}
+.tp-le small{display:block;color:var(--mut);font:400 var(--fs-sm)/1.35 var(--sans)}
+.tp-top .tp-b{gap:var(--sp-2);margin-top:var(--sp-3)}
+.tp-top .btn{height:44px}
+.tp-ls{position:relative;list-style:none;margin:0;padding:0;scrollbar-width:thin;scrollbar-color:var(--empty) transparent}
 /* the head (name, stamped, Depart) stays put; only the stations scroll (2026-12-15) */
 /* (not while short on a phone: there the card itself cuts off below Depart) */
 .tpan:has(>.tp-ls):not(.pk){display:flex;flex-direction:column}
@@ -294,21 +317,29 @@
 .tpan:has(>.tp-ls):not(.pk)>.tp-ls{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
 /* rows touch, so the line runs on unbroken from tag to tag (li's 3px margin left a gap) */
 .tp-r{margin:0}
-.tp-r button{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:6px 8px;border:0;background:none;color:var(--ink);text-align:left;font:inherit;cursor:pointer}
+/* 44px for the tag, wide ones (R 22A) too, so every name starts in the same place */
+.tp-r button{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:var(--sp-3);width:100%;min-height:56px;padding:var(--sp-1) var(--sp-4) var(--sp-1) 0;border:0;border-radius:0;background:none;color:var(--ink);text-align:left;font:inherit;cursor:pointer}
 /* pressed: a soft background. The row never shrinks as other buttons do: its piece of the line would break off (2026-12-28) */
+@media (hover:hover){.tp-r button:hover{background:color-mix(in srgb,var(--ln) 9%,transparent)}}
+.tp-r.nx button{background:color-mix(in srgb,var(--ln) 7%,transparent)}
 .tp-r button:active{transform:none;background:color-mix(in srgb,var(--ln) 18%,transparent)}
-.tp-r button:focus-visible{outline:3px solid var(--focus);outline-offset:-3px;border-radius:8px}
-/* the line runs down behind the tags, from the first station to the last */
-.tp-rail{position:absolute;left:23px;top:0;bottom:0;width:4px;background:var(--ln)}
-.tp-r:first-child .tp-rail{top:50%}
+.tp-r button:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+/* the line runs down behind the tags, from the card's square to the last station */
+.tp-rail{position:absolute;left:20px;top:0;bottom:0;width:4px;background:var(--ln)}
 .tp-r:last-child .tp-rail{bottom:50%}
-.tp-r .tag{position:relative}
-.tp-n{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
-.tp-n b{font:700 17px/1.25 var(--tc)}
-.tp-n small{color:var(--mut);font-size:13px}
-.tp-s{flex:none;font-size:13px;font-weight:700;color:var(--mut)}
-.tp-s.nx{color:var(--ln-tx)}
-.tp-r.nx .tp-n b{color:var(--ln-tx)}
+.tp-r .tag{position:relative;justify-self:center}
+.tp-n,.tp-s{display:flex;flex-direction:column;gap:2px;min-width:0}
+.tp-n>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tp-n b{font:700 var(--fs-md)/1.3 var(--tc)}
+.tp-n>span small{color:var(--mut);font:400 var(--fs-sm)/1.3 var(--sans)}
+.tp-n>small,.tp-s small{color:var(--mut);font:400 var(--fs-sm)/1.35 var(--sans)}
+.tp-n>small [lang]{font-family:var(--tc)}
+.tp-s{align-items:flex-end;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tp-s>span{display:flex;align-items:center;gap:var(--sp-2);min-height:20px}
+.tp-s b{color:var(--ln-tx);font:700 var(--fs-sm)/1.3 var(--sans)}
+.tp-ok{display:grid;color:var(--ln-tx)}
+.tp-ok .i{width:16px;height:16px;stroke-width:3}
+.tp-nxt{padding:2px var(--sp-2);border-radius:var(--r-sm);background:var(--ln);color:var(--on-ln);font:700 var(--fs-xs)/1.35 var(--sans)}
 .tp-tags{display:flex;gap:6px}
 .tag.ot{border-color:var(--ln);color:var(--ln-tx);border-width:1.5px}
 .tp-sn{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
@@ -381,15 +412,16 @@
 .lb .open .lb-sq{position:absolute;left:0;top:0;bottom:0}
 .lb .open .nm{margin-left:56px}
 .lb .open :is(.lb-sq b,.lb-nx b){font-size:calc(var(--fs-xl)*var(--sz,1));font-weight:900}
-.lb-x{display:flex;flex:0 0 100%;align-items:center;gap:var(--sp-3);min-height:44px;padding:0 var(--sp-4) var(--sp-3) 56px}
+.lb-x{display:flex;flex:0 0 100%;flex-wrap:wrap;align-items:center;gap:var(--sp-1) var(--sp-3);min-height:44px;padding:0 var(--sp-4) var(--sp-3) 56px}
 /* what a row showed, behind it while the rows below slide back over: its square's foot, its tint, its lesson */
 .lb-g{position:absolute;z-index:-1;inset:0 0 auto;display:flex;align-items:flex-end;background:linear-gradient(90deg,var(--ln) 44px,color-mix(in srgb,var(--ln) 7%,var(--card)) 44px);pointer-events:none}
 .gh-row .lb-g{background:color-mix(in srgb,var(--ln) 7%,var(--card))}
 /* the words that change size with their row grow from their corner */
 .lb :is(.lb-sq b,.lb-sq i,.nm,.lb-nx b,.lb-nx small,.due,.lb-n,.gh-in){transform-origin:0 0}
+/* the lesson: its title on one line across the row (the longest is 11 characters), then which lesson and what's new, a line each */
+.lb-ti{display:block;flex:0 0 100%;min-width:0;overflow:hidden;color:var(--ink);font:700 var(--fs-md)/1.4 var(--tc);text-overflow:ellipsis;white-space:nowrap}
 .lb-le{flex:1;min-width:0;color:var(--mut);font:400 var(--fs-sm)/1.35 var(--sans)}
-.lb-le [lang]{color:var(--ink);font-family:var(--tc);font-weight:700}
-.lb-le small{display:block;font-size:inherit}
+.lb-le>*{display:block;font-size:inherit}
 .lb-go{flex:none;width:112px;height:44px;padding:0 var(--sp-3)}
 /* pointed at, or lit from the map, in the line's own colour (14%: small text on it stays over 4.5:1); pressed, stronger. A row never shrinks: its square is
    a piece of the line */
@@ -437,19 +469,18 @@
   .trw.dock .trl-b{flex:1;min-height:0;padding:0 16px;overflow:auto;overscroll-behavior:contain}
   /* the gap under the last row sits inside the scroll, so the shut bar holds the list at 0 high and nothing hangs under it over the tabs */
   .trw.dock .trl-b:after{content:"";display:block;height:14px}
-  /* a phone's board: narrower names, and the lesson's Chinese under its number */
+  /* a phone's board: narrower names */
   .lb{--lb1:132px}
   .lb-go{width:96px}
-  .lb-le [lang]{display:block}
   /* a line's panel or a station's card: a sheet over the map in the bar's place */
   .trw.dock .tpan{position:fixed;z-index:16;left:0;right:0;bottom:var(--tabh,64px);max-height:max(120px,min(60dvh,calc(100dvh - var(--mt,180px) - var(--tabh,64px) - 24px)));margin:0;overflow:auto;overscroll-behavior:contain;border-radius:16px 16px 0 0;box-shadow:0 -10px 30px -12px rgba(0,0,0,.35)}
   .trw.dock.tp-open .trl{display:none}
   /* a line's card opens short, down to Depart and All stations, so the whole line shows on the map above it */
   .trw.dock .tpan.pk{max-height:var(--pk,180px);overflow:hidden}
   .trw.dock .tpan>.grip{display:block;z-index:1}
-  .trw.dock .tpan:has(>.grip){padding-top:22px}
+  .trw.dock .tpan>.grip+.tp-bk+.tp-top{padding-top:20px}
+  .trw.dock .tpan>.grip+.tp-bk+.tp-top>.lb-sq{padding-top:var(--sp-5)}
   .trw.dock .tpan:has(>.grip) .tp-h{touch-action:none}
-  .trw.dock .tpan:has(>.grip) .tp-ls{margin-top:16px}
   /* the screen arrives with a fade, not the usual rise: an element moved by an animation holds its fixed children
      (the bar, the sheets) to itself instead of the screen, which put the bar a tab bar's height too high */
   #trip:not(.hid):has(.trw.dock){animation-name:fade}}
@@ -480,6 +511,9 @@
   .trl-tg:focus-visible{outline-offset:-2px}
   .lb{border:0;border-radius:0}
   .lb-cc{padding-top:var(--sp-1)}
+  .tpan.tp-line{border:1px solid var(--rule);border-radius:var(--r-lg);box-shadow:none}
+  .tp-line .tp-bk{display:block}
+  .tp-line .tp-x{display:none}
   .trw.tp-open .trl{display:none}
   .trw:has(.tmap.hid){grid-template-columns:minmax(0,1fr)}
   .trw:has(.tmap.hid) .trl{grid-column:1}}
@@ -575,7 +609,6 @@
 .tw-in rect{fill:var(--paper);stroke:var(--ink);stroke-width:2}
 .tw-mini path{fill:none;stroke-width:26;stroke-linecap:round;stroke-linejoin:round}
 .tw-cap{fill:var(--ink);font:700 12px var(--tc)}
-.tp-bd.z2{font-size:15px;letter-spacing:-.04em}
 .tp-xf{font-family:var(--tc);font-weight:700;white-space:nowrap}
 .tp-r.nw .tp-n b{color:var(--mut)}
 .tp-r.nw .tag{opacity:.7}

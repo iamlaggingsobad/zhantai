@@ -95,7 +95,8 @@ const viewOf = (d: Deck, sent?: boolean) => sent ? d.cards.map(sCard) : d.cards;
 const isSent = () => !!($("sm") && $("sm").checked);
 
 /** a deck's counts in mode m: n new, l learning, r reviewing, m mastered, due, s answers, ok right, tot cards */
-function stats(d: Deck, p: Prog, m: string, key?: string, sent?: boolean) {
+/* dueAt: filled with the index of each card that is due */
+function stats(d: Deck, p: Prog, m: string, key?: string, sent?: boolean, dueAt?: Set<number>) {
   const now = Date.now();
   const s = { n: 0, l: 0, r: 0, m: 0, due: 0, s: 0, ok: 0, tot: 0 };
   viewOf(d, sent).forEach((k, i) => {
@@ -119,6 +120,7 @@ function stats(d: Deck, p: Prog, m: string, key?: string, sent?: boolean) {
     }
     if (c.d <= now) {
       s.due++;
+      dueAt?.add(i);
     }
   });
   return s;

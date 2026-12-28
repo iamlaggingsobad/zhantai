@@ -227,11 +227,12 @@ test("Trip map: a line's panel, a station's card, and Depart from here", async (
   await mapStill(page);
   assert.equal(await listFonts(), fonts0, "the Trip page's buttons keep their size with a line open");
   assert.equal(await leaked(), 0, "the line's rows keep their small text in place");
-  assert.match(await pan.innerText(), /淡水信義線\s+Tamsui-Xinyi Line · ACICC Book 1/);
-  assert.match(await pan.innerText(), /1 of 11 stamped/);
-  assert.match(await pan.locator(".tp-go").innerText(), /Depart ·\s+紅樹林\s+R27/);
+  assert.match(await pan.innerText(), /淡水信義線\s+Tamsui-Xinyi Line · Book 1/);
+  assert.equal(await pan.locator(".lb-n").getAttribute("aria-label"), "1 of 11 stamped");
+  assert.match(await pan.locator(".tp-top").innerText(), /紅樹林\s+Next stop · R27 Hongshulin[\s\S]*我的家人\s+Lesson 2 · 7 words\s*Depart\s*Line page/);
   assert.equal(await pan.locator(".tp-r").count(), 11, "one row per stop");
-  assert.match(await pan.locator(".tp-r").nth(0).innerText(), /淡水[\s\S]*紅01 · 歡迎你來臺灣！ · 7 words[\s\S]*Stamped/);
+  assert.match(await pan.locator(".tp-r").nth(0).innerText(), /淡水[\s\S]*紅01 · 歡迎你來臺灣！[\s\S]*7 words/);
+  assert.equal(await pan.locator(".tp-r").nth(0).locator(".tp-ok").getAttribute("aria-label"), "Stamped");
   assert.match(await pan.locator(".tp-r").nth(1).innerText(), /Next/);
   assert.equal(await page.locator("#tmap .mm-glow").count() > 0, true, "the line is lit on the map");
   assert.equal(await page.isVisible("#tmap [data-z='1']") || await page.isVisible("#tmap [data-z='-1']"), false, "no + or − over a line in focus");
@@ -302,7 +303,7 @@ test("Trip map: a line's panel, a station's card, and Depart from here", async (
   });
   assert.ok(fit.every((n) => n > 1.05 && n < 1.6), "the plate is a little bigger than the tag all round: " + fit);
   await pan.locator(".tp-x").tap();
-  assert.match(await pan.innerText(), /1 of 11 stamped/, "back to the line");
+  assert.equal(await pan.locator(".lb-n").getAttribute("aria-label"), "1 of 11 stamped", "back to the line");
   await pan.locator(".tp-gr").tap();
   await page.waitForTimeout(350);
   await pan.locator(".tp-r button").nth(2).tap();
@@ -973,7 +974,7 @@ test("Trip map: a deck that isn't a book rides a free line on its own city map; 
   const pan = page.locator("#tpan");
   assert.equal(await pan.locator(".tp-r").count(), 7);
   assert.match(await pan.locator(".tp-r").nth(3).innerText(), /新莊副都心[\s\S]*New · no lesson/);
-  assert.match(await pan.locator(".tp-r").nth(0).innerText(), /台北車站[\s\S]*機01 · 7 words · ⇄ 北捷/);
+  assert.match(await pan.locator(".tp-r").nth(0).innerText(), /台北車站[\s\S]*機01 · ⇄ 北捷[\s\S]*7 words/);
   /* 全台: the island, the free lines, Taipei's inset; the inset goes back to Taipei */
   await page.tap("#tmap .mm-sw [data-sw='tw']");
   await page.waitForTimeout(200);
@@ -1043,7 +1044,7 @@ const mapAt = async (page) => {
   });
 };
 
-test("Your lines, rows open in place: a tap opens a closed row, a tap on the open one goes to its page, Depart rides it; looking changes no ride", async () => {
+test("Your lines, rows open in place: a tap opens a closed row, a tap on the open one opens its card, Depart rides it; looking changes no ride", async () => {
   for (const device of ["android", "desktop"]) {
     const { page, context, errors } = await threeBooks({ device });
     const row = (id) => page.locator(`#decks .deck[data-id="${id}"]`);
@@ -1066,9 +1067,19 @@ test("Your lines, rows open in place: a tap opens a closed row, a tap on the ope
     await gh.locator(".nm").click();
     assert.match(await gh.locator(".lb-x").innerText(), /Lesson 1[\s\S]*\d+ stations/);
     assert.equal(await page.locator("#trlb .open").count(), 1);
-    /* the open row again: its line's page; coming back keeps it open, and the map is whole */
+    /* the open row again: its line's card; closing it goes back to the open row, the map still on its line */
     await row("b3").locator(".nm").click();
     await row("b3").locator(".lb-le").click();
+    assert.equal(await page.isVisible("#tpan"), true, device + ": the card");
+    assert.match(await page.locator("#tpan .tp-top").innerText(), /板南線[\s\S]*Next stop[\s\S]*new today[\s\S]*Depart/);
+    assert.equal(await last(), "b1", device + ": the card only looks too");
+    await page.click(device === "desktop" ? "#tpan .tp-bk button" : "#tpan .tp-x");
+    assert.equal(await page.isVisible("#tpan"), false);
+    assert.deepEqual(await openRows(page), ["b3"], device + ": its row is still open");
+    assert.deepEqual(await mapAt(page), { lit: "2", at: "2" }, device + ": and the map still on it");
+    /* its page is one press further; coming back keeps the row open, and the map is whole */
+    await row("b3").locator(".nm").click();
+    await page.click("#tpan .tp-ln");
     await page.waitForSelector("#dk:not(.hid)");
     assert.equal(await page.evaluate(() => deck.id), "b3");
     await page.click("#db");
@@ -1088,7 +1099,7 @@ test("Your lines, rows open in place: a tap opens a closed row, a tap on the ope
   }
 });
 
-test("Your lines, the keyboard and the slide: Enter opens a row and then its page, Esc goes back to the line you ride; the page doesn't jump", async () => {
+test("Your lines, the keyboard and the slide: Enter opens a row and then its card, Esc goes back to the line you ride; the page doesn't jump", async () => {
   const { page, context, errors } = await threeBooks({ device: "desktop" });
   const at = () => page.evaluate(() => [scrollY, document.querySelector("#tmap").getBoundingClientRect().top, document.querySelector("#trl").getBoundingClientRect().top].map(Math.round).join());
   const b3 = page.locator('#decks .deck[data-id="b3"]');
@@ -1112,9 +1123,78 @@ test("Your lines, the keyboard and the slide: Enter opens a row and then its pag
   await page.keyboard.press("Enter");
   assert.deepEqual(await openRows(page), ["b3"], "Enter opens");
   await page.keyboard.press("Enter");
-  await page.waitForSelector("#dk:not(.hid)");
+  assert.equal(await page.isVisible("#tpan"), true, "Enter again: its card");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "tpan", "and the keyboard goes with it");
+  /* the arrows walk its stations; a station's card closes back onto that station, and Esc goes back a step at a time */
+  await page.locator("#tpan .tp-r button").nth(3).focus();
+  await page.keyboard.press("ArrowDown");
+  const at4 = await page.evaluate(() => [...document.querySelectorAll("#tpan .tp-r button")].indexOf(document.activeElement));
+  assert.equal(at4, 4);
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Escape");
+  assert.equal(await page.evaluate(() => [...document.querySelectorAll("#tpan .tp-r button")].indexOf(document.activeElement)), 4, "back on the station");
+  await page.keyboard.press("Escape");
+  assert.equal(await page.isVisible("#tpan"), false);
+  assert.equal(await page.evaluate(() => document.activeElement.closest(".deck")?.dataset.id), "b3", "back on the row");
   assert.deepEqual(errors, []);
   await context.close();
+});
+
+test("a line's card: it opens at the next stop, says what is due where, and Depart is the line's own colour; every open row keeps its lesson's title on one line", async () => {
+  const due = await openApp(app, { device: "desktop" });
+  const past = Date.now() - 1e6, later = Date.now() + 9e9;
+  // Lesson 1 learned, two of its words due; Lesson 2's first word too, not due yet
+  const m = { h: Object.fromEntries([...Array(8)].map((_, i) => [i, { b: 3, d: i < 2 ? past : later, s: 3, r: 3, w: 0, t: past }])) };
+  await seed(due.page, { cards, prog: { c: {}, m }, local: { si: "0", ob: "1", stampsInit: "1", lastDeck: "d1", "mode@d1": "h", stamps: JSON.stringify({ "L:ACICC_Book1:B1L01": "2026-12-01" }) } });
+  await due.page.evaluate(() => trip());
+  await due.page.waitForSelector("#decks .deck.open");
+  await due.page.click("#decks .deck.open .nm");
+  const rows = due.page.locator("#tpan .tp-r");
+  assert.match(await rows.nth(0).innerText(), /2 due/);
+  assert.doesNotMatch(await rows.nth(1).innerText(), /due/);
+  assert.match(await due.page.locator("#tpan .tp-st").innerText(), /2 due/);
+  assert.deepEqual(due.errors, []);
+  await due.context.close();
+  for (const [device, viewport] of [["desktop", { width: 1024, height: 768 }], ["android", { width: 360, height: 740 }]]) {
+    const { page, context, errors } = await threeBooks({ device, viewport });
+    const row = (id) => page.locator(`#decks .deck[data-id="${id}"] .nm`);
+    for (const id of ["b3", "b1"]) {
+      await row(id).click();
+      const t = await page.locator("#trlb .open .lb-ti").evaluate((e) => [e.textContent.length > 0, e.scrollWidth <= e.clientWidth, e.getBoundingClientRect().height < 30]);
+      assert.deepEqual(t, [true, true, true], `${device}, ${id}: a title, whole, on one line`);
+    }
+    /* far down the line: the next stop is in the list's view, not below it */
+    await page.evaluate(() => {
+      const ml = tm.lines.get(2);
+      ml.at = ml.les.length - 1;
+      ml.les.forEach((x, i) => x.ok = i < ml.at);
+    });
+    await row("b3").click();
+    await row("b3").click();
+    if (device === "android") {
+      await page.tap("#tpan .tp-gr");
+      await page.waitForTimeout(350);
+    }
+    const v = await page.evaluate(() => {
+      const ls = document.querySelector("#tpan .tp-ls"), r = (e) => e.getBoundingClientRect();
+      const nx = ls.querySelector(".nx");
+      const names = [...ls.querySelectorAll(".tp-n")].map((e) => Math.round(r(e).left));
+      return { up: r(nx).top - r(ls).top, below: r(ls).bottom - r(nx).bottom, names: new Set(names).size, bt: $("tpan").style.getPropertyValue("--bt"), wide: ls.scrollWidth - ls.clientWidth };
+    });
+    assert.ok(v.up >= -1 && v.below >= -1, device + ": the next stop is in view: " + JSON.stringify(v));
+    assert.equal(v.names, 1, device + ": every name starts in the same place");
+    assert.equal(v.bt, "var(--l3-bt)", device + ": Depart in the line's colour");
+    assert.ok(v.wide <= 0, device + ": no sideways scroll");
+    /* a station's card and back: the list where it was */
+    if (device === "desktop") {
+      const top = await page.evaluate(() => document.querySelector("#tpan .tp-ls").scrollTop = 40);
+      await page.locator("#tpan .tp-r button").nth(3).click();
+      await page.click("#tpan .tp-x");
+      assert.equal(await page.evaluate(() => document.querySelector("#tpan .tp-ls").scrollTop), top);
+    }
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
 });
 
 test("the map follows Your lines: to a line opened, straight on to the next, out to the whole map when it is left; a move by hand is left alone", async () => {

@@ -190,12 +190,13 @@ export async function openLines(page) {
   }
 }
 
-/** From Trip to the first book's line page, as a person goes: its row is the one open (the book you ride), and a tap on the
-    open row goes there. tap: page.click's or page.tap's name */
+/** From Trip to the first book's line page, as a person goes: its row is the one open (the book you ride), a tap on the
+    open row brings its card, and Line page goes there. tap: page.click's or page.tap's name */
 export async function openLinePage(page, tap = "click") {
   await openLines(page);
   await page.waitForSelector("#decks .deck.open", { state: "attached" });
   await page[tap]("#decks .deck.open .nm");
+  await page[tap]("#tpan .tp-ln");
 }
 
 /** the map stands still: it isn't moving by itself (src/map-move.ts) */

@@ -181,14 +181,16 @@ function setLine(el: HTMLElement, li: number) {
   el.style.setProperty("--on-bt", ALL_LINES[li].inkOn ? "var(--on-bt-lt)" : "var(--on-bt-dk)");
 }
 
+const bookName = (d: Deck) => acicc(d) >= 0 ? "Book " + (acicc(d) + 1) : prettyDeck(d.name);
+
 /** a book's row on the Trip board (C, 2026-12-28): the line's square with the book's number, its name, its next stop and
     its stamps. A tap opens it in place (src/board.ts) with its next lesson, what's due, its new words today and Depart; the
-    next tap opens its page. rides: its stations by line; dn of n stamped; cur: the book you ride; fresh: new words left
+    next tap opens its card. rides: its stations by line; dn of n stamped; cur: the book you ride; fresh: new words left
     today */
 function lineRow(d: Deck, li: number, s: ReturnType<typeof stats>, rides: MapLine[], dn: number, n: number, cur: boolean, fresh: number) {
   const l = OB_LINES[li];
   const bk = acicc(d);
-  const name = bk >= 0 ? "Book " + (bk + 1) : prettyDeck(d.name);
+  const name = bookName(d);
   // the line it goes on with
   const ml = rides.find(x => x.les.some(y => !y.ok));
   const x = ml && dn < n ? ml.les[ml.at] : undefined;
@@ -224,18 +226,13 @@ function lineRow(d: Deck, li: number, s: ReturnType<typeof stats>, rides: MapLin
   rowOpens(el, (ml ?? rides[0])?.li ?? li, () => {
     const more = document.createElement("div");
     more.className = "lb-x";
-    more.innerHTML = '<span class="lb-le"><span></span> <span lang="zh-TW"></span><small></small></span><button class="btn lb-go" type="button">Depart</button>';
-    const [a, b] = more.querySelectorAll(".lb-le>span");
+    more.innerHTML = rowLesson(x ? stopTitle(x) : "", x ? stopSays(x) : "") + '<button class="btn lb-go" type="button">Depart</button>';
     const nw = fresh ? fresh + " new today" : "";
     const small = more.querySelector("small")!;
     if (x) {
-      a.textContent = stopSays(x);
-      b.textContent = x.title;
       small.textContent = [due, nw].filter(Boolean).join(", ");
     } else {
       // no next stop (the line is done, or a deck without lessons): the row itself says how far and what's due
-      a.remove();
-      b.remove();
       small.textContent = nw || (s.due ? "Ride it to review" : "Nothing due: ride ahead to review early");
     }
     const go = more.querySelector<HTMLButtonElement>(".lb-go")!;
@@ -248,9 +245,21 @@ function lineRow(d: Deck, li: number, s: ReturnType<typeof stats>, rides: MapLin
       void (ml && x ? goStop(ml, x) : openDeck(d.id).then(() => start()));
     };
     return more;
-  }, () => void openDeck(d.id));
+  }, () => {
+    // its card, with every stop; a deck with none goes straight to its page
+    const on = ml ?? rides[0];
+    if (on) {
+      openLine(on.li, false, el);
+    } else {
+      void openDeck(d.id);
+    }
+  });
   return el;
 }
+
+/** an open row's lesson, the same three lines in every row: its title, on one line of its own as long names wouldn't fit beside
+    Depart; which lesson it is; and (small) what's due and new */
+const rowLesson = (title: string, says: string) => (title ? `<b class="lb-ti" lang="zh-TW">${escH(title)}</b>` : "") + `<span class="lb-le">${says ? `<span>${escH(says)}</span>` : ""}<small></small></span>`;
 
 /* the whole app takes the colour of the line you ride; kept so the next start paints it before the first frame (index.html) */
 function rideLine(li: number) {
@@ -426,7 +435,9 @@ async function drawHome(to?: "trip") {
   for (const d of ds) {
     const mkd = LS.get("mode@" + d.id, mk);
     const p = P.get(d.id)!;
-    const s = stats(d, p, /^[hpe]{1,3}$/.test(mkd) ? mkd : "h");
+    const dueAt = new Set<number>();
+    const s = stats(d, p, /^[hpe]{1,3}$/.test(mkd) ? mkd : "h", undefined, undefined, dueAt);
+    const fresh = newLeft(d.id, s.n);
     if (s.due > 0) {
       dueList.push({ id: d.id, due: s.due });
     }
@@ -453,13 +464,19 @@ async function drawHome(to?: "trip") {
     const byLine = new Map<number, MapLine["les"]>();
     const r = deckRoute(d);
     const gs = r ? deckGroups(d) : [];
+    const cardsOf = new Map<string, number[]>();
+    d.cards.forEach((c, i) => cardsOf.set(c.g || "", [...cardsOf.get(c.g || "") || [], i]));
     ls.forEach((o, i) => {
       const h: Hop | undefined = o.code ? [li, stopAtCode(li, o.code)!.id] : r ? r[gs.indexOf(o.g)] : METRO_BOOKS[li] && METRO_BOOKS[li].stations[i] ? [li, METRO_BOOKS[li].stations[i]] : undefined;
       if (!h) {
         return;
       }
       const n = r ? gs.indexOf(o.g) + 1 : o.code ? o.num || 0 : i + 1;
-      const x: MapStop = { g: o.g, words: o.prog?.n || 0, ok: stamped(o, gotS), sid: h[1], n, title: r || !n ? "" : METRO_BOOKS[li].titles[n - 1] || "", code: o.code, plan: o.plan };
+      const words = o.prog?.n || 0;
+      // a lesson in two parts: the first part has its first words, the second the rest (stamps.ts)
+      const of = cardsOf.get(o.g) || [];
+      const due = !o.g ? 0 : (o.plan?.half === 1 ? of.slice(0, words) : words ? of.slice(-words) : of).filter(k => dueAt.has(k)).length;
+      const x: MapStop = { g: o.g, words, due, ok: stamped(o, gotS), sid: h[1], n, title: r || !n ? "" : METRO_BOOKS[li].titles[n - 1] || "", code: o.code, plan: o.plan };
       byLine.set(h[0], [...(byLine.get(h[0]) || []), x]);
       if (d.id === lastId && x.g && !x.ok && nextLine < 0) {
         nextLine = h[0];
@@ -471,7 +488,7 @@ async function drawHome(to?: "trip") {
       if (at < 0) {
         at = les.findIndex(x => x.plan?.k !== "side" && !x.ok);
       }
-      const ml = { li: k, id: d.id, name: prettyDeck(d.name), les, at: at < 0 ? les.length - 1 : at };
+      const ml = { li: k, id: d.id, name: bookName(d), bk: acicc(d) + 1, due: s.due, fresh, les, at: at < 0 ? les.length - 1 : at };
       rides.push(ml);
       if (!mapL.has(k) || d.id === lastId) {
         mapL.set(k, ml);
@@ -481,7 +498,7 @@ async function drawHome(to?: "trip") {
     const begun = dn > 0 || [p.c, ...Object.values(p.m || {})].some(R => Object.keys(R || {}).length > 0);
     const over = ls.length > 0 && dn === ls.length;
     const isCur = d.id === curId && !over;
-    board.push({ el: lineRow(d, li, s, rides, dn, ls.length, isCur, newLeft(d.id, s.n)), k: isCur ? 0 : over ? 3 : begun ? 1 : 2 });
+    board.push({ el: lineRow(d, li, s, rides, dn, ls.length, isCur, fresh), k: isCur ? 0 : over ? 3 : begun ? 1 : 2 });
   }
   board.sort((a, b) => a.k - b.k).forEach(({ el }, i) => {
     el.style.setProperty("--i", String(i));
