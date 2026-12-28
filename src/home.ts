@@ -150,22 +150,6 @@ function nameW(zh: string): string {
   return String(Math.max(3, [...zh].reduce((n, c) => n + (c.charCodeAt(0) > 0x2e80 ? 1 : .6), 0)));
 }
 
-/** your card: your name, the line you ride, how far you are */
-function paintCard(li: number, d: Deck, days: number, got: number, all: number) {
-  const u = clUser();
-  const nm = (u && (u.name || u.nickname)) || "";
-  $("idn").replaceChildren(...(nm ? zhRuns(nm) : [zhSpan("乘客"), " Passenger"]));
-  $("idl").textContent = OB_LINES[li].zh;
-  $("idf").replaceChildren(...([[acicc(d) >= 0 ? "Book " + (acicc(d) + 1) : prettyDeck(d.name), "Level"], [plural(days, "day"), "Streak"], [got + " / " + all, "Stamps"]]).map(([v, l]) => {
-    const x = document.createElement("div");
-    x.innerHTML = "<dt></dt><dd></dd>";
-    x.firstElementChild!.textContent = l;
-    x.lastElementChild!.textContent = v;
-    return x;
-  }));
-  $("idc").classList.remove("hid");
-}
-
 /* Where you are (Home on a computer): its link opens Trip; the map itself moves and zooms (trip.ts), and trip.js, loaded
    after this, redraws it when its box changes size */
 $("tdmpo").onclick = () => trip();
@@ -281,6 +265,10 @@ async function home(to?: "trip") {
   const newN: Record<string, number> = {};
   /* stamps, over every station of the six books and of your own decks, as the Stamps tab counts them */
   let nSt = 0;
+  /* the stations stamped, newest last, and the books learned whole: for your card */
+  const stops: { s: MetroStop; day: string }[] = [];
+  let words = 0;
+  let books = 0;
   let nAll = METRO_BOOKS.reduce((a, _, i) => a + lineStops(i).length, 0);
   setTimeout(() => {
     if (!ghInst) {
@@ -325,6 +313,15 @@ async function home(to?: "trip") {
     const mine = lineStamps(d, p);
     nSt += mine.filter(o => stamped(o, gotS)).length;
     nAll += acicc(d) < 0 ? mine.length : 0;
+    for (const o of mine) {
+      const s = o.code && stamped(o, gotS) ? stopAtCode(acicc(d), o.code) : null;
+      if (s) {
+        stops.push({ s, day: gotS[o.id] || "" });
+      }
+    }
+    const nw = learnedSet(p).size;
+    words += nw;
+    books += d.cards.length > 0 && nw >= d.cards.length ? 1 : 0;
     const n0 = ls.length ? dn : s.m;
     const n1 = ls.length ? ls.length : s.tot || 0;
     const el = document.createElement("div");
@@ -445,11 +442,15 @@ async function home(to?: "trip") {
     const li = lineOf(rideD, ds);
     setLine($("home"), li);
     rideLine(li);
-    paintCard(li, rideD, sk, nSt, nAll);
     paintWord(rideD, P.get(rideD.id)!);
     return li;
   };
   paint();
+  const lg = Object.values(m).filter(x => x.n > 0);
+  paintCard({
+    streak: sk, best: Math.max(bestStreak(m), sk), ans: lg.reduce((a, x) => a + x.n, 0), ok: lg.reduce((a, x) => a + (x.ok || 0), 0), words, books,
+    since: Object.keys(m).filter(k => m[k].n > 0).sort()[0] || "", got: nSt, all: nAll, stops: stops.sort((a, b) => a.day < b.day ? -1 : a.day > b.day ? 1 : 0).map(x => x.s),
+  });
   /* a lesson's text may still have to come from the server: the rest of the screen is there meanwhile */
   let r = await go(rideD);
   if (last && last !== rideD && !r.stops.some(x => x.k !== "warm")) {

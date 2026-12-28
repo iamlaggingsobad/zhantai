@@ -72,6 +72,12 @@ interface DomIds {
   "cdlgn": HTMLElementTagNameMap["button"];
   "cdlgr": HTMLElementTagNameMap["button"];
   "cdlgo": HTMLElementTagNameMap["button"];
+  "cddlg": HTMLElementTagNameMap["div"];
+  "cddlgt": HTMLElementTagNameMap["b"];
+  "cdok": HTMLElementTagNameMap["button"];
+  "cdpv": HTMLElementTagNameMap["div"];
+  "cdtabs": HTMLElementTagNameMap["div"];
+  "cdpn": HTMLElementTagNameMap["div"];
   "dlg": HTMLElementTagNameMap["div"];
   "dlgp": HTMLElementTagNameMap["div"];
   "dlgz": HTMLElementTagNameMap["span"];
@@ -266,9 +272,6 @@ interface DomIds {
   "iotin": HTMLElementTagNameMap["button"];
   "td": HTMLElementTagNameMap["div"];
   "idc": HTMLElementTagNameMap["section"];
-  "idn": HTMLElementTagNameMap["b"];
-  "idl": HTMLElementTagNameMap["small"];
-  "idf": HTMLElementTagNameMap["dl"];
   "tkln": HTMLElementTagNameMap["button"];
   "tdl": HTMLElementTagNameMap["ol"];
   "allbtn": HTMLElementTagNameMap["button"];

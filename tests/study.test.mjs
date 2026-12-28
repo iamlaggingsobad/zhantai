@@ -191,8 +191,8 @@ test("Home: your card, the word of the day, and all done with a few extra words"
   });
   assert.equal(await page.isVisible("#allbtn"), false, "today's limit is reached and nothing is due: no ride");
   assert.match(await page.innerText("#today"), /All done for today/);
-  assert.match(await page.innerText("#idc"), /乘客 Passenger\s+淡水信義線/);
-  assert.match(await page.innerText("#idf"), /Level\s+Book 1\s+Streak\s+0 days\s+Stamps\s+1 \/ 136/);
+  assert.match(await page.textContent("#idc .cd-f"), /憂遊卡.*乘客 Passenger/s);
+  assert.match(await page.textContent("#idc .cd-b"), /Streak0 days.*Stamps1 \/ 136/s);
   assert.ok((await page.innerText("#tdwd .wd-h")).length > 0, "a word of the day");
   await page.click("#tdx");
   await page.waitForTimeout(600);

@@ -1,0 +1,120 @@
+/* Your card on Home (src/idcard.ts): it turns over, earned cards, and Edit card's four pages. */
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { serveApp, openApp, closeBrowser, fixture, seed } from "./helpers/app.mjs";
+
+let app, cards;
+before(async () => {
+  app = await serveApp();
+  cards = await fixture("cards.json");
+});
+after(async () => {
+  await closeBrowser();
+  await app.close();
+});
+
+async function open({ logs = [], local = {}, ...o } = {}) {
+  const x = await openApp(app, o);
+  await seed(x.page, { cards, logs, local: { si: "0", ob: "1", stampsInit: "1", ...local } });
+  await x.page.waitForSelector("#idc .cd-s");
+  return x;
+}
+const ls = (page, k) => page.evaluate((x) => localStorage.getItem(x), k);
+const day = (n) => new Date(Date.now() - n * 864e5).toLocaleDateString("sv", { timeZone: "Asia/Taipei" });
+/** Edit card, on one of its pages */
+async function edit(page, tab = "Card") {
+  await page.click("#idc .cd-f .cd-hit");
+  await page.click("#cded");
+  await page.click(`#cdtabs [data-t=${tab}]`);
+}
+
+test("the card turns over; only the side you see can be reached", async () => {
+  const { page, context, errors } = await open();
+  const inert = () => page.$$eval("#idc > div", (d) => d.map((x) => x.inert));
+  assert.deepEqual(await inert(), [false, true]);
+  await page.click("#idc .cd-f .cd-hit");
+  assert.deepEqual(await inert(), [true, false]);
+  assert.equal(await page.isVisible("#cded"), true);
+  assert.equal(await page.evaluate(() => document.activeElement === document.querySelector("#idc .cd-b .cd-hit")), true, "the focus turns with it");
+  await page.waitForTimeout(500);
+  await page.locator("#idc .cd-b .cd-hit").click({ position: { x: 200, y: 60 } });
+  assert.deepEqual(await inert(), [false, true]);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("studying earns cards: older days count, each is kept with its day, and said once", async () => {
+  // three days in a row long ago, 120 answers in all
+  const logs = [40, 41, 42].map((n) => ({ id: day(n), n: 40, ok: 30 }));
+  const { page, context, errors } = await open({ logs });
+  assert.match(await page.innerText("#toast"), /^2 new cards/);
+  const got = JSON.parse(await ls(page, "stamps"));
+  assert.deepEqual(Object.keys(got).filter((k) => k.startsWith("card:")).sort(), ["card:icocha", "card:pass"]);
+  assert.match(await page.textContent("#idc dl"), /Best3 days.*Right75%/s);
+  await page.evaluate(() => {
+    $("toast").textContent = "";
+    return home();
+  });
+  assert.equal(await page.textContent("#toast"), "", "not said again");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("a card not earned yet can be looked at, not used; a free one is used at once", async () => {
+  const { page, context, errors } = await open();
+  await edit(page);
+  await page.click('#cdpn [data-k="hsr"]');
+  assert.match(await page.innerText("#cdpn .cd-jk"), /To earn it: Learn a whole book/);
+  assert.equal(await ls(page, "idCard"), null);
+  await page.click('#cdpn [data-k="oyster"]');
+  assert.equal(await ls(page, "idCard"), "oyster");
+  await page.keyboard.press("Escape");
+  assert.equal(await page.isVisible("#cddlg"), false);
+  assert.match(await page.textContent("#idc .cd-f"), /Transport for Lunch/);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("the name is safe and cut to fit; a photo is made small and stays on the device", async () => {
+  const { page, context, errors } = await open();
+  await edit(page, "Name");
+  await page.fill("#cdnm", "<b>陳大文 Alexandria M");
+  assert.match(await page.textContent("#cdpv"), /<b>陳大文 A.*…/);
+  await page.click("#cdtabs [data-t=Picture]");
+  const png = await page.screenshot();
+  await page.setInputFiles("#cdph", { name: "me.png", mimeType: "image/png", buffer: png });
+  await page.waitForSelector("#cdpv .cd-av img");
+  const u = await ls(page, "idPhoto");
+  assert.ok(u.startsWith("data:image/jpeg;base64,") && u.length < 60000, "small: " + u.length);
+  await page.setInputFiles("#cdph", { name: "me.txt", mimeType: "image/png", buffer: Buffer.from("no picture") });
+  await page.waitForFunction(() => /couldn’t be used/.test($("toast").textContent));
+  assert.equal(await ls(page, "idPhoto"), u, "the old photo stays");
+  await page.click('#cdpn [data-k="cat"]');
+  assert.equal(await ls(page, "idPhoto"), "", "a picture takes the photo's place");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("the back carries the stamp picked, or none", async () => {
+  const stamps = JSON.stringify({ "L:ACICC_Book1:B1L01": "2026-12-01" });
+  const { page, context, errors } = await open({ local: { stamps } });
+  assert.equal(await page.locator("#idc .cd-st svg").count(), 1);
+  await edit(page, "Stamp");
+  await page.click('#cdpn [data-k="-"]');
+  await page.click("#cdok");
+  assert.equal(await page.locator("#idc .cd-st svg").count(), 0);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("Edit card fits a small phone, with no sideways scroll, and Tab stays in it", async () => {
+  const { page, context } = await open({ viewport: { width: 360, height: 600 } });
+  await edit(page);
+  const b = await page.locator("#cddlg .dlg-p").boundingBox();
+  assert.ok(b.y >= 0 && b.y + b.height <= 600, JSON.stringify(b));
+  assert.equal(await page.evaluate(() => $("cdpn").scrollWidth > $("cdpn").clientWidth || document.documentElement.scrollWidth > 360), false);
+  await page.focus("#cdok");
+  await page.keyboard.press("Shift+Tab");
+  assert.equal(await page.evaluate(() => $("cddlg").contains(document.activeElement)), true);
+  await context.close();
+});

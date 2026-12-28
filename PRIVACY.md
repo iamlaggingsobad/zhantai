@@ -4,6 +4,10 @@ Zhàntái (站臺, formerly LearnTW) is a personal study app. This is what it st
 
 **Without an account** everything stays in your browser on your device: your decks, progress, notes and settings.
 
+**Your card on Home**: the name, picture, photo and stamp you pick stay in your browser on that device, with or without
+an account. A photo is cut to a small square there and never sent anywhere. Which cards you earned is kept with your
+stamps.
+
 **Error reports**: if the app hits a bug, it sends a short report to the app's own server so the bug can be fixed:
 the error message, the file and line, the app version and the browser's name (like "Chrome 131 Android"). It never
 includes your progress, decks, answers, account or anything that identifies you or your device, and email addresses

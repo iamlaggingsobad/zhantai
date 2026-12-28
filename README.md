@@ -136,6 +136,8 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
                     station of each lesson), the free lines other decks ride with their city maps, Taiwan's outline
   landmarks.ts      landmark stamps: our own drawing for each lesson station
   led.ts            LED boards, as in a metro car: Home's timetable
+  card-art.ts       the cards themselves: parodies of real metro cards, drawn here (no real logos)
+  idcard.ts         your card on Home: it turns over, cards earned by studying, Edit card
   home.ts           Home (your card, the word of the day, the timetable) and Trip (the books), deck screen
   dialog.ts         in-app dialogs (instead of alert / confirm / prompt)
   stamps.ts         stamps and the Stamps tab
@@ -252,6 +254,7 @@ run's `screenshots-chromium-N` / `screenshots-webkit-N` artifacts (one per test 
 | `tests/release.test.mjs` | Release check, no browser: versions match and follow the naming rules, every src/css file is in `index.html` and `CORE`, CHANGELOG has this version, fonts are all there; the build keeps every line and column, refuses what it can't blank out, and cuts books into parts; CI previews the site before making it live; the API accepts the site's addresses |
 | `tests/test-shards.test.mjs` | CI's split of the test files between machines (`scripts/test-shards.mjs`): balanced by each file's last time, no more machines than help (at most 9 a browser, free), new files guessed, times averaged run to run; nothing is published until every machine passes; browser tests run in Playwright's image of the `package.json` version |
 | `tests/whats-new.test.mjs` | What's new: only lines for people using the app reach `js/changelog.js`; the note shows once after an update (not on a first install), and Settings lists every version |
+| `tests/idcard.test.mjs` | Your card on Home: it turns over, studying earns cards (older days count), a card not earned can only be looked at, the name, photo and stamp you pick, Edit card on a small phone |
 | `tests/storage.test.mjs` | A v1 database upgrades (the review log store is added); a future storage version opens without losing data |
 | `tests/grading.test.mjs` | Every meaning, pinyin and zhuyin in the six books: right answers in any normal form are accepted, wrong ones aren't |
 | `tests/shell.test.mjs` | Tabs and the PC sidebar, back from a tab, the first run (pick a line, pace, Depart), banners, the error screen |
