@@ -583,7 +583,8 @@ async function drawHome(to?: "trip") {
   }
 }
 
-async function openDeck(id: string) {
+/* back: from what was opened from its page, so it is where it was left */
+async function openDeck(id: string, back?: boolean) {
   fromHome = false;
   deck = (await dbGet("decks", id))!;
   /* a book installed before v1.4.0 gets its word types and names (once; in the background) */
@@ -603,7 +604,7 @@ async function openDeck(id: string) {
   }
   dmenu(false);
   closeRide(true);
-  show_("dk");
+  show_("dk", back);
   LS.set("lastDeck", id);
   $("dt").textContent = prettyDeck(deck!.name);
   setModeChecks(bookGet("mode", "h"));

@@ -249,17 +249,17 @@ function closeLesson() {
   if (stNew) {
     // a stamp was earned: the screen behind shows it
     stNew = false;
-    void (ls.from === "dk" ? openDeck(ls.did) : home(ls.from === "trip" ? "trip" : undefined));
+    void (ls.from === "dk" ? openDeck(ls.did, true) : home(ls.from === "trip" ? "trip" : undefined));
     return;
   }
-  show_(ls.from);
+  show_(ls.from, true);
 }
 
 /** back from practising its words */
 async function lsReturn() {
   const g = lsRet;
   lsRet = "";
-  await openDeck(ls.did);
+  await openDeck(ls.did, true);
   await openLesson(g, ls.did, ls.half);
 }
 

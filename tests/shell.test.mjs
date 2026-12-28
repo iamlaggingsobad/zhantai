@@ -321,3 +321,41 @@ test("computer: Escape goes back from a line's page, Add a deck, a drill and the
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test("a screen is where you left it after a drill, the line's stamps or the lesson pages, and a redraw doesn't move it", async () => {
+  const { page, context, errors } = await openApp(app, { device: "android" });
+  await seed(page, { cards, local: { si: "0" } });
+  await page.evaluate(() => openDeck("d1"));
+  await page.waitForTimeout(300);
+  // room to scroll on any screen size
+  await page.evaluate(() => {
+    $("dk").style.minHeight = $("home").style.minHeight = "3000px";
+  });
+  const at = () => page.evaluate(() => Math.round(scrollY));
+  await page.evaluate(() => scrollTo(0, 400));
+  await page.evaluate(() => openBook("d1"));
+  await page.waitForTimeout(300);
+  assert.equal(await at(), 0, "another screen starts at the top");
+  await page.click("#bb");
+  await page.waitForTimeout(400);
+  assert.equal(await at(), 400, "back from the stamps");
+  await page.evaluate(() => openDeck("d1"));
+  await page.waitForTimeout(300);
+  assert.equal(await at(), 400, "drawn again in place, as after a sync");
+  await page.evaluate(async () => {
+    show_("ls");
+    ls.from = "dk";
+    closeLesson();
+  });
+  await page.waitForTimeout(200);
+  assert.equal(await at(), 400, "back from a lesson");
+  await page.tap("#tbhome");
+  await page.waitForTimeout(400);
+  assert.equal(await at(), 0, "a tab opens at the top");
+  await page.evaluate(() => scrollTo(0, 300));
+  await page.evaluate(() => redraw());
+  await page.waitForTimeout(400);
+  assert.equal(await at(), 300, "Home drawn again in place");
+  assert.deepEqual(errors, []);
+  await context.close();
+});

@@ -25,7 +25,13 @@ function goTab(b: HTMLElement) {
   const t = b.dataset.tab;
   if (t === "set") {
     openSettings();
-  } else if (t === "book") {
+    return;
+  }
+  if (document.documentElement.dataset.scr === t) {
+    // the tab you are on: back up to its top
+    scrollTo(0, 0);
+  }
+  if (t === "book") {
     void openBook();
   } else if (t === "trip") {
     void trip();

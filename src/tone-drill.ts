@@ -333,7 +333,7 @@ $("tq").onclick = () => {
   }
   aud.pause();
   tn = null;
-  void openDeck(deck!.id);
+  void openDeck(deck!.id, true);
 };
 document.addEventListener("keydown", e => {
   if ($("tn").classList.contains("hid") || !tn || e.ctrlKey || e.metaKey) {

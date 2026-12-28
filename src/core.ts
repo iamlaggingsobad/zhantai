@@ -26,7 +26,15 @@ const SCREENS = ["home", "trip", "imp", "dk", "quiz", "done", "tn", "mw", "book"
 const NO_TABS = ["bp", "ls", "quiz", "done", "tn", "mw", "ob", "crash"];
 /* which tab a screen belongs to: a book and Add a deck sit under Trip */
 const TAB_OF: Record<string, string> = { home: "home", trip: "trip", dk: "trip", imp: "trip", book: "book" };
-const show_ = (id: string) => {
+/** how far down each screen was when it was left */
+const scrAt: Record<string, number> = {};
+/* back: from what was opened over it, so the screen is where it was left; otherwise it starts at the top. The screen
+   already open is only drawn again (after a sync, or a change in Settings) and doesn't move */
+const show_ = (id: string, back?: boolean) => {
+  const was = document.documentElement.dataset.scr;
+  if (was && was !== id) {
+    scrAt[was] = scrollY;
+  }
   SCREENS.forEach(x => $(x)!.classList.toggle("hid", x !== id));
   const r = document.documentElement;
   r.dataset.scr = id;
@@ -43,7 +51,9 @@ const show_ = (id: string) => {
   if (hd && $("hdi").parentElement !== hd) {
     hd.append($("hdi"));
   }
-  scrollTo(0, 0);
+  if (was !== id) {
+    scrollTo(0, back && scrAt[id] || 0);
+  }
 };
 const ic = (n: string) => `<svg class="i"><use href="#i-${n}"/></svg>`;
 document.querySelectorAll<HTMLElement>("[data-i]").forEach(b => b.insertAdjacentHTML("afterbegin", ic(b.dataset.i!)));

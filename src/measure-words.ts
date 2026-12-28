@@ -437,7 +437,7 @@ $("pmw").onclick = mwStart;
 $("mwnext").onclick = () => mwNext();
 $("mwq").onclick = () => {
   mw = null;
-  void openDeck(deck!.id);
+  void openDeck(deck!.id, true);
 };
 document.addEventListener("keydown", e => {
   if ($("mw").classList.contains("hid") || !mw || e.ctrlKey || e.metaKey || e.altKey) {

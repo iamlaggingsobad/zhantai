@@ -222,7 +222,7 @@ function closePages() {
   bpDrop();
   bpTool("");
   $("bps").replaceChildren();
-  show_(bp.from);
+  show_(bp.from, true);
 }
 
 /** textbook or workbook, at the same lesson */

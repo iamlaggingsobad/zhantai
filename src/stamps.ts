@@ -820,7 +820,7 @@ function paintBookEmpty(ds: Deck[]) {
 }
 $("bb").onclick = () => {
   if (bookFrom === "dk" && deck) {
-    void openDeck(deck.id);
+    void openDeck(deck.id, true);
   } else {
     void home();
   }
