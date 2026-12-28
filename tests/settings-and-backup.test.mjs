@@ -365,19 +365,19 @@ test("Home's header shows a sync cloud that opens Settings", async () => {
 
 test("a backup carries lesson progress and the card's picks, never the photo; an old or crafted file changes neither", async () => {
   const a = await openApp(app);
-  await seed(a.page, { cards, local: { lsOk: '{"b1.l01.t1":1}', lsFin: '{"B1L01":1}', lsAt: '{"B1L01":3}', idName: "Me", idStamp: "R28", idPhoto: "data:image/jpeg;base64,QUJD", pickT: '{"idName":2000,"idStamp":2000,"at:B1L01":2000}' } });
+  await seed(a.page, { cards, local: { lsOk: '{"b1.l01.t1":1}', lsFin: '{"B1L01":1}', lsAt: '{"B1L01":3}', idName: "Me", idPic: "giraffe", idStamp: "R28", idPhoto: "data:image/jpeg;base64,QUJD", pickT: '{"idName":2000,"idPic":2000,"idStamp":2000,"at:B1L01":2000}' } });
   const file = await a.page.evaluate(() => buildExport().then((x) => JSON.stringify(x)));
   assert.doesNotMatch(file, /QUJD|idPhoto/);
 
   const b = await openApp(app);
   await seed(b.page, { cards, local: { lsOk: '{"b1.l01.v1":1}', idName: "Newer", pickT: '{"idName":3000}' } });
   const restore = (f) => b.page.evaluate((x) => importProgress(JSON.parse(x)), f);
-  const now = () => b.page.evaluate(() => [Object.keys(lsMap("lsOk")).sort(), { ...lsMap("lsFin") }, { ...lsMap("lsAt") }, LS.get("idName", ""), LS.get("idStamp", ""), LS.get("idCard", "")]);
-  const want = [["b1.l01.t1", "b1.l01.v1"], { B1L01: 1 }, { B1L01: 3 }, "Newer", "R28", ""];
+  const now = () => b.page.evaluate(() => [Object.keys(lsMap("lsOk")).sort(), { ...lsMap("lsFin") }, { ...lsMap("lsAt") }, LS.get("idName", ""), LS.get("idStamp", ""), LS.get("idCard", ""), LS.get("idPic", "")]);
+  const want = [["b1.l01.t1", "b1.l01.v1"], { B1L01: 1 }, { B1L01: 3 }, "Newer", "R28", "", "giraffe"];
   await restore(file);
   assert.deepEqual(await now(), want, "done marks add up, the newer name stays");
   await restore('{"v":3,"decks":[]}');
-  await restore('{"v":3,"decks":[],"lessons":{"ok":["__proto__","<img>",5],"fin":"x"},"picks":{"idCard":["constructor",9000],"idStamp":["<b>",9000],"idPhoto":["x",9000],"idName":[7]}}');
+  await restore('{"v":3,"decks":[],"lessons":{"ok":["__proto__","<img>",5],"fin":"x"},"picks":{"idCard":["constructor",9000],"idPic":["not-a-picture",9000],"idStamp":["<b>",9000],"idPhoto":["x",9000],"idName":[7]}}');
   assert.deepEqual(await now(), want);
   assert.equal(await b.page.evaluate(() => LS.get("idPhoto", "")), "");
   assert.deepEqual([...a.errors, ...b.errors], []);

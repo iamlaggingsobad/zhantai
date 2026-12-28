@@ -1,6 +1,10 @@
 /* Your card on Home (src/idcard.ts): it turns over, earned cards, and Edit card's four pages. */
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { runInNewContext } from "node:vm";
+import { DIST } from "../scripts/build.mjs";
 import { serveApp, openApp, closeBrowser, fixture, seed } from "./helpers/app.mjs";
 
 let app, cards;
@@ -94,6 +98,44 @@ test("the name is safe and cut to fit; a photo is made small and stays on the de
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test("the pictures: every id once in a group, the first ones kept, each named in Chinese and English", async () => {
+  // no browser: the built file on its own
+  const js = await readFile(join(DIST, "js", "card-pics.js"), "utf8");
+  const [pics, sets] = runInNewContext(js + ";[CARD_PICS, CARD_PIC_SETS]");
+  const ids = sets.flatMap((s) => s[2]);
+  assert.deepEqual([...ids].sort(), [...Object.keys(pics), "seal"].sort());
+  for (const k of ["bear", "magpie", "cat", "deer", "tea", "bao", "train", "seal"]) {
+    assert.ok(ids.includes(k), k + " may be someone's picture: it stays");
+  }
+  for (const [k, [zh, en, ground, svg]] of Object.entries(pics)) {
+    assert.match(zh, /^[\u4e00-\u9fff]{2,5}$/, k);
+    assert.match(en, /^[A-Z][a-z -]+$/, k);
+    assert.match(ground, /^#[0-9a-f]{6}$/, k);
+    assert.doesNotMatch(svg, /undefined|NaN|<(text|image|linearGradient|filter)/, k);
+    assert.equal(svg.match(/<g\b/g)?.length ?? 0, svg.match(/<\/g>/g)?.length ?? 0, k);
+  }
+});
+
+for (const [name, viewport] of [["phone", { width: 390, height: 844 }], ["computer", { width: 1280, height: 800 }]]) {
+  test("picking a picture, " + name + ": nothing moves, and its outline is whole", async () => {
+    const { page, context, errors } = await open({ viewport });
+    await edit(page, "Picture");
+    const at = () => page.$$eval("#cdpn [data-k]", (b) => b.map((x) => { const r = x.firstElementChild.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(); }));
+    const was = await at();
+    for (const k of ["dog", "bear", "giraffe", "tea"]) {
+      await page.evaluate((x) => document.querySelector(`#cdpn [data-k="${x}"]`).click(), k);
+      assert.equal(await ls(page, "idPic"), k);
+      assert.deepEqual(await at(), was, k);
+      // the scrolling box cuts what is outside it: its left edge and its top, unscrolled
+      const room = await page.evaluate((x) => { const r = document.querySelector(`#cdpn [data-k="${x}"]`).firstElementChild.getBoundingClientRect(); const p = $("cdpn").getBoundingClientRect(); return [r.x - p.x, r.y - p.y]; }, k);
+      assert.ok(room[0] >= 5 && room[1] >= 5, k + ": " + room);
+    }
+    assert.equal(await page.locator("#cdpn [aria-pressed=true]").count(), 1);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+}
 
 test("the back carries the stamp picked, or none", async () => {
   const stamps = JSON.stringify({ "L:ACICC_Book1:B1L01": "2026-12-01" });

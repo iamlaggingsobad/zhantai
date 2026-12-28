@@ -35,6 +35,7 @@ export const SRC = {
   "grading": ["grading", "practice"],
   "guide": ["guide"],
   "card-art": ["idcard"],
+  "card-pics": ["idcard", "sync"],
   "page-turn": ["trip"],
   "book-covers": ["trip", "sync"],
   "idcard": ["idcard", "study"],

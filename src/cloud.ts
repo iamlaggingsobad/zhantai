@@ -451,9 +451,9 @@ function clMark(k: "clSince" | "clRevSince", v: string) {
 
 async function clPull() {
   const ds = await dbAll("decks");
-  /* a book installed since the last sync may already have progress on the server, and an update may know picks the
-     version before it skipped: fetch everything once */
-  const keys = [...ds.map(deckKey).sort(), PICKS.join()].join("\n");
+  /* a book installed since the last sync may already have progress on the server, and an update may know picks, or
+     pictures for the card, that the version before it skipped: fetch everything once */
+  const keys = [...ds.map(deckKey).sort(), PICKS.join(), "pics" + Object.keys(CARD_PICS).length].join("\n");
   if (LS.get("clDecks", "") !== keys) {
     LS.set("clSince", "0");
   }

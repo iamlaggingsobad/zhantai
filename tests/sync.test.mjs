@@ -615,6 +615,32 @@ test("the card on Home: the latest choice wins, one made offline earlier doesn't
   assert.deepEqual([...A.errors, ...B.errors], []);
 });
 
+test("a card picture an older app doesn't know: it keeps its own and settles; once updated it gets the new one", async () => {
+  const A = await signedIn("picture", {}, [], {});
+  const B = await signedIn("picture", {}, [], {});
+  await B.page.evaluate(() => {
+    pickSet("idPic", "cat");
+    // B is the app from before this picture
+    window.giraffe = CARD_PICS.giraffe;
+    delete CARD_PICS.giraffe;
+  });
+  await sync(B.page);
+  await sync(A.page);
+  await A.page.waitForTimeout(20);
+  await A.page.evaluate(() => pickSet("idPic", "giraffe"));
+  await sync(A.page);
+  await sync(B.page);
+  assert.equal((await own(B.page)).pic, "cat", "the one it can draw stays");
+  assert.match(await B.page.evaluate(() => cardPicSVG("giraffe")), /^<svg/, "even asked for, it draws something");
+  await sync(B.page);
+  await sync(A.page);
+  assert.equal((await own(A.page)).pic, "giraffe", "and doesn't win over the newer choice");
+  await B.page.evaluate(() => { CARD_PICS.giraffe = window.giraffe; });
+  await sync(B.page);
+  assert.equal((await own(B.page)).pic, "giraffe", "after the update");
+  assert.deepEqual([...A.errors, ...B.errors], []);
+});
+
 test("an earned card syncs with the stamps, and can be used on the other device", async () => {
   const A = await signedIn("earned", {}, [], {});
   const k = await A.page.evaluate(() => {

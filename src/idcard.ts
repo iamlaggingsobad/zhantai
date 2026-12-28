@@ -66,13 +66,13 @@ function cardCheck(): string[] {
   return Object.keys(CARDS).filter(k => !cardHas(k) && cardFar(k) >= CARDS[k].need![1] && award("card:" + k));
 }
 
-/** a built-in picture, or your initial on a seal */
+/** a built-in picture, standing on the box's bottom edge, or your initial on a seal, in the middle */
 function cardPicSVG(k: string) {
   const p = CARD_PICS[k];
   const c = [...cardName()][0].toUpperCase();
-  return '<svg viewBox="0 0 64 64" aria-hidden="true">' + (p ? p[2] : `<rect x="8" y="8" width="48" height="48" rx="7" fill="#b23a2c"/><text x="32" y="45" text-anchor="middle" class="h" lang="zh-TW" font-size="36" fill="#fff8ea">${escH(c)}</text>`) + "</svg>";
+  return `<svg viewBox="0 0 64 64" preserveAspectRatio="xMid${p ? "YMax" : "YMid"}" aria-hidden="true">` + (p ? p[3] : `<rect x="9" y="9" width="46" height="46" rx="7" fill="#b23a2c"/><rect x="12.5" y="12.5" width="39" height="39" rx="4" fill="none" stroke="#fff8ea" stroke-width="2"/><text x="32" y="44" text-anchor="middle" class="h" lang="zh-TW" font-size="33" fill="#fff8ea">${escH(c)}</text>`) + "</svg>";
 }
-const cardPicBox = (k: string) => `<span class="cd-av" style="--ab:${CARD_PICS[k]?.[1] || "#f7f0dd"}">${cardPicSVG(k)}</span>`;
+const cardPicBox = (k: string) => `<span class="cd-av" style="--ab:${CARD_PICS[k]?.[2] || "#f7f0dd"}">${cardPicSVG(k)}</span>`;
 const cardPhoto = () => {
   const p = LS.get("idPhoto", "");
   return p.startsWith("data:image/jpeg;base64,") ? p : "";
@@ -219,8 +219,12 @@ function cardPanel() {
       + Object.keys(CARDS).map(k => `<button type="button" data-k="${k}"${on(k === k0)}${cardHas(k) ? "" : ' class="no"'}><span class="cd-mn">${cardFront(k)}${cardHas(k) ? "" : `<span class="cd-lk">${ic("lock")}</span>`}</span><b lang="zh-TW">${CARDS[k].zh}</b><small>${cardGoal(k)}</small></button>`).join("") + "</div>";
   } else if (cdTab === "Picture") {
     const cur = cardPhoto() ? "" : LS.get("idPic", "bear");
-    pn.innerHTML = '<div class="cd-ps">' + [...Object.keys(CARD_PICS), "seal"].map(k => `<button type="button" data-k="${k}"${on(k === cur)}>${cardPicBox(k)}<small>${CARD_PICS[k]?.[0] || "Your initial"}</small></button>`).join("")
-      + `</div><label class="ob cd-up">${ic("upload")}${cardPhoto() ? "Change photo" : "Use my photo"}<input type="file" id="cdph" accept="image/*"></label><p class="pv">Your photo stays on this device. It is never uploaded.</p>`;
+    const one = (k: string) => {
+      const [zh, en] = CARD_PICS[k] || ["印章", "Your initial"];
+      return `<button type="button" data-k="${k}"${on(k === cur)}>${cardPicBox(k)}<b lang="zh-TW">${zh}</b><small>${en}</small></button>`;
+    };
+    pn.innerHTML = CARD_PIC_SETS.map(([zh, en, ids]) => `<h3 class="cd-gh"><span lang="zh-TW">${zh}</span> <small>${en}</small></h3><div class="cd-ps">${ids.map(one).join("")}</div>`).join("")
+      + `<label class="ob cd-up">${ic("upload")}${cardPhoto() ? "Change photo" : "Use my photo"}<input type="file" id="cdph" accept="image/*"></label><p class="pv">Your photo stays on this device. It is never uploaded.</p>`;
   } else if (cdTab === "Name") {
     pn.innerHTML = '<label for="cdnm">Name on the card</label><input type="text" id="cdnm" maxlength="24" autocomplete="off" spellcheck="false"><p class="pv">Chinese or English. Leave it empty for your account’s name.</p>';
     const i = pn.querySelector<HTMLInputElement>("#cdnm")!;

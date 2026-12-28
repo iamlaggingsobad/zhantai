@@ -138,6 +138,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
                     station of each lesson), the free lines other decks ride with their city maps, Taiwan's outline
   landmarks.ts      landmark stamps: our own drawing for each lesson station
   card-art.ts       the cards themselves: parodies of real metro cards, drawn here (no real logos)
+  card-pics.ts      the pictures for the card's back: mascots, animals, food and things, all drawn here
   idcard.ts         your card on Home: it turns over, cards earned by studying, Edit card
   home.ts           Home (your card, the word of the day, the timetable) and Trip (the books), deck screen
   dialog.ts         in-app dialogs (instead of alert / confirm / prompt)
