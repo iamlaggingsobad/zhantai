@@ -122,7 +122,7 @@ test("not allowed: no Lesson button, and it can't be opened", async () => {
 test("dialogue: pinyin above words with 不's tone, toggles, a tapped word, the picture, the book page and back", async () => {
   const { page, context, errors } = await open("reader");
   assert.equal(await part(page), "對話一");
-  assert.deepEqual((await page.locator(".ls-ln").first().locator(".ls-py").allInnerTexts()).map((x) => x.trim()), ["nǐ", "bú", "shì", "xiǎojiě"]);
+  assert.deepEqual((await page.locator(".ls-ln").first().locator(".ls-py").allInnerTexts()).map((x) => x.trim()), ["nǐ", "bú", "shì", "xiǎo", "jiě"]);
   assert.equal((await page.locator(".ls-ln").nth(1).locator(".ls-py").allInnerTexts())[1].trim(), "bù");
   await page.waitForFunction(() => document.querySelector(".ls-pic").getContext("2d").getImageData(5, 5, 1, 1).data[2] === 255);
   assert.equal(await page.locator(".ls-en").count(), 0);
@@ -130,7 +130,7 @@ test("dialogue: pinyin above words with 不's tone, toggles, a tapped word, the 
   assert.equal(await page.locator(".ls-en").count(), 2);
   await page.click('[data-k="lsPy"]');
   assert.equal(await page.locator(".ls-ln .ls-py").count(), 0);
-  await page.locator(".ls-c", { hasText: "小姐" }).click();
+  await page.locator('.ls-c[aria-label="小姐"]').click();
   assert.match(await page.innerText("#lss"), /xiǎojiě[\s\S]*Miss/);
   await page.evaluate(() => appBack());
   assert.equal(await page.isVisible("#lss"), false, "back closes the word first");
@@ -141,6 +141,28 @@ test("dialogue: pinyin above words with 不's tone, toggles, a tapped word, the 
   assert.equal(await part(page), "對話一");
   await page.click("#lsb");
   assert.equal(await page.isVisible("#dk"), true);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("pinyin: each syllable stands centred over its own character, with room between them", async () => {
+  const { page, context, errors } = await open("aligner");
+  const r = await page.evaluate(() => {
+    Object.assign(ls.l.words, { 裝箱: ["zhuāngxiāng", "", "V"], 差點兒: ["chàdiǎnr", "", "Adv"], 女兒: ["nǚ’ér", "", "N"], 土耳其: ["Tǔěrqí", "", "Name"], 得到5分: ["dédào wǔ fēn", "", "Ph"], 台北101: ["Táiběi 101", "", "Name"], "哪裡，哪裡": ["nǎlǐ, nǎlǐ", "", "Ph"] });
+    const line = lsLine("裝箱 差點兒 女兒 土耳其 。 得到5分 台北101 哪裡，哪裡 。", "");
+    document.querySelector("#lsm").replaceChildren(line);
+    const mid = (b) => (b.left + b.right) / 2;
+    const ks = [...line.querySelectorAll(".ls-k")].filter((k) => k.querySelector(".ls-py")).map((k) => {
+      const t = document.createRange();
+      t.selectNode(k.lastChild);
+      const y = k.querySelector(".ls-py").getBoundingClientRect();
+      return { s: k.lastChild.data + " " + k.querySelector(".ls-py").textContent, off: Math.abs(mid(y) - mid(t.getBoundingClientRect())), l: y.left, r: y.right, top: y.top };
+    });
+    return { s: ks.map((k) => k.s), off: Math.max(...ks.map((k) => k.off)), gap: Math.min(...ks.slice(1).map((k, i) => k.top === ks[i].top ? k.l - ks[i].r : 99)), text: line.querySelectorAll(".ls-k").length };
+  });
+  assert.deepEqual(r.s, ["裝 zhuāng", "箱 xiāng", "差 chà", "點兒 diǎnr", "女 nǚ", "兒 ér", "土 Tǔ", "耳 ěr", "其 qí", "得 dé", "到 dào", "5 wǔ", "分 fēn", "台 Tái", "北 běi", "哪 nǎ", "裡 lǐ", "哪 nǎ", "裡 lǐ"]);
+  assert.ok(r.off < 1, "off centre by " + r.off);
+  assert.ok(r.gap >= 3.5, "bunched together: " + r.gap);
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -186,10 +208,10 @@ test("practice: typed, picked and ordered answers are checked, kept, and finish 
   assert.match(await page.locator(".ls-ct").first().innerText(), /Done/);
   await page.locator("#ls summary").nth(1).click();
   const c = item(page, "w.3");
-  for (const w of ["臺灣", "你", "來"]) await c.locator(".ls-o .ls-op", { hasText: w }).click();
+  for (const w of ["臺灣", "你", "來"]) await c.locator(`.ls-o .ls-op[data-w="${w}"]`).click();
   assert.match(await c.locator(".ls-fb").innerText(), /Not yet/);
-  await c.locator(".ls-slot .ls-op", { hasText: "臺灣" }).click();
-  await c.locator(".ls-o .ls-op", { hasText: "臺灣" }).click();
+  await c.locator('.ls-slot .ls-op[data-w="臺灣"]').click();
+  await c.locator('.ls-o .ls-op[data-w="臺灣"]').click();
   assert.match(await c.locator(".ls-fb").innerText(), /Right: 你來臺灣。/);
   const d = item(page, "w.4");
   assert.match(await type(d, "ni lai"), /needs characters/);

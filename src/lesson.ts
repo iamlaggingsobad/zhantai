@@ -267,6 +267,40 @@ function lsPin(w: string, next?: string) {
   return n.t === 4 || next === "個" ? "yí" : "yì";
 }
 
+/** a word with its pinyin p above: each syllable centred over its own character. 兒 shares the syllable before it (哪兒 nǎr),
+    a number may be read out (5分 wǔ fēn) or stand as it is (台北101) */
+function lsOver(w: string, p: string): Node[] {
+  const col = (t: string, y: Node | "") => {
+    const r = y && lsEl("span", "ls-py", y);
+    if (r) {
+      r.lang = "zh-Latn-pinyin";
+    }
+    return lsEl("span", "ls-k", r, t);
+  };
+  if (!p) {
+    return [document.createTextNode(w)];
+  }
+  // one syllable has one tone mark: Tǔěrqí → Tǔ'ěrqí
+  const sy = pySyls(p.replace(/([āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ][aeiouü]*)(?=[āáǎàēéěèōóǒò])/g, "$1'"));
+  const cut = (re: RegExp) => w.match(re) || [];
+  const read = (x: string, num: boolean) => LS_HAN.test(x) || (num && /[\d〇]/.test(x));
+  for (const [re, num] of [[/./gu, false], [/./gu, true], [/.兒?/gu, false]] as [RegExp, boolean][]) {
+    const cs = cut(re);
+    if (sy.length && cs.filter(x => read(x, num)).length === sy.length) {
+      let k = 0;
+      return cs.map(x => {
+        if (!read(x, num)) {
+          return col(x, "");
+        }
+        const y = sy[k++].s;
+        // diǎnr is read as diǎn: its r is written back
+        return col(x, pyNode(x.length > 1 && !y.endsWith("r") ? y + "r" : y));
+      });
+    }
+  }
+  return [col(w, pyNode(p))];
+}
+
 /** "我 很 好 。" → a line of words to tap, pinyin above when it is on */
 function lsZh(t: string, tap = true) {
   const box = lsEl("span", "ls-zh");
@@ -287,14 +321,10 @@ function lsZh(t: string, tap = true) {
     }
     const b = document.createElement(tap ? "button" : "span");
     b.className = "ls-c";
-    if (lsPy() && lsPin(w)) {
-      const r = lsEl("span", "ls-py", pyNode(lsPin(w, a[i + 1])));
-      r.lang = "zh-Latn-pinyin";
-      b.append(r);
-    }
-    b.append(w);
+    b.append(...lsOver(w, lsPy() ? lsPin(w, a[i + 1]) : ""));
     if (tap) {
       (b as HTMLButtonElement).type = "button";
+      b.setAttribute("aria-label", w);
       b.onclick = () => lsWord(w, b);
     }
     last = lsEl("span", "ls-g", b);
@@ -1134,13 +1164,8 @@ function lsItem(it: LsItem, done: () => void) {
       });
       b.dataset.w = w;
       const c = lsEl("span", "ls-c");
-      if (lsPy()) {
-        const cut = lsCut(w);
-        const r = lsEl("span", "ls-py", pyNode(cut.map((x, i) => lsPin(x, cut[i + 1])).join(" ")));
-        r.lang = "zh-Latn-pinyin";
-        c.append(r);
-      }
-      c.append(w);
+      const cut = lsCut(w);
+      cut.forEach((x, i) => c.append(...lsOver(x, lsPy() ? lsPin(x, cut[i + 1]) : "")));
       b.append(c);
       row.append(b);
     });
