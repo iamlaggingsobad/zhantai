@@ -250,7 +250,6 @@ interface DomIds {
   "gchg": HTMLElementTagNameMap["button"];
   "tdgb": HTMLElementTagNameMap["i"];
   "tdgr": HTMLElementTagNameMap["small"];
-  "hm": HTMLElementTagNameMap["div"];
   "syc": HTMLElementTagNameMap["button"];
   "thm": HTMLElementTagNameMap["button"];
   "wn": HTMLElementTagNameMap["section"];
@@ -275,6 +274,7 @@ interface DomIds {
   "allbtn": HTMLElementTagNameMap["button"];
   "today": HTMLElementTagNameMap["div"];
   "tdwd": HTMLElementTagNameMap["section"];
+  "hm": HTMLElementTagNameMap["section"];
   "trip": HTMLElementTagNameMap["section"];
   "tript": HTMLElementTagNameMap["h1"];
   "bm": HTMLElementTagNameMap["div"];

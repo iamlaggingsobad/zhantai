@@ -58,25 +58,22 @@ test("home: the book, its counts and Start", async () => {
   await context.close();
 });
 
-test("the streak flame opens the month: each day's answers, today ringed, a day's details on a tap, back closes it", async () => {
+test("Home's month: a disc on each day studied, full when the goal was met, today ringed, a day's answers on a tap", async () => {
   const o = await openApp(app, { device: PHONE, clock: NOW, init: SEEDED, reducedMotion: "reduce" });
   await seed(o.page, { cards, logs: [{ id: "2026-11-30", n: 25, ok: 20 }, { id: "2026-12-01", n: 12, ok: 9 }], local: { si: "0", aa: "0", rb: "0", seenV: "v999.0.0", iosTip: "1" } });
   const { page, context, errors } = o;
   await settle(page);
-  assert.equal(await page.isVisible("#hm"), false, "not on Home itself");
-  await page.click("#gset");
-  assert.match(await page.innerText("#gpop"), /12 \/ 20 answers/);
-  const m = await page.evaluate(() => {
-    const td = document.querySelector("#hm .cd.now");
-    return { b: td.querySelector("b").textContent, ring: getComputedStyle(td).boxShadow };
-  });
-  assert.equal(m.b, "12", "today's answers");
-  assert.match(m.ring, /inset/, "today is ringed");
+  assert.equal(await page.innerText("#hm .cal-s"), "1 day studied this month");
+  assert.equal(await page.getAttribute("#hm .cd.now", "class"), "cd now on");
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("#hm .cd.now .dn")).borderTopWidth), "2px", "today is ringed");
   await page.click("#hm .cd.now");
   assert.match(await page.innerText("#hm .cal-s"), /12 answered · 75% correct/);
   await page.click('#hm [aria-label="Previous month"]');
   assert.match(await page.innerText("#hm .cal-t"), /十一月 November 2026/);
-  assert.equal(await page.isVisible("#gpop"), true, "still open");
+  assert.equal(await page.locator("#hm .cd.met:not(.adj)").count(), 1);
+  await page.click("#gset");
+  assert.match(await page.innerText("#gpop"), /12 \/ 20 answers/, "the flame shows the goal only");
+  assert.equal(await page.locator("#gpop .cd").count(), 0);
   await page.evaluate(() => appBack());
   assert.equal(await page.isVisible("#gpop"), false);
   assert.deepEqual(errors, []);

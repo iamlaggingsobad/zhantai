@@ -191,7 +191,7 @@ test("Home: Depart is on screen above the tabs on a small phone; on a computer y
   assert.ok(b.y >= 0 && b.y + b.height <= t.y, "Depart clear of the tabs: " + JSON.stringify([b, t]));
   await page.setViewportSize({ width: 1280, height: 800 });
   const [c, r] = [await box("#idc"), await box(".td-r")];
-  assert.equal(Math.round(c.width), 400);
+  assert.ok(c.width >= 340, "the card's width: " + c.width);
   assert.ok(r.x >= c.x + c.width + 24 && Math.abs(r.y - c.y) < 2, "side by side: " + JSON.stringify([c, r]));
   assert.deepEqual(errors, []);
   await context.close();

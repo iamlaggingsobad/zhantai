@@ -215,15 +215,15 @@
 
 <section id="home" class="scr">
   <header class="hd tdh"><div class="tdh-b"><h1 class="tdh-t">Home<span class="tzh" lang="zh-TW">首頁</span></h1><button class="ver" id="ver" type="button" title="App version. Tap to check for updates"></button></div>
-    <div class="hdi" id="hdi"><div class="tdh-s"><button class="tdg" id="gset" type="button" aria-expanded="false" aria-controls="gpop"><span class="tdf" aria-hidden="true"><svg class="i"><use href="#i-flame"/></svg><svg class="i"><use href="#i-flame"/></svg></span><b id="tdstk"></b></button><div class="gpop hid" id="gpop" role="dialog" aria-label="Your streak and today’s goal"><div class="gp-t"><span id="tdgt"></span><button class="lnk" id="gchg" type="button">Change goal</button></div><span class="gl" aria-hidden="true"><i id="tdgb"></i></span><small id="tdgr"></small><div id="hm"></div></div></div>
+    <div class="hdi" id="hdi"><div class="tdh-s"><button class="tdg" id="gset" type="button" aria-expanded="false" aria-controls="gpop"><span class="tdf" aria-hidden="true"><svg class="i"><use href="#i-flame"/></svg><svg class="i"><use href="#i-flame"/></svg></span><b id="tdstk"></b></button><div class="gpop hid" id="gpop" role="dialog" aria-label="Your streak and today’s goal"><div class="gp-t"><span id="tdgt"></span><button class="lnk" id="gchg" type="button">Change goal</button></div><span class="gl" aria-hidden="true"><i id="tdgb"></i></span><small id="tdgr"></small></div></div>
     <button class="ib syc hid" id="syc" type="button"></button><button class="ib" id="thm" type="button" aria-label="Switch between light and dark mode"></button></div></header>
   <section id="wn" class="wn hid" aria-labelledby="wnt"><div class="wn-h"><span class="zi" lang="zh-TW" aria-hidden="true">新</span><b id="wnt"></b><button class="ib" id="wnx" type="button" data-i="x" aria-label="Close what’s new"></button></div>
     <div id="wnb"></div><div class="wn-a"><button class="lnk" id="wnall" type="button">All changes</button></div></section>
   <section id="iot" class="wn hid" aria-labelledby="iott"><div class="wn-h"><span class="zi" lang="zh-TW" aria-hidden="true">存</span><b id="iott">Keep your progress safe</b><button class="ib" id="iotx" type="button" data-i="x" aria-label="Close tip"></button></div>
     <div id="iotb"><p>On an iPhone, the browser may delete this site’s books and progress if you don’t open it for about a week. Add Zhàntái to your Home Screen: tap Share, then Add to Home Screen.</p><p id="iots">Signing in also keeps a copy in your account.</p></div><div class="wn-a" id="iota"><button class="lnk" id="iotin" type="button">Sign in</button></div></section>
   <div class="td" id="td">
-    <!-- a computer: your card and the word of the day on the left, the ride on the right; a phone reads them in this
-         order, the word of the day last -->
+    <!-- a computer: your card over the month on the left, the ride over the word of the day on the right; a phone reads
+         them as one column: card, ride, word, month -->
     <section class="idc hid" id="idc" aria-label="Your card">
       <svg class="idc-l" viewBox="0 0 340 214" preserveAspectRatio="none" aria-hidden="true"><path d="M150-10V44a22 22 0 0 0 22 22H350"/></svg>
       <div class="idc-h"><svg class="idc-p" viewBox="0 0 64 64" aria-hidden="true"><rect x="14" y="10" width="36" height="42" rx="9"/><path class="idc-w" d="M22 17h20a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H22a3 3 0 0 1-3-3v-9a3 3 0 0 1 3-3z"/><circle class="idc-w" cx="22" cy="42" r="3"/><circle class="idc-w" cx="42" cy="42" r="3"/><path class="idc-r" d="M20 53l-4 6M44 53l4 6"/></svg><div class="idc-b"><b lang="zh-TW">站臺卡</b><small>Zhàntái card</small></div></div>
@@ -235,8 +235,9 @@
       <ol class="rl hid" id="tdl" aria-label="Today’s ride"></ol>
       <button class="btn hid" id="allbtn" type="button">Depart</button>
       <div id="today"></div>
+      <section class="td-wd hid" id="tdwd" aria-label="Word of the day"></section>
     </div>
-    <section class="td-wd hid" id="tdwd" aria-label="Word of the day"></section>
+    <section class="hid" id="hm" aria-label="Days you studied"></section>
   </div>
 </section>
 
@@ -368,7 +369,7 @@
       </div>
     </section>
     <!-- this line's numbers (2026-12-15, S1): a board with this line's four numbers, its words by stage,
-         and the words missed most. The calendar is behind Home's flame -->
+         and the words missed most. The calendar is on Home -->
     <div class="lsxw" id="lsxw"><div class="lsw" id="lsw" role="tablist" aria-label="This line's numbers or its trickiest words">
       <button type="button" role="tab" id="lswa" aria-selected="true" aria-controls="lsx"><span lang="zh-TW">本線</span> This line</button><button type="button" role="tab" id="lswb" aria-selected="false" aria-controls="ltw" tabindex="-1"><span lang="zh-TW">最難</span> Trickiest</button></div>
     <section class="tcard lsx" id="lsx" aria-labelledby="lsxh"><div class="tc-h"><h2 id="lsxh"><span lang="zh-TW">本線</span> This line</h2><small class="lsx-m" id="lsxm"></small></div>

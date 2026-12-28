@@ -18,7 +18,7 @@ let cal: CalState = { y: new Date().getFullYear(), m: new Date().getMonth(), v: 
 /** a day against the goal: today, still to come, goal met, some answers, none */
 const dayRun = (k: string, tk: string, n: number, g: number) => k === tk ? "now" : k > tk ? "fut" : n >= g ? "met" : n ? "lo" : "off";
 
-/* the month behind the streak flame: which days you studied */
+/* the month on Home: which days you studied, nothing more; a tap on a day tells its answers */
 function paintCal(L: Record<string, LogDay>, goal: number, dir?: number) {
   const el = $("hm");
   el.textContent = "";
@@ -158,7 +158,8 @@ function paintCal(L: Record<string, LogDay>, goal: number, dir?: number) {
   w.className = "cal-w";
   WD.forEach((x, i) => {
     const s2 = document.createElement("span");
-    s2.innerHTML = '<span class="zh" lang="zh-TW">' + "一二三四五六日"[i] + "</span>" + x;
+    s2.innerHTML = '<span class="zh" lang="zh-TW">' + "一二三四五六日"[i] + "</span>";
+    s2.setAttribute("aria-label", x);
     w.append(s2);
   });
   el.append(w);
@@ -183,10 +184,9 @@ function paintCal(L: Record<string, LogDay>, goal: number, dir?: number) {
     b.type = "button";
     const d = dt.getDate();
     const run = dayRun(k, tk, r.n, g);
-    b.className = "cd " + run + (r.n ? " on" : "") + (adj ? " adj" : "") + (k === cal.sel ? " sel" : "");
-    /* a timetable entry: the date small, the answers under it (gold with a gold dot when the goal was met, as the
-       goal flame fills gold; plain under it) */
-    b.innerHTML = '<span class="dn">' + d + "</span>" + (adj || run === "fut" ? "" : run === "off" ? "<b>—</b>" : (run === "met" ? "<i></i>" : "") + "<b>" + r.n + "</b>");
+    b.className = "cd " + run + (r.n ? " on" : "") + (run === "now" && r.n >= g ? " met" : "") + (adj ? " adj" : "") + (k === cal.sel ? " sel" : "");
+    /* the date on a disc: full when the goal was met, pale for a few answers, none for a day off */
+    b.innerHTML = '<span class="dn">' + d + "</span>";
     b.setAttribute("aria-label", k + ": " + r.n + " answers");
     if (adj) {
       b.tabIndex = -1;
@@ -204,10 +204,10 @@ function paintCal(L: Record<string, LogDay>, goal: number, dir?: number) {
   if (cal.sel) {
     const r = info(cal.sel);
     const dt = new Date(cal.sel + "T12:00:00");
-    sm.innerHTML = "<b>" + dt.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }) + "</b><br>" + (r.n ? r.n + " answered · " + pct(r.ok || 0, r.n) + " correct" : "No practice this day.");
+    sm.innerHTML = "<b>" + dt.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }) + "</b> · " + (r.n ? r.n + " answered · " + pct(r.ok || 0, r.n) + " correct" : "No practice this day.");
   } else {
     const t = sum(cal.y, cal.m);
-    sm.innerHTML = t.n ? "<b>" + t.n + "</b> " + (t.n === 1 ? "answer" : "answers") + " on <b>" + t.days + "</b> " + (t.days === 1 ? "day" : "days") + " this month · " + pct(t.ok, t.n) + " correct<br>Tap a day for details." : "No practice recorded this month.";
+    sm.innerHTML = t.n ? "<b>" + t.days + "</b> " + (t.days === 1 ? "day" : "days") + " studied this month" : "No days studied this month.";
   }
   el.append(bot);
 }
@@ -361,6 +361,7 @@ async function home(to?: "trip") {
     };
   }
   paintCal(m, goal);
+  $("hm").classList.toggle("hid", !ds.length);
   $("decks").innerHTML = "";
   const dueList: { id: string; due: number }[] = [];
   const newN: Record<string, number> = {};
