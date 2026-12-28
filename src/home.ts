@@ -253,13 +253,9 @@ function lineRow(d: Deck, li: number, s: ReturnType<typeof stats>, rides: MapLin
     };
     return more;
   }, () => {
-    // its card, with every stop; a deck with none goes straight to its page
-    const on = ml ?? rides[0];
-    if (on) {
-      openLine(on.li, false, el);
-    } else {
-      void openDeck(d.id);
-    }
+    const kb = el.contains(document.activeElement) && !!document.activeElement?.matches(":focus-visible");
+    void openDeck(d.id);
+    rowPage = { id: d.id, li: (ml ?? rides[0])?.li ?? li, kb };
   });
   return el;
 }
@@ -621,6 +617,9 @@ async function drawHome(to?: "trip") {
 /* back: from what was opened from its page, so it is where it was left */
 async function openDeck(id: string, back?: boolean) {
   fromHome = false;
+  if (rowPage?.id !== id) {
+    rowPage = null;
+  }
   deck = (await dbGet("decks", id))!;
   /* a book installed before v1.4.0 gets its word types and names (once; in the background) */
   if (!(deck.mv! >= META_V)) {

@@ -164,7 +164,7 @@ try {
 catch (e) {
 }
 $("ib").onclick = () => trip();
-$("db").onclick = () => trip();
+$("db").onclick = () => lineBack();
 /* back to where the session started: Home for Home's ride, else the book */
 const backFromSession = () => {
   chain = [];

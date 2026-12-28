@@ -1,6 +1,7 @@
 /* Zhàntái · Your lines, the board beside Trip's map: its rows open in place, one at a time (filbert, 2026-12-28). A click on
    a closed row opens it (its next lesson, what's left today, Depart) and moves the map to its line; a click on the open one,
-   anywhere but Depart, opens the line's card with every station (openLine in trip.ts; its page is one press further). Opening a row only looks: the book you ride stays the one ridden last. The rows
+   anywhere but Depart, opens its line page (filbert, 2026-12-29), and back from there returns to the row. The line's card
+   (openLine in trip.ts) is for a tap on the map. Opening a row only looks: the book you ride stays the one ridden last. The rows
    themselves are made in home.ts (lineRow) and deck-install.ts (More books). */
 
 /** the row open ("" none): a book's id, or "gh:" and the file of one not here yet; and the book ridden last when it was
@@ -109,6 +110,27 @@ function openRow(to: HTMLElement | null, slide = true) {
   }
   if (over > 0 && !trlDock()) {
     scrollBy({ top: over, behavior: "smooth" });
+  }
+}
+
+/** the line page opened from its row (its second click), and whether by keyboard: going back returns to that row */
+let rowPage: { id: string; li: number; kb: boolean } | null = null;
+/** back from a line's page: Trip, and where the page was opened from its row, that row open and in view with the map on its line */
+async function lineBack() {
+  const from = rowPage;
+  rowPage = null;
+  await trip();
+  const r = from && lineRows().find(x => rowId(x) === from.id && x.classList.contains("open"));
+  if (!r || cur_() !== "trip") {
+    return;
+  }
+  if (trlDock() && !trlO) {
+    trlSet(true);
+  }
+  r.scrollIntoView({ block: "nearest" });
+  focusLine(from.li);
+  if (from.kb) {
+    r.querySelector<HTMLElement>(".lb-r")!.focus({ preventScroll: true });
   }
 }
 

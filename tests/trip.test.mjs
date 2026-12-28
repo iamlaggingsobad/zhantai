@@ -1045,7 +1045,7 @@ const mapAt = async (page) => {
   });
 };
 
-test("Your lines, rows open in place: a tap opens a closed row, a tap on the open one opens its card, Depart rides it; looking changes no ride", async () => {
+test("Your lines, rows open in place: a tap opens a closed row, a tap on the open one opens its line page and back returns to it, Depart rides it; looking changes no ride", async () => {
   for (const device of ["android", "desktop"]) {
     const { page, context, errors } = await threeBooks({ device });
     const row = (id) => page.locator(`#decks .deck[data-id="${id}"]`);
@@ -1068,26 +1068,31 @@ test("Your lines, rows open in place: a tap opens a closed row, a tap on the ope
     await gh.locator(".nm").click();
     assert.match(await gh.locator(".lb-x").innerText(), /Lesson 1[\s\S]*\d+ stations/);
     assert.equal(await page.locator("#trlb .open").count(), 1);
-    /* the open row again: its line's card; closing it goes back to the open row, the map still on its line */
+    /* the open row again: its line page. Going back returns to the row, open and in view, the map on its line */
     await row("b3").locator(".nm").click();
-    await row("b3").locator(".lb-le").click();
-    assert.equal(await page.isVisible("#tpan"), true, device + ": the card");
-    assert.match(await page.locator("#tpan .tp-top").innerText(), /板南線[\s\S]*Next stop[\s\S]*new today[\s\S]*Depart/);
-    assert.equal(await last(), "b1", device + ": the card only looks too");
-    await page.click(device === "desktop" ? "#tpan .tp-bk button" : "#tpan .tp-x");
-    assert.equal(await page.isVisible("#tpan"), false);
-    assert.deepEqual(await openRows(page), ["b3"], device + ": its row is still open");
-    assert.deepEqual(await mapAt(page), { lit: "2", at: "2" }, device + ": and the map still on it");
-    /* its page is one press further; coming back keeps the row open, and the map is whole */
-    await row("b3").locator(".nm").click();
-    await page.click("#tpan .tp-ln");
-    await page.waitForSelector("#dk:not(.hid)");
-    assert.equal(await page.evaluate(() => deck.id), "b3");
-    await page.click("#db");
-    await page.waitForSelector("#trip:not(.hid)");
+    for (const back of ["#db", "system"]) {
+      await row("b3").locator(".lb-le").click();
+      await page.waitForSelector("#dk:not(.hid)");
+      assert.equal(await page.isVisible("#tpan"), false, device + ": no card on the way");
+      assert.equal(await page.evaluate(() => deck.id), "b3");
+      await (back === "#db" ? page.click("#db") : page.evaluate(() => history.back()));
+      await page.waitForSelector("#trip:not(.hid)");
+      await page.waitForFunction(() => homeNow.then(() => tm.foc === 2));
+      assert.deepEqual(await openRows(page), ["b3"], device + ": back by " + back + ", the same row");
+      assert.equal(await page.locator("#trltg").getAttribute("aria-expanded"), "true", device + ": Your lines still open");
+      assert.deepEqual(await mapAt(page), { lit: "2", at: "2" }, device + ": the map on its line");
+      const seen = await row("b3").evaluate((e) => {
+        const r = e.getBoundingClientRect(), p = document.elementFromPoint(r.left + r.width / 2, r.bottom - 6);
+        return r.top >= 0 && e.contains(p);
+      });
+      assert.ok(seen, device + ": the row in view, all of it");
+    }
+    /* Trip opened from the tabs is the whole map again */
+    await page.click("#tbhome");
+    await page.waitForSelector("#home:not(.hid)");
+    await page.click("#tbtrip");
     await page.waitForFunction(() => homeNow.then(() => true));
     await openLines(page);
-    assert.deepEqual(await openRows(page), ["b3"], device + ": back from the page, the same row");
     assert.deepEqual(await mapAt(page), { lit: "", at: "whole" });
     /* Depart on a row that was only looked at rides that line */
     await row("b1").locator(".nm").click();
@@ -1100,7 +1105,7 @@ test("Your lines, rows open in place: a tap opens a closed row, a tap on the ope
   }
 });
 
-test("Your lines, the keyboard and the slide: Enter opens a row and then its card, Esc goes back to the line you ride; the page doesn't jump", async () => {
+test("Your lines, the keyboard and the slide: Enter opens a row and then its line page, Esc goes back to the line you ride; the page doesn't jump", async () => {
   const { page, context, errors } = await threeBooks({ device: "desktop" });
   const at = () => page.evaluate(() => [scrollY, document.querySelector("#tmap").getBoundingClientRect().top, document.querySelector("#trl").getBoundingClientRect().top].map(Math.round).join());
   const b3 = page.locator('#decks .deck[data-id="b3"]');
@@ -1124,8 +1129,11 @@ test("Your lines, the keyboard and the slide: Enter opens a row and then its car
   await page.keyboard.press("Enter");
   assert.deepEqual(await openRows(page), ["b3"], "Enter opens");
   await page.keyboard.press("Enter");
-  assert.equal(await page.isVisible("#tpan"), true, "Enter again: its card");
-  assert.equal(await page.evaluate(() => document.activeElement.id), "tpan", "and the keyboard goes with it");
+  await page.waitForSelector("#dk:not(.hid)");
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => document.activeElement.closest?.(".deck")?.dataset.id === "b3");
+  assert.deepEqual(await openRows(page), ["b3"], "Esc on the page: back on its row, still open, with the keyboard");
+  await page.evaluate(() => openLine(2));
   /* the arrows walk its stations; a station's card closes back onto that station, and Esc goes back a step at a time */
   await page.locator("#tpan .tp-r button").nth(3).focus();
   await page.keyboard.press("ArrowDown");
@@ -1136,7 +1144,6 @@ test("Your lines, the keyboard and the slide: Enter opens a row and then its car
   assert.equal(await page.evaluate(() => [...document.querySelectorAll("#tpan .tp-r button")].indexOf(document.activeElement)), 4, "back on the station");
   await page.keyboard.press("Escape");
   assert.equal(await page.isVisible("#tpan"), false);
-  assert.equal(await page.evaluate(() => document.activeElement.closest(".deck")?.dataset.id), "b3", "back on the row");
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -1149,7 +1156,7 @@ test("a line's card: it opens at the next stop, says what is due where, and Depa
   await seed(due.page, { cards, prog: { c: {}, m }, local: { si: "0", ob: "1", stampsInit: "1", lastDeck: "d1", "mode@d1": "h", stamps: JSON.stringify({ "L:ACICC_Book1:B1L01": "2026-12-01" }) } });
   await due.page.evaluate(() => trip());
   await due.page.waitForSelector("#decks .deck.open");
-  await due.page.click("#decks .deck.open .nm");
+  await due.page.evaluate(() => openLine(0));
   const rows = due.page.locator("#tpan .tp-r");
   assert.match(await rows.nth(0).innerText(), /2 due/);
   assert.doesNotMatch(await rows.nth(1).innerText(), /due/);
@@ -1170,8 +1177,7 @@ test("a line's card: it opens at the next stop, says what is due where, and Depa
       ml.at = ml.les.length - 1;
       ml.les.forEach((x, i) => x.ok = i < ml.at);
     });
-    await row("b3").click();
-    await row("b3").click();
+    await page.evaluate(() => openLine(2));
     if (device === "android") {
       await page.tap("#tpan .tp-gr");
       await page.waitForTimeout(350);
