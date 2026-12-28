@@ -186,7 +186,7 @@
 .tpan .tp-go{width:100%;margin-top:12px}
 /* the grip that opens a line's short card on a phone; a computer's card is always whole */
 .tpan>.grip{display:none}
-.tp-ls{list-style:none;margin:10px 0 0;padding:0}
+.tp-ls{list-style:none;margin:10px -8px 0;padding:0}
 /* the head (name, stamped, Depart) stays put; only the stations scroll (2026-12-15) */
 /* (not while short on a phone: there the card itself cuts off below Depart) */
 .tpan:has(>.tp-ls):not(.pk){display:flex;flex-direction:column}
@@ -194,10 +194,12 @@
 .tpan:has(>.tp-ls):not(.pk)>.tp-ls{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
 /* rows touch, so the line runs on unbroken from tag to tag (li's 3px margin left a gap) */
 .tp-r{margin:0}
-.tp-r button{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:6px 0;border:0;background:none;color:var(--ink);text-align:left;font:inherit;cursor:pointer}
-.tp-r button:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:8px}
+.tp-r button{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:6px 8px;border:0;background:none;color:var(--ink);text-align:left;font:inherit;cursor:pointer}
+/* pressed: a soft background. The row never shrinks as other buttons do: its piece of the line would break off (2026-12-28) */
+.tp-r button:active{transform:none;background:color-mix(in srgb,var(--ln) 18%,transparent)}
+.tp-r button:focus-visible{outline:3px solid var(--focus);outline-offset:-3px;border-radius:8px}
 /* the line runs down behind the tags, from the first station to the last */
-.tp-rail{position:absolute;left:15px;top:0;bottom:0;width:4px;background:var(--ln)}
+.tp-rail{position:absolute;left:23px;top:0;bottom:0;width:4px;background:var(--ln)}
 .tp-r:first-child .tp-rail{top:50%}
 .tp-r:last-child .tp-rail{bottom:50%}
 .tp-r .tag{position:relative}

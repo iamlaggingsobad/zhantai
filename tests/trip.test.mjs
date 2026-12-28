@@ -238,6 +238,18 @@ test("Trip map: a line's panel, a station's card, and Depart from here", async (
   assert.ok(Math.abs(await goTop() - go0) < 1, "Depart stays put while the stations scroll");
   assert.equal(await pan.evaluate((e) => { const r = [...e.querySelectorAll(".tp-r")].map((x) => x.getBoundingClientRect()); return r.every((b, i) => !i || Math.abs(b.top - r[i - 1].bottom) < 1); }), true, "no gap between rows");
   await pan.evaluate((e) => { e.querySelector(".tp-ls").scrollTop = 0; });
+  /* a row being pressed shows it, but it and its piece of the line stay where they are */
+  const row1 = pan.locator(".tp-r button").nth(1);
+  const at = () => row1.evaluate((b) => JSON.stringify([b, ...b.querySelectorAll(".tp-rail,.tag")].map((x) => { const r = x.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; })));
+  const [still, bg] = [await at(), await row1.evaluate((b) => getComputedStyle(b).backgroundColor)];
+  await row1.hover();
+  await page.mouse.down();
+  await page.waitForTimeout(250);
+  assert.equal(await row1.evaluate((b) => b.matches(":active")), true);
+  assert.equal(await at(), still, "nothing moves under a press");
+  assert.notEqual(await row1.evaluate((b) => getComputedStyle(b).backgroundColor), bg, "the press shows");
+  await page.mouse.move(2, 2);
+  await page.mouse.up();
   await gr.tap();
   await page.waitForTimeout(350);
   assert.ok(Math.abs(await ht() - shortH) < 2, "and shuts it again");
