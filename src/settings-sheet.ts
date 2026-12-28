@@ -18,23 +18,49 @@ const setSnap = () => {
 let setBefore = "";
 let setCloseT = 0;
 
-/* Settings is one sheet of pages: the first page (account, look, goal, sounds, then a row per group) and a page per group.
-   openSettings("sync") opens straight at a group's page. */
+/* Settings is one sheet of pages: the first page (the account, then groups of rows) and a page per row that needs one.
+   openSettings("sync") opens straight at a page; "new" is the list of changes on About and updates.
+   A phone shows one page at a time. A computer shows the first page as a list with the page picked beside it, so there is
+   no first page on its own: it starts on Study plan, and only a page inside a page has a way back. */
 type SetPage = "main" | "plan" | "py" | "card" | "snd" | "sync" | "code" | "done" | "new" | "help" | "fb" | "guide" | "g1" | "g2" | "g3" | "g4" | "g5" | "g6" | "g7" | "g8" | "req";
 let setPg: SetPage = "main";
+const setWide = matchMedia("(min-width:1024px)");
+/** where a page's way back goes */
+const setUp = (pg: SetPage): SetPage => /^g\d$/.test(pg) ? "guide" : pg === "code" || pg === "done" ? "sync" : "main";
+/** how far down the first page was left, on a phone: coming back lands there */
+let setTop = 0;
 
 function setPage(pg: SetPage) {
+  if (pg === "new") {
+    pg = "help";
+  }
   if (!document.getElementById("sp-" + pg)) {
     pg = "main";
   }
+  const wide = setWide.matches;
+  if (wide && pg === "main") {
+    pg = "plan";
+  }
   const was = setPg;
+  const b = $("set").querySelector(".sh-b")!;
+  if (was === "main") {
+    setTop = b.scrollTop;
+  }
   setPg = pg;
-  document.querySelectorAll<HTMLElement>("#set .spg").forEach(e => e.classList.toggle("hid", e.id !== "sp-" + pg));
+  document.querySelectorAll<HTMLElement>("#set .spg").forEach(e => e.classList.toggle("hid", e.id !== "sp-" + pg && !(wide && e.id === "sp-main")));
   const el = document.getElementById("sp-" + pg)!;
   $("sett").textContent = el.dataset.t || "Settings";
-  $("setbk").classList.toggle("hid", pg === "main");
+  const top = pg === "main" || (wide && setUp(pg) === "main");
+  $("setbk").classList.toggle("hid", top);
   $("setp").dataset.pg = pg;
-  if (pg === "main") {
+  document.querySelectorAll<HTMLElement>("#sp-main [data-go]").forEach(e => {
+    if (wide && e.dataset.go === (setUp(pg) === "main" ? pg : setUp(pg))) {
+      e.setAttribute("aria-current", "page");
+    } else {
+      e.removeAttribute("aria-current");
+    }
+  });
+  if (pg === "main" || wide) {
     paintSumm();
   }
   if (pg === "guide") {
@@ -53,41 +79,57 @@ function setPage(pg: SetPage) {
   if (pg === "fb" && typeof paintFeedback === "function") {
     void paintFeedback();
   }
-  const b = $("set").querySelector(".sh-b");
-  if (b) {
-    b.scrollTop = 0;
-  }
-  /* keyboard and screen readers land on the new page: its back button, or the row it came from */
-  if (!$("set").classList.contains("hid")) {
+  b.scrollTop = pg === "main" ? setTop : 0;
+  el.scrollTop = 0;
+  /* keyboard and screen readers land on the new page: its back button, or the row it came from. On a computer the focus
+     stays on the list's row */
+  if (!$("set").classList.contains("hid") && !(wide && top)) {
     setTimeout(() => {
-      const back = pg === "main" && was !== "main" ? document.querySelector<HTMLElement>('#sp-main [data-go="' + (was === "code" || was === "done" ? "sync" : was) + '"]') : null;
-      (back || (pg === "main" ? $("setx") : $("setbk"))).focus();
+      const back = pg === "main" && was !== "main" ? document.querySelector<HTMLElement>('#sp-main [data-go="' + (setUp(was) === "main" ? was : setUp(was)) + '"]') : null;
+      (back || (pg === "main" ? $("setx") : $("setbk"))).focus({ preventScroll: true });
     }, 40);
   }
 }
 
-/* one step back: a group page goes to the first page (the sync code pages to Sync and backup); the first page closes */
+/* one step back: a page goes to the first page, a page inside one to that one; the first page closes, and so does any page
+   beside the list on a computer */
 function setBack() {
-  if (setPg === "main") {
+  const up = setUp(setPg);
+  if (setPg === "main" || (up === "main" && setWide.matches)) {
     closeSettings();
   } else {
-    setPage(setPg === "code" ? "sync" : /^g\d$/.test(setPg) ? "guide" : setPg === "req" ? "sync" : "main");
+    setPage(up);
   }
 }
+/* the window passes the line between the two while Settings is open */
+setWide.addEventListener("change", () => {
+  if (!$("set").classList.contains("hid")) {
+    setPage(setPg);
+  }
+});
 
 /* the one-line summaries under each group's row on the first page */
 function paintSumm() {
   const n = +LS.get("nwcap", "0") || 0;
-  $("sum-plan").textContent = (fsrsOn() ? "Smart schedule" : "Simple steps") + " · " + (!$("ln").checked ? "reviews only" : n ? n + " new words a day" : "no limit on new words");
+  $("sum-plan").textContent = (!$("ln").checked ? "Reviews only" : n ? plural(n, "new word") + " a day" : "No limit on new words") + " · " + (fsrsOn() ? "Smart" : "Simple");
   $("sum-py").textContent = ({ p: "Pinyin", z: "Zhuyin", b: "Pinyin and zhuyin" } as Record<string, string>)[pyMode()] + " · tone colours " + (tcMode() === "off" ? "off" : "on");
-  $("sum-card").textContent = ($("pk").checked ? "Pick the hanzi" : "Typing") + ($("sx").checked ? " · example sentence shown" : "");
-  $("sum-snd").textContent = "Volume " + $("sfxv").value + "% · tap sounds " + ($("sfxt").checked ? "on" : "off") + " · word audio " + ($("ap").checked ? "on" : "off");
-  {
-    const n = gdRead().length;
-    const t = n >= GD.length ? "All eight read" : n ? n + " of " + GD.length + " read" : "Eight short reads, about a minute each";
-    $("sum-guide").textContent = $("sum-guide2").textContent = t;
+  const ask = document.querySelector<HTMLInputElement>("#rkseg input:checked");
+  $("sum-card").textContent = (ask ? ask.nextElementSibling!.textContent : "Set for each book") + ($("pk").checked ? " · pick the hanzi" : $("sx").checked ? " · example sentence shown" : " · no example sentence");
+  $("sum-snd").textContent = "Volume " + $("sfxv").value + "% · word audio " + ($("ap").checked ? "on" : "off");
+  const r = gdRead().length;
+  $("sum-guide").textContent = r >= GD.length ? "All eight read" : r ? r + " of " + GD.length + " read" : "Eight short reads, about a minute each";
+  $("sum-new").textContent = APP_LABEL + " · what’s new";
+  if (typeof reqSt === "function") {
+    $("sum-req").textContent = bpAny() ? "Lessons and book pages are open" : ({ none: "Ask to open lessons and book pages", open: "Request sent", approved: "Approved", declined: "Not approved this time" })[reqSt()];
   }
-  $("sum-new").textContent = APP_LABEL;
+}
+/* on a computer the list is beside the page: a change there shows in its row at once */
+for (const ev of ["change", "click"]) {
+  $("set").addEventListener(ev, () => {
+    if (setWide.matches && !$("set").classList.contains("hid")) {
+      paintSumm();
+    }
+  });
 }
 
 function openSettings(pg?: SetPage) {
@@ -110,11 +152,14 @@ function openSettings(pg?: SetPage) {
   clearTimeout(autoT);
   setBefore = setSnap();
   paintSettings();
+  setPg = "main";
+  setTop = 0;
+  $("set").querySelector(".sh-b")!.scrollTop = $("sp-main").scrollTop = 0;
   setPage(pg || "main");
   s.className = "sheet";
   sfx("sopen");
   document.documentElement.classList.add("noscroll");
-  setTimeout(() => (pg && pg !== "main" ? $("setbk") : $("setx")).focus(), 60);
+  setTimeout(() => ($("setbk").classList.contains("hid") ? $("setx") : $("setbk")).focus(), 60);
 }
 
 function closeSettings() {
@@ -159,11 +204,18 @@ function paintSettings() {
   paintAcct();
   paintBackup();
   paintChanges();
-  /* Page turn: only where the book pages can be read (book-pages.ts) */
+  /* Full access: where there are accounts. Page turn: only where the book pages can be read (book-pages.ts) */
+  $("reqrow").classList.toggle("hid", !clOn());
   $("bpflr").classList.toggle("hid", !Object.keys(bpVols()).length);
+  const none = $("reqrow").classList.contains("hid") && $("bpflr").classList.contains("hid");
+  $("bkgh").classList.toggle("hid", none);
+  $("bkgr").classList.toggle("hid", none);
   /* the preview's strip, chips and yellow can be hidden to see it as the live app looks (preview.ts) */
-  $("setpv").classList.toggle("hid", !PREVIEW);
-  $("setpv").lastChild!.textContent = pvLook() ? "Hide preview strip" : "Show preview strip";
+  $("setpvr").classList.toggle("hid", !PREVIEW);
+  $("setpv").checked = pvLook();
+  const test = PREVIEW || !!document.getElementById("setsbx");
+  $("tsgh").classList.toggle("hid", !test);
+  $("tsgr").classList.toggle("hid", !test);
   $("setv").textContent = (PREVIEW ? "Zhàntái Next · " : "Zhàntái · ") + APP_LABEL + " (" + APP_BUILD + ")";
 }
 document.querySelectorAll(".setb").forEach(b => b.addEventListener("click", () => openSettings()));
@@ -172,10 +224,9 @@ dragClose($("set"), closeSettings);
 $("setbk").onclick = setBack;
 document.querySelectorAll<HTMLElement>("#set [data-go]").forEach(b => b.onclick = () => setPage(b.dataset.go as SetPage));
 $("setupd").onclick = () => updateApp();
-$("setpv").onclick = () => {
-  setPvLook(!pvLook());
-  paintSettings();
-};
+$("setpv").onchange = () => setPvLook($("setpv").checked);
+/* signed out, it goes to sign-in first */
+$("reqrow").onclick = () => reqOpen();
 $("set").addEventListener("click", e => {
   if ((e.target as Element).id === "set") {
     closeSettings();

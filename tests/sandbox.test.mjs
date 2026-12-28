@@ -43,7 +43,7 @@ async function openPanel(page) {
 test("presets make a state, its seed code rebuilds it after a reset, and the date can run ahead", async () => {
   const { page, errors } = await openApp(app);
   await seed(page, { cards, local: ALL });
-  assert.ok(await page.$("#setsbx"), "the way in sits under Help and about");
+  assert.ok(await page.$("#setsbx"), "the way in sits in Settings, under Testing");
   await openPanel(page);
   await act(page, "[data-p=mid]", true);
   const mid = await state(page);

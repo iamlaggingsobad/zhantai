@@ -24,7 +24,7 @@ const ADMIN_BAR = "#24231f";
 let pvAdmin = false;
 const pvBar = () => (pvAdmin ? ADMIN_BAR : PREVIEW_BAR);
 /* the strip, yellow status bar and hazard edges can be hidden, to see the preview just as the live app will look;
-   the × on the strip hides them, Settings › Help and about brings them back. The tab title and icons stay "Next". */
+   the × on the strip hides them, Settings › Testing brings them back. The tab title and icons stay "Next". */
 function pvHidden() {
   try {
     return localStorage.getItem("pvHide") === "1";
@@ -144,7 +144,7 @@ function markPreview() {
   x.innerHTML = '<svg class="i" aria-hidden="true"><use href="#i-x"/></svg>';
   x.onclick = () => {
     setPvLook(false);
-    toast("Preview strip hidden. Settings › Help and about brings it back.");
+    toast("Preview strip hidden. Settings › Testing brings it back.");
   };
   bar.append(t1, t2, x);
   document.body.prepend(bar);

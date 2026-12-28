@@ -144,7 +144,7 @@ test("Trip map, motion: a quick drag glides on; Settings › Reduce motion On (o
     assert.ok(await fling(page) > 5, "let go while moving: the map glides on");
     assert.ok(await plus(page) < 1.5, "+ glides in");
     /* Settings › Reduce motion › On */
-    await page.evaluate(() => openSettings());
+    await page.evaluate(() => openSettings("snd"));
     await page.waitForTimeout(300);
     await page.locator("#mtseg label:has(input[value='less'])").click();
     assert.equal(await page.evaluate(() => document.documentElement.classList.contains("rm") && localStorage.getItem("motion")), "less");
@@ -159,7 +159,7 @@ test("Trip map, motion: a quick drag glides on; Settings › Reduce motion On (o
     /* the device asks for less: Auto follows it */
     const { page, context, errors } = await app0({ lastDeck: "d1" }, null, { reducedMotion: "reduce" });
     assert.equal(await page.evaluate(() => lessMotion()), true, "Auto: the device's Reduce Motion");
-    await page.evaluate(() => openSettings());
+    await page.evaluate(() => openSettings("snd"));
     await page.waitForTimeout(300);
     assert.equal(await page.locator("#mtseg input[value='auto']").isChecked(), true);
     await page.locator("#mtseg label:has(input[value='less'])").click();

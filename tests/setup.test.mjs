@@ -168,6 +168,7 @@ test("people with progress never get the first run, and Set up again changes onl
   await seed(page, { cards, prog: LEARNT, local: { ...MINE, ob: "0" } });
   await scr(page, "home");
   await page.click("#tbset");
+  await page.click('#sp-main [data-go="plan"]');
   await page.click("#obagain");
   assert.equal(await count(page, "obq1"), "Step 1 of 5", "no welcome");
   assert.equal(await page.locator("#obmode input:checked").inputValue(), "1", "what they have now");
@@ -177,6 +178,7 @@ test("people with progress never get the first run, and Set up again changes onl
   await page.click("#quit");
   await scr(page, "home");
   await page.click("#tbset");
+  await page.click('#sp-main [data-go="plan"]');
   await page.click("#obagain");
   await pick(page, "obmode", 1);
   for (const b of ["#obq1n", "#obq2n", "#ob2n", "#obonn", "#obdep"]) await page.click(b);
@@ -186,7 +188,7 @@ test("people with progress never get the first run, and Set up again changes onl
   await context.close();
 });
 
-test("Settings, Practice card: Cards ask for sets every book; none is marked when books differ", async () => {
+test("Settings, Cards and answers: Cards ask for sets every book; none is marked when books differ", async () => {
   const { page, context, errors } = await openApp(app, { viewport: { width: 1280, height: 860 } });
   await seed(page, { cards, local: { ...MINE, "mode@d1": "hp" } });
   await page.click("#tbset");

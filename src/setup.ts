@@ -225,7 +225,7 @@ async function obTonesGo(drill: boolean) {
 }
 
 /* ---------- saving the choices, and the book ---------- */
-/** what every book's cards ask for (Settings › Practice card, and the first question) */
+/** what every book's cards ask for (Settings › Cards and answers, and the first question) */
 async function setAsk(m: AskMode) {
   LS.set("mode", m);
   LS.set("modeT", String(Date.now()));
@@ -428,7 +428,7 @@ $("obtry5").onclick = () => void obTonesGo(true);
 $("obtns").onclick = () => void obTonesGo(false);
 
 /* ---------- Settings ---------- */
-/* Practice card › Cards ask for: every book's mode, when they agree; Change ride can still set one book */
+/* Cards and answers › Cards ask for: every book's mode, when they agree; Change ride can still set one book */
 function paintAsks() {
   const ms = new Set(allDecks.length ? allDecks.map(rideMode) : [LS.get("mode", "h")]);
   document.querySelectorAll<HTMLInputElement>("#rkseg input").forEach(i => i.checked = ms.size === 1 && ms.has(i.value));

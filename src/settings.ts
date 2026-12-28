@@ -27,6 +27,7 @@ $("sfxt").checked = LS.get("sfxt", "1") === "1";
 const paintVol = () => {
   $("volrow").classList.toggle("off", !$("sfx").checked);
   $("sfxtrow").classList.toggle("off", !$("sfx").checked);
+  $("sfxoff").classList.toggle("hid", $("sfx").checked);
   $("sfxv").style.setProperty("--p", $("sfxv").value + "%");
 };
 paintVol();
@@ -37,6 +38,8 @@ $("sfx").onchange = () => {
     sfx("right");
   }
 };
+/* on the Sound page, whose rows are dimmed while the Sounds switch on the first page is off */
+$("sfxon").onclick = () => $("sfx").click();
 $("sfxt").onchange = () => LS.set("sfxt", $("sfxt").checked ? "1" : "0");
 let volT = 0;
 $("sfxv").oninput = () => {

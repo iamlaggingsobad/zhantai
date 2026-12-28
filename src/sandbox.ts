@@ -1349,7 +1349,7 @@ async function sbxUnlocked(): Promise<boolean> {
   return false;
 }
 
-/* the way in: a button under Settings › Help and about, and a red pill on screen while the sandbox is on */
+/* the way in: a row in Settings › Testing, and a red pill on screen while the sandbox is on */
 async function sbxInit() {
   /* a sandbox left on stays visible, so it can always be left (and sync resumed), even after the unlock expires */
   if (!SBX || (!(await sbxUnlocked()) && !sbxOn())) {
@@ -1364,18 +1364,19 @@ async function sbxInit() {
   if (sbxOn()) {
     sbxWatchSync();
   }
-  const pv = document.getElementById("setpv");
-  if (pv && !document.getElementById("setsbx")) {
+  if (!document.getElementById("setsbx")) {
     const b = document.createElement("button");
-    b.className = "ob";
+    b.className = "snr";
     b.id = "setsbx";
     b.type = "button";
-    b.textContent = "Sandbox (testing)";
+    b.innerHTML = '<span class="zi" lang="zh-TW" aria-hidden="true">測</span><span class="snr-t"><b>Sandbox</b><small>Only on test builds</small></span>' + ic("chev").replace('class="i"', 'class="i chv"');
     b.onclick = () => {
       closeSettings();
       void sbxOpen();
     };
-    pv.after(b);
+    $("tsgr").prepend(b);
+    $("tsgr").classList.remove("hid");
+    $("tsgh").classList.remove("hid");
   }
   if (sbxOn() || SBX_DT) {
     const p = document.createElement("button");

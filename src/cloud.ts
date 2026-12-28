@@ -894,7 +894,6 @@ function paintAcct(msg?: string) {
   box.classList.toggle("hid", !clOn());
   if (!clOn()) {
     paintAcctCard("Keep your progress safe", "Save a backup file");
-    $("sum-sync").textContent = "Backup file";
     return;
   }
   const u = clUser();
@@ -919,11 +918,9 @@ function paintAcct(msg?: string) {
     $("acs").textContent = msg || (!navigator.onLine ? "Offline. Changes sync when you’re back online." : last ? "Synced " + ago(last) + (clDirty() ? ". New changes waiting." : ".") + (LS.get("clSkew", "0") === "1" ? " Your device clock looks wrong." : "") : "Not synced yet.");
     const when = !navigator.onLine ? "Offline" : last ? "Synced " + ago(last) : "Not synced yet";
     $("acs2").textContent = last ? "Last synced " + ago(last) : "Not synced yet";
-    paintAcctCard($("acn").textContent || "Signed in", when + (last && navigator.onLine ? " · progress safe on every device" : ""));
-    $("sum-sync").textContent = "Account, backup file";
+    paintAcctCard($("acn").textContent || "Signed in", when);
   } else {
     paintAcctCard("Keep your progress safe", "Sign in or use a sync code");
-    $("sum-sync").textContent = "Sign in, sync code, backup file";
     $("acs").textContent = msg || "";
     $("gbtn").classList.toggle("hid", !CL.gid);
     $("acnog").innerHTML = CL.gid ? "<b>No Google account?</b> Use a sync code: one code links all your devices." : "Use a sync code: one code links all your devices.";

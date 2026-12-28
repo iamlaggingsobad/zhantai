@@ -161,8 +161,8 @@ test("the guide: two taps from Settings, eight chapters on a line, read ones mar
   await page.waitForSelector("#sp-guide:not(.hid)");
   assert.equal(await page.locator("#gdl li.rd").count(), 2);
   assert.match(await page.innerText("#gdgo"), /^Continue: Depart, lessons and reviews/);
-  const w = await page.evaluate(() => document.querySelector("#sp-guide").getBoundingClientRect().width);
-  assert.ok(w <= 520, "a centred column on a computer: " + w);
+  const w = await page.evaluate(() => document.querySelector("#gdl").getBoundingClientRect().width);
+  assert.ok(w <= 600, "no wider than a page's rows on a computer: " + w);
   await page.click('#gdl [data-go="g5"]');
   await page.waitForSelector("#sp-g5:not(.hid)");
   assert.equal(await page.locator("#sp-g5 .gd-tn li").count(), 5, "the five tones");
@@ -170,7 +170,7 @@ test("the guide: two taps from Settings, eight chapters on a line, read ones mar
   await page.click("#setbk");
   await page.click("#gdtips");
   assert.equal(await page.evaluate(() => localStorage.getItem("tipx") + "|" + localStorage.getItem("tips")), "0|");
-  await page.click("#setbk");
+  assert.equal(await page.isVisible("#setbk"), false, "a computer has the list beside it: no way back needed");
   assert.match(await page.innerText("#sum-guide"), /3 of 8 read/);
   await page.click('#sp-main [data-go="guide"]');
   await page.click('#gdl [data-go="g2"]');

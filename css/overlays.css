@@ -160,9 +160,7 @@ html[data-py=b] .tkey .rb{line-height:1.2}
 .code-acts{margin-top:12px;flex-wrap:wrap}
 #cdlgb{margin:10px 0 0;color:var(--mut);font-size:14.5px;line-height:1.5}
 
-/* ---------- Settings pages (phase 8): first page with the account card and a row per group, a page per group ---------- */
-#set .sh-h h2{font-family:var(--sans);font-weight:700;font-size:19px;font-variation-settings:normal}
-#set .sh-h .ib{width:44px;height:44px}
+/* ---------- Settings pages: the first page with the account card and groups of rows, a page per row that needs one ---------- */
 #setbk{margin-left:-8px}
 .spg{display:flex;flex-direction:column;gap:10px;animation:rise .28s var(--ease) both}
 .spg .sg{animation:none;background:var(--card);border-color:var(--rule);border-radius:10px}
@@ -176,50 +174,11 @@ html[data-py=b] .tkey .rb{line-height:1.2}
 .sac-t b{font-size:16.5px;font-weight:700}
 .sac-t small,.snr-t small{font-size:13px;line-height:1.35;color:var(--mut)}
 .chv{width:18px;height:18px;color:var(--empty)}
-.sg-nav{padding:0 14px}
 .snr{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 0;border:0;background:none;color:var(--ink);text-align:left;cursor:pointer;font:inherit}
 .snr+.snr{border-top:1px solid var(--rule2)}
 .snr>.zi{font:900 14px/1 var(--tc);color:var(--ln-tx);width:2em;height:2em;border-radius:6px}
 .snr-t b{font-size:15.5px;font-weight:600}
 .snr:focus-visible,.sacc:focus-visible{outline:3px solid var(--ln-soft);outline-offset:2px}
-/* compact Settings (canvas G1/G2): the sheet comes up to 40px from the top with 18px corners, a 50px header with a plain
-   close ×, 50px rows in one card per group, 28px icon tiles, 11px group labels, a smaller Look switch, goal stepper and toggle */
-@media (max-width:899px){
-  #set .sh-p{height:calc(100dvh - 40px);max-height:none;border-radius:18px 18px 0 0;border:0;border-top:1px solid var(--rule)}}
-#set .sh-h{min-height:50px;padding:6px 16px 0;border-bottom:0}
-#set .sh-h h2{font-size:20px}
-#set .sh-h .ib{width:36px;height:36px;border:0;background:none;color:var(--mut)}
-#setx{position:relative;margin-right:-8px}
-/* a 44px target round the small buttons */
-#setx::after{content:"";position:absolute;inset:-4px}
-#set .sh-b{padding-top:4px;gap:10px}
-/* phone: Update ready at the top of Settings (PC has it in the sidebar) */
-@media (min-width:1024px){#updr{display:none}}
-#sp-main .sp-gh{margin:4px 2px -4px;font-size:11px;line-height:1;letter-spacing:.08em}
-#sp-main .sacc{gap:11px;min-height:50px;padding:6px 12px;border-radius:14px}
-#sp-main .sav{width:28px;height:28px;font-size:13px}
-#sp-main .sac-t b,#sp-main .snr-t b{font-size:15px;font-weight:600;line-height:1.25}
-#sp-main .sac-t small,#sp-main .snr-t small{font-size:12px;line-height:1.35}
-#sp-main .chv{width:16px;height:16px;color:var(--mut)}
-#sp-main .sg{padding:0;border-radius:14px}
-#sp-main .sg-nav{padding:0}
-#sp-main .snr{gap:11px;min-height:50px;padding:6px 12px}
-#sp-main .snr+.snr{border-top-color:var(--rule)}
-#sp-main .snr>.zi{width:28px;height:28px;border:0;border-radius:8px;background:var(--ln-soft);color:var(--ln-tx);font:900 13px/1 var(--tc)}
-#sp-main .sg-top .sg-r,#sp-main .sg-top .sw{min-height:50px;padding:6px 12px}
-#sp-main .sg-top :is(.sw,.sg-r)+:is(.sw,.sg-r){border-top-color:var(--rule)}
-#sp-main .sg-top .sg-r>span,#sp-main .sg-top .sw>span{font-size:15px;font-weight:600;line-height:1.25}
-#sp-main .sg-top small{font-size:12px;font-weight:400;line-height:1.35}
-#thseg,#mtseg{gap:0;border:1px solid var(--rule);border-radius:9px;overflow:hidden}
-#thseg label,#mtseg label{padding:7px 10px;border:0;border-radius:0;background:none;color:var(--mut)}
-#thseg label+label,#mtseg label+label{border-left:1px solid var(--rule)}
-#thseg small,#mtseg small{font:600 12.5px/1 var(--sans)}
-#thseg label:has(input:checked),#mtseg label:has(input:checked){background:var(--ln);color:var(--on-ln)}
-#sp-main .step.sm{width:auto;height:32px;padding:0;border-radius:9px;background:none}
-#sp-main .step.sm .ib{position:relative;width:32px;height:30px;color:var(--ink)}
-#sp-main .step.sm .ib::after{content:"";position:absolute;inset:-7px -6px}
-#sp-main .step.sm .ib .i{width:15px;height:15px}
-#sp-main .step.sm b{width:30px;flex:none;font:700 14px/1 var(--sans)}
 /* when words come back: two choice cards */
 .scard{display:flex;flex-direction:column;gap:8px}
 .scard label{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1.5px solid var(--rule);border-radius:10px;background:var(--card);cursor:pointer}
@@ -230,9 +189,6 @@ html[data-py=b] .tkey .rb{line-height:1.2}
 .scard input:focus-visible{outline:3px solid var(--ln-soft);outline-offset:2px}
 .scard b{display:block;font-size:15.5px}
 .scard small{display:block;margin-top:2px;font-size:13px;line-height:1.4}
-.sadv{margin-top:6px}
-.sadv>summary{padding:10px 2px;font-weight:600;color:var(--mut);cursor:pointer;min-height:44px}
-.sadv[open]>summary{margin-bottom:6px}
 .sgp{padding:14px}
 .sgp p{margin:0 0 12px}
 .sgp .fh{margin:0 0 10px}
@@ -269,12 +225,85 @@ html[data-py=b] .tkey .rb{line-height:1.2}
 .sab-tip b{font:900 15px/1 var(--tc);color:var(--ink);margin-right:4px}
 .sab .ob{margin-top:14px}
 .sab .ob.busy{opacity:.65;pointer-events:none}
-#sp-new .sg{padding-top:4px}
 @media (min-width:1024px){
   .syc,.syd{max-width:380px;margin:0 auto;width:100%}}
 .rm .spg{animation:none}
 .sgp .fh{border-top:0;padding-top:0;margin-top:0}
 .acct .dact{display:flex;gap:20px;margin-top:10px}
+/* The look (2026-12-28): plain groups of rows on the design rules' sizes.
+   A phone keeps the sheet of pages, coming up to 40px from the top; a computer shows the list with its page beside it, in
+   the shape Edit card has */
+@media (max-width:899px){
+  #set .sh-p{height:calc(100dvh - 40px);max-height:none;border-radius:18px 18px 0 0;border:0;border-top:1px solid var(--rule)}}
+/* phone: Update ready at the top of Settings (PC has it in the sidebar) */
+@media (min-width:1024px){#updr{display:none}}
+@keyframes setin{
+  from{opacity:0;transform:translateY(12px)}}
+/* 設定 stands by the title on the first page only */
+.set-l,#setp:not([data-pg=main]) .sh-h h2 .tzh{display:none}
+#set .sh-h h2,.set-l{font:700 var(--fs-xl)/1.25 var(--sans);font-size-adjust:.52}
+#set .sh-h .tzh{margin-left:var(--sp-2);font:700 var(--fs-sm)/1 var(--tc);color:var(--mut)}
+#set .sh-h{min-height:60px;padding:6px var(--sp-4) 0;border-bottom:0;gap:var(--sp-2)}
+#set .sh-h .ib{width:44px;height:44px;border:0;background:none;color:var(--mut)}
+#setx{margin-right:-12px}
+#set .sh-b{padding:var(--sp-1) var(--sp-4) calc(var(--sp-5) + env(safe-area-inset-bottom))}
+.spg{gap:var(--sp-2)}
+#set .sp-gh{margin:var(--sp-4) var(--sp-1) 0;font:700 var(--fs-sm)/1.3 var(--sans);letter-spacing:0;text-transform:none;color:var(--mut)}
+#set .spg:not(#sp-main)>.sp-gh:first-child{margin-top:0}
+#set .sg{border-radius:var(--r-lg);border-color:var(--rule);background:var(--card);overflow:hidden}
+/* a card of rows; the guide's and the forms' cards keep room round their words */
+#set .sg:not([class*="gd-"],.sgp){padding:0}
+#set .sgp{padding:var(--sp-4);box-shadow:none}
+#set .sacc{min-height:64px;gap:var(--sp-3);padding:var(--sp-2) var(--sp-3);border-radius:var(--r-lg)}
+#sp-main .sav{width:40px;height:40px;font-size:var(--fs-lg)}
+#set .sg>:is(.snr,.sw,.sg-r,.vol){min-height:56px;padding:var(--sp-2) var(--sp-3);gap:var(--sp-3);border:0;border-radius:0}
+#set .sg>*+:is(.snr,.sw,.sg-r){border-top:1px solid var(--rule)}
+#set .sg>.hid:first-child+*{border-top:0}
+#set .sgp>:is(.snr,.sw){padding-inline:0}
+#set :is(.snr-t b,.sac-t b),#set :is(.sw,.sg-r)>span{font:700 var(--fs-md)/1.3 var(--sans);font-size-adjust:.52}
+#set .sg :is(.sw,.sg-r)>span small,#set :is(.snr-t,.sac-t) small{display:block;margin-top:2px;font:400 var(--fs-sm)/1.35 var(--sans);font-size-adjust:.52;color:var(--mut)}
+#set .snr>.zi{width:32px;height:32px;border:0;border-radius:var(--r-md);background:var(--ln-soft);color:var(--ln-tx);font:900 var(--fs-sm)/1 var(--tc)}
+#set .chv{width:16px;height:16px;color:var(--mut)}
+@media (hover:hover){#set .snr:hover{background:var(--ln-soft)}}
+#set :is(.snr,.sacc,.ib,.lnk):focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+/* one joined switch for every either-or, 44px to the finger */
+#set .seg-s{gap:0;flex:none;border:1px solid var(--rule);border-radius:var(--r-md);overflow:hidden}
+#set .seg-s label{min-height:36px;padding:0 var(--sp-3);border:0;border-radius:0;background:none;color:var(--mut)}
+#set .seg-s label+label{border-left:1px solid var(--rule)}
+#set .seg-s label:has(input:checked){background:var(--ln);color:var(--on-ln)}
+#set .seg-s small{font:700 var(--fs-sm)/1 var(--sans);font-size-adjust:.52}
+#set .step.sm{flex:none;width:auto;height:36px;padding:0;border-radius:var(--r-md);background:none}
+#set .step.sm .ib{position:relative;width:36px;height:34px}
+#set .step.sm .ib::after{content:"";position:absolute;inset:-5px -4px}
+#set .step.sm .ib .i{width:16px;height:16px}
+#set .step.sm b{min-width:40px;flex:none;font:700 var(--fs-md)/1 var(--sans);font-size-adjust:.52}
+#set .scard label{border:1px solid var(--rule);border-radius:var(--r-lg);padding:var(--sp-3)}
+#set .scard label:has(input:checked){border-color:var(--ln);background:var(--ln-soft)}
+#set .scard b{font-size:var(--fs-md)}
+#set .scard small{font-size:var(--fs-sm)}
+#set .vol .nmz{font:700 var(--fs-md)/1.3 var(--sans);font-size-adjust:.52;color:var(--ink)}
+#set .off{opacity:.45}
+#set .sh-n{font-size:var(--fs-sm);margin:0 var(--sp-1)}
+#set .wnl{padding:0 var(--sp-3)}
+/* the choice under its words on a phone */
+@media (max-width:1023.98px){#set .sg>.sg-r.wr{flex-wrap:wrap}#set .wr>span{flex:1 1 100%}#set .wr .seg-s{flex:1}}
+@media (min-width:1024px){
+  #set.sheet{align-items:center;justify-content:center;padding:24px}
+  #set .sh-p{display:grid;grid-template-rows:auto minmax(0,1fr);width:100%;max-width:1040px;height:min(720px,100%);max-height:none;border:1px solid var(--rule);border-radius:var(--r-lg);overflow:hidden;animation-name:setin}
+  #set .sh-h{display:grid;grid-template-columns:360px auto minmax(0,1fr) auto;gap:0;min-height:60px;padding:0 var(--sp-5) 0 0}
+  .set-l{display:block;padding-left:var(--sp-5)}
+  #set .sh-h h2{padding-left:var(--sp-5);font-size:var(--fs-lg)}
+  #setbk{margin:0 -20px 0 var(--sp-3)}
+  #set .sh-b{display:grid;grid-template-columns:360px minmax(0,1fr);gap:0;padding:0;overflow:hidden}
+  #sp-main.spg{padding:var(--sp-1) var(--sp-4) var(--sp-5);border-right:1px solid var(--rule)}
+  .spg{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:var(--sp-1) var(--sp-5) var(--sp-5)}
+  #set .spg:not(#sp-main){max-width:none;margin:0}
+  #set .spg:not(#sp-main)>:not(.syc,.syd){max-width:600px}
+  #set :is(.snr,.sacc)[aria-current]{background:var(--ln-soft)}
+  #set [aria-current] .snr-t b{color:var(--ln-tx)}
+  #set [aria-current] .zi{background:var(--ln);color:var(--on-ln)}
+  #sp-main .chv{display:none}
+}
 /* ---------- beginner's guide: Settings > Beginner's guide, chapters on a mini line ---------- */
 .gd-i,.gd-x{margin:0 2px;color:var(--mut);font-size:15px;line-height:1.5}
 .gd-x{color:var(--ink)}

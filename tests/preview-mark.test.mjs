@@ -64,8 +64,8 @@ test("the preview link is marked Zhàntái Next, with its own name, icons and a 
   await page.reload();
   assert.equal(await page.isVisible("#pvbar"), false, "still hidden after a reload");
   await page.evaluate(() => openSettings());
-  await page.evaluate(() => setPage("help"));
-  assert.equal((await page.textContent("#setpv")).trim(), "Show preview strip");
+  assert.equal(await page.isVisible("#tsgr"), true, "Testing, on test builds");
+  assert.equal(await page.isChecked("#setpv"), false);
   await page.click("#setpv");
   assert.ok(await page.isVisible("#pvbar"), "Settings brings it back");
   assert.equal(await page.evaluate(() => document.querySelector('meta[name="theme-color"]').content), "#ffd100");
@@ -88,6 +88,7 @@ test("the live address shows plain Zhàntái, with no strip", async () => {
   assert.notEqual(m.bar2, "#ffd100");
   /* Settings: version and the build it came from */
   await page.evaluate(() => openSettings());
+  assert.equal(await page.isVisible("#tsgr"), false, "no Testing group on live");
   assert.match(await page.textContent("#setv"), /^Zhàntái · v\d+\.\d+\.\d+ \(\S+\)$/);
   assert.deepEqual(errors, []);
   /* the page may still be loading fonts and books through the `at` route: drop those, don't fail on them */

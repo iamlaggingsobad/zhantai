@@ -159,7 +159,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   draw.ts           "Draw after the answer": the ungraded stroke pad (and its stroke order) under each answer
   navigation.ts     Android / browser back button
   settings.ts       settings toggles, deck actions
-  settings-sheet.ts the Settings sheet: first page (account card, look, goal, sounds) and a page per group (Study plan, Pinyin and tones, Practice card, Sound, Sync and backup, What's new, Help and about, Beginner's guide)
+  settings-sheet.ts the Settings sheet: first page (account card, then groups: Learning, Look and sound, Lessons and book pages, Help, Testing) and a page per row (Study plan, Cards and answers, Pinyin and tones, Sound and motion, Full access, Beginner's guide, Send feedback, About and updates, Sync and backup); side by side on a computer
   save-file.ts      export / import save files
   deck-install.ts   installing the books: the list from decks/index.json, the files from the site
   cloud.ts          accounts (Sign in with Google, or a sync code with its QR link) and syncing progress with the server
@@ -170,7 +170,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   book-audio.ts     Book audio: a play button at each recording's mark on a book page, a player (skip, a bar to drag, speed, repeat, lock screen) that goes on through page turns, and "Download this book" (every recording of a book, for offline)
   feedback.ts       Settings › Send feedback: message, screenshot, app details; waits offline, sent to the server's /feedback
   (changelog.js     every version's changes, for What's new: made by the build from CHANGELOG.md)
-  whats-new.ts      the "Updated to …" note after an update, and Settings › What's new
+  whats-new.ts      the "Updated to …" note after an update, and Settings › About and updates (What's new)
   preview.ts        marks the preview link (next-…, pr-N-…): "Zhàntái Next", its own icons, a gold strip with
                     the version and build. Same build as live, so it checks its own address
   ios-tip.ts        on an iPhone's browser, a one-time tip to add the app to the Home Screen (Safari can delete

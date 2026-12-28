@@ -72,48 +72,49 @@
       <button class="btn rdgo" id="rdgo" type="button">Depart</button>
     </div></div></div>
 <div id="set" class="sheet hid" role="dialog" aria-modal="true" aria-labelledby="sett"><div class="sh-p" id="setp">
-  <header class="sh-h"><button class="ib hid" id="setbk" type="button" data-i="back" aria-label="Back to Settings"></button><h2 id="sett">Settings</h2><button class="ib" id="setx" type="button" data-i="x" aria-label="Close settings"></button></header>
+  <header class="sh-h"><b class="set-l">Settings<span class="tzh" lang="zh-TW">設定</span></b><button class="ib hid" id="setbk" type="button" data-i="back" aria-label="Back to Settings"></button><h2><span id="sett">Settings</span><span class="tzh" lang="zh-TW">設定</span></h2><button class="ib" id="setx" type="button" data-i="x" aria-label="Close settings"></button></header>
   <div class="sh-b">
     <div class="spg" id="sp-main" data-t="Settings">
     <button class="upc hid" id="updr" type="button"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg><span class="upc-t"><b><span lang="zh-TW">新版</span> Update ready</b><small>Tap to reload</small></span></button><button class="sacc" id="sacc" type="button" data-go="sync"><span class="sav" id="sav" aria-hidden="true">同</span><span class="sac-t"><b id="san">Keep your progress safe</b><small id="sas">Sign in or use a sync code</small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button>
-    <section class="sg sg-top" aria-label="Look, reduce motion, goal, sounds and page turn">
-      <div class="sg-r"><span>Look</span><div class="seg seg-s" id="thseg"><label><input type="radio" name="th" value="system"><small>Auto</small></label><label><input type="radio" name="th" value="light"><small>Light</small></label><label><input type="radio" name="th" value="dark"><small>Dark</small></label></div></div>
-      <div class="sg-r"><span>Reduce motion<small>On helps a slow phone</small></span><div class="seg seg-s" id="mtseg"><label><input type="radio" name="mt" value="auto"><small>Auto</small></label><label><input type="radio" name="mt" value="less"><small>On</small></label></div></div>
-      <div class="sg-r"><span>Daily goal<small>Answers a day</small></span><div class="step sm"><button class="ib" id="sgm" type="button" data-i="minus" aria-label="Lower goal"></button><b id="sgv"></b><button class="ib" id="sgp" type="button" data-i="plus" aria-label="Raise goal"></button></div></div>
-      <label class="sw"><span>Sounds<small>Answers, stamps and the ride</small></span><input type="checkbox" id="sfx" checked></label>
-      <label class="sw hid" id="bpflr"><span>Page turn<small>Book pages turn like paper</small></span><input type="checkbox" id="bpflip" checked></label></section>
     <h3 class="sp-gh">Learning</h3>
-    <nav class="sg sg-nav" aria-label="Learning">
+    <section class="sg">
+      <div class="sg-r"><span>Daily goal<small>Answers a day</small></span><div class="step sm"><button class="ib" id="sgm" type="button" data-i="minus" aria-label="Lower goal"></button><b id="sgv"></b><button class="ib" id="sgp" type="button" data-i="plus" aria-label="Raise goal"></button></div></div>
       <button class="snr" type="button" data-go="plan"><span class="zi" lang="zh-TW" aria-hidden="true">程</span><span class="snr-t"><b>Study plan</b><small id="sum-plan"></small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button>
-      <button class="snr" type="button" data-go="py"><span class="zi" lang="zh-TW" aria-hidden="true">拼</span><span class="snr-t"><b>Pinyin and tones</b><small id="sum-py"></small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button>
-      <button class="snr" type="button" data-go="card"><span class="zi" lang="zh-TW" aria-hidden="true">卡</span><span class="snr-t"><b>Practice card</b><small id="sum-card"></small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button>
-      <button class="snr" type="button" data-go="snd"><span class="zi" lang="zh-TW" aria-hidden="true">音</span><span class="snr-t"><b>Sound</b><small id="sum-snd"></small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button>
-      <button class="snr" type="button" id="obagain"><span class="zi" lang="zh-TW" aria-hidden="true">起</span><span class="snr-t"><b>Set up again</b><small>What to learn first, your book, words a day</small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button></nav>
-    <h3 class="sp-gh">App</h3>
-    <nav class="sg sg-nav" aria-label="App">
+      <button class="snr" type="button" data-go="card"><span class="zi" lang="zh-TW" aria-hidden="true">卡</span><span class="snr-t"><b>Cards and answers</b><small id="sum-card"></small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <button class="snr" type="button" data-go="py"><span class="zi" lang="zh-TW" aria-hidden="true">拼</span><span class="snr-t"><b>Pinyin and tones</b><small id="sum-py"></small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button></section>
+    <h3 class="sp-gh">Look and sound</h3>
+    <section class="sg">
+      <div class="sg-r"><span>Look</span><div class="seg seg-s" id="thseg"><label><input type="radio" name="th" value="system"><small>Auto</small></label><label><input type="radio" name="th" value="light"><small>Light</small></label><label><input type="radio" name="th" value="dark"><small>Dark</small></label></div></div>
+      <label class="sw"><span>Sounds<small>Answers, stamps and the ride</small></span><input type="checkbox" id="sfx" checked></label>
+      <button class="snr" type="button" data-go="snd"><span class="zi" lang="zh-TW" aria-hidden="true">音</span><span class="snr-t"><b>Sound and motion</b><small id="sum-snd"></small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button></section>
+    <!-- shown where there are accounts, or book pages to read (paintSettings) -->
+    <h3 class="sp-gh hid" id="bkgh">Lessons and book pages</h3>
+    <section class="sg hid" id="bkgr">
+      <button class="snr" type="button" data-go="req" id="reqrow"><span class="zi" lang="zh-TW" aria-hidden="true">申</span><span class="snr-t"><b>Full access</b><small id="sum-req"></small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <label class="sw hid" id="bpflr"><span>Page turn<small>Book pages turn like paper</small></span><input type="checkbox" id="bpflip" checked></label></section>
+    <h3 class="sp-gh">Help</h3>
+    <section class="sg">
       <button class="snr" type="button" data-go="guide"><span class="zi" lang="zh-TW" aria-hidden="true">導</span><span class="snr-t"><b>Beginner’s guide</b><small id="sum-guide">Eight short reads, about a minute each</small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button>
-      <button class="snr" type="button" data-go="sync"><span class="zi" lang="zh-TW" aria-hidden="true">同</span><span class="snr-t"><b>Sync and backup</b><small id="sum-sync">Account, backup file</small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button>
-      <button class="snr" type="button" data-go="new"><span class="zi" lang="zh-TW" aria-hidden="true">新</span><span class="snr-t"><b>What’s new</b><small id="sum-new"></small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <button class="snr" type="button" data-go="fb" id="setfb"><span class="zi" lang="zh-TW" aria-hidden="true">意</span><span class="snr-t"><b>Send feedback</b><small>Problems, ideas, questions</small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button>
-      <button class="snr" type="button" data-go="help"><span class="zi" lang="zh-TW" aria-hidden="true">助</span><span class="snr-t"><b>Help and about</b><small>Version, updates</small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button></nav>
+      <button class="snr" type="button" data-go="help"><span class="zi" lang="zh-TW" aria-hidden="true">新</span><span class="snr-t"><b>About and updates</b><small id="sum-new"></small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button></section>
+    <!-- test builds only: the preview strip's switch (Next, phone previews) and the sandbox (sandbox.ts adds its row) -->
+    <h3 class="sp-gh hid" id="tsgh">Testing</h3>
+    <section class="sg hid" id="tsgr">
+      <label class="sw hid" id="setpvr"><span>Preview strip<small>Off: see the app as it looks live</small></span><input type="checkbox" id="setpv"></label></section>
     </div>
     <div class="spg hid" id="sp-plan" data-t="Study plan">
-    <h3 class="sp-gh">When words come back</h3>
-    <div class="scard" id="scseg" role="radiogroup" aria-label="When words come back"><label><input type="radio" name="sched" value="fsrs"><span><b>Smart</b><small>Learns how well you remember each word. Recommended.</small></span></label><label><input type="radio" name="sched" value="simple"><span><b>Simple</b><small>Fixed steps: 1 day, 3 days, a week…</small></span></label></div>
     <h3 class="sp-gh">Each day</h3>
     <section class="sg">
       <label class="sw"><span>Learn new words<small>Off: reviews only.</small></span><input type="checkbox" id="ln" checked></label>
       <div class="sg-r" id="nwrow"><span>New words a day</span><div class="step sm"><button class="ib" id="nwm" type="button" data-i="minus" aria-label="Fewer new words a day"></button><b id="nwv"></b><button class="ib" id="nwp" type="button" data-i="plus" aria-label="More new words a day"></button></div></div>
       <label class="sw"><span>Reviews first<small>No new words while reviews are waiting.</small></span><input type="checkbox" id="rf" checked></label>
-      <label class="sw"><span>Introduce new words<small>Show a word card before you type it.</small></span><input type="checkbox" id="si" checked></label></section>
-    <h3 class="sp-gh">During a ride</h3>
-    <section class="sg">
-      <label class="sw"><span>Move on when right<small>Next word after one second. Tap the answer box to stay.</small></span><input type="checkbox" id="aa" checked></label>
       <div class="sg-r" id="nmrow" title="A name is never asked from its English alone: “a woman from Taiwan” fits several people."><span>People’s names<small>Last: at the end of each lesson.</small></span><div class="seg seg-s" id="nmseg"><label><input type="radio" name="names" value="n"><small>Learn</small></label><label><input type="radio" name="names" value="l"><small>Last</small></label><label><input type="radio" name="names" value="s"><small>Skip</small></label></div></div></section>
-    <details class="sadv" id="sadv"><summary>Advanced</summary>
+    <h3 class="sp-gh">When words come back</h3>
+    <div class="scard" id="scseg" role="radiogroup" aria-label="When words come back"><label><input type="radio" name="sched" value="fsrs"><span><b>Smart</b><small>Learns how well you remember each word. Recommended.</small></span></label><label><input type="radio" name="sched" value="simple"><span><b>Simple</b><small>Fixed steps: 1 day, 3 days, a week…</small></span></label></div>
     <section class="sg">
-      <div class="sg-r" id="rtrow"><span>Recall target<small id="rtn"></small></span><div class="step sm"><button class="ib" id="rtm" type="button" data-i="minus" aria-label="Lower recall target"></button><b id="rtv"></b><button class="ib" id="rtp" type="button" data-i="plus" aria-label="Raise recall target"></button></div></div>
-      <label class="sw" id="fcirow"><span>Introduce as a flashcard<small>See the word, flip it, then type it later in the ride.</small></span><input type="checkbox" id="fci"></label></section></details>
+      <div class="sg-r" id="rtrow"><span>Recall target<small id="rtn"></small></span><div class="step sm"><button class="ib" id="rtm" type="button" data-i="minus" aria-label="Lower recall target"></button><b id="rtv"></b><button class="ib" id="rtp" type="button" data-i="plus" aria-label="Raise recall target"></button></div></div></section>
+    <section class="sg">
+      <button class="snr" type="button" id="obagain"><span class="zi" lang="zh-TW" aria-hidden="true">起</span><span class="snr-t"><b>Set up again</b><small>What to learn first, your book, words a day</small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button></section>
     </div>
     <div class="spg hid" id="sp-py" data-t="Pinyin and tones">
     <section class="sg">
@@ -122,24 +123,35 @@
       <div class="tkey" id="tkey" aria-hidden="true"></div>
       <label class="sw"><span>Pinyin above the hanzi<small>Off: list them separately.</small></span><input type="checkbox" id="rb" checked></label></section>
     </div>
-    <div class="spg hid" id="sp-card" data-t="Practice card">
-    <h3 class="sp-gh">What you see</h3>
+    <div class="spg hid" id="sp-card" data-t="Cards and answers">
+    <h3 class="sp-gh">You answer with</h3>
     <section class="sg">
-      <label class="sw"><span>Show the other two fields<small>For the word and its example sentence.</small></span><input type="checkbox" id="sb" checked></label>
-      <label class="sw"><span>Show the example sentence<small>The word you type is blanked out.</small></span><input type="checkbox" id="sx" checked></label></section>
-    <h3 class="sp-gh">How you answer</h3>
+      <div class="sg-r wr"><span>Cards ask for<small>In every book. For one book, use Change ride on its line.</small></span><div class="seg seg-s" id="rkseg" role="radiogroup" aria-label="Cards ask for"><label><input type="radio" name="rk" value="h"><small>Hanzi</small></label><label><input type="radio" name="rk" value="p"><small>Pinyin</small></label><label><input type="radio" name="rk" value="e"><small>English</small></label></div></div>
+      <label class="sw"><span>Pick the hanzi<small>Choose from four instead of typing. No Chinese keyboard needed.</small></span><input type="checkbox" id="pk"></label></section>
+    <h3 class="sp-gh">On the card</h3>
     <section class="sg">
-      <div class="sg-r"><span>Cards ask for<small>In every book. For one book, use Change ride on its line.</small></span><div class="seg seg-s" id="rkseg" role="radiogroup" aria-label="Cards ask for"><label><input type="radio" name="rk" value="h"><small>Hanzi</small></label><label><input type="radio" name="rk" value="p"><small>Pinyin</small></label><label><input type="radio" name="rk" value="e"><small>English</small></label></div></div>
-      <label class="sw"><span>Pick the hanzi<small>Choose from four instead of typing. No Chinese keyboard needed.</small></span><input type="checkbox" id="pk"></label>
-      <label class="sw"><span>Write new words by hand<small>After a new word, draw its strokes once.</small></span><input type="checkbox" id="wr"></label>
-      <label class="sw"><span>Draw after the answer<small>After each answer, draw the word from memory, stroke by stroke. Practice only: not graded.</small></span><input type="checkbox" id="dr"></label></section>
+      <label class="sw"><span>Example sentence<small>The word you type is blanked out.</small></span><input type="checkbox" id="sx" checked></label>
+      <label class="sw"><span>Easy mode<small>Also shows the other two: hanzi, pinyin or English. Easier, but you remember less.</small></span><input type="checkbox" id="sb" checked></label></section>
+    <h3 class="sp-gh">After you answer</h3>
+    <section class="sg">
+      <label class="sw"><span>Move on when right<small>Next word after one second. Tap the answer box to stay.</small></span><input type="checkbox" id="aa" checked></label>
+      <label class="sw"><span>Draw the word<small>From memory, stroke by stroke. Not graded.</small></span><input type="checkbox" id="dr"></label></section>
+    <h3 class="sp-gh">New words</h3>
+    <section class="sg">
+      <label class="sw"><span>Show the word first<small>A word card before you type it.</small></span><input type="checkbox" id="si" checked></label>
+      <label class="sw" id="fcirow"><span>Flip it as a flashcard<small>See the word, flip it, then type it later in the ride.</small></span><input type="checkbox" id="fci"></label>
+      <label class="sw"><span>Write it by hand<small>Draw its strokes once.</small></span><input type="checkbox" id="wr"></label></section>
     </div>
-    <div class="spg hid" id="sp-snd" data-t="Sound">
+    <div class="spg hid" id="sp-snd" data-t="Sound and motion">
+    <h3 class="sp-gh">Sound</h3>
     <section class="sg">
       <label class="vol" id="volrow"><span class="nmz">Volume</span><input type="range" id="sfxv" min="0" max="100" step="5" aria-label="Sound effect volume"></label>
-      <label class="sw" id="sfxtrow"><span>Tap and menu sounds<small>Cards, switches, sheets and pages. Quieter than the answers.</small></span><input type="checkbox" id="sfxt" checked></label>
+      <label class="sw" id="sfxtrow"><span>Tap and menu sounds<small>Quieter than the answers.</small></span><input type="checkbox" id="sfxt" checked></label>
       <label class="sw"><span>Play the word’s audio<small>When each card appears.</small></span><input type="checkbox" id="ap" checked></label></section>
-    <p class="sh-n">All sounds follow the Sounds switch on the first page of Settings. Answer sounds stop the word’s audio and it plays after them; no sound plays while you record.</p>
+    <p class="sh-n hid" id="sfxoff">Sounds are off. <button class="lnk" type="button" id="sfxon">Turn on</button></p>
+    <h3 class="sp-gh">Motion</h3>
+    <section class="sg">
+      <div class="sg-r"><span>Reduce motion<small>On helps a slow phone</small></span><div class="seg seg-s" id="mtseg"><label><input type="radio" name="mt" value="auto"><small>Auto</small></label><label><input type="radio" name="mt" value="less"><small>On</small></label></div></div></section>
     </div>
     <div class="spg hid" id="sp-sync" data-t="Sync and backup">
     <div class="acct hid" id="acct">
@@ -159,7 +171,7 @@
       <div class="brow"><button class="ob" id="exp" type="button" data-i="download">Save a backup</button><button class="ob" id="imb" type="button" data-i="upload">Restore</button></div>
       <div class="bk-st" id="bks" aria-live="polite"></div>
       <input type="file" id="imf" accept=".json" class="hid">
-      <div class="dact"><button class="lnk" id="mrg" type="button">Merge duplicate decks</button></div></section>
+      <div class="dact"><button class="lnk" id="mrg" type="button">Merge duplicate books</button></div></section>
     </div>
     <div class="spg hid" id="sp-code" data-t="Use a sync code">
     <form class="syc" id="scf" autocomplete="off"><span class="syc-z" aria-hidden="true">碼</span><h3 class="sy-h">Enter your code</h3>
@@ -173,10 +185,7 @@
     <div class="syd"><svg class="seal syd-s" aria-hidden="true"><use href="#logo"/></svg><h3 class="sy-h" id="sydt">Welcome back</h3><p id="sydp"></p>
       <button class="btn" id="sydgo" type="button">Go to Home</button></div>
     </div>
-    <div class="spg hid" id="sp-new" data-t="What’s new">
-    <section class="sg" id="wnset"><div class="wnl" id="wnl"></div></section>
-    </div>
-        <div class="spg hid" id="sp-guide" data-t="Beginner’s guide">
+    <div class="spg hid" id="sp-guide" data-t="Beginner’s guide">
     <p class="gd-i">Eight short reads, about a minute each. Open it any time from Settings.</p>
     <ol class="sg gd-l" id="gdl" aria-label="Chapters"></ol>
     <button class="btn gd-go" type="button" id="gdgo"></button>
@@ -227,7 +236,7 @@
     <div class="spg hid gd-pg" id="sp-g7" data-t="Hanzi, pinyin or English"><p class="gd-of">07 of 08</p>
     <p class="gd-x">You choose what you type for each line, in Change ride on the line’s page.</p>
     <ul class="sg gd-md"><li><b class="gd-z" lang="zh-TW">字</b><span><b>Hanzi</b>See the pinyin and meaning, type the characters. Needs a Chinese keyboard, or turn on Pick the hanzi.</span></li><li><b class="gd-z" lang="zh-TW">拼</b><span><b>Pinyin</b>See <span lang="zh-TW">老師</span>, type lao3 shi1.</span></li><li><b class="gd-z">A</b><span><b>English</b>See <span lang="zh-TW">老師</span>, type teacher.</span></li></ul>
-    <p class="gd-x sm">Pick more than one to type them together. To change every line at once: Settings, Practice card.</p>
+    <p class="gd-x sm">Pick more than one to type them together. To change every line at once: Settings, Cards and answers.</p>
     <button class="btn gd-nx" type="button" data-gnext="g8">Next: Sign in and invites</button>
     </div>
     <div class="spg hid gd-pg" id="sp-g8" data-t="Sign in and invites"><p class="gd-of">08 of 08</p>
@@ -263,11 +272,11 @@
       <p class="fb-st" id="fbst" aria-live="polite"></p>
     </form>
     </div>
-<div class="spg hid" id="sp-help" data-t="Help and about">
-    <nav class="sg sg-nav" aria-label="Help"><button class="snr" type="button" data-go="guide"><span class="zi" lang="zh-TW" aria-hidden="true">導</span><span class="snr-t"><b>Beginner’s guide</b><small id="sum-guide2">Eight short reads, about a minute each</small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button></nav>
+<div class="spg hid" id="sp-help" data-t="About and updates">
     <div class="sab"><svg class="logo-s" aria-hidden="true"><use href="#logo"/></svg><span class="sab-n"><b lang="zh-TW">站臺</b><i aria-hidden="true"></i><span>Zhàntái</span></span><p class="sab-tg"><b lang="zh-TW">你的中文月台</b>Your platform to Taiwan Mandarin</p><p class="sab-tip"><b lang="zh-TW">臺 = 台</b> Same character, 臺 is the formal form.</p><span class="vb" role="note"><b class="vb-z" lang="zh-TW">版本</b><span class="vb-v"></span></span><p class="sh-v" id="setv"></p>
-      <button class="ob" id="setupd" type="button" data-i="reset">Update app</button>
-      <button class="ob hid" id="setpv" type="button" data-i="eye">Hide preview strip</button></div>
+      <button class="ob" id="setupd" type="button" data-i="reset">Update app</button></div>
+    <h3 class="sp-gh" id="wngh">What’s new</h3>
+    <section class="sg" id="wnset"><div class="wnl" id="wnl"></div></section>
     </div>
   </div></div></div>
 <div id="splash" class="splash" aria-hidden="true"><svg class="sp-mark"><use href="#mark"/></svg><b class="sp-zh">站臺</b><span class="sp-en">Zhàntái</span><div class="sp-bar"><i></i></div><small>Loading words</small></div>

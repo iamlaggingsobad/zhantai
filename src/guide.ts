@@ -155,7 +155,7 @@ async function guideCard() {
     const body = pick && L.length === 1 ? tipText("Tap the characters for this word. On a computer, the keys ", ["b", "1"], " to ", ["b", "4"], " work too.")
       : L.length > 1 ? tipText("Type each part it asks for, then press Check. Enter moves to the next box.")
       : L[0] === "p" ? tipText("Type the pinyin, with the tone as a number after each part: lao", ["tn3", "3"], " shi", ["tn1", "1"], " becomes ", ["tn3", "lǎo"], ["tn1", "shī"], ". Stuck? Press Hint.")
-      : L[0] === "h" ? tipText("Type the characters with a Chinese keyboard, then press Check. No Chinese keyboard? Turn on ", ["b", "Pick the hanzi"], " in Settings, Practice card.")
+      : L[0] === "h" ? tipText("Type the characters with a Chinese keyboard, then press Check. No Chinese keyboard? Turn on ", ["b", "Pick the hanzi"], " in Settings, Cards and answers.")
       : tipText("Type the meaning in English, then press Check. Stuck? Press Hint.");
     const r = await tipShow({ k: "type", at: $("ansbox"), kick: kick(2), title: pick && L.length === 1 ? "Pick the characters" : "Type what you hear and see", body, go: "Next tip" });
     if (r === "skip" || !quizOn()) {

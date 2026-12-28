@@ -57,7 +57,7 @@ test("tone colours and zhuyin: pinyin gets per-tone classes; zhuyin mode spells 
 test("recall target: 90% by default, steps by 1 within 80–95%, with its hint; dimmed for the Simple scheduler", async () => {
   const { page, errors } = await openApp(app);
   await seed(page, { cards });
-  await page.evaluate(() => { openSettings("plan"); $("sadv").open = true; });
+  await page.evaluate(() => openSettings("plan"));
   await page.waitForTimeout(300);
   assert.equal(await page.innerText("#rtv"), "90%");
   assert.match(await page.innerText("#rtn"), /about 90% of words.*fewer reviews but more forgetting/);
@@ -93,7 +93,7 @@ test("recall target: 90% by default, steps by 1 within 80–95%, with its hint; 
 test("New words a day can't be changed while Learn new words is off", async () => {
   const { page, errors } = await openApp(app);
   await seed(page, { cards });
-  await page.evaluate(() => { openSettings("plan"); $("sadv").open = true; });
+  await page.evaluate(() => openSettings("plan"));
   await page.waitForTimeout(300);
   assert.deepEqual([await page.isDisabled("#nwm"), await page.isDisabled("#nwp")], [false, false]);
   await page.click("#ln", { force: true });
@@ -180,7 +180,7 @@ test("a backup whose recall target time is in the future never outranks a choice
   await restore();
   assert.equal(await page.evaluate(() => localStorage.getItem("ret")), "85", "nothing chosen here: taken");
   assert.ok(+(await page.evaluate(() => localStorage.getItem("retT"))) <= Date.now(), "its time is never in the future");
-  await page.evaluate(() => { openSettings("plan"); $("sadv").open = true; });
+  await page.evaluate(() => openSettings("plan"));
   await page.waitForTimeout(300);
   await page.click("#rtp");
   assert.equal(await page.evaluate(() => localStorage.getItem("ret")), "86");
