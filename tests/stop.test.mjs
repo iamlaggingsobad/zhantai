@@ -367,11 +367,11 @@ test("a test left half way is still there after another stop's test, and one kep
   await answer(page, false);
   await page.click("#lsb");
   await stop(page, "R22");
-  assert.match(await page.innerText("#lsm"), /2 of /, "goes on at its second question");
+  assert.equal(await page.evaluate(() => st.at), 1, "goes on at its second question");
   assert.equal(await page.evaluate(() => st.qs[st.at].it.q), q, "the same questions");
   await page.click("#lsb");
   await stop(page, "R22A");
-  assert.match(await page.innerText("#lsm"), /2 of /);
+  assert.equal(await page.evaluate(() => st.at), 1);
   assert.deepEqual(await page.evaluate(() => st.miss), [0], "with its wrong answer");
 
   // finished: only that one is forgotten
