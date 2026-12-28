@@ -1092,7 +1092,13 @@ test("Your lines, rows open in place: a tap opens a closed row, a tap on the ope
     await page.click("#tbtrip");
     await page.waitForFunction(() => homeNow.then(() => true));
     await openLines(page);
-    assert.deepEqual(await mapAt(page), { lit: "", at: "whole" });
+    /* the map is refitted a frame after its box has changed size */
+    let whole = await mapAt(page);
+    for (let i = 0; i < 20 && whole.at !== "whole"; i++) {
+      await page.waitForTimeout(100);
+      whole = await mapAt(page);
+    }
+    assert.deepEqual(whole, { lit: "", at: "whole" });
     /* Depart on a row that was only looked at rides that line */
     await row("b1").locator(".nm").click();
     await page.waitForTimeout(400);

@@ -2017,8 +2017,27 @@ function tripBack() {
   tm.lit = -1;
   paintLit();
   if (tm.view.w && $("tmap").clientWidth) {
+    backAt = sameView(tm.view, wholeView()) ? { ...tm.view } : null;
     drawMap();
   }
+}
+/** the whole map as Trip came up with it. Its rows are drawn after that, and on a phone make Your lines taller: a view nobody
+    has moved since is fitted above it again */
+let backAt: MMView | null = null;
+{
+  const ro = new ResizeObserver(() => requestAnimationFrame(() => {
+    if (!backAt || !trlDock() || !trlO || mvTo || tm.foc >= 0 || tm.selLine >= 0 || !$("tmap").clientWidth || !sameView(tm.view, backAt)) {
+      return;
+    }
+    const v = wholeView();
+    if (!sameView(v, backAt)) {
+      tm.view = v;
+      backAt = { ...v };
+      drawMap();
+    }
+  }));
+  ro.observe($("decks"));
+  ro.observe($("ghnew"));
 }
 
 document.addEventListener("pointerdown", e => {
