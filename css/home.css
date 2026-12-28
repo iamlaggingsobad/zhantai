@@ -133,6 +133,8 @@ html.rm .idc>.cd-f,html.rm .idc>.cd-b{transition:none}
 .cd-mx{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
 .cd-pv{flex:none;width:min(100%,300px);margin:0 auto}
 .cd-pv .cd-st{bottom:2px;width:58px}
+/* 300px wide there: the card's number would run into its line of text */
+.cd-pv .cd-nr{display:none}
 .cd-tabs{flex:none;display:flex;margin-top:8px;border-bottom:1px solid var(--rule)}
 .cd-tabs button{flex:1;min-height:44px;padding:0;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--mut);font:400 14px/1 var(--sans);cursor:pointer}
 .cd-tabs [aria-pressed=true]{border-color:var(--ln);color:var(--ink);font-weight:700}
@@ -174,6 +176,7 @@ html.rm .idc>.cd-f,html.rm .idc>.cd-b{transition:none}
   .cd-mx{grid-column:2}
   .cd-pv{width:100%}
   .cd-pv .cd-st{width:68px}
+  .cd-pv .cd-nr{display:block}
   .cd-sd>.cd-jk{margin-top:16px}
   .cd-tabs{margin-top:0}
   /* the room on the left is for the focus ring (5px), which the scrolling box would cut */

@@ -1018,6 +1018,8 @@ test("Your lines is a departure board: the book you ride first with Depart, the 
   });
   await books(page, [1, 2, 3], "b3");
   const rows = page.locator("#decks .deck");
+  /* trip() draws the rows again, a moment later */
+  await page.waitForFunction(() => homeNow.then(() => document.querySelectorAll("#decks .deck").length === 3));
   assert.deepEqual(await rows.evaluateAll(rs => rs.map(r => r.dataset.id)), ["b3", "b1", "b2"]);
   assert.match(await rows.nth(0).innerText(), /藍\s*3\s*板南線\s*Book 3[\s\S]*Lesson 1[\s\S]*Depart/);
   assert.match(await rows.nth(2).innerText(), /All stamped/);
