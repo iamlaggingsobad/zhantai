@@ -12,8 +12,9 @@ interface CarArt { pal: [string, string][]; far?: string; mid?: string; near?: s
 type CarStation = Partial<CarArt> & { view: string; keep?: boolean };
 
 /** where the train is. key: another one starts afresh, without a ride; to, from: station ids; gone, left: stops behind
-    and still ahead (0: at the platform); red, big, small: the board's words, until it has arrived */
-interface CarRide { key: string; to: string; from: string; gone: number; left: number; red: string; big: string; small: string; zh: string; en: string }
+    and still ahead (0: at the platform); red, big, small: the board's words, until it has arrived; part: the lesson part
+    they name, so another part's words slide in from its side (led.ts) */
+interface CarRide { key: string; part?: number; to: string; from: string; gone: number; left: number; red: string; big: string; small: string; zh: string; en: string }
 interface CarScene { el: HTMLElement; slides: { el: HTMLElement; sp: number; own: number }[] }
 
 const CAR_SP: Record<string, number> = { far: 14, mid: 46, near: 130 };
@@ -313,16 +314,23 @@ function carSet(r: CarRide, right = false) {
   const led = $("carled");
   if (led.dataset.t !== words) {
     led.dataset.t = words;
-    const [a, b, c] = led.children;
-    a.textContent = red;
-    b.textContent = big;
-    c.textContent = small;
-    if (here) {
-      // the news is read from the start, not half way across
-      led.classList.remove("led-run");
-      void led.offsetWidth;
-      led.classList.add("led-run");
-    }
+    const dir = was?.key === r.key ? Math.sign((r.part ?? 0) - (was.part ?? 0)) : 0;
+    // another part, or the news of arriving, is read from the start, not half way across
+    const anew = !!dir || here;
+    ledSlide($("carldw"), dir, () => {
+      const [a, b, c] = led.children;
+      a.textContent = red;
+      b.textContent = big;
+      c.textContent = small;
+      if (anew) {
+        led.classList.remove("led-run");
+      }
+    }, () => {
+      if (anew) {
+        void led.offsetWidth;
+        led.classList.add("led-run");
+      }
+    });
   }
   if (was?.key !== r.key) {
     if (r.to && r.left) {

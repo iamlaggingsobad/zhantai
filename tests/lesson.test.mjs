@@ -97,8 +97,8 @@ after(async () => {
   await app.close();
 });
 
-async function open(sub, allow = true, device = PHONE) {
-  const o = await openApp(app, { cloud: { api: api.url, googleClientId: api.clientId }, device });
+async function open(sub, allow = true, device = PHONE, opts = {}) {
+  const o = await openApp(app, { cloud: { api: api.url, googleClientId: api.clientId }, device, ...opts });
   await seed(o.page, { cards });
   await o.page.evaluate((c) => onGoogle({ credential: c }), await api.googleToken(sub));
   if (allow) {
@@ -148,6 +148,108 @@ test("dialogue: pinyin above words with 不's tone, toggles, a tapped word, the 
   assert.equal(await page.isVisible("#dk"), true);
   assert.deepEqual(errors, []);
   await context.close();
+});
+
+/** the board over a lesson, looked at in the page: its words, the copies going out, and how each one slides (px) */
+const signs = () => {
+  window.sign = () => {
+    const slide = (e) => e.getAnimations().map((a) => {
+      const x = a.effect.getKeyframes().map((k) => +/-?[\d.]+/.exec(k.transform)[0]);
+      return { ms: a.effect.getComputedTiming().duration, from: x[0], to: x.at(-1), dots: x.every((v) => v % 4 === 0), on: x.every((v, i) => !i || Math.abs(v - x.at(-1)) <= Math.abs(x[i - 1] - x.at(-1))) };
+    })[0];
+    const say = (e) => e.textContent.replace(/\s+/g, " ").trim();
+    return { words: say($("carled")), slide: slide($("carldw")), loop: $("carled").classList.contains("led-run"), old: [...document.querySelectorAll("#car .led-old")].map((e) => ({ words: say(e), hidden: e.getAttribute("aria-hidden"), ids: e.querySelectorAll("[id]").length, slide: slide(e) })) };
+  };
+  window.boxes = () => ["lshd", "lsm"].map((i) => $(i)).concat(document.querySelector(".car-b")).map((e) => JSON.stringify(e.getBoundingClientRect()));
+};
+const signRests = (page) => page.waitForFunction(() => !document.querySelector("#car .led-old"));
+
+test("the sign over a lesson: Next slides the new part's words in from the right, back from the left; the part itself is there at once", async () => {
+  const { page, context, errors } = await open("signs");
+  await page.evaluate(signs);
+  const rest = await page.evaluate(() => sign());
+  assert.match(rest.words, /對話一 Dialogue 1$/);
+  assert.deepEqual([rest.slide, rest.old, rest.loop], [undefined, [], true], "no slide when a lesson opens");
+  const on = await page.evaluate(() => {
+    const was = boxes();
+    $("lsnx").click();
+    return { ...sign(), part: document.querySelector("#lsm h2").textContent, next: $("lsnx").textContent, still: JSON.stringify(boxes()) === JSON.stringify(was) };
+  });
+  assert.match(on.words, /生詞一 Words 1$/);
+  assert.match(on.part, /生詞一/);
+  assert.equal(on.next, "Next: Practice", "the new part can be used straight away");
+  assert.equal(on.still, true, "the header, its board and the lesson under it stay where they are");
+  assert.equal(on.loop, false, "its own scrolling waits");
+  assert.equal(on.old.length, 1);
+  const { slide, ...old } = on.old[0];
+  assert.deepEqual(old, { words: rest.words, hidden: "true", ids: 0 });
+  assert.deepEqual([on.slide.ms, on.slide.to, slide.from], [400, 0, 0]);
+  assert.ok(on.slide.from > 0 && slide.to === -on.slide.from, "one behind the other: " + JSON.stringify([on.slide, slide]));
+  assert.ok(on.slide.dots && slide.dots, "whole dots");
+  assert.ok(on.slide.on && slide.on, "one way only");
+  assert.ok(await page.evaluate(() => Number(/-?[\d.]+/.exec($("carldw").getAnimations()[0].effect.getKeyframes()[0].transform)[0]) - $("carldw").offsetWidth) >= 24, "a small gap");
+  await signRests(page);
+  const done = await page.evaluate(() => sign());
+  assert.deepEqual([done.slide, done.loop], [undefined, true]);
+  assert.ok(await page.evaluate(() => $("carled").getAnimations()[0].currentTime) < 5000, "then it scrolls from the start, after its rest");
+  await page.click("#lsn button:nth-child(1)");
+  const back = await page.evaluate(() => sign());
+  assert.match(back.words, /對話一 Dialogue 1$/);
+  assert.ok(back.slide.from < 0 && back.slide.to === 0 && back.old[0].slide.to === -back.slide.from, "back: from the left");
+  await page.click("#lsb");
+  await page.click("#lsgo");
+  await page.waitForSelector("#lsm h2");
+  assert.deepEqual(await page.evaluate(() => [!!sign().slide, sign().old, sign().loop]), [false, [], true], "closed half way and opened again: at once");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("the sign over a lesson: quick presses go straight to the newest part, a press back half way turns the words round, and less motion changes them at once", async () => {
+  const { page, context, errors } = await open("signs2");
+  await page.evaluate(signs);
+  const two = await page.evaluate(() => {
+    $("lsnx").click();
+    $("lsnx").click();
+    return sign();
+  });
+  assert.match(two.words, /練習 Practice$/);
+  assert.equal(two.old.length, 1, "the part between was never seen, and nothing waits");
+  await signRests(page);
+  assert.match((await page.evaluate(() => sign())).words, /練習 Practice$/);
+  /* half way: 練習 out on the right, 生詞一 in; then on again, and the words turn round from where they are */
+  const half = await page.evaluate(() => {
+    const [a, b] = $("lsn").children;
+    const words = $("carldw");
+    b.click();
+    const go = Math.abs(sign().slide.from);
+    document.querySelectorAll("#carldw,#car .led-old").forEach((e) => e.getAnimations().forEach((x) => {
+      x.pause();
+      x.currentTime = 200;
+    }));
+    const at = new DOMMatrix(getComputedStyle(words).transform).m41;
+    $("lsnx").click();
+    const round = sign();
+    a.click();
+    return { go, at, round, last: sign() };
+  });
+  assert.ok(Math.abs(half.at + half.go / 4) <= 8, "three quarters done at half time: " + half.at);
+  assert.ok(Math.abs(half.round.slide.from - (half.go + half.at)) <= 8, "from where they were: " + JSON.stringify(half));
+  assert.match(half.round.words, /練習 Practice$/);
+  assert.equal(half.round.old.length, 1);
+  assert.match(half.last.words, /對話一 Dialogue 1$/);
+  await signRests(page);
+  assert.match((await page.evaluate(() => sign())).words, /對話一 Dialogue 1$/);
+  assert.deepEqual(errors, []);
+  await context.close();
+  const calm = await open("signs3", true, PHONE, { reducedMotion: "reduce" });
+  await calm.page.evaluate(signs);
+  const now = await calm.page.evaluate(() => {
+    $("lsnx").click();
+    return sign();
+  });
+  assert.match(now.words, /生詞一 Words 1$/);
+  assert.deepEqual([now.slide, now.old], [undefined, []]);
+  await calm.context.close();
 });
 
 test("pinyin: each syllable stands centred over its own character, with room between them", async () => {

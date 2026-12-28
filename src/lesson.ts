@@ -687,7 +687,7 @@ function lsRide(zh: string, en: string, at: number, n: number, done = false) {
   $("lsct").textContent = n ? `${Math.min(at + 1, n)} / ${n}` : "";
   carIn("lscar");
   carSet({
-    key: `l${ls.run}.${n}`, to: n && s ? s.id : "", from: n && s ? carFrom(s) : "", gone: at + +done, left: Math.max(n, 1) - at - +done,
+    key: `l${ls.run}.${n}`, part: at, to: n && s ? s.id : "", from: n && s ? carFrom(s) : "", gone: at + +done, left: Math.max(n, 1) - at - +done,
     red: s?.zh || "", big: zh, small: en, zh: s?.zh || "", en: s?.en || "",
   }, done);
 }

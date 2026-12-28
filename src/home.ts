@@ -65,7 +65,9 @@ function ttSide(f: Element, r: TtRow) {
 /* another week: every row turns a quarter on its long axis, like a block with a week on each side; the next week turns up,
    the week before turns down. 30 ms apart from the top, half a second in all. Only transforms move, off the main thread, and
    at rest nothing is transformed, so the words stay sharp. A press while it turns puts the newest week straight on the side
-   that is coming round (on: the new side, else the old one, turned back by a press the other way): nothing queues */
+   that is coming round (on: the new side, else the old one, turned back by a press the other way): nothing queues. The month
+   over them slides sideways meanwhile, also when it is the same one: in from the right for a week on, from the left for a
+   week back (led.ts) */
 const TT_STEP = 30, TT_MS = 320;
 let ttMove: { a: Animation[]; dir: number; on: boolean } | null = null;
 const ttSides = () => [...$("hm").querySelectorAll(".tt-r")].map(r => (ttMove && !ttMove.on ? r.firstElementChild : r.lastElementChild)!);
@@ -107,9 +109,14 @@ function paintTimetable(L: Record<string, LogDay>, goal: number, due: Record<str
     ttRows = ttDays(L, goal, due);
     const [zh, en] = ttMonth();
     const m = (ttZh(zh) + en).replaceAll("–", "<i>–</i>");
-    const mo = el.querySelector(".tt-m")!;
-    if (mo.innerHTML !== m) {
-      mo.innerHTML = m;
+    const mo = el.querySelector<HTMLElement>(".tt-m")!;
+    if (!still || mo.innerHTML !== m) {
+      ledSlide(mo, still ? 0 : dir, () => {
+        // the same month isn't read out again
+        if (mo.innerHTML !== m) {
+          mo.innerHTML = m;
+        }
+      });
     }
     el.querySelector(".tt-now")!.classList.toggle("tt-off", !ttAt);
     if (!still) {
@@ -130,7 +137,7 @@ function paintTimetable(L: Record<string, LogDay>, goal: number, due: Record<str
 {
   const el = $("hm");
   el.innerHTML = '<div class="tt-b"><h2 class="tt-t"><span lang="zh-TW">時刻表</span> Timetable</h2><button class="tt-now tt-off" type="button">Today</button></div>'
-    + '<div class="tt-w"><button class="tt-n" type="button" aria-label="A week back">‹</button><div class="tt-m" aria-live="polite"></div><button class="tt-n" type="button" aria-label="A week on">›</button></div>'
+    + '<div class="tt-w"><button class="tt-n" type="button" aria-label="A week back">‹</button><div class="led-w tt-mw"><div class="tt-m" aria-live="polite"></div></div><button class="tt-n" type="button" aria-label="A week on">›</button></div>'
     + '<div class="tt-h" aria-hidden="true">' + [["日期", "Day"], ["卡片", "Cards"], ["狀態", "Status"]].map(([z, en]) => "<span>" + ttZh(z) + en + "</span>").join("") + "</div>"
     + '<ul class="tt-g">' + '<li class="tt-r"><div class="tt-f"></div></li>'.repeat(7) + "</ul>";
   const go = (to: number) => {

@@ -490,6 +490,9 @@ html.rm .idc>.cd-f,html.rm .idc>.cd-b{transition:none}
 .led-b{--led:#ffb52e;--led-red:#ff6a5c;--led-low:#c98f2e;color:var(--led);text-shadow:0 0 6px color-mix(in srgb,currentColor 45%,transparent);
   --led-bg:radial-gradient(circle at 2px 2px,rgba(255,255,255,.07) 1px,transparent 1.5px) 0 0/4px 4px #0a0b0b;background:var(--led-bg)}
 .led-b,.led-b :lang(zh-TW){font-family:"Source Sans 3","Noto Sans TC","Han",sans-serif;font-weight:700}
+/* the part of a board whose words slide sideways (src/led.ts): they are cut off at its edges; .led-old: the words going out */
+.led-w{position:relative;overflow:hidden}
+.led-old{position:absolute;inset:0;pointer-events:none}
 /* Home's timetable: a departure board. The month stands between the arrows, in a row of its own: it takes what width is
    left, so no month moves them. A finger scrolls up and down; sideways is a week (home.ts) */
 #hm{padding:8px 16px 12px;border-radius:14px;box-shadow:inset 0 0 0 1px #34363a;touch-action:pan-y pinch-zoom}
@@ -500,7 +503,9 @@ html.rm .idc>.cd-f,html.rm .idc>.cd-b{transition:none}
 .tt-off{visibility:hidden}
 .tt-w{margin:0 -12px}
 .tt-n{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:0;background:none;color:inherit;font-size:22px;line-height:1}
-.tt-m{flex:1;min-width:0;font-size:16px;line-height:24px;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tt-mw{flex:1;min-width:0}
+/* 8px over and under: its glow isn't cut */
+.tt-m{padding:8px 0;font-size:16px;line-height:24px;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
 /* room round the dashes and between the Chinese and the English; the longest (2025年10月–11月 Oct–Nov) still fits at 360 */
 .tt-m i{margin:0 4px;font-style:normal}
 .tt-m [lang]{margin-right:8px}

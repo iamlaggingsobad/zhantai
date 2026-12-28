@@ -141,6 +141,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   card-pics.ts      the pictures for the card's back: mascots, animals, food and things, all drawn here
   idcard.ts         your card on Home: it turns over, cards earned by studying, Edit card
   board.ts          Your lines on Trip: its rows open in place, one at a time
+  led.ts            the LED boards' sideways slide: a lesson's sign on Next and Back, the month on Home's timetable
   home.ts           Home (your card, the word of the day, the timetable) and Trip (the books), deck screen
   dialog.ts         in-app dialogs (instead of alert / confirm / prompt)
   book-covers.ts    the stamp book's covers, after real Taiwanese stamp books, Change cover, the owner's name and signature

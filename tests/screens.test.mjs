@@ -117,7 +117,7 @@ test("Home's timetable: a new week turns its rows like blocks, a press while the
   const press = (...labels) => page.evaluate((ls) => {
     const hm = document.getElementById("hm");
     ls.forEach((l) => hm.querySelector(`[aria-label="${l}"]`).click());
-    const a = hm.getAnimations({ subtree: true });
+    const a = hm.querySelector(".tt-g").getAnimations({ subtree: true });
     return { turning: a.length, dir: ttMove && (ttMove.on ? 1 : -1), ends: [...new Set(a.map((x) => x.effect.getComputedTiming().endTime))], tall: [...new Set([...hm.querySelectorAll(".tt-r")].map((r) => r.offsetHeight))], now: hm.querySelector(".tt-f:not([aria-hidden])").textContent.trim().slice(0, 4) };
   }, labels);
   const rest = async () => {
@@ -138,7 +138,36 @@ test("Home's timetable: a new week turns its rows like blocks, a press while the
     const b = el.getBoundingClientRect();
     [["pointerdown", 0], ["pointermove", .5], ["pointermove", 1], ["pointerup", 1]].forEach(([t, k]) => el.dispatchEvent(new PointerEvent(t, { pointerId: 9, isPrimary: true, pointerType: "touch", bubbles: true, clientX: b.x + b.width / 2 + x * k, clientY: b.y + 80 + y * k })));
   }, [dx, dy]);
+  /* the month over them slides sideways too, with every week (led.ts); the arrows, the title and the labels don't move */
+  const month = (label) => page.evaluate((l) => {
+    const hm = document.getElementById("hm");
+    const still = () => JSON.stringify([...hm.querySelectorAll(".tt-t,.tt-n,.tt-h,.tt-mw")].map((e) => e.getBoundingClientRect()));
+    const was = still();
+    if (l) {
+      hm.querySelector(`[aria-label="${l}"]`).click();
+    }
+    const m = hm.querySelector(".tt-m");
+    const x = m.getAnimations().map((a) => Math.sign(parseFloat(a.effect.getKeyframes()[0].transform.slice(11))));
+    return { now: m.textContent, from: x[0] ?? 0, old: [...hm.querySelectorAll(".led-old")].map((e) => e.textContent), live: hm.querySelectorAll("[aria-live]").length, still: still() === was, turning: !!ttMove };
+  }, label);
+  const monthRests = () => page.waitForFunction(() => !document.querySelector("#hm .led-old"));
+  await monthRests();
+  assert.equal((await month()).now, "12月–1月 Dec–Jan");
+  const still = { live: 1, still: true, turning: true };
+  assert.deepEqual(await month(back), { now: "12月 Dec", from: -1, old: ["12月–1月 Dec–Jan"], ...still }, "a week back: from the left, over the turning rows");
+  await rest();
+  await monthRests();
+  assert.deepEqual(await month(back), { now: "12月 Dec", from: -1, old: ["12月 Dec"], ...still }, "the same month slides too");
+  await rest();
+  await monthRests();
+  await month(on);
+  await rest();
+  await monthRests();
+  assert.deepEqual(await month(on), { now: "12月–1月 Dec–Jan", from: 1, old: ["12月 Dec"], ...still }, "a week on: from the right");
+  await rest();
+  await monthRests();
   await swipe(-90, 10);
+  assert.equal((await month()).from, 1, "a swipe slides it too");
   assert.equal(await rest(), "六 2 ", "left: a week on, once a swipe");
   await swipe(90, 10);
   assert.equal(await rest(), "六 26", "right: a week back");

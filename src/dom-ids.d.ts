@@ -534,6 +534,7 @@ interface DomIds {
   "qmo": HTMLElementTagNameMap["button"];
   "qcar": HTMLElementTagNameMap["div"];
   "car": HTMLElementTagNameMap["div"];
+  "carldw": HTMLElementTagNameMap["div"];
   "carled": HTMLElementTagNameMap["p"];
   "carwin": HTMLElementTagNameMap["div"];
   "carsky": HTMLElementTagNameMap["div"];

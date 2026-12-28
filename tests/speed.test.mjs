@@ -1,5 +1,6 @@
 /* Speed check: on a phone-sized Chromium with its CPU slowed to a low-end phone's (4×), dragging and zooming the metro
-   map keeps its frames short, and Settings opens soon after the tap, from Home and from Trip (the map behind it).
+   map keeps its frames short, and Settings opens soon after the tap, from Home and from Trip (the map behind it). A
+   lesson's sign slides in short frames at 6×.
    Fails when a change makes one of them slower than its limit, so new features can't quietly add lag. Each run prints
    its numbers (look for "speed:" in the log). Chromium only: the CPU slow-down is Chromium's (DevTools protocol).
    SKIP_SPEED=1 leaves it out (the pre-push hook: the limits are CI's, and a PC's own speed would refuse the push). */
@@ -12,6 +13,7 @@ import { serveApp, openApp, closeBrowser, fixture, seed, BROWSER } from "./helpe
 const LIMIT = {
   pan: 60, // 95th percentile of the frame gaps while a finger drags the map
   zoom: 120, // the same while the wheel and the + / − buttons zoom it
+  slide: 50, // 95th percentile of the frame gaps while a lesson's sign slides, at 6× slower
   settings: 150, // the median time from the tap on the Settings tab to the sheet's first frame
 };
 const RATE = 4;
@@ -33,7 +35,7 @@ async function phone() {
   await seed(o.page, { cards, local: { si: "0", ob: "1", stampsInit: "1", lastDeck: "d1" } });
   const cdp = await o.context.newCDPSession(o.page);
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: RATE });
-  return o;
+  return { ...o, cdp };
 }
 
 /* records the gaps between frames until stopped; returns them, the first left out */
@@ -173,6 +175,43 @@ test("speed: Settings opens on the first tap, soon, from Home and from Trip", { 
   console.log(`speed: Settings at ${RATE}× slower CPU: from Home ${round(mt)} ms, from Trip ${round(mr)} ms (median of 5; all ${[...today, ...tripT].map(round).join(", ")})`);
   assert.ok(mt <= LIMIT.settings, `Settings from Home within ${LIMIT.settings} ms (was ${round(mt)})`);
   assert.ok(mr <= LIMIT.settings, `Settings from Trip within ${LIMIT.settings} ms (was ${round(mr)})`);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+/* made up, never the book's own */
+const LESSON = {
+  v: 1, book: 1, n: 1, zh: "測試", en: "Test lesson", words: { 你: ["nǐ", "you", "N"], 來: ["lái", "to come", "V"] },
+  parts: [1, 2, 3, 4].map((n) => ({ id: "t" + n, type: "text", zh: "對話" + "一二三四"[n - 1], en: "Dialogue " + n, lines: Array.from({ length: 12 }, () => ({ who: "甲", zh: "你 來 。", en: "Come." })) })),
+};
+
+test("speed: a lesson's sign slides in short frames on a slow phone, Next after Next", { skip }, async () => {
+  const { page, context, errors, cdp } = await phone();
+  await page.evaluate((l) => {
+    window.bpVols = () => ({ b1m: { rev: "a", pages: 1, sections: [{ n: 1, from: 1, to: 1 }] } });
+    window.lsPage = async () => new Blob([JSON.stringify(l)]);
+    return openLesson("B1L01", "d1");
+  }, LESSON);
+  await page.waitForSelector("#lsm h2");
+  await page.waitForTimeout(600);
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 6 });
+  const all = [];
+  for (const n of [2, 3, 4, 1]) {
+    /* the new part is drawn first: the slide starts with the frame after it */
+    await page.evaluate((i) => {
+      $("lsn").children[i - 1].click();
+      return $("carldw").getAnimations()[0].ready.then(() => new Promise((r) => {
+        requestAnimationFrame(() => r(true));
+      }));
+    }, n);
+    await startFrames(page);
+    await page.waitForFunction(() => !document.querySelector("#car .led-old"));
+    all.push(...await stopFrames(page));
+    await page.waitForTimeout(900);
+  }
+  console.log(`speed: a lesson's sign at 6× slower CPU: p95 ${round(pct(all, .95))} ms (worst ${round(Math.max(...all))}), ${all.length} frames`);
+  assert.ok(all.length > 20, "frames were recorded");
+  assert.ok(pct(all, .95) <= LIMIT.slide, `sliding the sign: 95% of frames within ${LIMIT.slide} ms (was ${round(pct(all, .95))})`);
   assert.deepEqual(errors, []);
   await context.close();
 });
