@@ -460,7 +460,7 @@ function lineSeq(items: Stamp[], d: Deck | undefined, li: number | null): Stamp[
 }
 
 let bookFrom = "home";
-/** where the book is open: "cover", "contents", a deck's name, "line:N" for a line whose book isn't added, "Milestones".
+/** where the book is open: "cover" (shut), "back" (shut, its back up), "contents", a deck's name, "line:N" for a line whose book isn't added, "Milestones".
     It stays there while the app is open; a new start finds the book shut */
 let bkSel = "cover";
 /** the page of that line (-1: the one with its next stop) */
@@ -547,7 +547,8 @@ async function openBook(target?: string | null) {
     : nextStop(t.items.filter(o => isStop(o) && (o.plan || o.id.startsWith("L:"))), own);
   const go = (key: string) => {
     const at = place();
-    bkSel = key;
+    // the open bookmark again: back to the contents; there, the book shuts
+    bkSel = key !== bkSel ? key : key === "contents" ? "cover" : "contents";
     bkPage = -1;
     const to = place();
     if (to !== at) {
@@ -639,7 +640,7 @@ async function openBook(target?: string | null) {
     return [a, b];
   };
   /* the book from cover to cover: each view's bookmark and page */
-  const seq = () => [["cover", 0], ["contents", 0], ...tabs.flatMap(t => [...Array(Math.ceil(t.items.length / perView())).keys()].map(p => [t.key, p]))] as [string, number][];
+  const seq = () => [["cover", 0], ["contents", 0], ...tabs.flatMap(t => [...Array(Math.ceil(t.items.length / perView())).keys()].map(p => [t.key, p])), ["back", 0]] as [string, number][];
   /** where bkSel and bkPage are in it; settles a page still to be worked out */
   const place = () => {
     const t = tabs.find(x => x.key === bkSel);
@@ -661,9 +662,12 @@ async function openBook(target?: string | null) {
     if (!v) {
       return null;
     }
-    const key = v.join("/"), at = Math.max(0, i - 1) / (all.length - 2);
+    const key = v.join("/"), at = Math.max(0, i - 1) / (all.length - 3);
     if (v[0] === "cover") {
       return { key, cover: true, right: bkCover() };
+    }
+    if (v[0] === "back") {
+      return { key, at: 1, cover: true, left: bkCover(true) };
     }
     const t = tabs.find(x => x.key === v[0]);
     const ps = t ? leaf(t, v[1]) : contents();
@@ -676,7 +680,7 @@ async function openBook(target?: string | null) {
     if (t ? t.li != null : last) {
       setLine($("book"), t ? t.li! : deckLines.get(last!.id) ?? 0);
     }
-    $("bkb").setAttribute("aria-label", t ? nameOf(t) : bkSel === "cover" ? "Stamp book, shut" : "Contents");
+    $("bkb").setAttribute("aria-label", t ? nameOf(t) : bkSel === "cover" ? "Stamp book, shut" : bkSel === "back" ? "Stamp book, shut, its back up" : "Contents");
     $("bkl").querySelectorAll<HTMLElement>(".bk-tab").forEach(b => {
       if (b.dataset.g === bkSel) {
         b.setAttribute("aria-current", "page");
@@ -686,7 +690,8 @@ async function openBook(target?: string | null) {
         b.removeAttribute("aria-current");
       }
     });
-    $("bkpc").textContent = t ? "Page " + (bkPage + 1) + " of " + Math.ceil(t.items.length / perView()) : bkSel === "cover" ? "Tap to open" : "Contents";
+    $("bkpc").textContent = t ? "Page " + (bkPage + 1) + " of " + Math.ceil(t.items.length / perView()) : bkSel === "contents" ? "Contents" : "Tap to open";
+    $("bkw").classList.toggle("end", bkSel === "back");
     // a button that turns off hands the focus to the other one
     const f = document.activeElement;
     $("bkpv").disabled = i === 0;
@@ -710,7 +715,7 @@ async function openBook(target?: string | null) {
     }
     sync();
     if (lost && dir) {
-      ($("bkl").querySelector<HTMLElement>("[aria-current]") || $("bknx")).focus({ preventScroll: true });
+      ($("bkl").querySelector<HTMLElement>("[aria-current]") || $(bkSel === "back" ? "bkpv" : "bknx")).focus({ preventScroll: true });
     }
   };
   bkNear = d => view(place() + d);
@@ -724,7 +729,7 @@ async function openBook(target?: string | null) {
   if (!stay) {
     bkSel = tabs.some(t => t.key === target) ? target! : "contents";
     bkPage = -1;
-  } else if (bkSel !== "cover" && !tabs.some(t => t.key === bkSel)) {
+  } else if (bkSel !== "cover" && bkSel !== "back" && !tabs.some(t => t.key === bkSel)) {
     bkSel = "contents";
   }
   bkPaint();
@@ -732,19 +737,19 @@ async function openBook(target?: string | null) {
 
 /* the cover, after Taiwan Railways' 鐵印帳 (one plain cloth, gold foil: the title down the middle between two marks, a
    round emblem under it; plan/design/mockups/stamps-directions/SOURCES.md). Ours: a metro line down each side, 站 in the
-   ring with a dot for each of the six lines */
-function bkCover() {
+   ring with a dot for each of the six lines. back: the back cover, plain but for the ring */
+function bkCover(back = false) {
   const b = document.createElement("button");
   b.type = "button";
-  b.className = "bk-cv";
+  b.className = "bk-cv" + (back ? " bk" : "");
   b.setAttribute("aria-label", "Open the stamp book");
   const col = (t: string, y: number, step: number) => [...t].map((c, i) => `<text x="150" y="${y + i * step}">${c}</text>`).join("");
   const line = '<path d="M0 0V212M10 44V256"/><circle cx="0" cy="0" r="5"/><circle cx="0" cy="106" r="5"/><circle cx="10" cy="150" r="5"/><circle cx="10" cy="256" r="5"/>';
   const dots = [...Array(6).keys()].map(i => `<circle class="f" cx="${(150 + 47 * Math.sin(i * Math.PI / 3)).toFixed(1)}" cy="${(420 - 47 * Math.cos(i * Math.PI / 3)).toFixed(1)}" r="3.4"/>`).join("");
-  b.innerHTML = `<svg viewBox="0 0 300 520" aria-hidden="true" lang="zh-TW"><g class="t">${col("站臺", 86, 46)}${col("集章冊", 196, 46)}</g>`
-    + `<g class="o"><g transform="translate(98 48)">${line}</g><g transform="translate(202 48) scale(-1 1)">${line}</g>`
+  const title = `<g class="t">${col("站臺", 86, 46)}${col("集章冊", 196, 46)}</g><g class="o"><g transform="translate(98 48)">${line}</g><g transform="translate(202 48) scale(-1 1)">${line}</g></g>`;
+  b.innerHTML = `<svg viewBox="0 0 300 520" aria-hidden="true" lang="zh-TW">${back ? "" : title}<g class="o">`
     + `<circle cx="150" cy="420" r="56"/><circle cx="150" cy="420" r="38"/></g>${dots}<text class="z" x="150" y="437">站</text></svg>`;
-  b.onclick = () => bkTurn(1);
+  b.onclick = () => bkTurn(back ? -1 : 1);
   return b;
 }
 

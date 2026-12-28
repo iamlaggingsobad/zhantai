@@ -1,6 +1,6 @@
 /* Zhàntái · a book whose pages turn (src/page-turn.ts). The user of it sets the height and the colours:
-   --pt-paper, --pt-line (the edge of a sheet), --pt-board (the cover's cloth); in the dark also --pt-back (a wash
-   over the back of a folded page) and --pt-dark (how strong its shadows are) */
+   --pt-paper, --pt-line (the edge of a sheet), --pt-board (the cover's cloth); in the dark also --pt-dark (how strong
+   the shadows of a folded page are) */
 .pt{--pt-e:8px;--pt-b:4px;position:relative;z-index:1;perspective:2800px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .pt.one{--pt-e:6px;--pt-b:3px;perspective:1800px;perspective-origin:0 50%}
 .pt>*{position:absolute}
@@ -20,7 +20,8 @@
 .one>.pt-pg.l{display:none}
 .pt-pg>*,.pt-in>*{position:absolute;inset:0;width:100%;height:100%;box-sizing:border-box}
 /* a cover is as tall as its boards */
-.shut>.pt-pg.r{top:0;bottom:0}
+.shut>.pt-pg{top:0;bottom:0}
+.one.shut.rear>.pt-pg.r{width:100%}
 /* the turning leaf: a front and a back */
 .pt-lf{top:var(--pt-b);bottom:var(--pt-b);left:50%;width:calc(50% - var(--pt-e) - var(--pt-b));transform-origin:0 50%;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;will-change:transform}
 .one>.pt-lf{left:0;width:calc(100% - var(--pt-e) - var(--pt-b))}
@@ -32,11 +33,19 @@
 .hard>.pt-f{border-radius:0 10px 10px 0}
 .hard>.pt-f.b{border-radius:10px 0 0 10px;background:var(--pt-board)}
 .hard>.pt-f.b>.pt-in{inset:var(--pt-b) 0 var(--pt-b) auto;width:100%}
+/* the back cover: the last page on its inside. One page at a time it comes down whole, from the right */
+.hard.rear>.pt-f{background:var(--pt-board)}
+.hard.rear>.pt-f>.pt-in{inset:var(--pt-b) auto var(--pt-b) 0;width:100%;transform-origin:0 50%}
+.hard.rear>.pt-f.b>.pt-in,.one>.hard.rear>.pt-f>.pt-in{inset:0}
+.one.rear{perspective-origin:100% 50%}
+.one>.pt-lf.rear{width:100%;transform-origin:100% 50%}
 .pt-sd{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
 /* the shadow the leaf casts by the spine */
 .pt-sh{top:var(--pt-b);bottom:var(--pt-b);left:20%;right:20%;opacity:0;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(0,0,0,.28) 50%,transparent)}
 .pt-sh.r,.one>.pt-sh{left:50%;right:20%;background:linear-gradient(90deg,rgba(0,0,0,.28),transparent)}
 .one>.pt-sh{left:0;right:30%}
+.pt-sh.l{left:20%;right:50%;background:linear-gradient(270deg,rgba(0,0,0,.28),transparent)}
+.one>.pt-sh.l{left:30%;right:0;background:linear-gradient(270deg,rgba(0,0,0,.28),transparent)}
 /* a page folding over: the page cut along the fold, its back mirrored over it, a flat shadow under that and a soft one on
    the page behind. On one page at a time the fold ends at the book's edge */
 .pt-fo{inset:0;pointer-events:none}
@@ -44,8 +53,9 @@
 .pt-fp{position:absolute;overflow:hidden}
 .pt-fl,.pt-fc{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform,clip-path}
 .pt-fl{background:var(--pt-paper)}
-.pt-fl>*{position:absolute;inset:0;width:100%;height:100%;box-sizing:border-box}
-.pt-fl::after{content:"";position:absolute;inset:0;background:var(--pt-back,rgba(0,0,0,.05))}
+/* its back is the page it becomes, in the same colour; what sets it off is a shade by the fold and its edges' line */
+.pt-fs{position:absolute;left:0;top:-1500px;width:56px;height:3000px;transform-origin:0 1500px;background:linear-gradient(90deg,rgba(0,0,0,calc(var(--pt-dark,.14)*.8)),transparent)}
+.pt-fr{position:absolute;inset:0;border:1px solid var(--pt-line)}
 .pt-fc{background:rgba(0,0,0,var(--pt-dark,.14))}
 .pt-fe{position:absolute;left:0;top:-1500px;width:26px;height:3000px;transform-origin:0 1500px;background:linear-gradient(90deg,rgba(0,0,0,calc(var(--pt-dark,.14)*1.8)),transparent)}
 /* where a page can be taken by its corner */

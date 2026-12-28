@@ -432,7 +432,7 @@ test("Stamps: a tab per line and its pages, the 滿分 seal, milestones; every e
   await finger("pointerdown", 0);
   await finger("pointermove", 20);
   await finger("pointermove", 60);
-  assert.equal(await page.locator("#bkb .pt-lf").count(), 1, "the page before hangs on the finger");
+  assert.equal(await page.locator("#bkb .pt-fo").count(), 1, "the page before hangs on the finger");
   await page.waitForTimeout(120);
   await finger("pointerup", 60);
   await still();
@@ -469,7 +469,8 @@ test("Stamps: a tab per line and its pages, the 滿分 seal, milestones; every e
   await still();
   /* turned back halfway: no waiting, and it ends where it was last sent */
   await page.evaluate(() => { bkTurn(1); bkTurn(-1); bkTurn(1); bkTurn(1); });
-  assert.equal(await page.locator("#bkb .pt-lf").count(), 1, "one leaf at a time");
+  assert.equal(await page.locator("#bkb .pt-lf").count(), 0, "paper folds; only the cover is a stiff leaf");
+  assert.equal(await page.locator("#bkb .pt-fo").count(), 1, "one page at a time");
   await still();
   assert.equal(await page.innerText("#bkpc"), "Page 4 of 5");
   assert.equal(await cells.count(), 6);
@@ -537,7 +538,19 @@ test("Stamps: a tab per line and its pages, the 滿分 seal, milestones; every e
   assert.match(text, /Next · \d+ of \d+/);
   const started = await page.evaluate(async () => (await stampCatalog()).filter((o) => o.grp === "Milestones" && !o.ok && !stampsGot()[o.id] && o.prog && o.prog.l > 0).length);
   assert.equal(arcs, started, "an arc on each one started");
-  assert.equal(await page.isDisabled("#bknx"), true, "the milestones end the book");
+  /* past the milestones the book shuts on its back cover, and opens from there */
+  await page.click("#bknx");
+  assert.equal(await page.isVisible("#bkb .bk-cv.bk"), true, "the back cover ends the book");
+  assert.equal(await page.isDisabled("#bknx"), true);
+  assert.equal(await size(), big, "as big shut on its back");
+  await page.click("#bkpv");
+  assert.equal(await tab("Milestones").getAttribute("aria-current"), "page");
+  /* the open bookmark again: the contents, then the cover */
+  await tab("Milestones").click();
+  assert.equal(await tab("contents").getAttribute("aria-current"), "page");
+  await tab("contents").click();
+  assert.equal(await page.isVisible("#bkb .bk-cv:not(.bk)"), true, "shut again");
+  await tab("Milestones").click();
   /* a computer: two pages of nine side by side */
   await tab("ACICC_Book1").click();
   await page.setViewportSize({ width: 1280, height: 900 });

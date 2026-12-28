@@ -10,7 +10,7 @@ interface TurnView {
   key: string;
   /** the left page (two pages only; none beside a cover) */
   left?: HTMLElement | null;
-  right: HTMLElement;
+  right?: HTMLElement;
   /** the shut book: `right` is its cover, a stiff board */
   cover?: boolean;
   /** how far through the book, 0 to 1: the page edges at the sides follow it */
@@ -46,7 +46,7 @@ interface TurnFold {
   /** only a corner lifted under the mouse */
   hint: boolean;
   raf: number;
-  els: Record<"over" | "page" | "flap" | "cast" | "edge", HTMLElement>;
+  els: Record<"over" | "page" | "flap" | "cast" | "edge" | "fold" | "rim", HTMLElement>;
 }
 interface TurnRun {
   from: TurnView;
@@ -81,7 +81,9 @@ function pageTurn(box: HTMLElement, opts: TurnOpts) {
   const put = (el: HTMLElement, page?: HTMLElement | null) => el.replaceChildren(...(page ? [page] : []));
   /* one page: the leaf stands on its edge at the spine and is gone, halfway */
   const end = () => two() ? 1 : .5;
-  const slideOf = (v: TurnView) => v.cover && two() ? -25 : 0;
+  /** the back cover: the book shut, lying on the left of its spine */
+  const isBack = (v: TurnView) => !!v.cover && !v.right;
+  const slideOf = (v: TurnView) => v.cover && two() ? isBack(v) ? 25 : -25 : 0;
 
   /** the page edges at the sides: more on the right at the start of the book, on the left at its end */
   const paintEdges = (at: number) => {
@@ -94,9 +96,11 @@ function pageTurn(box: HTMLElement, opts: TurnOpts) {
     now = v;
     box.classList.toggle("one", !two());
     box.classList.toggle("shut", !!v.cover);
-    boards[0].hidden = edges[0].hidden = !two() || !!v.cover;
+    box.classList.toggle("rear", isBack(v));
+    boards[0].hidden = edges[0].hidden = !two() || !!v.cover && !isBack(v);
+    boards[1].hidden = edges[1].hidden = two() && isBack(v);
     put(slots[0], two() ? v.left : null);
-    put(slots[1], v.right);
+    put(slots[1], two() ? v.right : v.right || v.left);
     paintEdges(v.at || 0);
     opts.slide.style.transform = slideOf(v) ? `translateX(${slideOf(v)}%)` : "";
   };
@@ -132,7 +136,9 @@ function pageTurn(box: HTMLElement, opts: TurnOpts) {
     const up = Math.sin(Math.PI * p);
     const hard = early.cover || late.cover;
     // paper lifts a little at its outer edge; a cover is stiff, and grows by the page edges it leaves behind
-    const leaf = `rotateY(${(-180 * p).toFixed(2)}deg) ` + (hard ? `scaleX(${(1 + (grow - 1) * p).toFixed(4)})` : `skewY(${(-2.4 * up).toFixed(2)}deg)`);
+    const rear = isBack(late), over = rear && !two();
+    // one page: the back cover comes down over the last page, from a spine on the right
+    const leaf = `rotateY(${(over ? 90 - 180 * p : -180 * p).toFixed(2)}deg) ` + (hard ? `scaleX(${(1 + (grow - 1) * (rear ? 1 - p : p)).toFixed(4)})` : `skewY(${(-2.4 * up).toFixed(2)}deg)`);
     const x = slideOf(early) + (slideOf(late) - slideOf(early)) * p;
     return {
       leaf: { transform: leaf },
@@ -140,8 +146,8 @@ function pageTurn(box: HTMLElement, opts: TurnOpts) {
       back: { opacity: (.12 * up).toFixed(3) },
       cast: { opacity: (.8 * up).toFixed(3) },
       // one side at a time: WebKit doesn't always hide a side that faces away
-      face: { visibility: p < .5 ? "visible" : "hidden" },
-      rear: { visibility: p < .5 ? "hidden" : "visible" },
+      face: { visibility: p < .5 || over ? "visible" : "hidden" },
+      rear: { visibility: p < .5 || over ? "hidden" : "visible" },
       ...(x || slideOf(early) || slideOf(late) ? { slide: { transform: `translateX(${x.toFixed(3)}%)` } } : {}),
     };
   };
@@ -182,25 +188,28 @@ function pageTurn(box: HTMLElement, opts: TurnOpts) {
     const from = now!;
     const early = dir > 0 ? from : to, late = dir > 0 ? to : from;
     const hard = !!(early.cover || late.cover);
-    const cast = add("pt-sh" + (hard ? " r" : ""));
-    const leaf = add("pt-lf" + (hard ? " hard" : ""));
+    const rear = isBack(late), over = rear && !two();
+    const cast = add("pt-sh" + (rear ? " l" : hard ? " r" : ""));
+    const leaf = add("pt-lf" + (hard ? " hard" : "") + (rear ? " rear" : ""));
     const front = add("pt-f", leaf), back = add("pt-f b", leaf);
     // under the leaf: the earlier left page and the later right one
     put(slots[0], two() ? early.left : null);
-    put(slots[1], late.right);
+    put(slots[1], over ? early.right : late.right);
     box.classList.toggle("shut", false);
-    boards[0].hidden = edges[0].hidden = !two() || hard;
+    box.classList.toggle("rear", rear);
+    boards[0].hidden = edges[0].hidden = !two() || hard && !rear;
+    boards[1].hidden = edges[1].hidden = two() && rear;
     const pf = add("pt-in", front), pb = add("pt-in", back);
-    put(pf, early.right);
+    put(pf, over ? late.left : early.right);
     put(pb, two() ? late.left : null);
     const sf = add("pt-sd", front), sb = add("pt-sd", back);
     grow = hard && two() ? box.clientWidth / 2 / leaf.offsetWidth : 1;
-    pb.style.transform = grow > 1 ? `scaleX(${1 / grow})` : "";
+    (rear ? pf : pb).style.transform = grow > 1 ? `scaleX(${1 / grow})` : "";
     run = { from, to, dir, on: true, p: dir > 0 ? 0 : end(), els: { cast, leaf, sf, sb }, anims: [] };
     hold(run.p);
   };
-  /** turn to these pages; dir: 1 forward, -1 back */
-  const turn = (to: TurnView, dir: number) => {
+  /** turn to these pages; dir: 1 forward, -1 back; y: the height the paper is taken at (0: its top) */
+  const turn = (to: TurnView, dir: number, y = Infinity) => {
     if (!now || lessMotion() || !box.offsetWidth) {
       show(to);
       return;
@@ -214,6 +223,21 @@ function pageTurn(box: HTMLElement, opts: TurnOpts) {
       }
       run.on = !run.on;
       swingTo(settleEase);
+      return;
+    }
+    if (bend && !bend.hint && dir === (bend.on ? -bend.dir : bend.dir) && to.key === (bend.on ? bend.from : bend.to).key) {
+      if (bend.on) {
+        bend.from = to;
+      } else {
+        bend.to = to;
+      }
+      fall(!bend.on);
+      return;
+    }
+    if (take(dir, y, false, to)) {
+      const on = dir === bend!.dir;
+      bend!.on = on;
+      bendBy([on ? -bend!.w : bend!.w, bend!.c[1]], two() ? 640 : 560, settle, swing, true);
       return;
     }
     lift(to, dir);
@@ -273,15 +297,20 @@ function pageTurn(box: HTMLElement, opts: TurnOpts) {
     b.els.cast.style.transform = `matrix(${mx},${(o[0] - 3 * b.dir).toFixed(2)},${(o[1] + 5).toFixed(2)})`;
     /* the shadow on the page behind, along the fold */
     b.els.edge.style.transform = `translate(${px(fwd ? m[0] : w - m[0])},${px(m[1])}) rotate(${Math.atan2(-n[1], -n[0] * b.dir).toFixed(4)}rad)`;
-    b.els.edge.style.opacity = Math.min(1, len / 60).toFixed(2);
+    /* the shade on the back, by the fold; the shadows go as the page comes to lie flat, so nothing changes when it lands */
+    const low = Math.min(1, len / 60, Math.max(0, (x + w) / (.6 * w))).toFixed(3);
+    b.els.fold.style.transform = `translate(${px(fwd ? w - m[0] : m[0])},${px(m[1])}) rotate(${Math.atan2(-n[1], n[0] * b.dir).toFixed(4)}rad)`;
+    b.els.edge.style.opacity = b.els.cast.style.opacity = b.els.fold.style.opacity = b.els.rim.style.opacity = low;
   };
-  /** move f to a point, in ms; then `done` */
-  const bendBy = (to: Pt, ms: number, done?: () => void) => {
+  /** how far a corner is off the straight line when the paper is this far over (0 to 1): it lifts, then comes down */
+  const arc = (k: number) => (bend!.c[1] < bend!.h / 2 ? 1 : -1) * .17 * bend!.h * Math.sin(Math.PI * k);
+  /** move f to a point, in ms, straight or lifting on the way; then `done` */
+  const bendBy = (to: Pt, ms: number, done?: () => void, ease = settleEase, lifts = false) => {
     const b = bend!, a = b.f, t0 = performance.now();
     cancelAnimationFrame(b.raf);
     const step = (now: number) => {
-      const t = Math.min(1, Math.max(0, now - t0) / ms), k = settleEase(t);
-      bendTo([a[0] + (to[0] - a[0]) * k, a[1] + (to[1] - a[1]) * k]);
+      const t = Math.min(1, Math.max(0, now - t0) / ms), k = ease(t);
+      bendTo([a[0] + (to[0] - a[0]) * k, a[1] + (to[1] - a[1]) * k + (lifts ? arc(k) : 0)]);
       if (t < 1) {
         b.raf = requestAnimationFrame(step);
       } else if (done) {
@@ -290,20 +319,23 @@ function pageTurn(box: HTMLElement, opts: TurnOpts) {
     };
     b.raf = requestAnimationFrame(step);
   };
-  /** take hold of the page on that side at height y (0: its top); false: it can't fold */
-  const take = (dir: number, y: number, hint = false) => {
-    if (!opts.fold || !now || now.cover || lessMotion() || dir < 0 && !two()) {
+  /** take hold of the page to turn that way at height y (0: its top); false: it can't fold. One page at a time, turning
+      back unfolds the page before from the spine: the same fold as forward, run the other way */
+  const take = (way: number, y: number, hint = false, next?: TurnView) => {
+    if (!opts.fold || !now || lessMotion()) {
       return false;
     }
     settle();
-    const to = opts.near(dir);
-    if (!to || to.cover) {
+    const to = next || opts.near(way);
+    if (!to || to.cover || now.cover) {
       return false;
     }
-    const from = now, early = dir > 0 ? from : to, late = dir > 0 ? to : from;
+    const early = way > 0 ? now : to, late = way > 0 ? to : now;
+    const dir = two() ? way : 1;
     const s = slots[dir > 0 ? 1 : 0], w = s.offsetWidth, h = s.offsetHeight;
     const over = add("pt-fo"), held = add("pt-fp " + (dir > 0 ? "f" : "b"), over);
     const page = add("pt-in", held), edge = add("pt-fe", held), cast = add("pt-fc", over), flap = add("pt-fl", over);
+    const back = add("pt-in", flap), fold = add("pt-fs", flap), rim = add("pt-fr", flap);
     held.insertBefore(edge, page);
     Object.assign(held.style, { left: px(s.offsetLeft), top: px(s.offsetTop), width: px(w), height: px(h) });
     for (const e of [cast, flap]) {
@@ -312,12 +344,13 @@ function pageTurn(box: HTMLElement, opts: TurnOpts) {
     put(slots[0], two() ? early.left : null);
     put(slots[1], late.right);
     put(page, dir > 0 ? early.right : late.left);
-    put(flap, dir > 0 ? two() ? late.left : null : early.right);
+    put(back, dir > 0 ? two() ? late.left : null : early.right);
     flap.classList.add(dir > 0 ? "b" : "f");
     // near a corner, the corner itself
     const cy = y < 72 ? 0 : y > h - 72 ? h : y;
-    bend = { from, to, dir, w, h, spine: s.offsetLeft + (dir > 0 ? 0 : w), top: s.offsetTop, c: [w, cy], f: [w, cy], on: false, hint, raf: 0, els: { over, page, flap, cast, edge } };
-    bendTo([w, cy]);
+    const at: Pt = [way === dir ? w : -w, cy];
+    bend = { from: way === dir ? now : to, to: way === dir ? to : now, dir, w, h, spine: s.offsetLeft + (dir > 0 ? 0 : w), top: s.offsetTop, c: [w, cy], f: at, on: way !== dir, hint, raf: 0, els: { over, page, flap, cast, edge, fold, rim } };
+    bendTo(at);
     return true;
   };
   /** how a held corner lifts by itself */
@@ -335,7 +368,7 @@ function pageTurn(box: HTMLElement, opts: TurnOpts) {
 
   /* a finger: sideways it holds the leaf, let go past a quarter (or flung) the page turns; up and down the page scrolls.
      On a corner or an outer edge, a finger or the mouse folds the page */
-  let grab: { id: number; x: number; y: number; dir: number; v: number; lx: number; lt: number; cut?: TurnView; edge: number; py: number; at?: Pt; wait: number } | null = null;
+  let grab: { id: number; x: number; y: number; dir: number; v: number; lx: number; lt: number; cut?: TurnView; edge: number; py: number; at?: Pt; wait: number; mine?: boolean; free?: boolean } | null = null;
   let dragged = 0;
   const reach = (g: { x: number; dir: number }, x: number) => Math.max(0, -g.dir * (x - g.x) - 8);
   const letGo = (turnIt: boolean) => {
@@ -345,10 +378,10 @@ function pageTurn(box: HTMLElement, opts: TurnOpts) {
       return;
     }
     clearTimeout(g.wait);
-    if (bend && !run) {
+    if (bend && (g.mine || bend.hint)) {
       dragged = performance.now();
-      const dir = bend.dir;
-      fall(turnIt);
+      const dir = g.dir || bend.dir;
+      fall(turnIt === (dir === bend.dir));
       if (turnIt) {
         opts.moved(dir);
       }
@@ -379,12 +412,15 @@ function pageTurn(box: HTMLElement, opts: TurnOpts) {
   /** the paper is held: from here it follows the pointer */
   const seize = (g: NonNullable<typeof grab>, x: number, y: number) => {
     clearTimeout(g.wait);
-    if (!bend) {
+    // a page still on its way (not one this pointer lifted) lands first
+    if (!bend || !bend.hint && !g.mine) {
       if (!take(g.edge, g.py)) {
         g.edge = 0;
+        g.free = true;
         return false;
       }
     }
+    g.mine = true;
     cancelAnimationFrame(bend!.raf);
     bend!.hint = false;
     // from here on the paper moves as far as the pointer does
@@ -404,10 +440,11 @@ function pageTurn(box: HTMLElement, opts: TurnOpts) {
     }
     const co = (e.target as Element).closest(".pt-co");
     const edge = opts.fold && !lessMotion() && now && !now.cover ? co ? co.classList.contains("l") ? -1 : 1 : edgeAt(e.clientX) : 0;
-    if (e.pointerType === "mouse" && !edge) {
+    const free = !!now && !!now.cover;
+    if (e.pointerType === "mouse" && !edge && !free) {
       return;
     }
-    const g = grab = { id: e.pointerId, x: e.clientX, y: e.clientY, dir: 0, v: 0, lx: e.clientX, lt: e.timeStamp, edge, py: e.clientY - slots[1].getBoundingClientRect().top, wait: 0 };
+    const g: NonNullable<typeof grab> = grab = { free, id: e.pointerId, x: e.clientX, y: e.clientY, dir: 0, v: 0, lx: e.clientX, lt: e.timeStamp, edge, py: e.clientY - slots[1].getBoundingClientRect().top, wait: 0 };
     if (edge && bend && bend.hint) {
       return;
     }
@@ -415,6 +452,7 @@ function pageTurn(box: HTMLElement, opts: TurnOpts) {
       // held still: the paper lifts by itself
       g.wait = window.setTimeout(() => {
         if (grab === g && !g.dir && take(edge, g.py)) {
+          g.mine = true;
           bendBy(lifted(), 180);
         }
       }, 170);
@@ -435,7 +473,7 @@ function pageTurn(box: HTMLElement, opts: TurnOpts) {
         return;
       }
     }
-    if (e.pointerType === "mouse" && !g.at) {
+    if (e.pointerType === "mouse" && !g.at && !g.free) {
       return;
     }
     if (!g.at && !g.dir) {
@@ -451,6 +489,8 @@ function pageTurn(box: HTMLElement, opts: TurnOpts) {
       g.dir = dx < 0 ? 1 : -1;
       if (lessMotion()) {
         g.cut = to;
+      } else if (take(g.dir, g.py < slots[1].offsetHeight / 3 ? 0 : Infinity, false, to)) {
+        g.mine = true;
       } else {
         lift(to, g.dir);
       }
@@ -466,9 +506,18 @@ function pageTurn(box: HTMLElement, opts: TurnOpts) {
       const b = bend, to: Pt = [g.at[0] + b.dir * dx, g.at[1] + dy];
       cancelAnimationFrame(b.raf);
       b.raf = requestAnimationFrame(() => bendTo(to));
+    } else if (g.mine && bend) {
+      // the fold goes along with the finger
+      const b = bend, k = Math.min(1, reach(g, e.clientX) / b.w);
+      cancelAnimationFrame(b.raf);
+      b.raf = requestAnimationFrame(() => bendTo([(g.dir === b.dir ? 1 - 2 * k : 2 * k - 1) * b.w, b.c[1] + arc(k)]));
     } else if (run && !g.cut) {
       // the leaf's edge stays under the finger
-      const c = reach(g, e.clientX) / run.els.leaf.offsetWidth;
+      const c = Math.min(1, reach(g, e.clientX) / run.els.leaf.offsetWidth);
+      if (!two() && isBack(run.dir > 0 ? run.to : run.from)) {
+        hold(.5 - Math.acos(g.dir > 0 ? c : 1 - c) / Math.PI);
+        return;
+      }
       hold(Math.min(end(), Math.acos(Math.max(-1, Math.min(1, g.dir > 0 ? 1 - c : (two() ? -1 : 0) + c))) / Math.PI));
     }
   });
@@ -481,7 +530,7 @@ function pageTurn(box: HTMLElement, opts: TurnOpts) {
     if (g.at && bend) {
       const x = g.at[0] + bend.dir * (e.clientX - g.x);
       letGo(ok && (x < (two() ? 0 : .35 * bend.w) && (still || g.v > -.1) || !still && g.v > .5));
-    } else if (bend) {
+    } else if (!g.dir && bend) {
       // a click on a lifted corner turns the page; a hold let go falls back
       letGo(ok && bend.hint);
     } else {
@@ -503,7 +552,7 @@ function pageTurn(box: HTMLElement, opts: TurnOpts) {
       const e = add("pt-co " + k), dir = k[0] === "r" ? 1 : -1;
       const y = () => k.endsWith("t") ? 0 : slots[1].offsetHeight;
       e.addEventListener("pointerenter", ev => {
-        if (ev.pointerType === "mouse" && !ev.buttons && !grab && !run && !(bend && bend.on) && take(dir, y(), true)) {
+        if (ev.pointerType === "mouse" && !ev.buttons && !grab && !run && !bend && take(dir, y(), true)) {
           bendBy(lifted(), 180);
         }
       });
@@ -513,8 +562,10 @@ function pageTurn(box: HTMLElement, opts: TurnOpts) {
         }
       });
       e.addEventListener("click", () => {
-        if (!run && !bend && take(dir, y())) {
-          fall(true);
+        settle();
+        const to = opts.near(dir);
+        if (to) {
+          turn(to, dir, y());
           opts.moved(dir);
         }
       });
