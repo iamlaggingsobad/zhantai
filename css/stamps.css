@@ -208,8 +208,9 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tmap{--mapbg:#181917}}
 /* the map takes every drag and pinch itself: the page doesn't scroll or zoom under a finger on it. It sits over the box rather
    in it, so its viewBox's shape never sizes the box (with the list docked, the box had shrunk to the map's own shape) */
-/* the map reaches a quarter of the box past each edge, and moves as one picture while a finger moves it (trip.ts moveMap) */
-.tmap>svg{position:absolute;left:-25%;top:-25%;display:block;width:150%;height:150%;transform-origin:calc(100% / 6) calc(100% / 6);will-change:transform;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+/* the SVG holds a part of the map bigger than the box (its size and place are set in map-move.ts, drawPic), and moves as one
+   picture while a finger moves it (trip.ts moveMap) or the map moves by itself (map-move.ts) */
+.tmap>svg{position:absolute;left:0;top:0;display:block;transform-origin:0 0;will-change:transform;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
 .tmap>svg:active{cursor:grabbing}
 /* a line's tap area: about a finger wide on screen at every zoom (2026-12-16) */
 .mm-hit{fill:none;stroke:transparent;stroke-width:30;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round;cursor:pointer}
@@ -346,17 +347,21 @@
 .lb-cc>span:nth-child(2){flex:1}
 .trw:not(.dock) .lb-cc{display:none}
 .trw:not(.dock) #decks{border-bottom:1px solid var(--rule)}
-.lb :is(.deck,.gh-row){position:relative;border-bottom:1px solid var(--rule);transition:background .15s}
-.lb-r,.gh-row{display:flex;align-items:center;gap:var(--sp-3);width:100%;min-height:56px;text-align:left}
-.lb-r{padding:0 var(--sp-4) 0 0;border:0;border-radius:0;background:none;color:var(--ink);font:inherit}
+/* a row stands on its own ground: while one opens or shuts, the rows below slide over it (src/board.ts) */
+.lb :is(.deck,.gh-row){position:relative;isolation:isolate;border-bottom:1px solid var(--rule);background:var(--card);transition:background .15s;cursor:pointer}
+.lb .gh-row{display:flex;flex-wrap:wrap;align-items:center}
+.lb .gh-row.upd{cursor:auto}
+.trl{overflow-anchor:none}
+.lb-r{display:flex;align-items:center;gap:var(--sp-3);width:100%;min-height:56px;padding:0 var(--sp-4) 0 0;border:0;border-radius:0;background:none;color:var(--ink);font:inherit;text-align:left}
+.gh-row .lb-r{flex:1;width:auto;min-width:0;padding-right:var(--sp-3)}
 /* its square: the line's Hanzi over the book's number, the row's full height */
 .lb-sq{align-self:stretch;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:44px;background:var(--ln);color:var(--on-ln)}
 .lb-sq b{font:900 var(--fs-lg)/1.1 var(--tc)}
 .lb-sq b.z2{font-size:var(--fs-sm)}
 .lb-sq i{font:700 var(--fs-sm)/1 var(--sans);font-variant-numeric:tabular-nums}
-.gh-row .lb-sq{background:none;color:var(--ln-tx);box-shadow:none;border-right:2px dashed var(--ln);transition:background .3s,color .3s}
-.gh-row:is(.upd,.done) .lb-sq{border-right-style:solid;background:var(--ln);color:var(--on-ln)}
-.gh-row.busy .lb-sq{border-right-style:solid}
+.lb .gh-row .lb-sq{background:none;color:var(--ln-tx);box-shadow:none;border-right:2px dashed var(--ln);transition:background .3s,color .3s}
+.lb .gh-row:is(.upd,.done) .lb-sq{border-right-style:solid;background:var(--ln);color:var(--on-ln)}
+.lb .gh-row.busy .lb-sq{border-right-style:solid}
 .lb .nm{flex:none;display:flex;flex-direction:column;width:calc(var(--lb1) - 52px);min-width:0}
 .lb .nm b{font:700 var(--fs-sm)/1.3 var(--tc);color:var(--ink)}
 .lb :is(.nm,.lb-nx) small{overflow:hidden;color:var(--mut);font:400 var(--fs-xs)/1.35 var(--sans);text-overflow:ellipsis;white-space:nowrap}
@@ -370,13 +375,18 @@
 .lb-n.z b{color:inherit;font-weight:400}
 .lb-bar{width:64px;height:4px;border-radius:2px;background:var(--rule);overflow:hidden}
 .lb-bar i{display:block;height:100%;background:var(--ln)}
-/* the book you ride: a tint of its line, a bigger next stop, its lesson and Depart */
-.deck.cur{background:color-mix(in srgb,var(--ln) 7%,var(--card))}
-.deck.cur>.lb-r{min-height:64px}
-.deck.cur .lb-sq{position:absolute;left:0;top:0;bottom:0}
-.deck.cur .nm{margin-left:56px}
-.deck.cur :is(.lb-sq b,.lb-nx b){font-size:calc(var(--fs-xl)*var(--sz,1));font-weight:900}
-.lb-x{display:flex;align-items:center;gap:var(--sp-3);padding:0 var(--sp-4) var(--sp-3) 56px}
+/* the row open (the book you ride, until another is): a tint of its line, a bigger next stop, its lesson and Depart */
+.lb .open{background:color-mix(in srgb,var(--ln) 7%,var(--card))}
+.lb .open>.lb-r{min-height:64px}
+.lb .open .lb-sq{position:absolute;left:0;top:0;bottom:0}
+.lb .open .nm{margin-left:56px}
+.lb .open :is(.lb-sq b,.lb-nx b){font-size:calc(var(--fs-xl)*var(--sz,1));font-weight:900}
+.lb-x{display:flex;flex:0 0 100%;align-items:center;gap:var(--sp-3);min-height:44px;padding:0 var(--sp-4) var(--sp-3) 56px}
+/* what a row showed, behind it while the rows below slide back over: its square's foot, its tint, its lesson */
+.lb-g{position:absolute;z-index:-1;inset:0 0 auto;display:flex;align-items:flex-end;background:linear-gradient(90deg,var(--ln) 44px,color-mix(in srgb,var(--ln) 7%,var(--card)) 44px);pointer-events:none}
+.gh-row .lb-g{background:color-mix(in srgb,var(--ln) 7%,var(--card))}
+/* the words that change size with their row grow from their corner */
+.lb :is(.lb-sq b,.lb-sq i,.nm,.lb-nx b,.lb-nx small,.due,.lb-n,.gh-in){transform-origin:0 0}
 .lb-le{flex:1;min-width:0;color:var(--mut);font:400 var(--fs-sm)/1.35 var(--sans)}
 .lb-le [lang]{color:var(--ink);font-family:var(--tc);font-weight:700}
 .lb-le small{display:block;font-size:inherit}
@@ -385,11 +395,14 @@
    a piece of the line */
 .lb :is(.deck,.gh-row).lit{background:color-mix(in srgb,var(--ln) 14%,var(--card))}
 .lb-r:active{transform:none;background:color-mix(in srgb,var(--ln) 18%,transparent)}
+.lb .open:active:not(:has(:is(.lb-go,.gh-in):active)){background:color-mix(in srgb,var(--ln) 18%,var(--card))}
+.lb .open>.lb-r:active{background:none}
+.lb-r:is(span){pointer-events:none}
 .lb :is(.lb-r,.gh-in,.lb-add):focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
 .lb-go:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .deck.on{box-shadow:inset 0 0 0 2px var(--ln)}
 /* Add deck, the board's last row, and the line your own words get next */
-.lb-add{display:flex;align-items:center;gap:var(--sp-3);width:100%;min-height:48px;padding:0 var(--sp-4) 0 0;border:0;border-radius:0;background:none;color:var(--ink);text-align:left}
+.lb-add{display:flex;align-items:center;gap:var(--sp-3);width:100%;min-height:48px;padding:0 var(--sp-4) 0 0;border:0;border-radius:0;background:var(--card);color:var(--ink);text-align:left}
 .lb-add:active{transform:none;background:var(--rule2)}
 .lb-add .lb-sq{border-right:2px dashed var(--empty);background:none;color:var(--mut)}
 .lb-add b{flex:none;font:700 var(--fs-sm)/1.25 var(--sans)}
@@ -397,7 +410,7 @@
 .lb-add [lang]{font:700 var(--fs-sm)/1.25 var(--tc);white-space:nowrap}
 @media (hover:hover){.lb-add:hover{background:var(--rule2)}}
 /* the key of Taiwan's map, while it is on show */
-.lb-key{display:none;flex-wrap:wrap;gap:var(--sp-1) var(--sp-4);margin:0;padding:var(--sp-2) var(--sp-4);border-top:1px solid var(--rule);color:var(--mut);font-size:var(--fs-xs)}
+.lb-key{display:none;flex-wrap:wrap;gap:var(--sp-1) var(--sp-4);margin:0;padding:var(--sp-2) var(--sp-4);border-top:1px solid var(--rule);background:var(--card);color:var(--mut);font-size:var(--fs-xs)}
 .isl .lb-key{display:flex}
 .lb-key span{display:flex;align-items:center;gap:var(--sp-2)}
 .lb-key i{width:22px;height:4px;border-radius:2px;background:var(--twg)}
@@ -442,7 +455,7 @@
   #trip:not(.hid):has(.trw.dock){animation-name:fade}}
 @media (max-width:380px){
   .lb-cc{padding-right:var(--sp-3);font-size:var(--fs-xs)}
-  .deck.cur .lb-nx b{font-size:max(var(--fs-sm),calc(var(--fs-lg)*var(--sz,1)))}
+  .lb .open .lb-nx b{font-size:max(var(--fs-sm),calc(var(--fs-lg)*var(--sz,1)))}
   .lb .gh-in{min-width:0;padding:0 var(--sp-2)}
   .lb .gh-in .i{display:none}}
 .rm .trw.dock .trl{transition:none}

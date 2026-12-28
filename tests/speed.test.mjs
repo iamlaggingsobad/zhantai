@@ -104,6 +104,34 @@ test("speed: dragging and zooming the metro map keep its frames short", { skip }
   await context.close();
 });
 
+/* the map moving by itself runs off the main thread (src/map-move.ts), so what can hold it up is the drawing before it starts
+   and between two pictures: most frames in between have to be free. 6× slower: filbert's own bar for it */
+test("speed: the map following Your lines leaves its frames free", { skip }, async () => {
+  const { page, context, errors } = await phone();
+  const cdp = await context.newCDPSession(page);
+  await openTrip(page);
+  await page.tap("#trltg");
+  await page.waitForSelector("#ghnew .gh-row");
+  await page.waitForTimeout(500);
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 6 });
+  const rows = page.locator("#ghnew .gh-row .nm");
+  const all = [];
+  const took = [];
+  for (const i of [0, 2, 1, 3]) {
+    await startFrames(page);
+    const t = Date.now();
+    await rows.nth(i).tap();
+    await page.waitForFunction(() => !mvTo);
+    took.push(Date.now() - t);
+    all.push(...await stopFrames(page));
+  }
+  console.log(`speed: map following a line at 6× slower CPU: frames p50 ${round(pct(all, .5))} ms, p95 ${round(pct(all, .95))} ms (worst ${round(Math.max(...all))}), moves ${took.join(", ")} ms`);
+  assert.ok(all.length > 10, "frames were recorded");
+  assert.ok(pct(all, .5) <= 40, "half the frames within 40 ms");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 /* from the tap's touch to the first frame that shows the sheet */
 async function settingsTime(page) {
   await page.evaluate(() => {

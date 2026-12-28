@@ -396,8 +396,10 @@ async function ghNewDecks() {
         setLine(r, li);
       }
       const act = x.why === "audio" ? "Add audio" : x.why === "ex" ? "Update" : "Install";
-      r.innerHTML = `<span class="lb-sq" aria-hidden="true"><b></b>${l ? `<i>${li + 1}</i>` : ""}</span><div class="nm"><b lang="zh-TW"></b><small></small></div>`
-        + `<div class="lb-nx"><b lang="zh-TW"></b><span class="due"></span><span class="gh-bar"><i></i></span></div>`
+      // a line not here yet opens in place too, as your own do; an update's row has nothing more to show
+      const tag = l && x.why === "new" ? "button" : "span";
+      r.innerHTML = `<${tag} class="lb-r"${tag === "button" ? ' type="button"' : ""}><span class="lb-sq" aria-hidden="true"><b></b>${l ? `<i>${li + 1}</i>` : ""}</span><span class="nm"><b lang="zh-TW"></b><small></small></span>`
+        + `<span class="lb-nx"><b lang="zh-TW"></b><span class="due"></span><span class="gh-bar"><i></i></span></span></${tag}>`
         + `<button class="gh-in" type="button" data-k="${i}">${ic(x.why === "audio" ? "volume" : "download")}<span>${act}</span></button>`;
       const sq = r.querySelector<HTMLElement>(".lb-sq b")!;
       const nx = r.querySelector<HTMLElement>(".lb-nx b")!;
@@ -418,11 +420,25 @@ async function ghNewDecks() {
       } else {
         nx.remove();
       }
-      r.querySelector("button")!.setAttribute("aria-label", act + " " + base);
+      r.querySelector(".gh-in")!.setAttribute("aria-label", act + " " + base);
       r.querySelector(".due")!.textContent = (a ? a.code + " · " : "") + mb(x.f) + (x.why === "audio" ? " · audio and strokes missing" : x.why === "ex" ? " · adds pinyin and English to example sentences" : "");
-      r.querySelector("button")!.onclick = () => ghInstall([x.f.name]);
+      r.querySelector<HTMLElement>(".gh-in")!.onclick = () => ghInstall([x.f.name]);
+      if (l && x.why === "new") {
+        const n = lineStops(li).length;
+        r.querySelector(".lb-r")!.setAttribute("aria-label", l.en + ", " + base + ", not installed: " + n + " stations");
+        // no page to go to before it is here: the next tap goes back to the line you ride
+        rowOpens(r, li, () => {
+          const more = document.createElement("div");
+          more.className = "lb-x";
+          more.innerHTML = '<span class="lb-le"><span>Lesson 1</span> <span lang="zh-TW"></span><small></small></span>';
+          more.querySelector("[lang]")!.textContent = METRO_BOOKS[li].titles[0] || "";
+          more.querySelector("small")!.textContent = n + " stations. Install it to ride";
+          return more;
+        }, foldRow);
+      }
       ls.appendChild(r);
     });
+    keepRow(true);
     const al = $("ghall");
     if (al) {
       al.onclick = () => ghInstall(need.map(x => x.f.name));
@@ -475,12 +491,12 @@ async function ghInstall(names: string[], opt: { on?: (t: string, f: number | nu
       return;
     }
     r.querySelector(".due")!.textContent = t;
-    r.className = "gh-row " + (cls || "busy");
+    r.className = "gh-row " + (cls || "busy") + (r.classList.contains("open") ? " open" : "");
     if (f != null) {
       r.querySelector<HTMLElement>(".gh-bar i")!.style.width = Math.round(f * 100) + "%";
     }
   };
-  document.querySelectorAll<HTMLButtonElement>("#ghnew button").forEach(b => b.disabled = true);
+  document.querySelectorAll<HTMLButtonElement>("#ghnew :is(.gh-in,#ghall)").forEach(b => b.disabled = true);
   names.forEach(n => say(n, "Waiting…", 0, "wait"));
   autoYes = true;
   /* every book's download starts now, so they all carry on with the app in the background (Background Fetch) */

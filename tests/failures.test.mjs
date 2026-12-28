@@ -163,8 +163,8 @@ for (const [what, fake, says] of [
     await seed(page, { cards, local: { si: "0", aa: "0", rb: "0" } });
     await page.evaluate(() => trip());
     await openLines(page);
-    await page.waitForSelector("#ghnew .gh-row button");
-    await page.click("#ghnew .gh-row button");
+    await page.waitForSelector("#ghnew .gh-in");
+    await page.click("#ghnew .gh-in");
     await page.waitForFunction(() => /Couldn’t install/.test(($("bm") || {}).textContent || ""), null, { timeout: 10000 });
     assert.match(await page.textContent("#bm"), says);
     assert.equal(await page.evaluate(() => ghInst), false, "another try is possible");

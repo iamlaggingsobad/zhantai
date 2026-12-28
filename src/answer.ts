@@ -109,6 +109,16 @@ function newCap() {
   return c + (d === today() ? +x || 0 : 0);
 }
 
+/** new words left today in a book, of the fresh ones it still has, at the pace picked: the daily limit, or with none set
+    the new words a ride brings, less the ones started today. "No limit" is no pace: it once said every word of the book */
+function newLeft(id: string, fresh: number) {
+  if (LS.get("ln", "1") !== "1") {
+    return 0;
+  }
+  const pace = newCap() || +LS.get("nn@" + id, LS.get("nn", "10")) || 10;
+  return Math.min(fresh, Math.max(0, pace - newCount()));
+}
+
 function reveal(r: Res, skip: boolean, res: Record<string, Res>) {
   checked = true;
   res = res || {};

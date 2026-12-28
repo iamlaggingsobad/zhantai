@@ -43,7 +43,7 @@ test(`${PHONE}: ${URL_} opens, installs Book 1, answers three cards and works of
   /* install Book 1 the way a person does: its row under More books, then Install */
   await page.click("#tbtrip");
   const row = page.locator(`#ghnew .gh-row[data-n="${BOOK}"]`);
-  await row.locator("button").click({ timeout: 30_000 });
+  await row.locator(".gh-in").click({ timeout: 30_000 });
   /* when it's in, the row leaves More books and the book is under Your books */
   await page.waitForSelector("#decks .deck", { state: "attached", timeout: 4 * 60_000 }).catch(async (e) => {
     /* where it stopped: the book's row under More books, which screen is up, and any errors */

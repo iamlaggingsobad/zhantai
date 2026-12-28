@@ -30,7 +30,7 @@ async function listed(page) {
   if (await page.locator("#ghnew").evaluate((e) => e.classList.contains("hid"))) {
     return null;
   }
-  return (await page.locator("#ghnew .gh-row button").evaluateAll((bs) => bs.map((b) => b.getAttribute("aria-label")))).map((t) => t.replace(/^(Install|Update|Add audio) /, ""));
+  return (await page.locator("#ghnew .gh-in").evaluateAll((bs) => bs.map((b) => b.getAttribute("aria-label")))).map((t) => t.replace(/^(Install|Update|Add audio) /, ""));
 }
 
 test("decks/index.json lists every book in decks/ (run npm run deck-index after changing one)", async () => {
@@ -67,7 +67,7 @@ test("More books: each book as the line it opens, in the board's own rows", asyn
   assert.equal(await row.locator(".nm b").textContent(), "松山新店線");
   assert.match(await row.locator(".due").textContent(), /^G01 · \d+ MB$/, "where it starts, and its size");
   assert.equal(await row.locator(".lb-nx b").textContent(), "新店");
-  assert.equal(await row.locator("button").getAttribute("aria-label"), "Install ACICC Book 2");
+  assert.equal(await row.locator(".gh-in").getAttribute("aria-label"), "Install ACICC Book 2");
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -88,7 +88,7 @@ test("after restoring six books on a computer: Trip's board stays under the head
   /* the board: the book you ride (the first, none ridden yet) with Depart, then the one started in English, then the rest */
   const rows = page.locator("#decks .deck");
   assert.deepEqual(await rows.locator(".nm small").allTextContents(), ["Book 1", "Book 2", "Book 3", "Book 4", "Book 5", "Book 6"]);
-  assert.equal(await page.locator("#decks .deck.cur .lb-go").count(), 1, "one Depart");
+  assert.equal(await page.locator("#decks .deck.open .lb-go").count(), 1, "one Depart");
   await page.evaluate(() => {
     localStorage.setItem("lastDeck", allDecks.find(d => /Book3/.test(d.name)).id);
     return trip();
@@ -153,7 +153,7 @@ test("a book installed without the example's pinyin and English is offered as an
   await seed(page, { cards: old });
   await listed(page);
   const row = page.locator('#ghnew .gh-row[data-n="ACICC_Book1.apkg"]');
-  assert.equal(await row.locator("button span").textContent(), "Update");
+  assert.equal(await row.locator(".gh-in span").textContent(), "Update");
   assert.match(await row.locator(".due").textContent(), /pinyin and English to example sentences/);
 
   await seed(page, { cards: cards.map((c) => ({ ...c, a: "x.mp3" })) });

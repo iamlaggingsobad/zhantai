@@ -182,20 +182,20 @@ function setLine(el: HTMLElement, li: number) {
 }
 
 /** a book's row on the Trip board (C, 2026-12-28): the line's square with the book's number, its name, its next stop and
-    its stamps. The book you ride (cur) also gets its next lesson, what's due and Depart. A tap shows its line on the map
-    with its card (Y1, 2026-12-16), whose Line page opens its page; a book with no stations on the map opens its page.
-    rides: its stations by line; dn of n stamped; fresh: new words today */
+    its stamps. A tap opens it in place (src/board.ts) with its next lesson, what's due, its new words today and Depart; the
+    next tap opens its page. rides: its stations by line; dn of n stamped; cur: the book you ride; fresh: new words left
+    today */
 function lineRow(d: Deck, li: number, s: ReturnType<typeof stats>, rides: MapLine[], dn: number, n: number, cur: boolean, fresh: number) {
   const l = OB_LINES[li];
   const bk = acicc(d);
   const name = bk >= 0 ? "Book " + (bk + 1) : prettyDeck(d.name);
-  // the line it goes on with, as showDeckLine picks it
+  // the line it goes on with
   const ml = rides.find(x => x.les.some(y => !y.ok));
   const x = ml && dn < n ? ml.les[ml.at] : undefined;
   const st = ml && x ? netOf(ml.li).st[x.sid] : undefined;
   const due = s.due ? s.due + " due" : "";
   const el = document.createElement("div");
-  el.className = "deck stg" + (cur && st ? " cur" : "");
+  el.className = "deck stg" + (cur ? " cur" : "");
   el.dataset.id = d.id;
   el.dataset.li = String(li);
   setLine(el, li);
@@ -220,26 +220,35 @@ function lineRow(d: Deck, li: number, s: ReturnType<typeof stats>, rides: MapLin
     nx.textContent = s.m + " of " + (s.tot || 0);
     sub.textContent = "words mastered" + (due ? ", " + due : "");
   }
-  const row = el.querySelector<HTMLButtonElement>(".lb-r")!;
-  row.setAttribute("aria-label", l.en + ", " + prettyDeck(d.name) + ": " + (n ? dn + " of " + n + " stations stamped" : s.m + " of " + (s.tot || 0) + " words mastered") + (st ? ", next stop " + st.en : "") + (due ? ", " + due : "") + ", " + s.n + " new");
-  row.onclick = () => {
-    if (!showDeckLine(d.id)) {
-      void openDeck(d.id);
-    }
-  };
-  if (cur && ml && x && st) {
+  el.querySelector(".lb-r")!.setAttribute("aria-label", l.en + ", " + prettyDeck(d.name) + ": " + (n ? dn + " of " + n + " stations stamped" : s.m + " of " + (s.tot || 0) + " words mastered") + (st ? ", next stop " + st.en : "") + (due ? ", " + due : "") + ", " + s.n + " new");
+  rowOpens(el, (ml ?? rides[0])?.li ?? li, () => {
     const more = document.createElement("div");
     more.className = "lb-x";
     more.innerHTML = '<span class="lb-le"><span></span> <span lang="zh-TW"></span><small></small></span><button class="btn lb-go" type="button">Depart</button>';
     const [a, b] = more.querySelectorAll(".lb-le>span");
-    a.textContent = stopSays(x);
-    b.textContent = x.title;
-    more.querySelector("small")!.textContent = [due, fresh ? fresh + " new today" : ""].filter(Boolean).join(", ");
+    const nw = fresh ? fresh + " new today" : "";
+    const small = more.querySelector("small")!;
+    if (x) {
+      a.textContent = stopSays(x);
+      b.textContent = x.title;
+      small.textContent = [due, nw].filter(Boolean).join(", ");
+    } else {
+      // no next stop (the line is done, or a deck without lessons): the row itself says how far and what's due
+      a.remove();
+      b.remove();
+      small.textContent = nw || (s.due ? "Ride it to review" : "Nothing due: ride ahead to review early");
+    }
     const go = more.querySelector<HTMLButtonElement>(".lb-go")!;
-    go.setAttribute("aria-label", "Depart, " + st.en);
-    go.onclick = () => void goStop(ml, x);
-    el.appendChild(more);
-  }
+    go.setAttribute("aria-label", "Depart, " + (st ? st.en : prettyDeck(d.name)));
+    go.onclick = e => {
+      // the second click of a double click on a row that just slid up under the mouse isn't meant for Depart
+      if (e.detail && performance.now() - rowAt < 350) {
+        return;
+      }
+      void (ml && x ? goStop(ml, x) : openDeck(d.id).then(() => start()));
+    };
+    return more;
+  }, () => void openDeck(d.id));
   return el;
 }
 
@@ -307,7 +316,11 @@ function home(to?: "trip"): Promise<void> {
   return homeNow = drawHome(to);
 }
 async function drawHome(to?: "trip") {
+  const back = to === "trip" && $("trip").classList.contains("hid");
   show_(to === "trip" ? "trip" : "home");
+  if (back) {
+    tripBack();
+  }
   updSync();
   lr = null;
   // before anything is awaited: a ride started meanwhile must not be wiped
@@ -410,9 +423,6 @@ async function drawHome(to?: "trip") {
      started, those still to start, and the finished ones */
   const curId = ds.some(x => x.id === lastId) ? lastId : ds.length ? ds[0].id : "";
   const board: { el: HTMLElement; k: number }[] = [];
-  // new words still allowed today (the daily cap), for "5 new today" under a line you've started
-  const capT = newCap();
-  const leftT = capT ? Math.max(0, capT - newCount()) : 0;
   for (const d of ds) {
     const mkd = LS.get("mode@" + d.id, mk);
     const p = P.get(d.id)!;
@@ -471,12 +481,13 @@ async function drawHome(to?: "trip") {
     const begun = dn > 0 || [p.c, ...Object.values(p.m || {})].some(R => Object.keys(R || {}).length > 0);
     const over = ls.length > 0 && dn === ls.length;
     const isCur = d.id === curId && !over;
-    board.push({ el: lineRow(d, li, s, rides, dn, ls.length, isCur, capT ? Math.min(s.n, leftT) : s.n), k: isCur ? 0 : over ? 3 : begun ? 1 : 2 });
+    board.push({ el: lineRow(d, li, s, rides, dn, ls.length, isCur, newLeft(d.id, s.n)), k: isCur ? 0 : over ? 3 : begun ? 1 : 2 });
   }
   board.sort((a, b) => a.k - b.k).forEach(({ el }, i) => {
     el.style.setProperty("--i", String(i));
     $("decks").appendChild(el);
   });
+  keepRow();
   $("tmap").classList.toggle("hid", !ds.length);
   /* the docked bar over the map (phone Trip A): your lines' squares and what's due, so it says enough shut */
   $("trw").classList.toggle("dock", ds.length > 0);

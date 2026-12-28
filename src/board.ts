@@ -1,0 +1,146 @@
+/* Zhàntái · Your lines, the board beside Trip's map: its rows open in place, one at a time (filbert, 2026-12-28). A click on
+   a closed row opens it (its next lesson, what's left today, Depart) and moves the map to its line; a click on the open one,
+   anywhere but Depart, opens the line's page. Opening a row only looks: the book you ride stays the one ridden last. The rows
+   themselves are made in home.ts (lineRow) and deck-install.ts (More books). */
+
+/** the row open ("" none): a book's id, or "gh:" and the file of one not here yet; and the book ridden last when it was
+    opened, as a ride since then opens that line's row again */
+let rowOpen = { id: "", last: "" };
+/** when it was opened (performance.now) */
+let rowAt = 0;
+/** what each row shows once open, made when it opens */
+const rowMore = new WeakMap<HTMLElement, () => HTMLElement>();
+let rowSlides: Animation[] = [];
+const ROW_MS = 250;
+
+const lineRows = () => [...document.querySelectorAll<HTMLElement>("#decks .deck, #ghnew .gh-row")];
+const rowId = (r: HTMLElement) => r.dataset.id || "gh:" + r.dataset.n;
+/** the row of the line you ride, unless that line is done */
+const ridden = () => document.querySelector<HTMLElement>("#decks .deck.cur");
+
+/** makes a row open in place. more: what it shows then; li: its line on the map; page: opens its page */
+function rowOpens(r: HTMLElement, li: number, more: () => HTMLElement, page: () => void) {
+  rowMore.set(r, more);
+  r.querySelector(".lb-r")!.setAttribute("aria-expanded", "false");
+  r.onclick = e => {
+    if ((e.target as Element).closest(".lb-go,.gh-in")) {
+      return;
+    }
+    if (r.classList.contains("open")) {
+      page();
+    } else {
+      openRow(r);
+      focusLine(li);
+    }
+  };
+}
+
+function setRow(r: HTMLElement, open: boolean) {
+  r.classList.toggle("open", open);
+  r.querySelector(".lb-r")!.setAttribute("aria-expanded", String(open));
+  r.querySelector(":scope>.lb-x")?.remove();
+  if (open) {
+    r.append(rowMore.get(r)!());
+  }
+}
+
+/** opens a row (none: null) and shuts the one that was open. Only transforms and fades move (DESIGN-RULES 12): the list is laid
+    out for its end at once, the rows below start from where they were and slide, uncovering the row that opens and covering
+    what the other one showed. A click meanwhile starts from wherever they are */
+function openRow(to: HTMLElement | null, slide = true) {
+  const was = lineRows().find(r => r.classList.contains("open")) ?? null;
+  rowOpen = { id: to ? rowId(to) : "", last: LS.get("lastDeck", "") };
+  if (was === to) {
+    return;
+  }
+  rowAt = performance.now();
+  const two = [was, to].filter((r): r is HTMLElement => !!r);
+  if (!slide || lessMotion() || !to?.offsetWidth && !was?.offsetWidth) {
+    two.forEach(r => setRow(r, r === to));
+    return;
+  }
+  const all = [...lineRows(), ...document.querySelectorAll<HTMLElement>("#ghnew .gh-h, #new, #trlb .lb-key")];
+  const y0 = all.map(r => r.getBoundingClientRect().top);
+  // the words that grow or shrink with their row
+  const bits = two.flatMap(r => [...r.querySelectorAll<HTMLElement>(".lb-r :is(.lb-sq b,.lb-sq i,.nm,.lb-nx b,.lb-nx small,.due,.lb-n),.gh-in")].map(e => ({ r, e, a: e.getBoundingClientRect(), top: r.getBoundingClientRect().top })));
+  rowSlides.forEach(a => a.cancel());
+  rowSlides = [];
+  if (was) {
+    // what it showed stays behind it while the rows below slide over
+    const g = document.createElement("div");
+    g.className = "lb-g";
+    g.inert = true;
+    g.style.height = was.offsetHeight + "px";
+    g.append(...was.querySelectorAll(":scope>.lb-x"));
+    setRow(was, false);
+    was.append(g);
+    g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ROW_MS, easing: "ease-in", fill: "forwards" });
+    setTimeout(() => g.remove(), ROW_MS);
+  }
+  if (to) {
+    to.querySelector(".lb-g")?.remove();
+    setRow(to, true);
+  }
+  /* all of the row that opened is in view: in the sheet on a phone at once, as part of the slide; on a computer the page
+     scrolls to it, only when it has to */
+  const box = $("trlb");
+  const over = to ? to.getBoundingClientRect().bottom - (trlDock() ? box.getBoundingClientRect().bottom : innerHeight) + 8 : 0;
+  if (over > 0 && trlDock()) {
+    box.scrollTop += over;
+  }
+  const ease = "cubic-bezier(.2,.75,.2,1)";
+  const go = (e: HTMLElement, from: string) => rowSlides.push(e.animate([{ transform: from }, { transform: "none" }], { duration: ROW_MS, easing: ease }));
+  all.forEach((r, i) => {
+    const d = y0[i] - r.getBoundingClientRect().top;
+    if (Math.abs(d) > .5) {
+      go(r, `translateY(${d.toFixed(1)}px)`);
+    }
+  });
+  for (const { r, e, a, top } of bits) {
+    const b = e.getBoundingClientRect();
+    if (!a.height || !b.height) {
+      continue;
+    }
+    // both measured in their own row; the row's own slide, just begun, is still in b
+    const [dx, dy, k] = [a.left - b.left, a.top - top - (b.top - r.getBoundingClientRect().top), a.height / b.height];
+    if (Math.abs(dx) > .5 || Math.abs(dy) > .5 || Math.abs(k - 1) > .01) {
+      go(e, `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) scale(${k.toFixed(3)})`);
+    }
+  }
+  if (over > 0 && !trlDock()) {
+    scrollBy({ top: over, behavior: "smooth" });
+  }
+}
+
+/** Esc: back to the line you ride, and the map out to all of it */
+function foldRow() {
+  const r = ridden();
+  if (lineRows().find(x => x.classList.contains("open")) !== (r ?? undefined)) {
+    const kb = $("trlb").contains(document.activeElement);
+    openRow(r);
+    if (kb) {
+      r?.querySelector<HTMLElement>(".lb-r")!.focus();
+    }
+  }
+  leaveLine();
+}
+
+/** the board was drawn again: the row that was open stays open, unless another line was ridden since; at first it is the line
+    you ride. gh: More books was, which comes a moment later */
+function keepRow(gh = false) {
+  const last = LS.get("lastDeck", "");
+  if (rowOpen.id !== last && rowOpen.last !== last) {
+    rowOpen.id = "";
+  }
+  if (rowOpen.id.startsWith("gh:")) {
+    // installed meanwhile: its row is one of your lines now
+    const base = nk(rowOpen.id.slice(3).replace(/\.[^.]+$/, ""));
+    rowOpen.id = allDecks.find(d => nk(d.src || d.name) === base)?.id ?? rowOpen.id;
+  }
+  const r = lineRows().find(x => rowOpen.id && rowId(x) === rowOpen.id && rowMore.has(x));
+  if (r) {
+    openRow(r, false);
+  } else if (gh || !rowOpen.id.startsWith("gh:")) {
+    openRow(ridden(), false);
+  }
+}

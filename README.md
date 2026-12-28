@@ -140,11 +140,13 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   card-art.ts       the cards themselves: parodies of real metro cards, drawn here (no real logos)
   card-pics.ts      the pictures for the card's back: mascots, animals, food and things, all drawn here
   idcard.ts         your card on Home: it turns over, cards earned by studying, Edit card
+  board.ts          Your lines on Trip: its rows open in place, one at a time
   home.ts           Home (your card, the word of the day, the timetable) and Trip (the books), deck screen
   dialog.ts         in-app dialogs (instead of alert / confirm / prompt)
   book-covers.ts    the stamp book's covers, after real Taiwanese stamp books, Change cover, the owner's name and signature
   page-turn.ts      a book whose pages turn: the stamp book, ready for the book reader
   stamps.ts         stamps and the Stamps tab
+  map-move.ts       how Trip's map moves by itself: to a line opened in Your lines, and back out
   trip.ts           the Trip tab's map: the Taipei Metro (pan, zoom, a line's card, a station's card, Depart), each
                     free line's city map, and 全台 for all of Taiwan
   session-end.ts    end-of-session screen
