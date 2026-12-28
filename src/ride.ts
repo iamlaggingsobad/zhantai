@@ -62,6 +62,7 @@ async function rideLeft(d: Deck, p: Prog, g: string) {
     }
     if (!lsMap("lsFin")[g + (half || "")]) {
       LS.set("lsFin", JSON.stringify({ ...lsMap("lsFin"), [g + (half || "")]: 1 }));
+      LS.set("lastEdit", String(Date.now()));
     }
   }
   return null;
@@ -156,7 +157,7 @@ async function rideStep() {
   // the reviews may have opened another book: this ride's is the one to go on with
   LS.set("lastDeck", r.did);
   if (s.k === "part") {
-    LS.set("lsAt", JSON.stringify({ ...lsMap("lsAt"), [r.g + (r.half || "")]: s.at! }));
+    pickSet("at:" + r.g + (r.half || ""), String(s.at!));
     await openLesson(r.g, r.did, r.half);
     ls.from = "home";
     return;
@@ -187,7 +188,7 @@ async function rideDone(): Promise<Stamp[]> {
   const r = ride!;
   const d = r.en ? await dbGet("decks", r.did) : null;
   if (d) {
-    LS.set("rideD", today());
+    pickSet("rideD", today());
     await rideLeft(d, (await dbGet("prog", r.did)) || { id: r.did, c: {} }, r.g);
   }
   return checkStamps();

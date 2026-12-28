@@ -32,6 +32,7 @@ export interface SyncCard {
   rec: CardRec;
 }
 
+/** A note on a card. Two decks hold no notes but lesson progress and picks (LSN_DECK, PICK_DECK in src/cloud.ts). */
 export interface SyncNote {
   deck: string;
   card: string;

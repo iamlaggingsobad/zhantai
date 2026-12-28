@@ -112,6 +112,114 @@ function cleanRec(r: Partial<Rec>): CardRec {
 const ownN = (l: LogDay) => l.mn != null ? l.mn : Math.max(0, l.n - (l.xn || 0));
 const ownOk = (l: LogDay) => l.mok != null ? l.mok : Math.max(0, l.ok - (l.xok || 0));
 
+/* ---- lesson progress and picks: kept on the server as notes of two decks no book can be called ----
+   Older apps skip notes of a deck they don't have, and the server already merges, exports and deletes notes, so this
+   needs nothing new from either.
+   - LSN_DECK: what is done in the lessons. Each device writes only its own rows ("<device>|b1.l01": "t1 v1 g1.1"), and
+     every device adds up all of them, so no tick is lost whatever the order.
+   - PICK_DECK: the card on Home, where you were in each lesson, the day's ride done. The latest choice wins. The photo
+     on the card is not one of them: it never leaves the device. */
+const LSN_DECK = "zhantai:lessons";
+const PICK_DECK = "zhantai:picks";
+const PICKS = ["idCard", "idPic", "idName", "idStamp", "rideD"];
+
+/** pick → when it was chosen; one from before picks had times has none, and counts as 1 */
+const pickTimes = (): Record<string, number> => {
+  try {
+    return JSON.parse(LS.get("pickT", "{}")) as Record<string, number> || {};
+  }
+  catch (e) {
+    return {};
+  }
+};
+/** a place in a lesson is the pick "at:B1L01", kept in lsAt */
+const pickGet = (k: string) => k.startsWith("at:") ? String(lsMap("lsAt")[k.slice(3)] ?? "") : LS.get(k, "");
+/** keeps a choice made now (or at t, one from another device or a backup) */
+function pickSet(k: string, v: string, t = 0) {
+  if (k.startsWith("at:")) {
+    LS.set("lsAt", JSON.stringify({ ...lsMap("lsAt"), [k.slice(3)]: +v }));
+  } else {
+    LS.set(k, v);
+  }
+  LS.set("pickT", JSON.stringify({ ...pickTimes(), [k]: t || Date.now() }));
+  if (!t) {
+    LS.set("lastEdit", String(Date.now()));
+  }
+}
+/** a pick from outside that this version knows */
+function pickOk(k: string, v: unknown): v is string {
+  if (typeof v !== "string") {
+    return false;
+  }
+  switch (k) {
+    case "idCard": return Object.hasOwn(CARDS, v);
+    case "idPic": return v === "seal" || Object.hasOwn(CARD_PICS, v);
+    case "idName": return v.length <= 24;
+    case "idStamp": return /^(-|\w{0,8})$/.test(v);
+    case "rideD": return /^\d{4}-\d{2}-\d{2}$/.test(v);
+    default: return /^at:B\d{1,2}L\d{2,3}$/.test(k) && /^\d{1,3}$/.test(v);
+  }
+}
+/** every pick made here, with its time */
+function picksGot() {
+  const t = pickTimes();
+  const out: Record<string, [string, number]> = {};
+  for (const k of [...PICKS, ...Object.keys(lsMap("lsAt")).map(g => "at:" + g)]) {
+    const v = pickGet(k);
+    if ((v || t[k]) && pickOk(k, v)) {
+      out[k] = [v, int0(t[k]) || 1];
+    }
+  }
+  return out;
+}
+
+/** adds done marks to lsOk (exercises and parts) or lsFin (whole lessons); says whether any was new */
+function lsAdd(k: "lsOk" | "lsFin", ids: string[]) {
+  const nw = ids.filter(x => (k === "lsOk" ? /^b\d{1,2}\.\w{1,8}\.[\w.]{1,40}$/ : /^B\d{1,2}L\d{2,3}$/).test(x) && !lsMap(k)[x]);
+  if (nw.length) {
+    LS.set(k, JSON.stringify({ ...lsMap(k), ...Object.fromEntries(nw.map(x => [x, 1])) }));
+  }
+  return nw.length > 0;
+}
+/** what is done, a row a lesson ("b1.l01": "t1 v1 g1.1") and one for the whole lessons ("fin") */
+function lsRows() {
+  const rows: Record<string, string[]> = {};
+  for (const id of Object.keys(lsMap("lsOk")).sort()) {
+    const m = /^(b\d+\.\w+)\.(.+)$/.exec(id);
+    if (m) {
+      (rows[m[1]] || (rows[m[1]] = [])).push(m[2]);
+    }
+  }
+  const fin = Object.keys(lsMap("lsFin")).sort();
+  if (fin.length) {
+    rows.fin = fin;
+  }
+  return rows;
+}
+
+/** a pulled note that is really lesson progress or a pick; says whether it changed anything here */
+function clTakeOwn(n: SyncNote, sent: Record<string, string>) {
+  const k = fp("notes\u0001" + n.deck + "|" + n.card);
+  if (n.deck === LSN_DECK) {
+    const [dev, row] = n.card.split("|");
+    if (dev === devId()) {
+      sent[k] = clPrint(n);
+    }
+    const ids = n.text.split(" ");
+    return row === "fin" ? lsAdd("lsFin", ids) : lsAdd("lsOk", ids.map(x => row + "." + x));
+  }
+  sent[k] = clPrint({ deck: n.deck, card: n.card, text: n.text, t: num(n.t) });
+  /* chosen at the same time (both from before picks had times): the server's, so every device ends up with one */
+  const was = pickGet(n.card);
+  if (!pickOk(n.card, n.text) || num(n.t) < (pickTimes()[n.card] || (was ? 1 : 0))) {
+    return false;
+  }
+  pickSet(n.card, n.text, num(n.t));
+  return was !== n.text;
+}
+/** the fingerprint of what an item holds. Lesson rows only grow: their time isn't part of it */
+const clPrint = (item: ClChange["item"]) => fp(JSON.stringify("deck" in item && item.deck === LSN_DECK ? { card: item.card, text: (item as SyncNote).text } : { ...item, history: undefined }));
+
 /** something to push: k the fingerprint of what it is, v of what it holds now */
 type ClChange = { k: string; v: string } & ({ kind: "cards"; item: SyncCard } | { kind: "notes"; item: SyncNote } | { kind: "days"; item: SyncDay } | { kind: "stamps"; item: SyncStamp });
 /** the changes that carry a time the server may move (clFixTimes) */
@@ -125,7 +233,7 @@ async function clChanges() {
   const td = today();
   const add = <K extends ClChange["kind"],>(kind: K, key: string, item: Extract<ClChange, { kind: K }>["item"]) => {
     const k = fp(kind + "\u0001" + key);
-    const v = fp(JSON.stringify({ ...item, history: undefined }));
+    const v = clPrint(item);
     if (sent[k] !== v) {
       out.push({ kind, item, k, v } as ClChange);
     }
@@ -182,6 +290,15 @@ async function clChanges() {
       add("stamps", k, { k, day: g[k] });
     }
   }
+  const rows = lsRows();
+  for (const k in rows) {
+    const c = devId() + "|" + k;
+    add("notes", LSN_DECK + "|" + c, { deck: LSN_DECK, card: c, text: rows[k].join(" ").slice(0, 4000), t: Date.now() });
+  }
+  const picks = picksGot();
+  for (const k in picks) {
+    add("notes", PICK_DECK + "|" + k, { deck: PICK_DECK, card: k, text: picks[k][0], t: picks[k][1] });
+  }
   return out;
 }
 
@@ -218,6 +335,15 @@ async function clFixTimes(part: ClChange[], r: PushResult) {
   const byKey = await decksByKey();
   const byDeck: Record<string, { d: Deck; items: ClTimed[] }> = {};
   for (const c of need) {
+    if (c.kind === "notes" && c.item.deck === PICK_DECK) {
+      /* only if it wasn't chosen again while the push was on its way */
+      const { card: k, text, t } = c.item;
+      if (pickGet(k) === text && (pickTimes()[k] || 1) === t) {
+        pickSet(k, text, fixTime(t, skew, now));
+        fixed.set(c.k, clPrint({ ...c.item, t: fixTime(t, skew, now) }));
+      }
+      continue;
+    }
     const d = byKey[c.item.deck];
     if (d) {
       (byDeck[d.id] || (byDeck[d.id] = { d, items: [] })).items.push(c);
@@ -325,6 +451,7 @@ async function clPull() {
   const into = (d: Deck) => got[d.id] || (got[d.id] = { cards: [], notes: [] });
   let after: string | null = null;
   let now = 0;
+  let pulled = 0;
   for (const d of ds) {
     byKey[deckKey(d)] = d;
   }
@@ -335,6 +462,10 @@ async function clPull() {
       /* the account box warns when this device's clock is far off (the server fixes the times either way) */
       LS.set("clSkew", Math.abs(num(now) - Date.now()) > 2 * 60000 ? "1" : "0");
       for (const n of r.notes || []) {
+        if (n.deck === LSN_DECK || n.deck === PICK_DECK) {
+          pulled += clTakeOwn(n, sent) ? 1 : 0;
+          continue;
+        }
         const d = byKey[n.deck];
         const i = d && cardIx(d).get(n.card);
         if (i != null) {
@@ -387,7 +518,6 @@ async function clPull() {
     }
     after = r.next;
   } while (after);
-  let pulled = 0;
   for (const id in got) {
     const p = (await progNow(id)) || { id, c: {}, m: {} };
     let ch = false;

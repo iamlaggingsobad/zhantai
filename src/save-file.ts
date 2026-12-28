@@ -27,11 +27,15 @@ interface BackupFile {
   log?: LogDay[];
   names?: unknown;
   revs?: unknown;
+  /** lesson parts and exercises done (ok), and whole lessons (fin) */
+  lessons?: { ok?: unknown; fin?: unknown };
+  /** the card on Home and the place in each lesson, with when each was chosen (picksGot); never the photo */
+  picks?: Record<string, unknown>;
 }
 
 async function buildExport() {
   const ds = await dbAll("decks");
-  const out: BackupFile = { v: 3, t: Date.now(), stamps: stampsGot(), mode: LS.get("mode", "h"), modeT: +LS.get("modeT", "0"), ret: retPct(LS.get("ret", String(RET_DEF))), retT: +LS.get("retT", "0") || 0, decks: [], log: await dbAll("log"), names: nameMap(), revs: (await dbAll("revs")).map(revFile) };
+  const out: BackupFile = { v: 3, t: Date.now(), stamps: stampsGot(), mode: LS.get("mode", "h"), modeT: +LS.get("modeT", "0"), ret: retPct(LS.get("ret", String(RET_DEF))), retT: +LS.get("retT", "0") || 0, decks: [], log: await dbAll("log"), names: nameMap(), revs: (await dbAll("revs")).map(revFile), lessons: { ok: Object.keys(lsMap("lsOk")), fin: Object.keys(lsMap("lsFin")) }, picks: picksGot() };
   for (const d of ds) {
     const p = (await dbGet("prog", d.id)) || { c: {} } as Partial<Prog>;
     const c: Record<string, Rec> = {};
@@ -269,6 +273,19 @@ async function importProgress(o: BackupFile) {
       }
     }
     LS.set("stamps", JSON.stringify(g));
+  }
+  /* done marks add up; a pick from the file only replaces an older one (files made by v1.12.1 or older have neither) */
+  const strs = (v: unknown) => Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+  lsAdd("lsOk", strs(o.lessons?.ok));
+  lsAdd("lsFin", strs(o.lessons?.fin));
+  for (const [k, x] of Object.entries(o.picks || {})) {
+    const [v, at] = Array.isArray(x) ? x as unknown[] : [];
+    const has = pickTimes()[k] || (pickGet(k) ? 1 : 0);
+    const t = Math.max(1, Math.round(Number(at) || 0));
+    /* a time in the future can't be compared (see the recall target below) */
+    if (pickOk(k, v) && (t > Date.now() ? !has : t > has)) {
+      pickSet(k, v, Math.min(t, Date.now()));
+    }
   }
   mergeNames(o.names);
   await applyNames();

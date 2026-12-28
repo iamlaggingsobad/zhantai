@@ -186,6 +186,7 @@ Conflicts are settled per row inside a single SQL upsert, so requests can arrive
 |---|---|---|
 | Card progress | later answer time wins, then more reviews | last-writer-wins per card, never per file |
 | Notes | later edit wins | |
+| Lesson progress, the card on Home | kept as notes of two made-up decks (`LSN_DECK`, `PICK_DECK` in `src/cloud.ts`): one row per device and lesson, the app adds them up; a choice is one row, the latest wins | no table of their own: export and Delete account already cover them, and older apps skip them |
 | Answers per day | one row per device, totals are sums | two devices studying the same day add up instead of overwriting |
 | Stamps | earliest date wins | |
 | Review log | each answer has its own id, made on the device: a row is stored once; only an edit of that answer (Undo, "Mark correct", with a higher edit count `v`) replaces it, and its time never changes | append-only, so two devices' logs simply add up (`src/reviews.ts`, `GET /sync/reviews`) |

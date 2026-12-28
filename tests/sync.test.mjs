@@ -403,3 +403,128 @@ test("real station stamps: every device downloads them, signed in or not, in a f
   assert.equal(n, 1, "nothing new: only the list");
   assert.deepEqual(A.errors, []);
 });
+
+/* ---- lesson progress and the picks on Home's card (LSN_DECK and PICK_DECK in src/cloud.ts) ---- */
+const J = JSON.stringify;
+const own = (page) => page.evaluate(() => ({
+  ok: Object.keys(lsMap("lsOk")).sort(), fin: Object.keys(lsMap("lsFin")).sort(), at: { ...lsMap("lsAt") },
+  card: LS.get("idCard", ""), pic: LS.get("idPic", ""), name: LS.get("idName", ""), stamp: LS.get("idStamp", ""), rideD: LS.get("rideD", ""),
+}));
+
+test("lessons: two devices' done marks add up, also those made offline, and what a device had before is kept", async () => {
+  const A = await signedIn("lessons", {}, [], { lsOk: J({ "b1.l01.t1": 1, "b1.l01.g1.1": 1 }), lsAt: J({ B1L01: 2 }) });
+  const B = await signedIn("lessons", {}, [], { lsOk: J({ "b1.l01.v1": 1, "b2.l03.t1": 1 }), lsFin: J({ B2L03: 1 }) });
+  await sync(A.page);
+  const all = ["b1.l01.g1.1", "b1.l01.t1", "b1.l01.v1", "b2.l03.t1"];
+  for (const x of [A, B]) {
+    const o = await own(x.page);
+    assert.deepEqual([o.ok, o.fin, o.at], [all, ["B2L03"], { B1L01: 2 }]);
+  }
+  /* both go on with the same lesson, B offline */
+  await B.context.setOffline(true);
+  await B.page.evaluate(() => {
+    ls.test = null;
+    lsMark("b1.l01.g1.2");
+  });
+  await sync(B.page);
+  assert.equal(await B.page.evaluate(() => clDirty()), true, "waits to be sent");
+  await A.page.evaluate(() => lsMark("b1.l01.g1.3"));
+  await sync(A.page);
+  await B.context.setOffline(false);
+  await sync(B.page);
+  await sync(A.page);
+  const now = [...all, "b1.l01.g1.2", "b1.l01.g1.3"].sort();
+  assert.deepEqual((await own(A.page)).ok, now);
+  assert.deepEqual((await own(B.page)).ok, now);
+  await sync(B.page);
+  await sync(A.page);
+  assert.deepEqual([await sync(A.page), await sync(B.page)], [{ pushed: 0, pulled: 0 }, { pushed: 0, pulled: 0 }], "nothing is sent twice");
+  assert.deepEqual([...A.errors, ...B.errors], []);
+});
+
+test("the card on Home: the latest choice wins, one made offline earlier doesn't; the photo is never sent", async () => {
+  const photo = "data:image/jpeg;base64,QUJDREVG";
+  const A = await signedIn("card", {}, [], { idCard: "easy", idName: "Before", idPhoto: photo });
+  const B = await signedIn("card", {}, [], {});
+  assert.equal((await own(B.page)).name, "Before", "chosen before choices had times: still synced");
+  await B.context.setOffline(true);
+  await B.page.evaluate(() => {
+    pickSet("idName", "Offline first");
+    pickSet("idStamp", "R28");
+  });
+  await A.page.waitForTimeout(20);
+  await A.page.evaluate(() => {
+    pickSet("idName", "Later");
+    pickSet("idPic", "seal");
+  });
+  await sync(A.page);
+  await B.context.setOffline(false);
+  await sync(B.page);
+  await sync(A.page);
+  for (const x of [A, B]) {
+    const o = await own(x.page);
+    assert.deepEqual([o.card, o.name, o.pic, o.stamp], ["easy", "Later", "seal", "R28"]);
+  }
+  /* a name taken away again is a choice too */
+  await B.page.evaluate(() => pickSet("idName", ""));
+  await sync(B.page);
+  await sync(A.page);
+  assert.equal((await own(A.page)).name, "");
+  assert.equal(await A.page.evaluate(() => LS.get("idPhoto", "")), photo, "the photo stays on its device");
+  assert.equal(await B.page.evaluate(() => LS.get("idPhoto", "")), "");
+  assert.doesNotMatch(J(["notes", "stamps", "cards", "days"].map((t) => api.rows(t))), /QUJDREVG|idPhoto/, "and never reaches the server");
+  assert.deepEqual([await sync(A.page), await sync(B.page)], [{ pushed: 0, pulled: 0 }, { pushed: 0, pulled: 0 }]);
+  assert.deepEqual([...A.errors, ...B.errors], []);
+});
+
+test("an earned card syncs with the stamps, and can be used on the other device", async () => {
+  const A = await signedIn("earned", {}, [], {});
+  const k = await A.page.evaluate(() => {
+    const x = Object.keys(CARDS).find((c) => CARDS[c].need);
+    award("card:" + x);
+    pickSet("idCard", x);
+    return x;
+  });
+  await sync(A.page);
+  const B = await signedIn("earned", {}, [], {});
+  assert.deepEqual(await B.page.evaluate((x) => [cardHas(x), cardNow()], k), [true, k]);
+  assert.deepEqual([...A.errors, ...B.errors], []);
+});
+
+test("a device whose clock is a day ahead doesn't win the card, and settles", async () => {
+  const A = await signedIn("card-clock", {}, [], {});
+  const B = await openApp(app, { cloud: { api: api.url, googleClientId: api.clientId } });
+  await B.context.addInitScript(() => {
+    const real = Date.now;
+    Date.now = () => real() + 86400000;
+  });
+  await seed(B.page, { cards, prog: {}, logs: [] });
+  await B.page.evaluate(() => pickSet("idName", "Tomorrow"));
+  await B.page.evaluate((c) => onGoogle({ credential: c }), await api.googleToken("card-clock"));
+  await sync(A.page);
+  assert.equal((await own(A.page)).name, "Tomorrow");
+  await A.page.waitForTimeout(20);
+  await A.page.evaluate(() => pickSet("idName", "Today"));
+  await sync(A.page);
+  await sync(B.page);
+  assert.equal((await own(B.page)).name, "Today");
+  assert.deepEqual([await sync(A.page), await sync(B.page)], [{ pushed: 0, pulled: 0 }, { pushed: 0, pulled: 0 }]);
+  assert.deepEqual([...A.errors, ...B.errors], []);
+});
+
+test("signed out, lessons and picks stay on the device; Delete account removes them from the server", async () => {
+  const A = await signedIn("lessons-gone", {}, [], { lsOk: J({ "b1.l01.t1": 1 }), idName: "Deleted" });
+  const mine = () => api.rows("notes").filter((x) => x.text === "Deleted").length;
+  assert.equal(mine(), 1);
+  await A.page.evaluate(() => api("DELETE", "/me"));
+  assert.equal(mine(), 0);
+  await A.page.evaluate(() => {
+    clForget();
+    lsMark("b1.l01.v1");
+    pickSet("idName", "Alone");
+  });
+  await sync(A.page);
+  const o = await own(A.page);
+  assert.deepEqual([o.ok, o.name], [["b1.l01.t1", "b1.l01.v1"], "Alone"]);
+  assert.deepEqual(A.errors, []);
+});

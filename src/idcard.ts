@@ -1,6 +1,6 @@
 /* Zhàntái · Your card on Home: the front is the card itself (card-art.ts), the back has your picture, numbers and Edit card.
-   The choices (idCard, idPic, idPhoto, idName, idStamp) stay on this device; a card earned is kept with the stamps
-   ("card:xigua"), so it syncs and is never lost. */
+   The choices (idCard, idPic, idName, idStamp) sync and go in backups (pickSet in cloud.ts); the photo (idPhoto) never
+   leaves this device. A card earned is kept with the stamps ("card:xigua"), so it syncs and is never lost. */
 
 /** what the card shows, gathered by Home */
 interface CardFacts {
@@ -184,7 +184,7 @@ function cardPanel() {
     i.value = LS.get("idName", "");
     i.placeholder = cardName();
     i.oninput = () => {
-      LS.set("idName", i.value);
+      pickSet("idName", i.value);
       cardPreview();
     };
   } else {
@@ -255,13 +255,13 @@ $("cdpn").onclick = e => {
     // one not earned yet is only shown
     cdLook = cardHas(k) ? "" : k;
     if (!cdLook) {
-      LS.set("idCard", k);
+      pickSet("idCard", k);
     }
   } else if (cdTab === "Picture") {
-    LS.set("idPic", k);
+    pickSet("idPic", k);
     LS.set("idPhoto", "");
   } else {
-    LS.set("idStamp", k);
+    pickSet("idStamp", k);
   }
   cardPreview();
   const top = $("cdpn").scrollTop;

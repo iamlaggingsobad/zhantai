@@ -1,7 +1,7 @@
 /* ---------- Lesson: a book lesson one part at a time (plan/BOOKS.md) ----------
    Dialogue, words, grammar, practice, with a Next button. Its text is the book's, so it comes like the scans, from the
    volume b1m of the book database, and only for whoever may read those (book-pages.ts). Answers are checked on the
-   device. What is done is kept on this device (lsOk); it is not synced yet. */
+   device. What is done is kept on this device (lsOk, lsFin, lsAt), synced and in backups (cloud.ts). */
 /** a place in the book's recordings (the volume b1a): track, from and to in seconds */
 type LsAu = [number, number, number];
 /** cut out of a scanned page (box), or one of an official test's own, kept in that lesson's file (n: its name, wh: its size) */
@@ -99,6 +99,7 @@ const lsDone = (id: string) => !ls.test && !!lsMap("lsOk")[id];
 const lsMark = (id: string) => {
   if (!ls.test) {
     LS.set("lsOk", JSON.stringify({ ...lsMap("lsOk"), [id]: 1 }));
+    LS.set("lastEdit", String(Date.now()));
   }
 };
 /** exercises are done by their answers, so half a lesson's and the whole one's agree */
@@ -680,7 +681,7 @@ function lsNav() {
 
 function lsGo(i: number) {
   ls.at = i;
-  LS.set("lsAt", JSON.stringify({ ...lsMap("lsAt"), [ls.g + (ls.half || "")]: i }));
+  pickSet("at:" + ls.g + (ls.half || ""), String(i));
   lsHush();
   lsShut();
   lsDraw();
