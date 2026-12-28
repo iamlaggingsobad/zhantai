@@ -682,7 +682,32 @@ async function clPullRevs() {
 let clBusy = false;
 const clDirty = () => +LS.get("lastEdit", "0") > +LS.get("clLast", "0");
 
-async function cloudSync(quiet?: boolean) {
+type SyncDone = { pushed: number; pulled: number } | undefined;
+let clRun: Promise<SyncDone> = Promise.resolve(undefined);
+let clNext: Promise<SyncDone> | null = null;
+
+/* Asked for while a sync is running: that one may have looked for changes before the latest were made, so one more runs
+   right after it. Everyone who asks in the meantime gets that same one. */
+async function cloudSync(quiet?: boolean): Promise<SyncDone> {
+  if (clBusy) {
+    if (!quiet) {
+      paintAcct("Syncing…");
+    }
+    return clNext || (clNext = clSyncNext());
+  }
+  return clRun = clSyncOnce(quiet);
+}
+
+async function clSyncNext(): Promise<SyncDone> {
+  /* a loop: another one can start in the moment between the running sync's end and this */
+  while (clBusy) {
+    await clRun.catch(() => undefined);
+  }
+  clNext = null;
+  return clRun = clSyncOnce(true);
+}
+
+async function clSyncOnce(quiet?: boolean): Promise<SyncDone> {
   if (!clSignedIn() || clBusy || (typeof sbxApiOk === "function" && !sbxApiOk())) {
     return;
   }
@@ -695,12 +720,14 @@ async function cloudSync(quiet?: boolean) {
     paintAcct("Syncing…");
   }
   try {
+    /* synced as of now, not of the end: a change made while this runs still counts as waiting (clDirty) */
+    const at = Date.now();
     const pushed = await clPush();
     const pulled = await clPull();
     await clPushRevs();
     await clPullRevs();
     LS.set("clInit", "1");
-    LS.set("clLast", String(Date.now()));
+    LS.set("clLast", String(at));
     void artSync();
     void bpSync();
     paintAcct();

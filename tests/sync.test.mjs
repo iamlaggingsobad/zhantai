@@ -446,6 +446,63 @@ test("lessons: two devices' done marks add up, also those made offline, and what
   assert.deepEqual([...A.errors, ...B.errors], []);
 });
 
+test("a sync asked for while one is running isn't dropped: what changed meanwhile is sent right after", async () => {
+  const A = await signedIn("busy", {}, [], {});
+  const B = await signedIn("busy", {}, [], {});
+  /* A's sync has looked for changes and waits for the server when a part is done and the app asks for a sync again */
+  const r = await A.page.evaluate(async () => {
+    const real = window.fetch;
+    let go;
+    let reached;
+    const held = new Promise((ok) => (go = ok));
+    const asked = new Promise((ok) => (reached = ok));
+    window.fetch = async (...a) => {
+      reached();
+      await held;
+      return real(...a);
+    };
+    const first = cloudSync();
+    await asked;
+    ls.test = null;
+    await new Promise((ok) => setTimeout(ok, 5));
+    lsMark("b1.l01.t1");
+    const more = [cloudSync(true), cloudSync(true), cloudSync()];
+    window.fetch = real;
+    go();
+    return { first: await first, more: await Promise.all(more), busy: clBusy };
+  });
+  assert.equal(r.first.pushed, 0, "the running sync looked before the part was done");
+  assert.deepEqual(r.more, Array(3).fill({ pushed: 1, pulled: 0 }), "one more sync, shared by everyone who asked");
+  assert.equal(r.busy, false);
+  await sync(B.page);
+  assert.deepEqual((await own(B.page)).ok, ["b1.l01.t1"], "and it is on the other device");
+  assert.deepEqual([...A.errors, ...B.errors], []);
+});
+
+test("a change made while a sync is running still counts as waiting to be sent", async () => {
+  const A = await signedIn("busy-dirty", {}, [], {});
+  const d = await A.page.evaluate(async () => {
+    const real = window.fetch;
+    let first = true;
+    window.fetch = async (...a) => {
+      if (first) {
+        first = false;
+        ls.test = null;
+        await new Promise((ok) => setTimeout(ok, 5));
+        lsMark("b1.l01.t1");
+      }
+      return real(...a);
+    };
+    await cloudSync();
+    window.fetch = real;
+    const during = clDirty();
+    await cloudSync();
+    return [during, clDirty()];
+  });
+  assert.deepEqual(d, [true, false]);
+  assert.deepEqual(A.errors, []);
+});
+
 test("the card on Home: the latest choice wins, one made offline earlier doesn't; the photo is never sent", async () => {
   const photo = "data:image/jpeg;base64,QUJDREVG";
   const A = await signedIn("card", {}, [], { idCard: "easy", idName: "Before", idPhoto: photo });
