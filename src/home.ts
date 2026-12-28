@@ -18,6 +18,69 @@ let cal: CalState = { y: new Date().getFullYear(), m: new Date().getMonth(), v: 
 /** a day against the goal: today, still to come, goal met, some answers, none */
 const dayRun = (k: string, tk: string, n: number, g: number) => k === tk ? "now" : k > tk ? "fut" : n >= g ? "met" : n ? "lo" : "off";
 
+/** the month's lights over its words (led.ts): the title, the weekdays, the days and the line under them. A day is a lit
+    block when the goal was met, a frame for a few answers, dim for none; today is red */
+function ledCal() {
+  const el = $("hm");
+  el.querySelectorAll(".led-c").forEach(c => c.remove());
+  const over = (q: string, draw: (x: CanvasRenderingContext2D, W: number, H: number) => void) => {
+    const e = el.querySelector<HTMLElement>(q);
+    if (e && e.clientWidth) {
+      e.append(led(e.clientWidth, e.clientHeight, 2, draw));
+    }
+  };
+  over(".cal-t", (x, W, H) => {
+    const y = Math.round(H / 2) + 5;
+    const e = ledText(x, cal.v === "y" ? cal.y + "年" : ZM[cal.m], 0, y, 14);
+    if (cal.v === "m") {
+      const long = MONTHS[cal.m] + " " + cal.y;
+      ledText(x, e + 5 + ledWide(x, long, 11) <= W ? long : MONTHS[cal.m].slice(0, 3) + " " + cal.y, e + 5, y - 1, 11);
+    }
+  });
+  over(".cal-w", (x, W, H) => {
+    x.textAlign = "center";
+    [..."一二三四五六日"].forEach((z, i) => ledText(x, z, Math.round((i + .5) * W / 7), Math.round(H / 2) + 4, 11, LED.low));
+  });
+  over(".cal-g", (x, W, H) => {
+    const ds = [...el.querySelectorAll<HTMLElement>(".cd")];
+    const h = H / (ds.length / 7);
+    ds.forEach((b, i) => {
+      const has = (c: string) => b.classList.contains(c);
+      if (has("adj")) {
+        return;
+      }
+      const X = Math.round((i % 7 + .5) * W / 7);
+      const Y = Math.round((Math.floor(i / 7) + .5) * h);
+      const col = has("now") ? LED.red : has("on") ? LED.on : LED.low;
+      x.fillStyle = col;
+      if (has("on")) {
+        x.fillRect(X - 9, Y - 7, 18, 15);
+        if (!has("met")) {
+          x.clearRect(X - 8, Y - 6, 16, 13);
+        }
+      }
+      ledNum(x, +b.textContent!, X, Y - 3, has("met") ? LED.board : col);
+    });
+  });
+  over(".cal-s", (x, W, H) => {
+    const s = el.querySelector(".cal-s span")!.textContent!;
+    const px = Math.max(8, Math.min(11, Math.floor(11 * W / ledWide(x, s, 11))));
+    x.textAlign = "center";
+    ledText(x, s, Math.round(W / 2), Math.round(H / 2) + 4, px);
+  });
+}
+/* again when its box changes size, and once the fonts are in */
+{
+  let w = 0;
+  new ResizeObserver(() => requestAnimationFrame(() => {
+    if ($("hm").clientWidth !== w) {
+      w = $("hm").clientWidth;
+      ledCal();
+    }
+  })).observe($("hm"));
+  document.fonts.addEventListener("loadingdone", () => ledCal());
+}
+
 /* the month on Home: which days you studied, nothing more; a tap on a day tells its answers */
 function paintCal(L: Record<string, LogDay>, goal: number, dir?: number) {
   const el = $("hm");
@@ -118,6 +181,11 @@ function paintCal(L: Record<string, LogDay>, goal: number, dir?: number) {
   const sm = document.createElement("div");
   sm.className = "cal-s";
   bot.appendChild(sm);
+  const say = (s: string) => {
+    const e = document.createElement("span");
+    e.textContent = s;
+    sm.replaceChildren(e);
+  };
   if (cal.v === "y") {
     const grid = document.createElement("div");
     grid.className = "cal-y" + (dir ? " slide" + (dir > 0 ? "r" : "l") : "");
@@ -150,8 +218,9 @@ function paintCal(L: Record<string, LogDay>, goal: number, dir?: number) {
     }
     el.append(grid);
     const t = sum(cal.y);
-    sm.innerHTML = t.n ? "<b>" + t.n + "</b> " + (t.n === 1 ? "answer" : "answers") + " on <b>" + t.days + "</b> " + (t.days === 1 ? "day" : "days") + " in " + cal.y + " · " + pct(t.ok, t.n) + " correct" : "No practice recorded in " + cal.y + " yet.";
+    say(t.days + (t.days === 1 ? " day" : " days") + " studied in " + cal.y);
     el.append(bot);
+    ledCal();
     return;
   }
   const w = document.createElement("div");
@@ -185,7 +254,6 @@ function paintCal(L: Record<string, LogDay>, goal: number, dir?: number) {
     const d = dt.getDate();
     const run = dayRun(k, tk, r.n, g);
     b.className = "cd " + run + (r.n ? " on" : "") + (run === "now" && r.n >= g ? " met" : "") + (adj ? " adj" : "") + (k === cal.sel ? " sel" : "");
-    /* the date on a disc: full when the goal was met, pale for a few answers, none for a day off */
     b.innerHTML = '<span class="dn">' + d + "</span>";
     b.setAttribute("aria-label", k + ": " + r.n + " answers");
     if (adj) {
@@ -204,12 +272,13 @@ function paintCal(L: Record<string, LogDay>, goal: number, dir?: number) {
   if (cal.sel) {
     const r = info(cal.sel);
     const dt = new Date(cal.sel + "T12:00:00");
-    sm.innerHTML = "<b>" + dt.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }) + "</b> · " + (r.n ? r.n + " answered · " + pct(r.ok || 0, r.n) + " correct" : "No practice this day.");
+    say(dt.toLocaleDateString("en", { month: "short", day: "numeric" }) + " · " + (r.n ? r.n + " answered · " + pct(r.ok || 0, r.n) + " correct" : "no practice"));
   } else {
     const t = sum(cal.y, cal.m);
-    sm.innerHTML = t.n ? "<b>" + t.days + "</b> " + (t.days === 1 ? "day" : "days") + " studied this month" : "No days studied this month.";
+    say(t.n ? t.days + (t.days === 1 ? " day" : " days") + " studied this month" : "No days studied this month");
   }
   el.append(bot);
+  ledCal();
 }
 
 /* ---------- Home: your card, the ride (ride.ts) and the word of the day ---------- */
