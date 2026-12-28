@@ -1,15 +1,19 @@
 /* The train window's art for the app: train/v-<view>.json (32 shared views) and train/s-<station>.json (119 stations),
    made from the drawings in plan/design/train-window/art (private; format: ART.md there). Run it after the art changes:
      node scripts/train-art.mjs
-   A station not yet checked against photos (its status doesn't start with "checked") gets its view and nothing of its
-   own. Colours become tokens src/train.ts fills in by the hour and weather: {far} a shared one, {0} the drawing's own
+     node scripts/train-art.mjs <folder>    writes there instead, to look first
+   Nothing unchecked is shown (a status that doesn't start with "checked"): such a station gets its view and nothing of
+   its own; a station whose view is unchecked gets the plain rooftops, which are no one place, also without its own part,
+   as that was drawn for the other view (a boat needs its river). Colours become tokens src/train.ts fills in by the hour and weather: {far} a shared one, {0} the drawing's own
    day and night pair in pal, {on} how lit the lamps are. */
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ROOT } from "./build.mjs";
 
 const ART = join(ROOT, "plan", "design", "train-window", "art");
-const OUT = join(ROOT, "train");
+const OUT = process.argv[2] || join(ROOT, "train");
+const PLAIN = "rooftops";
+const checked = (j) => /^checked\b/.test(j.status);
 const json = (f) => JSON.parse(readFileSync(f, "utf8"));
 
 /** one svg with its colours as tokens. pairs: the colour lists it may name, the first that has the drawing's own day
@@ -59,24 +63,38 @@ function pack(dir, j, colors) {
   return o;
 }
 
-rmSync(OUT, { recursive: true, force: true });
-mkdirSync(OUT);
+// only train/ itself is emptied, never a folder given by hand
+if (!process.argv[2]) {
+  rmSync(OUT, { recursive: true, force: true });
+}
+mkdirSync(OUT, { recursive: true });
 const views = {};
 for (const v of readdirSync(join(ART, "views"))) {
   const d = join(ART, "views", v);
   const j = json(join(d, "view.json"));
   views[v] = j;
-  writeFileSync(join(OUT, `v-${v}.json`), JSON.stringify(pack(d, j, [j.colors || {}])) + "\n");
+  if (v === PLAIN || checked(j)) {
+    writeFileSync(join(OUT, `v-${v}.json`), JSON.stringify(pack(d, j, [j.colors || {}])) + "\n");
+  }
 }
 const draft = [];
+const plain = [];
 for (const s of readdirSync(join(ART, "stations"))) {
   const d = join(ART, "stations", s);
   const j = json(join(d, "station.json"));
-  const ok = /^checked\b/.test(j.status);
+  const ok = checked(j);
   if (!ok) {
     draft.push(s);
+  }
+  if (j.view !== PLAIN && !checked(views[j.view])) {
+    plain.push(s);
+    writeFileSync(join(OUT, `s-${s}.json`), JSON.stringify({ view: PLAIN }) + "\n");
+    continue;
   }
   const o = ok ? { view: j.view, keep: j.keepMoves !== false, ...pack(d, j, [views[j.view].colors || {}, j.colors || {}]) } : { view: j.view };
   writeFileSync(join(OUT, `s-${s}.json`), JSON.stringify(o) + "\n");
 }
-console.log(`train/: ${Object.keys(views).length} views, ${readdirSync(join(ART, "stations")).length} stations, ${draft.length} of them unchecked, so only their view: ${draft.join(" ")}`);
+const hidden = Object.keys(views).filter((v) => v !== PLAIN && !checked(views[v]));
+console.log(`${Object.keys(views).length} views, ${hidden.length} unchecked and left out: ${hidden.join(" ")}
+${readdirSync(join(ART, "stations")).length} stations, ${draft.length} unchecked, so nothing of their own: ${draft.join(" ")}
+${plain.length} stations with plain rooftops, as their view is unchecked: ${plain.join(" ")}`);
