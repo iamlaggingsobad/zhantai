@@ -1089,9 +1089,9 @@ function codeDlg(fresh?: boolean) {
   const shown = has && !!fresh;
   $("cdlgt").textContent = fresh ? "Save your sync code" : has || u.code ? "Your sync code" : "Add a sync code";
   $("cdlgb").textContent = fresh
-    ? "Write it down or keep a screenshot somewhere safe. It is the only way back into this account without Google, and nobody can look it up for you. On another device: Settings › I have a code, or scan the QR code."
+    ? "Write it down or keep a screenshot somewhere safe. It is the only way back into this account without Google, and nobody can look it up for you. On another device: Settings › Keep your progress safe › I have a code, or scan the QR code."
     : has
-      ? "Enter it on another device (Settings › I have a code), or scan the QR code with its camera. Anyone with this code can see and change your progress."
+      ? "Enter it on another device (Settings › Keep your progress safe › I have a code), or scan the QR code with its camera. Anyone with this code can see and change your progress."
       : u.code
         ? "This device signed in with Google, so it doesn’t know the code. Make a new one to see it: the old code stops working."
         : "A code links devices without Google, and opens your progress if you ever lose access to Google.";
