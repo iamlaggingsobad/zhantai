@@ -44,7 +44,8 @@
 .bk-cv .ink{fill:none;stroke:#10231d;stroke-width:3;stroke-linejoin:round;opacity:.75}
 .bk-cv .inkt{font-size:17px;opacity:.75}
 /* the white slip down the forest railway's edge */
-.bk-cv.slip::after{content:"";position:absolute;inset:0 0 0 auto;width:8.5%;background:#f3f0e8;box-shadow:-1px 0 2px rgba(0,0,0,.5)}
+.bk-cv.flap::after{content:"";position:absolute;inset:0 0 0 auto;width:8.5%;background:#f3f0e8;box-shadow:-1px 0 2px rgba(0,0,0,.5)}
+.bk-cv.bk.flap::after{inset:0 auto 0 0;box-shadow:1px 0 2px rgba(0,0,0,.5)}
 /* Change cover: the front and back on top, the covers under them */
 .cv-pv{padding-bottom:12px;flex:none;display:flex;justify-content:center;gap:16px}
 .cv-pv .bk-cv{width:132px;height:212px;padding:6px;cursor:default}

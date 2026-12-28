@@ -749,7 +749,7 @@ async function openBook(target?: string | null) {
 function bkCover(back = false) {
   const b = document.createElement("button"), k = coverNow();
   b.type = "button";
-  b.className = "bk-cv" + (back ? " bk" : k === "forest" ? " slip" : "");
+  b.className = "bk-cv" + (back ? " bk" : "") + (k === "forest" ? " flap" : "");
   b.setAttribute("aria-label", "Open the stamp book");
   b.innerHTML = coverSVG(k, back);
   b.onclick = () => bkTurn(back ? -1 : 1);
