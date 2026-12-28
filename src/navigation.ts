@@ -27,6 +27,13 @@ async function appBack() {
     dlgShut?.();
     return true;
   }
+  /* Edit card, Change cover, Sign and the sync code: their own Done or Cancel */
+  for (const [id, done] of [["cddlg", "cdok"], ["cvdlg", "cvok"], ["sgdlg", "sgno"], ["cdlg", "cdlgo"]] as const) {
+    if (!$(id).classList.contains("hid")) {
+      $(done).click();
+      return true;
+    }
+  }
   if (!$("set").classList.contains("hid")) {
     setBack();
     return true;

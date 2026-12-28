@@ -265,3 +265,24 @@ test("Stamps with no stamp yet: no 0-of-N count over the empty book, and its but
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test("back on a phone closes Edit card, Change cover, Sign and the sync code first; the screen behind stays", async () => {
+  const { page, context, errors } = await openApp(app, { device: "android" });
+  await seed(page, { cards, local: { si: "0" } });
+  const shuts = async (id, open, on) => {
+    await page.evaluate(open);
+    await page.waitForSelector("#" + id + ":not(.hid)");
+    await back(page);
+    assert.ok(await page.isHidden("#" + id), id + " closed");
+    assert.equal(await scr(page), on, id + ": still on " + on);
+    assert.ok(await page.isHidden("#toast"), id + ": no “Press back again to exit”");
+  };
+  await shuts("cddlg", () => openCardEd(), "home");
+  await page.evaluate(() => openBook());
+  await page.waitForTimeout(300);
+  await shuts("cvdlg", () => openCovers(), "book");
+  await shuts("sgdlg", () => openSign(), "book");
+  await shuts("cdlg", () => codeDlg(), "book");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
