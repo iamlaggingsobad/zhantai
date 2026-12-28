@@ -1189,7 +1189,7 @@ async function sbxOpen() {
     } else if (a === "stsee") {
       const p = pg();
       close();
-      await openBook(p.d ? p.d.name : p.li == null ? "Milestones" : null);
+      await openBook(p.d ? p.d.name : p.li == null ? "Milestones" : "line:" + p.li);
     } else if (a === "words") {
       const d = needBook();
       if (d) {

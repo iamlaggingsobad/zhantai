@@ -343,71 +343,124 @@ test("Trip map: picking a line fits all of it, end to end, names and end badges 
   }
 });
 
-test("Stamps: a card per line, its stations with the 滿分 seal, milestones; every earned stamp shows", async () => {
+test("Stamps: a tab per line and its pages, the 滿分 seal, milestones; every earned stamp shows", async () => {
   const got = { "L:ACICC_Book1:B1L01": "2026-12-01", "M:ACICC_Book1:B1L01": "2026-12-01", first: "2026-11-30", "streak:3": "2026-12-02" };
   const { page, context, errors } = await app0({ stamps: JSON.stringify(got), lastDeck: "d1" }, lessonOneDone());
+  const cells = page.locator("#bkb .bkcell");
+  const tab = (g) => page.locator(`#bkl .bk-tab[data-g="${g}"]`);
   await page.tap("#tbbook");
   await page.waitForTimeout(400);
   assert.equal(await page.innerText("#bkn"), "1 of 136 stamps · 1 with a 滿分 seal", "every station of the six lines counts");
   assert.equal(await page.locator("#book header #hdi #syc").count(), 1, "the header holds the streak, the cloud and the theme");
   assert.equal(await page.isVisible("#bkx"), false, "not the empty book");
-  const lines = page.locator("#bkl .bkln");
-  assert.equal(await lines.count(), 2, "the line and the milestones");
-  assert.match(await lines.nth(0).innerText(), /淡水信義線\s*Book 1/);
-  assert.match(await lines.nth(0).innerText(), /Latest 淡水 · next 紅樹林/);
-  assert.match(await lines.nth(0).innerText(), /1\s*\/\s*29/, "all 29 stations of the red line");
-  assert.equal(await lines.nth(0).locator(".bk-row i.ok").count(), 1);
-  assert.equal(await lines.nth(0).locator(".bk-row i.nx").count(), 1, "the next stop is ringed");
-  assert.match(await lines.nth(1).innerText(), /Next: .+ · \d+ of \d+/, "milestones name the next one");
-  assert.equal(await lines.nth(1).locator(".bk-row i").count(), await page.evaluate(async () => (await stampCatalog()).filter((o) => o.grp === "Milestones").length), "a dot per milestone");
+  assert.equal(await page.innerText("#bkl"), "目\n紅\n綠\n藍\n橘\n黃\n棕\n章", "the contents, the six lines, the milestones");
+  assert.equal(await tab("").getAttribute("aria-current"), "page", "opens at the contents");
+  const rows = page.locator("#bkb .bk-tc");
+  assert.equal(await rows.count(), 7);
+  assert.match(await rows.nth(0).innerText(), /淡水信義線\s*Book 1\s*1\/29/);
+  assert.match(await rows.nth(1).innerText(), /松山新店線\s*Book 2\s*0\/20/, "a line whose book isn't added has its pages too");
   /* the latest three stamps, newest first */
-  assert.equal(await page.isVisible("#bkr"), true);
-  assert.equal(await page.locator("#bkrg .bkcell").count(), 3);
-  assert.match(await page.locator("#bkrg .bkcell").nth(0).innerText(), /3-day streak/);
-  assert.match(await page.locator("#bkrg .bkcell").nth(1).innerText(), /淡水\s+Dec 1 · 滿分/);
-  assert.equal(await page.isVisible("#bkb"), false, "the stamps open from a line");
-  await lines.nth(0).click();
-  assert.equal(await page.isVisible("#bkl"), false);
-  assert.equal(await page.isVisible("#bkr"), false, "the latest stamps stay with all lines");
-  assert.match(await page.innerText("#bkhd"), /淡水信義線\s+Tamsui-Xinyi Line · Book 1\s+1 of 29/);
-  assert.equal(await page.locator("#bkb .bkcell").count(), 30, "29 stations and the whole book");
+  assert.equal(await cells.count(), 3);
+  assert.match(await cells.nth(0).innerText(), /3-day streak/);
+  assert.match(await cells.nth(1).innerText(), /淡水\s+Dec 1 · 滿分/);
+  assert.equal(await page.isVisible("#bkpg"), false, "the contents are one page");
+  await rows.nth(0).click();
+  assert.equal(await tab("ACICC_Book1").getAttribute("aria-current"), "page");
+  assert.ok(await tab("ACICC_Book1").evaluate((e) => e === document.activeElement), "the focus moves on to the line's tab");
+  assert.match(await page.innerText("#bkb .bkhd"), /淡水信義線\s+Tamsui-Xinyi Line · Book\s1\s+1 of 29/);
+  assert.equal(await cells.count(), 6, "six stamps a page on a phone");
+  assert.equal(await page.innerText("#bkpc"), "Page 1 of 5", "29 stations and the whole book");
   assert.equal(await page.locator("#bkb .bkcell:not(.no)").count(), 1);
-  assert.equal(await page.locator("#bkb .bkcell").first().locator(".bk-seal").count(), 1, "滿分 seal on station 1");
-  assert.match(await page.locator("#bkb .bkcell").first().innerText(), /淡水\s+Dec 1 · 滿分/);
-  assert.match(await page.locator("#bkb .bkcell:nth-child(2)").innerText(), /R27\s+紅樹林\s+Next stop/);
-  /* a review or side trip is a stop of its own; the branch comes after the station it leaves */
-  assert.match(await page.locator("#bkb .bkcell:nth-child(3)").innerText(), /R26\s+竹圍\s+Lesson 3/);
-  assert.match(await page.locator("#bkb .bkcell:nth-child(8)").innerText(), /R22A\s+新北投\s+Side trip · Tones/);
+  assert.equal(await cells.first().locator(".bk-seal").count(), 1, "滿分 seal on station 1");
+  assert.match(await cells.first().innerText(), /淡水\s+Dec 1 · 滿分/);
+  assert.match(await cells.nth(1).innerText(), /R27\s+紅樹林\s+Next stop/);
+  assert.match(await cells.nth(2).innerText(), /R26\s+竹圍\s+Lesson 3/);
   /* with the real stamps on this device (stamp-art.ts), an earned station shows its own stamp instead of the drawing */
-  assert.equal(await page.locator("#bkb .bkcell").first().locator("svg.st-real").count(), 0);
+  assert.equal(await cells.first().locator("svg.st-real").count(), 0);
   await page.evaluate(async () => {
     artUrls.set("stamps/R28", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGP4DwABAQEAWk1v8QAAAABJRU5ErkJggg==");
     await openBook("ACICC_Book1");
   });
-  assert.equal(await page.locator("#bkb .bkcell").first().locator("svg.st-real image").count(), 1, "R28's real stamp");
-  assert.equal(await page.locator("#bkb .bkcell").first().locator(".bk-seal").count(), 1, "still with its seal");
+  assert.equal(await cells.first().locator("svg.st-real image").count(), 1, "R28's real stamp");
+  assert.equal(await cells.first().locator(".bk-seal").count(), 1, "still with its seal");
+  /* turning pages: the button, the arrow keys, a swipe; the branch comes after the station it leaves */
+  assert.equal(await page.isDisabled("#bkpv"), true, "nothing before the first page");
+  await page.tap("#bknx");
+  assert.equal(await page.innerText("#bkpc"), "Page 2 of 5");
+  assert.match(await cells.nth(1).innerText(), /R22A\s+新北投\s+Side trip · Tones/);
+  await page.evaluate(() => artRepaint());
+  await page.waitForTimeout(200);
+  assert.equal(await page.innerText("#bkpc"), "Page 2 of 5", "new art leaves the page open where it is");
   await page.evaluate(() => artClear());
-  /* every stamp the catalog says is earned shows earned in its group */
+  await page.focus("#bknx");
+  await page.keyboard.press("ArrowRight");
+  assert.equal(await page.innerText("#bkpc"), "Page 3 of 5");
+  await page.evaluate(() => {
+    const el = document.getElementById("bkb");
+    const at = (x) => new Touch({ identifier: 1, target: el, clientX: x, clientY: 300 });
+    el.dispatchEvent(new TouchEvent("touchstart", { touches: [at(100)], changedTouches: [at(100)] }));
+    el.dispatchEvent(new TouchEvent("touchend", { touches: [], changedTouches: [at(300)] }));
+  });
+  assert.equal(await page.innerText("#bkpc"), "Page 2 of 5", "a swipe to the right goes back");
+  for (let i = 0; i < 3; i++) {
+    await page.focus("#bknx");
+    await page.keyboard.press("Enter");
+  }
+  assert.equal(await page.isDisabled("#bknx"), true);
+  assert.equal(await page.evaluate(() => document.activeElement.id), "bkpv", "the last page hands the focus to the other button");
+  /* a line whose book isn't added: blank frames */
+  await tab("line:1").click();
+  assert.match(await page.innerText("#bkb .bkhd"), /松山新店線[\s\S]*0 of 20/);
+  assert.equal(await page.locator("#bkb .bkcell.no .bk-slot").count(), 6);
+  /* every stamp the catalog says is earned shows earned on one of the pages */
   const want = await page.evaluate(async () => {
     const g = stampsGot();
     return (await stampCatalog()).filter((o) => o.ok || g[o.id]).length;
   });
+  const pagesOf = async (g, f) => {
+    await tab(g).click();
+    while (!(await page.isDisabled("#bkpv"))) {
+      await page.click("#bkpv");
+    }
+    for (;;) {
+      await f();
+      if (await page.isDisabled("#bknx")) {
+        break;
+      }
+      await page.click("#bknx");
+    }
+  };
+  const count = (s) => page.locator("#bkb " + s).count();
   let seen = 0;
-  for (let i = 0; i < 2; i++) {
-    await page.click("#bkall");
-    await lines.nth(i).click();
-    seen += await page.locator("#bkb .bkcell:not(.no)").count();
-  }
-  assert.equal(seen, want);
-  assert.match(await page.innerText("#bkb"), /First session[\s\S]*3-day streak/);
+  await pagesOf("ACICC_Book1", async () => {
+    seen += await count(".bkcell:not(.no)");
+  });
   /* milestones not earned yet: a slot in the stamp's shape with an arc for how far along, the closest one marked Next */
-  const no = await page.locator("#bkb .bkcell.no").count();
-  assert.equal(await page.locator("#bkb .bkcell.no .ms-sl").count(), no, "every one not earned is a slot");
-  assert.equal(await page.locator("#bkb .bkcell.no svg.st").count(), 0, "no pencil stamps");
-  assert.equal(await page.locator("#bkb .bkcell.mnx").count(), 1, "one next milestone");
-  assert.match(await page.locator("#bkb .bkcell.mnx small").innerText(), /^Next · \d+ of \d+/);
+  let text = "", no = 0, slots = 0, pencil = 0, next = 0, arcs = 0;
+  await pagesOf("Milestones", async () => {
+    seen += await count(".bkcell:not(.no)");
+    no += await count(".bkcell.no");
+    slots += await count(".bkcell.no .ms-sl");
+    pencil += await count(".bkcell.no svg.st");
+    next += await count(".bkcell.mnx");
+    arcs += await count(".bkcell.no .ms-arc");
+    text += await page.innerText("#bkb") + "\n";
+  });
+  assert.equal(seen, want);
+  assert.match(text, /First session[\s\S]*3-day streak/);
+  assert.equal(slots, no, "every one not earned is a slot");
+  assert.equal(pencil, 0, "no pencil stamps");
+  assert.equal(next, 1, "one next milestone");
+  assert.match(text, /Next · \d+ of \d+/);
   const started = await page.evaluate(async () => (await stampCatalog()).filter((o) => o.grp === "Milestones" && !o.ok && !stampsGot()[o.id] && o.prog && o.prog.l > 0).length);
-  assert.equal(await page.locator("#bkb .bkcell.no .ms-arc").count(), started, "an arc on each one started");
+  assert.equal(arcs, started, "an arc on each one started");
+  /* a computer: two pages of nine side by side */
+  await tab("ACICC_Book1").click();
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.waitForTimeout(200);
+  assert.equal(await count(".bkp"), 2);
+  assert.equal(await cells.count(), 18);
+  assert.equal(await page.innerText("#bkpc"), "Page 1 of 2");
   assert.deepEqual(errors, []);
   await context.close();
 });
