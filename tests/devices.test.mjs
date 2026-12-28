@@ -14,11 +14,12 @@ after(async () => {
   await app.close();
 });
 
-/* what sticks out past the right edge of the screen (makes the page wobble sideways on a phone) */
+/* what sticks out past the right edge of the screen (makes the page wobble sideways on a phone); the train's scenery is
+   long on purpose and its window cuts it off, so only the window counts */
 const tooWide = (page) => page.evaluate(() => {
   const w = document.documentElement.clientWidth;
   return [...document.querySelectorAll("body *")]
-    .filter((e) => e.offsetParent && e.getBoundingClientRect().right > w + 1)
+    .filter((e) => e.offsetParent && !e.closest(".car-win *") && e.getBoundingClientRect().right > w + 1)
     .map((e) => e.id || e.className || e.tagName)
     .slice(0, 5);
 });

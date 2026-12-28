@@ -55,7 +55,7 @@ test("someone new gets the first run: welcome, what to learn, how much you know,
   await page.click("#obonw .ob-o:nth-child(1)");
   await page.click("#obonn");
   assert.equal(await page.locator("#obplan input:checked").inputValue(), "1", "Steady picked");
-  assert.match(await page.textContent("#obtk .tka"), /單程票 Single.*下一站 Next.*Lesson 1.*10 new.*10min/s, "the line page's ticket");
+  assert.match(await page.textContent("#obtk .tka"), /單程票 Single.*下一站 Next.*Lesson 綠01.*10 new.*10min/s, "the line page's ticket");
   assert.equal(await page.locator("#obtk [id], #obtk button").count(), 0, "a picture of it: no second Depart, no ids twice");
   await page.click("#obplan .ob-o:nth-child(3)");
   assert.match(await page.textContent("#obtk"), /20 new.*20min/s);
