@@ -175,6 +175,7 @@ function closeCovers() {
 }
 $("cvok").onclick = closeCovers;
 modalKeys($("cvdlg"), closeCovers);
+pickEnter($("cvdlg"), closeCovers, coverHas);
 $("cvpn").onclick = e => {
   const k = (e.target as Element).closest<HTMLElement>("[data-k]")?.dataset.k;
   if (k) {
@@ -187,6 +188,9 @@ $("cvpn").onclick = e => {
     coverPaint();
     $("cvpn").scrollTop = top;
     $("cvpn").querySelector<HTMLElement>(`[data-k="${k}"]`)!.focus({ preventScroll: true });
+    if (pickTwice(e, "Cover" + k) && !cvLook) {
+      closeCovers();
+    }
   }
 };
 $("bkcv").onclick = openCovers;

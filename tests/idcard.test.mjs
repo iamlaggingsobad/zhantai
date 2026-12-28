@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { runInNewContext } from "node:vm";
 import { DIST } from "../scripts/build.mjs";
-import { serveApp, openApp, closeBrowser, fixture, seed } from "./helpers/app.mjs";
+import { serveApp, openApp, closeBrowser, fixture, seed, PHONE } from "./helpers/app.mjs";
 
 let app, cards;
 before(async () => {
@@ -146,6 +146,62 @@ for (const [name, viewport] of [["phone", { width: 390, height: 844 }], ["comput
     await context.close();
   });
 }
+
+test("a double-click or Enter on an option picks it and closes, as Done; one click, or a locked card, only shows", async () => {
+  const stamps = JSON.stringify({ "L:ACICC_Book1:B1L01": "2026-12-01" });
+  const { page, context, errors } = await open({ viewport: { width: 1280, height: 800 }, local: { stamps } });
+  const shut = async () => !(await page.isVisible("#cddlg"));
+  await edit(page);
+  await page.click('#cdpn [data-k="oyster"]');
+  await page.click('#cdpn [data-k="easy"]');
+  assert.equal(await shut(), false, "one click each on two cards: still open");
+  await page.dblclick('#cdpn [data-k="hsr"]');
+  assert.equal(await shut(), false, "not earned: nothing to pick");
+  await page.dblclick('#cdpn [data-k="oyster"]');
+  assert.deepEqual([await shut(), await ls(page, "idCard")], [true, "oyster"]);
+  assert.match(await page.textContent("#idc .cd-f"), /Transport for Lunch/, "the card on Home is the new one");
+  await edit(page, "Picture");
+  await page.dblclick('#cdpn [data-k="cat"]');
+  assert.deepEqual([await shut(), await ls(page, "idPic")], [true, "cat"]);
+  await edit(page, "Stamp");
+  await page.dblclick('#cdpn [data-k="-"]');
+  assert.deepEqual([await shut(), await ls(page, "idStamp")], [true, "-"]);
+  // the keyboard: Enter picks and closes, Space only previews, however quickly it's pressed again
+  await edit(page, "Picture");
+  await page.focus('#cdpn [data-k="tea"]');
+  await page.keyboard.press("Space");
+  await page.keyboard.press("Space");
+  assert.deepEqual([await shut(), await ls(page, "idPic")], [false, "tea"]);
+  await page.focus('#cdpn [data-k="bao"]');
+  await page.keyboard.press("Enter");
+  assert.deepEqual([await shut(), await ls(page, "idPic")], [true, "bao"]);
+  await edit(page);
+  await page.focus('#cdpn [data-k="hsr"]');
+  await page.keyboard.press("Enter");
+  assert.equal(await shut(), false, "Enter on a locked card only shows it");
+  await page.click("#cdtabs [data-t=Name]");
+  await page.fill("#cdnm", "林凱");
+  await page.press("#cdnm", "Enter");
+  assert.deepEqual([await shut(), await ls(page, "idName")], [true, "林凱"]);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("a double tap on a phone picks and closes, and never zooms", async () => {
+  const { page, context, errors } = await open({ device: PHONE });
+  await edit(page, "Picture");
+  await page.tap('#cdpn [data-k="cat"]');
+  assert.equal(await page.isVisible("#cddlg"), true, "one tap only previews");
+  await page.waitForTimeout(600);
+  await page.tap('#cdpn [data-k="cat"]');
+  assert.equal(await page.isVisible("#cddlg"), true, "two slow taps aren't a double one");
+  await page.tap('#cdpn [data-k="cat"]');
+  assert.equal(await page.isVisible("#cddlg"), false);
+  assert.equal(await ls(page, "idPic"), "cat");
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("#cddlg .dlg-p")).touchAction), "manipulation");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
 
 test("the back carries the stamp picked, or none", async () => {
   const stamps = JSON.stringify({ "L:ACICC_Book1:B1L01": "2026-12-01" });

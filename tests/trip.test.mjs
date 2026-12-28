@@ -712,6 +712,23 @@ test("Change cover and Edit card share one roomy layout on a computer; picking a
   await context.close();
 });
 
+test("Change cover: a double-click or Enter on a cover puts it on the book and closes; a locked one only shows", async () => {
+  const { page, context, errors } = await app0({ stamps: JSON.stringify({ "L:ACICC_Book1:B1L01": "2026-12-01", "cover:red": "2026-12-20" }), lastDeck: "d1" }, lessonOneDone(), { device: "desktop" });
+  await page.evaluate(() => openBook());
+  await page.waitForTimeout(300);
+  await page.click("#bkcv");
+  await page.dblclick('#cvpn [data-k="old"]');
+  assert.deepEqual(await page.evaluate(() => [$("cvdlg").classList.contains("hid"), coverNow()]), [false, "tie"], "locked: only looked at");
+  await page.dblclick('#cvpn [data-k="red"]');
+  assert.deepEqual(await page.evaluate(() => [$("cvdlg").classList.contains("hid"), coverNow()]), [true, "red"]);
+  await page.click("#bkcv");
+  await page.focus('#cvpn [data-k="tie"]');
+  await page.keyboard.press("Enter");
+  assert.deepEqual(await page.evaluate(() => [$("cvdlg").classList.contains("hid"), coverNow()]), [true, "tie"]);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("The book's first page: the card's name and a signature drawn with a finger or mouse, Undo and Clear", async () => {
   const { page, context, errors } = await app0({ stamps: JSON.stringify({ "L:ACICC_Book1:B1L01": "2026-12-01" }), lastDeck: "d1", idName: "林凱 Kei" }, lessonOneDone());
   await page.evaluate(() => openBook());

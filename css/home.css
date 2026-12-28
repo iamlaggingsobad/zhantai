@@ -124,8 +124,9 @@ html.rm .idc>.cd-f,html.rm .idc>.cd-b{transition:none}
 /* Edit card: the card on top, what to change under it */
 /* Edit card and Change cover: one layout (2026-12-28). A phone stacks the preview, what it is, then the choices; a
    computer puts the preview and what it is on the left, a roomy grid on the right. What it is keeps the room of the
-   longest (jkRoom), and each choice's picture starts at the top of its cell, so picking another moves nothing */
-.dlg-p.cd-p{display:flex;flex-direction:column;max-width:480px;max-height:100%;padding:4px 16px 16px;border-top:1px solid var(--rule);border-radius:14px}
+   longest (jkRoom), and each choice's picture starts at the top of its cell, so picking another moves nothing.
+   A double tap picks and closes, so it never zooms the page (touch-action) */
+.dlg-p.cd-p{display:flex;flex-direction:column;max-width:480px;max-height:100%;padding:4px 16px 16px;border-top:1px solid var(--rule);border-radius:14px;touch-action:manipulation}
 .cd-hd{flex:none;display:flex;align-items:center;justify-content:space-between}
 .cd-hd b{font-size:18px}
 .cd-hd .lnk{min-width:44px;min-height:44px;color:var(--ln-tx);font-size:16px;font-weight:700}

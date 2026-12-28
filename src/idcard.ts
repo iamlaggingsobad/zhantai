@@ -286,6 +286,34 @@ function modalKeys(dlg: HTMLElement, close: () => void) {
   };
 }
 modalKeys($("cddlg"), closeCardEd);
+/** the option clicked last in Edit card or Change cover, and when */
+let pkLast = "";
+let pkAt = 0;
+/** the second click or tap of a double one on the same option. Counted here: each pick draws the options anew, so the
+    browser's own dblclick can't be relied on, and an iPhone's taps all say 1. Space on a button (detail 0) isn't one */
+function pickTwice(e: MouseEvent, k: string) {
+  const two = e.detail > 0 && k === pkLast && e.timeStamp - pkAt < 500;
+  pkLast = two || !e.detail ? "" : k;
+  pkAt = e.timeStamp;
+  return two;
+}
+/** Enter in a dialog of options: on an option it picks it and closes, as Done does; in its text box it closes. One not
+    earned yet is only shown (free: may this one be used?) */
+function pickEnter(dlg: HTMLElement, close: () => void, free: (k: string) => boolean) {
+  dlg.addEventListener("keydown", e => {
+    const t = e.target as HTMLElement;
+    const b = t.closest<HTMLElement>("[data-k]");
+    if (e.key !== "Enter" || e.isComposing || e.repeat || !b && !t.matches("input[type=text]")) {
+      return;
+    }
+    e.preventDefault();
+    b?.click();
+    if (!b || free(b.dataset.k!)) {
+      close();
+    }
+  });
+}
+pickEnter($("cddlg"), closeCardEd, k => cdTab !== "Card" || cardHas(k));
 $("cdtabs").onclick = e => {
   const t = (e.target as Element).closest<HTMLElement>("[data-t]")?.dataset.t as typeof cdTab | undefined;
   if (t) {
@@ -323,6 +351,9 @@ $("cdpn").onclick = e => {
   cardPanel();
   $("cdpn").scrollTop = top;
   $("cdpn").querySelector<HTMLElement>(`[data-k="${k}"]`)?.focus({ preventScroll: true });
+  if (pickTwice(e, cdTab + k) && !cdLook) {
+    closeCardEd();
+  }
 };
 $("cdpn").onchange = async e => {
   const i = e.target as HTMLInputElement;
