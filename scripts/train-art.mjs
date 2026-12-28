@@ -16,9 +16,13 @@ const PLAIN = "rooftops";
 const checked = (j) => /^checked\b/.test(j.status);
 const json = (f) => JSON.parse(readFileSync(f, "utf8"));
 
+/** a day colour by night: dark and bluish, about a third as bright (ART.md, Colours) */
+const night = (hex) => "#" + [[1, 0x1a], [3, 0x20], [5, 0x40]].map(([i, k]) => Math.round(parseInt(hex.slice(i, i + 2), 16) * .25 + k * .75).toString(16).padStart(2, "0")).join("");
+
 /** one svg with its colours as tokens. pairs: the colour lists it may name, the first that has the drawing's own day
-    colour wins (a station's layer may use its view's c1 or its own) */
-function svg(file, pairs, pal) {
+    colour wins (a station's layer may use its view's c1 or its own). None has it: the list was corrected after the
+    drawing, so the list wins; but a moving thing (a bus, a taxi) keeps its own colour, and a dark one made from it */
+function svg(file, pairs, pal, moving = false) {
   return readFileSync(file, "utf8").trim()
     .replace(/class="lit"/g, 'opacity="{on}"')
     .replace(/var\(--([a-z]+)(\d?),\s*(#[0-9a-f]{6})\)/g, (_, name, n, hex) => {
@@ -29,7 +33,7 @@ function svg(file, pairs, pal) {
         return `{${name}}`;
       }
       const list = pairs.map((p) => p[name + n]).filter(Boolean);
-      const pair = list.find((p) => p[0] === hex) || list[0];
+      const pair = list.find((p) => p[0] === hex) || (moving ? [hex, night(hex)] : list[0]);
       if (!pair) {
         throw new Error(`${file}: no colour ${name + n}`);
       }
@@ -57,7 +61,7 @@ function pack(dir, j, colors) {
     o.own = { svg: s, size: size(s), on: j.on || "mid", y: j.y || 0 };
   }
   o.moves = (j.moves || []).map(({ file, how, layer, at, sec, dx, dy, pivot }) => {
-    const s = svg(join(dir, file), own, pal);
+    const s = svg(join(dir, file), own, pal, true);
     return { svg: s, size: size(s), how, layer, at, sec, dx, dy, pivot };
   });
   return o;
