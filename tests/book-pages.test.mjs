@@ -145,6 +145,8 @@ test("a wide screen shows two pages as printed: odd numbers on the right; one pa
   await page.click("#bp2");
   assert.equal(await count(page), "2 / 8");
   await page.click("#bpx");
+  /* the page has slid into place, and its number has settled */
+  await page.waitForFunction(() => $("bps").scrollLeft === 2 * $("bps").clientWidth && $("bpn").textContent === "3 / 8");
   await page.keyboard.press("2");
   assert.equal(await count(page), "2–3 / 8", "the spread the page is in");
   await page.setViewportSize({ width: 800, height: 900 });

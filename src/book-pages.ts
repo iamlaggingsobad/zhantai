@@ -680,8 +680,8 @@ $("bpgo").onclick = () => openPages($("bpgo").dataset.g!);
     clearTimeout(settle);
     settle = window.setTimeout(() => bpSeen(Math.round(box.scrollLeft / Math.max(1, box.clientWidth))), 80);
   }, { passive: true });
-  /* turning the phone, or another window size, keeps the page */
-  addEventListener("resize", () => {
+  /* turning the phone, or another window size, keeps the page. Safari updates bpWide only after "resize": hear both */
+  const resized = () => {
     if ($("bp").classList.contains("hid")) {
       return;
     }
@@ -697,7 +697,9 @@ $("bpgo").onclick = () => openPages($("bpgo").dataset.g!);
     if (bp.fit) {
       bpFit();
     }
-  });
+  };
+  addEventListener("resize", resized);
+  bpWide.addEventListener("change", resized);
   const at = (cx: number, cy: number): [number, number] => {
     const r = box.getBoundingClientRect();
     return [cx - r.left, cy - r.top];
