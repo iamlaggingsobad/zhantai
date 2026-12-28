@@ -82,6 +82,35 @@ test("More books: each book as the line it opens, as a list or as tiles (kept)",
   await context.close();
 });
 
+test("after restoring six books on a computer: Trip's lists stay under the header, and a book studied in another mode isn't \"not started\"", async () => {
+  const { page, context, errors } = await openApp(app, { viewport: { width: 1340, height: 915 } });
+  /* the backup: six books without audio, the first one studied in English while the app is set to hanzi */
+  const decks = [1, 2, 3, 4, 5, 6].map((b) => {
+    const cs = cards.map((c) => ({ h: c.h + b, p: c.p, e: c.e, x: "", g: c.g || "" }));
+    const e = b > 1 ? {} : Object.fromEntries(cs.slice(0, 5).map((c, i) => [c.h + "|" + c.p + "|" + c.e, { b: 2, d: 9e12, s: 2, r: 2, w: 0, t: 1_796_300_000_000 + i }]));
+    return { name: "ACICC_Book" + b, src: "ACICC_Book" + b, n: cs.length, cards: cs, c: {}, m: { e }, u: {} };
+  });
+  const res = await page.evaluate((o) => importProgress(o), { v: 3, t: 1_796_300_000_000, mode: "h", modeT: 1, decks });
+  assert.match(res, /^Restored: 5 words updated\. Added 6 books without audio/);
+  await page.evaluate(() => trip());
+  assert.equal((await listed(page)).length, 6);
+  await page.waitForTimeout(500);
+  const due = await page.locator("#decks .deck .due").allTextContents();
+  assert.equal(due.length, 6);
+  assert.doesNotMatch(due[0], /not started/);
+  assert.ok(due.slice(1).every((x) => /not started/.test(x)), due.join(" / "));
+  assert.match(await page.locator("#ghnew .gh-row .due").first().textContent(), /^\d+ MB · audio and strokes missing$/);
+  const y = await page.evaluate(() => {
+    scrollTo(0, 0);
+    const r = (q) => document.querySelector(q).getBoundingClientRect();
+    return { hd: r("#trip .hd").bottom, map: r("#tmap").top, lines: r("#trl").top, end: r("#trl").bottom };
+  });
+  assert.ok(y.end > 915, "the lists are taller than the window: " + JSON.stringify(y));
+  assert.ok(y.map >= y.hd && y.lines >= y.hd, "under the header: " + JSON.stringify(y));
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("an installed row shows a tick for about a second, then leaves the list (at once with reduced motion)", async () => {
   const { page, context, errors } = await openApp(app);
   await seed(page, { cards: cards.map((c) => ({ ...c, a: "x.mp3" })) });

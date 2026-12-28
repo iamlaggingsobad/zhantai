@@ -420,7 +420,7 @@ async function ghNewDecks() {
         r.querySelector("b small")!.textContent = base;
       }
       r.querySelector("button")!.setAttribute("aria-label", act + " " + base);
-      r.querySelector(".due")!.textContent = mb(x.f) + (x.why === "audio" ? " · progress here, audio and strokes missing" : x.why === "ex" ? " · adds pinyin and English to example sentences" : l ? " · " + l.en : "");
+      r.querySelector(".due")!.textContent = mb(x.f) + (x.why === "audio" ? " · audio and strokes missing" : x.why === "ex" ? " · adds pinyin and English to example sentences" : l ? " · " + l.en : "");
       r.querySelector("button")!.onclick = () => ghInstall([x.f.name]);
       ls.appendChild(r);
     });

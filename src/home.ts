@@ -283,7 +283,8 @@ async function home(to?: "trip") {
     el.querySelector("b small")!.textContent = acicc(d) >= 0 ? "Book " + (acicc(d) + 1) : prettyDeck(d.name);
     el.querySelector<HTMLElement>(".ln-bar i")!.style.cssText = "width:" + (n1 ? 100 * n0 / n1 : 0) + "%;background:" + l.c;
     /* compact T1: "12 due · 5 new today" on a line you've started, "657 new · not started" on one you haven't */
-    const begun = Object.keys(p.c || {}).length > 0;
+    /* answers are kept by mode (p.m); p.c only has those from before modes */
+    const begun = [p.c, ...Object.values(p.m || {})].some(R => Object.keys(R || {}).length > 0);
     el.querySelector(".due")!.innerHTML = (s.due ? "<em>" + s.due + " due</em> · " : "") + (!begun ? s.n + " new · not started" : capT ? Math.min(s.n, leftT) + " new today" : s.n + " new");
     const nn = el.querySelector<HTMLElement>(".ln-n")!;
     nn.innerHTML = n0 + "<span>/" + n1 + "</span>";

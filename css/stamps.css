@@ -356,6 +356,9 @@
 @media (min-width:1024px){
   /* D2: a 600 by 700 map on the left (shorter in a short window), your lines and Coming soon on the right */
   .trw{display:grid;grid-template-columns:600px minmax(0,1fr);gap:32px;align-items:start}
+  /* .dock is also the quiz's sticky button bar: stuck to the bottom here, a list taller than the window (six books and More
+     books) pushed the map and the lines up over the header */
+  .trw.dock{position:static}
   /* one row: the map, and the card or the list beside it. Two rows (auto 1fr) let an open card add the map's whole
      height again under it, so the page grew and the map and card slid up over the header */
   .trw{grid-template-rows:auto}
