@@ -17,10 +17,10 @@
 /* the pages side by side, one at a time (two on a wide screen, as the open book); each view scrolls inside itself once zoomed */
 .bp-s{--z:1;
   /* a whole page on the screen at zoom 1: as wide as the screen, or as tall on a computer */
-  --pw:min(100vw,(100dvh - 128px)*.707);flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-x pan-y}
+  --pw:min(100vw,(100dvh - 128px - var(--ba-h,0px))*.707);flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-x pan-y}
 .bp-s::-webkit-scrollbar{display:none}
 .bp-p{flex:0 0 100%;height:100%;overflow:auto;scroll-snap-align:start;scroll-snap-stop:always;display:grid;justify-content:safe center;align-content:safe center;justify-items:center;gap:var(--bp-2)}
-.two{--pw:min(50vw - 1px,(100dvh - 128px)*.707)}
+.two{--pw:min(50vw - 1px,(100dvh - 128px - var(--ba-h,0px))*.707)}
 .two .bp-p{grid-template-columns:auto auto;gap:2px}
 .bp-c{position:relative;width:calc(var(--pw)*var(--z))}
 /* no scan yet, or no page on this side of the spread: the room is kept */
@@ -46,7 +46,7 @@
 /* a side of the spread with no page is paper, as it is on the pages under it */
 .bp-tn>.pt-pg{background:var(--paper)}
 /* the leaf rises a little as it turns: it goes under the bars, not over them */
-#bp>:is(.bp-h,.bp-f){position:relative;z-index:3;background:var(--paper)}
+#bp>:is(.bp-h,.bp-f,.ba){position:relative;z-index:3;background:var(--paper)}
 .bp-tn .bp-c img{display:block;width:100%;height:100%;background:#fff}
 .bp-tn .bp-c p{margin:0;padding:0 24px;color:var(--mut);text-align:center}
 .bp-tn .bp-c.wait{display:grid;align-content:center;justify-items:center}
@@ -60,5 +60,46 @@
   .bp-f .bp-g{width:0}}
 #bpp svg{transform:rotate(180deg)}
 .trp.bpgo .zi{background:var(--ln-soft);color:var(--ln-tx)}
+/* the recordings of the page in view (src/book-audio.ts): a button on each printed pair of headphones, then a bar under the
+   pages. It is as large as they are and the clear paper around them, so it grows with the page and covers no text; 44px to tap */
+.ba-b{--d:calc(var(--pw)*var(--z)*.042);position:absolute;z-index:1;display:grid;place-items:center;width:44px;height:44px;margin:-22px 0 0 -22px;padding:0;border:0;border-radius:var(--r-pill);background:none;cursor:pointer}
+.ba-b span{display:grid;place-items:center;width:var(--d);height:var(--d);border-radius:var(--r-pill);background:var(--ln);color:var(--on-ln)}
+.ba-b .i{width:58%;height:58%;fill:currentColor;stroke-width:2.5}
+/* the one that is on: a see-through ring in the line's colour, breathing */
+.ba-b[data-on=true] span{box-shadow:0 0 0 max(3px,var(--d)*.16) color-mix(in srgb,var(--ln) 38%,transparent);animation:baOn 1.6s ease-in-out infinite alternate}
+@keyframes baOn{to{box-shadow:0 0 0 max(5px,var(--d)*.3) color-mix(in srgb,var(--ln) 22%,transparent)}}
+@media (prefers-reduced-motion:reduce){.ba-b[data-on=true] span{animation:none}}
+/* --ba-h: the bar's room, taken from a page that fits the screen's height */
+#bp.aud{--ba-h:101px}
+.ba{display:grid;grid-template-areas:"n v r x" "c c c c";grid-template-columns:minmax(0,1fr) auto 44px 44px;grid-auto-rows:minmax(44px,auto);align-items:center;gap:var(--sp-1) var(--sp-2);padding:var(--sp-1) var(--sp-2);border-top:1px solid var(--rule)}
+.ba-n{grid-area:n;min-width:0}
+.ba-n b{display:block;padding:0 var(--sp-2);font:700 var(--fs-md)/1.25 var(--sans);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ba select{display:block;min-height:44px;padding:0 var(--sp-2);border:1px solid var(--rule);border-radius:var(--r-md);background:var(--card);color:var(--ink);font:700 var(--fs-md)/1.25 var(--sans)}
+.ba-n select{max-width:100%}
+.ba .ba-v{grid-area:v}
+#bao{grid-area:r}
+#bax{grid-area:x}
+/* the buttons, then the bar to drag; a message takes the bar's place */
+.ba-c{grid-area:c;display:flex;align-items:center;gap:var(--sp-2);min-width:0}
+.ba-s{flex:1;min-width:0;display:flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-sm);color:var(--mut);font-variant-numeric:tabular-nums}
+.ba-s span{flex:none;min-width:2.3em}
+.ba-s span:first-child{text-align:right}
+.ba-s input{flex:1;width:0;min-width:0;height:44px;margin:0;accent-color:var(--ln);cursor:pointer;touch-action:none}
+.ba-s input:disabled{cursor:default}
+#bp .ba input:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+.ba-c small{flex:1;min-width:0;font-size:var(--fs-sm);line-height:1.4;color:var(--ink)}
+@media (min-width:1024px){
+  #bp.aud{--ba-h:53px}
+  .ba{grid-template-areas:"n c v r x";grid-template-columns:minmax(0,240px) minmax(0,600px) auto 44px 44px;justify-content:center}}
+/* "Download this book" on the line page: what it is, how far it is, and its buttons */
+.bd-p{padding:var(--sp-3) var(--sp-3) var(--sp-2)}
+.bd-p p{margin:0;font-size:var(--fs-sm);line-height:1.5;color:var(--mut)}
+.bd-p .bd-n:not(:empty){margin-top:var(--sp-2);color:var(--ink)}
+.bd-p small{display:block;font-size:var(--fs-xs);font-variant-numeric:tabular-nums}
+.bd-b{height:8px;margin:var(--sp-3) 0 var(--sp-1);border-radius:var(--r-pill);background:var(--rule);overflow:hidden}
+.bd-b i{display:block;height:100%;background:var(--ln);transform-origin:0 50%;transition:transform .25s var(--ease)}
+.bd-a{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-4);margin-top:var(--sp-3)}
+.bd-a .lnk{min-height:44px;padding:0 var(--sp-2)}
+.bd-a :disabled{opacity:.5;cursor:default}
 .tp-bp{width:100%;margin-top:8px;gap:8px}
 .tp-bp [lang]{font-family:var(--tc);color:var(--ln-tx)}

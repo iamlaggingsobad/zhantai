@@ -50,7 +50,7 @@ async function bpApi<T>(path: string): Promise<T> {
   const r = await fetch((t === "local" ? "" : CL.api) + path, { headers: t === "local" ? {} : { Authorization: "Sandbox " + t }, signal: AbortSignal.timeout(CL.ms) });
   const j = await r.json() as T & { error?: string };
   if (!r.ok) {
-    throw new Error(j.error || "HTTP " + r.status);
+    throw Object.assign(new Error(j.error || "HTTP " + r.status), { status: r.status });
   }
   return j;
 }
@@ -160,6 +160,9 @@ async function bpSync() {
 /** signed out: the pages leave this device too */
 async function bpClear() {
   bpTried = "";
+  baStop();
+  bdCancel();
+  void bdRow(0);
   LS.del("books");
   try {
     if ("caches" in window) {
@@ -186,6 +189,7 @@ function bpRow() {
     $("bpgo").dataset.g = g;
     $("bpgol").textContent = lessonName(g);
   }
+  void bdRow(on ? +/^B(\d+)/.exec(g)![1] : 0);
 }
 
 /** opens the reader at a lesson: "B1L05"; at: a page of the textbook or workbook (counted in the whole volume) */
@@ -212,6 +216,7 @@ function openPages(g: string, at?: { kind: "t" | "w"; page: number }) {
 }
 
 function closePages() {
+  baStop();
   bpTnEnd();
   bp.run++;
   bpDrop();
@@ -429,7 +434,7 @@ function bpShow() {
       n.alt = `Book page ${k + 1}`;
       n.draggable = false;
       c.classList.remove("wait");
-      c.replaceChildren(n, ...(bpHls()[bpHlKey(k)] || []).map(bpMark));
+      c.replaceChildren(n, ...(bpHls()[bpHlKey(k)] || []).map(bpMark), ...baBtns(k));
     }
   }));
 }
@@ -871,9 +876,20 @@ $("bpgo").onclick = () => openPages($("bpgo").dataset.g!);
     }
   }, { passive: false });
 }
+/** is this list open? A browser that can't tell: maybe, so Esc is left to it */
+function bpDrops(s: HTMLElement) {
+  try {
+    return s.matches(":open");
+  }
+  catch (e) {
+    return true;
+  }
+}
 document.addEventListener("keydown", e => {
   const el = (e.target as HTMLElement).tagName;
-  if ($("bp").classList.contains("hid") || !$("dlg").classList.contains("hid") || e.ctrlKey || e.metaKey || e.altKey || el === "SELECT" || (el === "BUTTON" && e.key === " ")) {
+  // a list keeps its keys, but once it is shut Esc closes the book from there too
+  const list = el === "SELECT" && (e.key !== "Escape" || bpDrops(e.target as HTMLElement));
+  if ($("bp").classList.contains("hid") || !$("dlg").classList.contains("hid") || e.ctrlKey || e.metaKey || e.altKey || list || (el === "INPUT" && /^(Arrow|Page|Home|End)/.test(e.key)) || (el === "BUTTON" && e.key === " ")) {
     return;
   }
   const wide = innerWidth >= 1024;
@@ -897,6 +913,11 @@ document.addEventListener("keydown", e => {
     m: () => wide && bpTool("lens"),
     h: () => bpTool("hl"),
     g: () => void bpAsk(),
+    // the player
+    p: baToggle,
+    j: () => baSkip(-BA_SKIP),
+    l: () => baSkip(BA_SKIP),
+    r: () => ba.q.length && baRepeat(),
     // the tool goes first, then the book
     Escape: () => bp.tool ? bpTool("") : closePages(),
   } as Record<string, () => void>)[e.key.length === 1 ? e.key.toLowerCase() : e.key];

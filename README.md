@@ -167,6 +167,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   stop.ts           Stop: a review, the side trip or the book review, as a test that stamps the station
   ride.ts           Home's ride: what Depart does, stop by stop (warm-up, the next lesson part, its new words)
   book-pages.ts     Book pages: a lesson's book pages, for accounts the admin allowed or invited; kept offline once opened; two pages on a wide screen, fit width, go to page, magnifier, highlights (on this device only)
+  book-audio.ts     Book audio: a play button at each recording's mark on a book page, a player (skip, a bar to drag, speed, repeat, lock screen) that goes on through page turns, and "Download this book" (every recording of a book, for offline)
   feedback.ts       Settings › Send feedback: message, screenshot, app details; waits offline, sent to the server's /feedback
   (changelog.js     every version's changes, for What's new: made by the build from CHANGELOG.md)
   whats-new.ts      the "Updated to …" note after an update, and Settings › What's new

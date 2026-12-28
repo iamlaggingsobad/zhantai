@@ -142,9 +142,11 @@ export interface BookVolume {
   sections: BookSection[];
   /** recordings: what their files are; audio/mp4 when it isn't said */
   mime?: string;
-  /** recordings: the tracks printed on a page of the textbook or workbook, top to bottom: [track, height of its mark on the page
-      from 0 (top) to 1]; no height when the page has no mark for it */
-  on?: Partial<Record<"t" | "w", Record<string, [track: number, y?: number][]>>>;
+  /** recordings: the tracks printed on a page of the textbook or workbook, top to bottom: [track, y, x] with the middle
+      of its mark's headphones (Book 1's grammar has none: after the heading), from 0 (top, left) to 1 */
+  on?: Partial<Record<"t" | "w", Record<string, [track: number, y: number, x: number][]>>>;
+  /** recordings: every track in order (b1a/001 is the first), also those on no page: [name as printed, seconds, bytes] */
+  tracks?: [name: string, sec: number, bytes: number][];
 }
 
 /** GET /books: volumes by id, b1t = book 1 textbook, b1w = its workbook, b1m = its interactive lessons, b1a = its recordings; none when the account isn't allowed */

@@ -163,7 +163,8 @@ async function lsFetch(vol: string, page: number): Promise<Blob> {
     at = r.next;
   }
   if (!bits.length) {
-    throw new Error("it is missing on the server");
+    // 404: a book's download goes on without it (book-audio.ts)
+    throw Object.assign(new Error("it is missing on the server"), { status: 404 });
   }
   const b = new Blob(bits, { type: { m: "application/json", a: v.mime || "audio/mp4" }[vol[2]] || "image/webp" });
   await c.put(url, new Response(b, { headers: { "Content-Type": b.type } })).catch(() => undefined);
