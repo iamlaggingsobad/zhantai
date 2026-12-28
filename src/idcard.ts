@@ -281,7 +281,8 @@ function modalKeys(dlg: HTMLElement, close: () => void) {
       e.stopPropagation();
       close();
     } else if (e.key === "Tab") {
-      const f = [...dlg.querySelectorAll<HTMLElement>("button,input")];
+      // what a narrow screen hides takes no focus
+      const f = [...dlg.querySelectorAll<HTMLElement>("button,input")].filter(x => x.getClientRects().length);
       const at = f.indexOf(document.activeElement as HTMLElement);
       if (e.shiftKey ? at <= 0 : at < 0 || at === f.length - 1) {
         e.preventDefault();

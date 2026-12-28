@@ -116,6 +116,7 @@ function paintSumm() {
   const ask = document.querySelector<HTMLInputElement>("#rkseg input:checked");
   $("sum-card").textContent = (ask ? ask.nextElementSibling!.textContent : "Set for each book") + ($("pk").checked ? " · pick the hanzi" : $("sx").checked ? " · example sentence shown" : " · no example sentence");
   $("sum-snd").textContent = "Volume " + $("sfxv").value + "% · word audio " + ($("ap").checked ? "on" : "off");
+  $("sum-tk").textContent = ticketName(ticketNow());
   const r = gdRead().length;
   $("sum-guide").textContent = r >= GD.length ? "All eight read" : r ? r + " of " + GD.length + " read" : "Eight short reads, about a minute each";
   $("sum-new").textContent = APP_LABEL + " · what’s new";

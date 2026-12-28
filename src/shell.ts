@@ -529,23 +529,17 @@ function obOnTags() {
   const sp = metroStopAt(obLine, obFrom)!;
   $("obonn").textContent = "Get on at " + sp.zh;
 }
-/* the first ticket: the line page's own (#dktx, tkFace in home.ts) without its buttons, to the station you get on at, on
-   the line picked, at the pace picked */
+/* the first ticket (its markup is in index.html, tkFace in home.ts): to the station you get on at, on the line picked, at
+   the pace picked */
 function obTicket() {
   const n = obWords();
   const sp = metroStopAt(obLine, obFrom)!;
   const box = $("obtk");
   /* setting up again while riding a deck of your own: it has no station here */
   box.classList.toggle("hid", !!obOwn && !obSet.has("line"));
-  let t = box.querySelector<HTMLElement>(".tk");
-  if (!t) {
-    t = $("dktx").cloneNode(true) as HTMLElement;
-    t.querySelectorAll("button").forEach(b => b.remove());
-    [t, ...t.querySelectorAll("[id]")].forEach(e => e.removeAttribute("id"));
-    box.replaceChildren(t);
-  }
+  const t = box.querySelector<HTMLElement>(".tk")!;
   setLine(t, obLine);
-  tkFace(t, obLine, obFrom > 1 ? metroStopAt(obLine, obFrom - 1) : null, sp, "next");
+  tkFace(t, obLine, obFrom > 1 ? metroStopAt(obLine, obFrom - 1) : null, sp);
   const put = (c: string, x: string) => t.querySelector(c)!.textContent = x;
   put(".tk-ls small", "Lesson " + sp.no);
   put(".tk-lt", sp.title || "");

@@ -46,6 +46,8 @@ export const SRC = {
   "ios-tip": ["ios-tip"],
   "landmarks": ["trip", "metro"],
   "led": ["train", "lesson", "screens", "speed"],
+  "line-page": ["line", "lesson", "book-pages", "book-audio"],
+  "line-ticket": ["line", "sync"],
   "stamp-art": ["trip", "finish", "sync"],
   "main": ["shell", "pwa", "whats-new"],
   "measure-words": ["measure-words"],

@@ -1,5 +1,6 @@
-/* The line page (UI revamp phase 6): a book as a metro line with its station map and ticket, the Change ride sheet
-   with every ride option, the ⋯ menu with line colour and book options, and importing a deck as a new line. */
+/* The line page (UI revamp phase 6): a book as a metro line with its strip of stations, the ticket of the one shown
+   and one main button, the list of all stations, the five tickets, the Change ride sheet, the ⋯ menu with line colour
+   and book options, and importing a deck as a new line. */
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { serveApp, openApp, closeBrowser, fixture, seed } from "./helpers/app.mjs";
@@ -22,156 +23,282 @@ async function line(opts = {}) {
   return o;
 }
 
-test("the line page: header, stations, ticket with Depart above the side trips on one phone screen", async () => {
+const at = (page) => page.evaluate(() => lpS[lpAt()].zh);
+const txt = async (page, s) => (await page.textContent(s)).trim().replace(/\s+/g, " ");
+const wide = async (opts = {}) => {
+  const o = await openApp(app, { device: "desktop", ...opts });
+  await seed(o.page, { cards, local: { si: "0", ob: "1" } });
+  await o.page.evaluate(() => openDeck("d1"));
+  await o.page.waitForTimeout(500);
+  return o;
+};
+
+test("the line page: header, strip, the next station's ticket and one main button on one phone screen", async () => {
   const { page, context, errors } = await line();
   assert.match(await page.innerText("#dz"), /淡水信義線/);
-  assert.match(await page.innerText("#dsb"), /0 of 11 stamps · 40 words/);
-  assert.equal(await page.locator("#lst .lm").count(), 11);
-  assert.equal(await page.getAttribute("#lst .lm.cur", "aria-current"), "step");
-  assert.match(await page.innerText("#dkt"), /淡水/);
-  assert.match(await page.innerText("#dken"), /Tamsui/);
-  assert.match(await page.innerText("#dklk"), /lesson 紅01/i);
-  assert.match(await page.innerText("#dks"), /10 new/);
-  assert.match(await page.innerText("#dkm"), /\d+\s*min/);
-  assert.match(await page.innerText("#start"), /Depart · 淡水/);
-  const dep = await page.locator("#start").boundingBox();
-  assert.ok(dep.y + dep.height <= page.viewportSize().height - 80, "Depart fits above the tab bar");
-  const trips = await page.locator(".ltr").boundingBox();
-  assert.ok(trips.y > dep.y, "side trips come after the ticket");
-  const route = await page.locator(".lrt").boundingBox();
-  assert.ok(route.y > dep.y && route.y < trips.y, "a phone's route comes between the ticket and the side trips (A)");
+  assert.equal(await txt(page, "#dsb"), "0/11 stamps");
+  assert.equal(await page.locator("#lpwv .lp-nd").count(), 11);
+  assert.equal(await page.locator("#lpwv .lp-nd.cur").count(), 1);
+  assert.match(await txt(page, "#lptk"), /R28.*淡水.*Tamsui.*7.*單字/);
+  assert.equal(await txt(page, "#start"), "Learn 7 words");
+  assert.match(await txt(page, "#lpsub"), /^7 at this station, about \d+ min$/);
+  assert.match(await txt(page, "#lppts"), /^Words ?7 new words ?Next.*Stamp/);
+  const [strip, tk, dep, parts] = await Promise.all(["#lpln", "#lptk", "#start", "#lppts"].map(s => page.locator(s).boundingBox()));
+  assert.ok(strip.y < tk.y && tk.y < dep.y && dep.y < parts.y, "the line, the ticket, the button, then the station's parts");
+  assert.ok(dep.y + dep.height <= page.viewportSize().height - 80, "the button fits above the tab bar");
+  assert.equal(await page.locator("#lp .btn:visible").count(), 1, "one main button");
   assert.deepEqual(errors, []);
   await context.close();
 });
 
-test("this line's numbers: the board, the words by stage; no week or calendar on the line page", async () => {
+test("the board's three numbers add up to the whole line, before and after some words", async () => {
+  const c = (b, s) => ({ b, d: Date.now() + 9e8, s, r: s, w: 0, t: 1 });
+  for (const m of [{}, { 0: c(8, 9), 1: c(8, 9), 2: c(1, 1) }]) {
+    const { page, context, errors } = await openApp(app, { device: "android" });
+    await seed(page, { cards, prog: { m: { h: m } }, local: { si: "0", ob: "1", mode: "h" } });
+    await page.evaluate(() => openDeck("d1"));
+    await page.waitForTimeout(400);
+    const row = await page.evaluate(() => [...document.querySelectorAll("#lpled li")].map(l => +[...l.children].find(x => /^\d+$/.test(x.textContent.trim())).textContent));
+    assert.equal(row.length, 3);
+    assert.equal(row.reduce((a, b) => a + b, 0), 40, "learned + started + new = all 40 words");
+    assert.equal(+(await txt(page, "#lpsum")), 40);
+    assert.equal(row[2], 40 - Object.keys(m).length);
+    assert.equal(await page.locator("#dk #hm, #dk .dep, #dk #stt").count(), 0, "the timetable stays on Home");
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+});
+
+test("the strip by keyboard and arrows: the ticket, the button and the parts follow; Back to brings the next station back", async () => {
   const { page, context, errors } = await line();
-  assert.equal(await page.locator("#lbd .ws").count(), 4);
-  assert.match(await page.innerText("#lbd"), /待複習[\s\S]*正確[\s\S]*已學[\s\S]*熟練/);
-  assert.match(await page.innerText("#lsg"), /New\s*\d+/);
-  assert.equal(await page.locator("#dk #hm, #dk .dep, #dk #stt").count(), 0, "the timetable stays on Home");
-  assert.ok(await page.isHidden("#ltw"), "no trickiest words before any are missed");
+  await page.focus("#lpwv");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  assert.equal(await at(page), "竹圍");
+  assert.match(await txt(page, "#lptk"), /竹圍/);
+  assert.equal(await page.getAttribute("#lpwv", "aria-valuenow"), "3");
+  assert.equal(await page.getAttribute("#lpwv", "aria-valuetext"), "竹圍 Zhuwei, Lesson 3");
+  assert.match(await txt(page, "#lphint"), /^Back to 淡水$/);
+  await page.click("#lpfw");
+  assert.equal(await at(page), "關渡");
+  assert.equal(await txt(page, "#start"), "Start the station test");
+  assert.match(await txt(page, "#lppts"), /^Station test.*Stamp/);
+  await page.keyboard.press("Home");
+  await page.focus("#lpwv");
+  await page.keyboard.press("End");
+  assert.equal(await at(page), "芝山");
+  assert.ok(await page.locator("#lpfw").isDisabled());
+  await page.click("#lphint button");
+  assert.equal(await at(page), "淡水");
+  assert.ok(await page.locator("#lpbk").isDisabled());
   assert.deepEqual(errors, []);
   await context.close();
 });
 
-test("a phone shows five stations round the next one; All stations opens the rest", async () => {
+test("the strip under the mouse: press and slide changes the ticket and leaves no wave behind", async () => {
+  const { page, context, errors } = await wide();
+  const b = await page.locator("#lpwv").boundingBox();
+  const x = (i) => b.x + (i + .5) * b.width / 11;
+  await page.mouse.move(x(0), b.y + 40);
+  await page.mouse.down();
+  for (let i = 0; i <= 4; i += .25) {
+    await page.mouse.move(x(i), b.y + 40);
+  }
+  assert.equal(await at(page), "忠義");
+  await page.waitForTimeout(500);
+  assert.ok(await page.locator("#lpbub").evaluate(e => e.classList.contains("see")), "the station's name over it while held");
+  await page.mouse.up();
+  await page.mouse.move(b.x, b.y + b.height + 300);
+  await page.waitForTimeout(900);
+  assert.equal(await at(page), "忠義", "it stays where it was let go");
+  assert.equal(await page.evaluate(() => lpW.raf), 0, "the wave has come to rest");
+  /* the red frame: its sides and top hug the circle, its foot stays */
+  const f = await page.evaluate(() => {
+    const c = document.querySelector("#lpwv .lp-nd.on").getBoundingClientRect(), t = document.querySelector("#lpptr i").getBoundingClientRect();
+    return { up: c.top - t.top, side: Math.abs((c.left + c.right) / 2 - (t.left + t.right) / 2) };
+  });
+  assert.ok(f.up >= -1 && f.up <= 8, "the frame's top is the circle's, " + f.up);
+  assert.ok(f.side < 1.5, "centred on it, " + f.side);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("less motion: the strip and its frame are at the new station at once", async () => {
+  const { page, context, errors } = await wide({ reducedMotion: "reduce" });
+  await page.click("#lpfw");
+  await page.waitForTimeout(80);
+  assert.deepEqual(await page.evaluate(() => [lpW.f, lpW.p, lpW.raf]), [1, 1, 0]);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("the main button rides the station shown: its words only, and a review station's test", async () => {
+  const { page, context, errors } = await line();
+  await page.click("#lpfw");
+  assert.equal(await at(page), "紅樹林");
+  await page.click("#start");
+  await page.waitForTimeout(500);
+  assert.equal(await page.evaluate(() => cur_()), "quiz");
+  assert.equal(await page.evaluate(() => cur.c.g), "B1L02");
+  assert.equal(await page.evaluate(() => lr), null, "Change ride's own stations are left alone");
+  await page.evaluate(() => openDeck("d1"));
+  await page.waitForTimeout(300);
+  await page.evaluate(() => lpPick(3));
+  await page.click("#start");
+  await page.waitForTimeout(500);
+  assert.notEqual(await page.evaluate(() => cur_()), "dk", "the station test opens");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("All stations: every one in its lessons' group; a tap shows its ticket; Escape and back close it", async () => {
+  for (const device of ["android", "desktop"]) {
+    const { page, context, errors } = await openApp(app, { device });
+    await seed(page, { cards, local: { si: "0", ob: "1" } });
+    await page.evaluate(() => openDeck("d1"));
+    await page.waitForTimeout(400);
+    assert.equal(await txt(page, "#lpall"), "All 11");
+    await page.click("#lpall");
+    await page.waitForSelector("#lpls:not(.hid)");
+    await page.waitForTimeout(350);
+    assert.equal(await page.locator("#lpls .lpls-r").count(), 11);
+    assert.match(await txt(page, "#lpls"), /Lessons 1–3 ?0 of 4 stamped/);
+    await page.locator("#lpls .lpls-r").nth(5).click();
+    await page.waitForTimeout(500);
+    assert.ok(await page.isHidden("#lpls"));
+    assert.equal(await at(page), "復興崗");
+    await page.click("#lpall");
+    await page.waitForTimeout(400);
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(500);
+    assert.ok(await page.isHidden("#lpls"), "Escape");
+    await page.click("#lpall");
+    await page.waitForTimeout(400);
+    await page.evaluate(() => appBack());
+    await page.waitForTimeout(500);
+    assert.ok(await page.isHidden("#lpls"), "back");
+    assert.equal(await page.evaluate(() => cur_()), "dk", "and the line page is still there");
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+});
+
+test("Your ticket: five to pick from in Settings and the ⋯ menu; the pick shows on the line page and is kept", async () => {
+  const { page, context, errors } = await line();
+  assert.equal(await page.locator("#lptk .lt-hs").count(), 1, "the white High Speed Rail ticket first");
+  await page.click("#dmo");
+  await page.click("#dtkt");
+  await page.waitForSelector("#tkp:not(.hid)");
+  await page.waitForTimeout(350);
+  const opt = page.locator("#tkls [role=radio]");
+  assert.equal(await opt.count(), 5);
+  assert.equal(await page.locator("#tkls [aria-checked=true]").count(), 1);
+  await opt.nth(2).click();
+  await page.waitForTimeout(500);
+  assert.equal(await page.locator("#lptk .lt-mt").count(), 1);
+  assert.equal(await page.evaluate(() => localStorage.getItem("lineTk")), "mt");
+  await page.evaluate(() => {
+    if (!$("tkp").classList.contains("hid")) closeTickets();
+    openSettings();
+  });
+  await page.waitForTimeout(500);
+  assert.match(await txt(page, "#sum-tk"), /捷運|Metro/);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("every ticket keeps its text inside, off the other text, with the longest station names on any line", async () => {
+  for (const [device, width] of [["android", 360], ["desktop", 1440]]) {
+    const { page, context, errors } = await openApp(app, { device });
+    await page.setViewportSize({ width, height: 860 });
+    await seed(page, { cards, local: { si: "0", ob: "1" } });
+    await page.evaluate(() => openDeck("d1"));
+    await page.waitForTimeout(400);
+    await page.evaluate(() => document.fonts.ready);
+    const bad = await page.evaluate(() => {
+      const N = [["南港軟體園區", "Nangang Software Park"], ["台北101/世貿", "Taipei 101/World Trade Center"], ["中正紀念堂", "Chiang Kai-shek Memorial Hall"],
+        ["體育大學", "National Taiwan Sport University"], ["大安森林公園", "Daan Park"], ["My summer trip words 2027", "Tamsui-Xinyi Line"]];
+      const out = [];
+      for (const k of Object.keys(TICKETS)) {
+        for (const mark of ["", "十五"]) {
+          N.forEach(([zh, en], i) => {
+            const [a, b] = N[(i + 1) % N.length];
+            $("lptk").innerHTML = ticketCanvas(k, { zh, en, code: "BR18", from: { zh: a, en: b }, line: "淡水信義線", no: "第十五課", noEn: "Lesson 15", title: "你在臺灣學多久的中文？",
+              sub: "Lesson 15, part 2 of 2", facts: [["15", "課", "Lesson, 2 of 2"], ["148", "單字", "words"], ["12", "部分", "parts"]], fact: "單字 148 個", mark }, innerWidth > 1023);
+            const t = $("lptk").querySelector(".lt"), r = t.getBoundingClientRect(), s = r.width / t.offsetWidth;
+            const w = document.createTreeWalker(t, NodeFilter.SHOW_TEXT);
+            const ink = [];
+            while (w.nextNode()) {
+              const n = w.currentNode;
+              if (!n.textContent.trim() || n.parentElement.closest(".lt-mk,.lt-pf,[aria-hidden]")) continue;
+              const g = document.createRange();
+              g.selectNodeContents(n);
+              const fs = parseFloat(getComputedStyle(n.parentElement).fontSize) * s;
+              for (const c of g.getClientRects()) {
+                const y = (c.top + c.bottom) / 2;
+                ink.push({ n, l: c.left, r: c.right, t: y - fs * .4, b: y + fs * .4 });
+              }
+            }
+            const say = (x) => `${k}${mark ? "*" : ""} ${zh}: ${x.n.textContent}`;
+            ink.forEach((x, j) => {
+              if (x.l < r.left || x.r > r.right + .5 || x.t < r.top || x.b > r.bottom) out.push(say(x) + " outside");
+              ink.slice(0, j).forEach(y => {
+                if (x.n !== y.n && Math.min(x.r, y.r) - Math.max(x.l, y.l) > 1 && Math.min(x.b, y.b) - Math.max(x.t, y.t) > 1) out.push(say(x) + " over " + y.n.textContent);
+              });
+            });
+          });
+        }
+      }
+      return out;
+    });
+    assert.deepEqual(bad, [], "at " + width + " wide");
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+});
+
+test("no width cuts text short or scrolls sideways; a wide window's three columns end together", async () => {
+  for (const [device, width, height] of [["android", 360, 740], ["android", 412, 839], ["desktop", 1024, 768], ["desktop", 1070, 800], ["desktop", 1366, 800], ["desktop", 1920, 1000]]) {
+    const { page, context, errors } = await openApp(app, { device });
+    await page.setViewportSize({ width, height });
+    await seed(page, { cards, local: { si: "0", ob: "1" } });
+    await page.evaluate(() => openDeck("d1"));
+    await page.waitForTimeout(500);
+    await page.evaluate(() => document.fonts.ready);
+    if (await page.isVisible("#lpmo")) {
+      await page.click("#lpmo");
+    }
+    for (const i of [0, 3, 7]) {
+      await page.evaluate((i) => lpPick(i), i);
+      await page.waitForTimeout(700);
+      const r = await page.evaluate(() => ({
+        cut: [...document.querySelectorAll("#lp b, #lp small, #start")].filter(e => e.offsetParent && !e.closest("#lptk, #lpwv") && getComputedStyle(e).display !== "inline")
+          .filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent),
+        side: document.documentElement.scrollWidth > innerWidth,
+        foot: innerWidth < 1336 ? [] : [".lp-lft", ".lp-st", ".lp-ft"].map(s => document.querySelector("#lp " + s)?.getBoundingClientRect().bottom),
+      }));
+      assert.deepEqual(r.cut, [], `nothing cut at ${width}, station ${i + 1}`);
+      assert.equal(r.side, false, "no sideways scroll at " + width);
+      if (r.foot.length) {
+        assert.ok(Math.abs(r.foot[0] - r.foot[1]) < 2, `the ticket and the parts end together at ${width}, station ${i + 1}: ${r.foot}`);
+      }
+    }
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+});
+
+test("a line of your own with no lessons: no strip, the whole deck's ticket, and its button rides", async () => {
   const { page, context, errors } = await openApp(app, { device: "android" });
-  await seed(page, { cards, local: { si: "0", ob: "1" } });
+  await seed(page, { cards: cards.slice(0, 12).map(({ g, ...c }) => c), name: "My words", local: { si: "0", ob: "1" } });
   await page.evaluate(() => openDeck("d1"));
   await page.waitForTimeout(400);
-  const n = await page.locator("#lst .lm").count();
-  if (n > 5) {
-    assert.equal(await page.locator("#lst .lm:visible").count(), 5);
-    await page.click("#lstall");
-    assert.equal(await page.locator("#lst .lm:visible").count(), n);
-  } else {
-    assert.ok(await page.isHidden("#lstall"), "no All stations for a short line");
-  }
-  assert.deepEqual(errors, []);
-  await context.close();
-});
-
-test("a computer: the whole route across the top in the phone's look, then the ticket beside this line, side trips under both (P2)", async () => {
-  const { page, context, errors } = await openApp(app, { device: "desktop" });
-  await seed(page, { cards, local: { si: "0", ob: "1" } });
-  await page.evaluate(() => openDeck("d1"));
-  await page.waitForTimeout(900); // the ticket rises in over .42s
-  const [rt, tk, sx, tr] = await Promise.all([".lrt", "#dktx", "#lsxw", ".ltr"].map(s => page.locator(s).boundingBox()));
-  assert.ok(rt.y + rt.height <= tk.y, "the route is above the ticket");
-  assert.ok(Math.abs(tk.y - sx.y) < 4 && tk.x + tk.width < sx.x, "the ticket and this line side by side");
-  assert.ok(tk.width > sx.width, "the ticket is the wider of the two");
-  assert.ok(tr.y >= Math.max(tk.y + tk.height, sx.y + sx.height) - 1, "side trips under both");
-  const trs = await page.locator(".ltr .td-trg .trp:visible").all();
-  const ty = await Promise.all(trs.map(t => t.boundingBox().then(b => b.y)));
-  assert.ok(trs.length >= 5 && Math.max(...ty) - Math.min(...ty) < 2, "the side trips in one row");
-  const lm = await page.locator("#lst .lm").all();
-  const ys = await Promise.all(lm.map(l => l.boundingBox().then(b => b.y)));
-  assert.ok(Math.max(...ys) - Math.min(...ys) < 2, "every station in one row");
-  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("#lst .lm .st-zh")).writingMode), "horizontal-tb");
-  assert.equal(await page.locator("#lst .lm .tag").first().isVisible(), true, "each station's tag sits on the rail, as on a phone");
-  assert.equal(await page.locator("#lsw").isVisible(), false, "no switch with no trickiest words");
-  assert.deepEqual(errors, []);
-  await context.close();
-});
-
-test("a computer's route fits 15 stations with the longest names, two lines at most, nothing cut off or overlapping", async () => {
-  const { page, context, errors } = await openApp(app, { device: "desktop" });
-  await seed(page, { cards, local: { si: "0", ob: "1" } });
-  await page.evaluate(() => openDeck("d1"));
+  assert.ok(await page.isHidden("#lpln"));
+  assert.match(await txt(page, "#lptk"), /My words/);
+  assert.match(await txt(page, "#start"), /^Learn \d+ words$/);
+  await page.click("#start");
   await page.waitForTimeout(500);
-  // the longest station names on any line, 15 of them, on copies of the first station
-  await page.evaluate(() => {
-    const N = ["台北101/世貿", "大安森林公園", "廣慈/奉天宮", "南港軟體園區", "新北產業園區", "機場第一航廈", "機場第二航廈", "桃園體育園區", "文心森林公園",
-      "高雄國際機場", "楠梓科技園區", "苓雅運動園區", "新莊副都心", "高鐵桃園站", "中正紀念堂"];
-    const el = document.getElementById("lst");
-    const first = el.querySelector(".lm");
-    el.textContent = "";
-    N.forEach((n, i) => {
-      const b = first.cloneNode(true);
-      b.classList.remove("cur", "end", "far");
-      b.classList.toggle("fut", i > 7);
-      b.querySelector(".st-zh").textContent = n;
-      el.append(b);
-    });
-  });
-  for (const width of [1440, 1366, 1279, 1240, 1100]) {
-    await page.setViewportSize({ width, height: 860 });
-    await page.waitForTimeout(150);
-    const r = await page.evaluate(() => {
-      const el = document.getElementById("lst");
-      const bad = [];
-      let prev = null;
-      el.querySelectorAll(".lm").forEach(b => {
-        const z = b.querySelector(".st-zh");
-        const zr = z.getBoundingClientRect();
-        const br = b.getBoundingClientRect();
-        const lh = parseFloat(getComputedStyle(z).lineHeight);
-        if (z.scrollWidth > z.clientWidth + 1 || z.scrollHeight > z.clientHeight + 1) bad.push(z.textContent + " cut off");
-        if (zr.height > lh * 2 + 1) bad.push(z.textContent + " over two lines");
-        if (zr.left < br.left - .5 || zr.right > br.right + .5) bad.push(z.textContent + " outside its station");
-        if (prev && zr.left < prev.right - .5) bad.push(z.textContent + " overlaps the one before");
-        prev = zr;
-      });
-      return { bad, fits: el.scrollWidth <= el.clientWidth + 1 };
-    });
-    assert.deepEqual(r.bad, [], "at " + width + " wide");
-    if (width >= 1279) {
-      assert.ok(r.fits, "all 15 at once at " + width + " wide");
-    }
-  }
-  assert.deepEqual(errors, []);
-  await context.close();
-});
-
-test("a computer's numbers card switches between this line and its trickiest words", async () => {
-  const { page, context, errors } = await openApp(app, { device: "desktop" });
-  await seed(page, { cards, prog: { m: { h: { 0: { b: 1, d: 0, s: 3, r: 1, w: 2, t: 1 } } } }, local: { si: "0", ob: "1", mode: "h" } });
-  await page.evaluate(() => openDeck("d1"));
-  await page.waitForTimeout(500);
-  assert.equal(await page.locator("#lsx").isVisible(), true);
-  assert.equal(await page.locator("#ltw").isVisible(), false);
-  await page.click("#lswb");
-  assert.equal(await page.locator("#lsx").isVisible(), false);
-  assert.equal(await page.locator("#ltw").isVisible(), true);
-  assert.equal(await page.getAttribute("#lswb", "aria-selected"), "true");
-  await page.focus("#lswb"); // WebKit doesn't focus a button on a click
-  await page.keyboard.press("ArrowLeft");
-  assert.equal(await page.locator("#lsx").isVisible(), true);
-  assert.deepEqual(errors, []);
-  await context.close();
-});
-
-test("a station tap rides only that station; a second tap goes back to all", async () => {
-  const { page, context, errors } = await line();
-  await page.click("#lst .lm >> nth=2");
-  await page.waitForTimeout(200);
-  assert.deepEqual(await page.evaluate(() => lr), ["B1L03", "B1L03"]);
-  assert.match(await page.innerText("#dkt"), /竹圍/, "Book 1 lesson 3 is 竹圍");
-  assert.match(await page.innerText("#dkk"), /your ride/i);
-  await page.click("#lst .lm.cur");
-  await page.waitForTimeout(200);
-  assert.equal(await page.evaluate(() => lr), null);
+  assert.equal(await page.evaluate(() => cur_()), "quiz");
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -280,136 +407,25 @@ test("import: fields, a free line picked (lessons shown as its stations), then t
   await context.close();
 });
 
-test("trickiest words use the app's sans fonts, not the old serif", async () => {
-  const { page, context, errors } = await openApp(app, { device: "android" });
+test("the trickiest words open from the ⋯ menu, once some were missed, in the app's sans fonts", async () => {
+  const { page, context, errors } = await line();
+  await page.click("#dmo");
+  assert.ok(await page.isHidden("#dtrk"), "none missed yet");
   await seed(page, { cards, prog: { m: { h: { 0: { b: 1, d: 0, s: 3, r: 1, w: 2, t: 1 } } } }, local: { si: "0", ob: "1", mode: "h" } });
   await page.evaluate(() => openDeck("d1"));
   await page.waitForTimeout(400);
+  await page.click("#dmo");
+  await page.click("#dtrk");
+  await page.waitForSelector("#trk:not(.hid)");
+  await page.waitForTimeout(350);
   const f = (s) => page.evaluate((s) => getComputedStyle(document.querySelector(s)).fontFamily, s);
   assert.match(await f("#dw .tw-h"), /^"?Noto Sans TC/);
   assert.match(await f("#dw .tw-e"), /^"?Source Sans 3/);
-  assert.deepEqual(errors, []);
-  await context.close();
-});
-
-/* a long list of missed words: five rows and Show all on a phone; on a computer the card stays the ticket's height on
-   either side of the switch, so the side trips don't move, and the words scroll inside it */
-async function misses(device) {
-  const o = await openApp(app, { device });
-  const h = {};
-  for (let i = 0; i < 24; i++) {
-    h[i] = { b: 1, d: 0, s: 3, r: 1, w: 30 - i, t: 1 };
-  }
-  await seed(o.page, { cards, prog: { m: { h } }, local: { si: "0", ob: "1", mode: "h" } });
-  await o.page.evaluate(() => openDeck("d1"));
-  await o.page.waitForTimeout(500);
-  return o;
-}
-test("a phone's trickiest words stop at five with Show all", async () => {
-  const { page, context, errors } = await misses("android");
-  const shown = () => page.evaluate(() => {
-    const l = document.querySelector("#dw .trk-l"), t = l.getBoundingClientRect();
-    return [...l.children].filter((r) => { const b = r.getBoundingClientRect(); return b.height && b.top < t.bottom - 4; }).length;
-  });
-  assert.ok((await shown()) <= 6 && (await shown()) >= 5, "five rows before Show all");
-  assert.match(await page.textContent("#dw .trk-m"), /Show all 24/);
-  const h0 = await page.evaluate(() => document.querySelector("#dw .trk-l").clientHeight);
-  await page.click("#dw .trk-m");
-  await page.waitForTimeout(600);
-  assert.ok(await page.evaluate((h0) => document.querySelector("#dw .trk-l").clientHeight > h0 + 20, h0), "Show all shows more");
-  assert.deepEqual(errors, []);
-  await context.close();
-});
-test("a computer's trickiest words keep the ticket's height and scroll; the side trips stay put", async () => {
-  const { page, context, errors } = await misses("desktop");
-  const box = (s) => page.evaluate((s) => { const b = document.querySelector(s).getBoundingClientRect(); return { top: b.top, bottom: b.bottom }; }, s);
-  const trips = (await box(".ltr")).top, card = await box("#lsxw");
-  await page.click("#lswb");
-  await page.waitForTimeout(400);
-  assert.ok(Math.abs((await box(".ltr")).top - trips) <= 2, "side trips don't move");
-  assert.ok(Math.abs((await box("#lsxw")).bottom - card.bottom) <= 2, "same card height on both sides");
-  const l = await page.evaluate(() => { const l = document.querySelector("#dw .trk-l"), b = l.getBoundingClientRect(), c = document.querySelector("#lsxw").getBoundingClientRect(); return { sh: l.scrollHeight, ch: l.clientHeight, in: b.bottom <= c.bottom + 0.5 }; });
-  assert.ok(l.sh > l.ch, "the words scroll");
-  assert.ok(l.in, "inside the card");
-  assert.equal(await page.locator("#dw .trk-m").isVisible(), false, "no Show all on a computer");
-  assert.deepEqual(errors, []);
-  await context.close();
-});
-
-test("a computer: pointing at or tabbing to a station shows its card with the lesson name, kept inside the route", async () => {
-  const { page, context, errors } = await openApp(app, { device: "desktop" });
-  await seed(page, { cards, local: { si: "0", ob: "1" } });
-  await page.evaluate(() => openDeck("d1"));
-  await page.waitForTimeout(500);
-  assert.equal(await page.locator("#lmtip").isVisible(), false);
-  const st = page.locator("#lst .lm");
-  const n = await st.count();
-  const inside = () => page.evaluate(() => {
-    const t = document.querySelector("#lmtip").getBoundingClientRect(), s = document.querySelector(".lrt").getBoundingClientRect();
-    return t.left >= s.left - 0.5 && t.right <= s.right + 0.5;
-  });
-  for (const i of [0, n - 1]) {
-    await st.nth(i).hover();
-    assert.equal(await page.locator("#lmtip").isVisible(), true);
-    assert.equal(await page.textContent("#lmtip .lmtip-t"), await st.nth(i).getAttribute("data-tt"));
-    assert.ok((await page.textContent("#lmtip .lmtip-t")).length > 0, "a lesson name");
-    assert.ok(await inside(), "stays inside the route at station " + (i + 1));
-  }
-  await page.mouse.move(5, 5);
-  assert.equal(await page.locator("#lmtip").isVisible(), false);
-  await page.keyboard.press("Tab"); // the keyboard in use, so a station's focus shows (WebKit doesn't tab to buttons)
-  await st.nth(2).focus();
-  assert.equal(await page.locator("#lmtip").isVisible(), true, "keyboard focus shows it");
   await page.keyboard.press("Escape");
-  assert.equal(await page.locator("#lmtip").isVisible(), false);
-  assert.deepEqual(errors, []);
-  await context.close();
-});
-
-test("a computer: clicking a station pins its card through the redraw; pointing at others shows theirs; a click elsewhere closes it", async () => {
-  const { page, context, errors } = await openApp(app, { device: "desktop" });
-  await seed(page, { cards, local: { si: "0", ob: "1" } });
-  await page.evaluate(() => openDeck("d1"));
   await page.waitForTimeout(500);
-  const st = page.locator("#lst .lm");
-  const tip = () => page.textContent("#lmtip .lmtip-t");
-  const shown = () => page.locator("#lmtip").isVisible();
-  const t2 = await st.nth(2).getAttribute("data-tt"), t4 = await st.nth(4).getAttribute("data-tt");
-  await st.nth(2).click();
-  await page.waitForTimeout(300);
-  await page.mouse.move(5, 5);
-  assert.equal(await shown(), true, "pinned after the click");
-  assert.equal(await tip(), t2);
-  await page.locator("#lst .lm").nth(4).hover();
-  assert.equal(await tip(), t4, "pointing at another shows its card");
-  await page.mouse.move(5, 5);
-  assert.equal(await tip(), t2, "back to the pinned one");
-  await page.click("#lrth");
-  assert.equal(await shown(), false, "a click elsewhere closes it");
-  await page.locator("#lst .lm").nth(2).click();
-  await page.waitForTimeout(300);
-  await page.mouse.move(5, 5);
-  assert.equal(await shown(), false, "a second click unpins it");
+  assert.ok(await page.isHidden("#trk"));
   assert.deepEqual(errors, []);
   await context.close();
-});
-
-test("side trip descriptions are never cut short, on the smallest phone or the narrowest computer", async () => {
-  for (const [device, width, height] of [["android", 360, 740], ["android", 412, 839], ["desktop", 1024, 768], ["desktop", 1366, 800]]) {
-    const { page, context, errors } = await openApp(app, { device });
-    await page.setViewportSize({ width, height });
-    await seed(page, { cards, local: { si: "0", ob: "1" } });
-    await page.evaluate(() => openDeck("d1"));
-    await page.waitForTimeout(500);
-    await page.evaluate(() => document.fonts.ready);
-    const cut = await page.$$eval(".ltr .td-trg .trp small", els => els.filter(e => e.offsetParent)
-      .map(e => [e.textContent, e.scrollWidth - e.clientWidth, e.scrollHeight - e.clientHeight])
-      .filter(([, w, h]) => w > 1 || h > 1).map(([t]) => t));
-    assert.ok(await page.locator(".ltr .td-trg .trp small:visible").count() >= 5, "the side trips are there at " + width);
-    assert.deepEqual(cut, [], "nothing cut at " + width + " wide");
-    assert.deepEqual(errors, []);
-    await context.close();
-  }
 });
 
 test("a question's Cancel with Enter cancels: the deck isn't reset", async () => {

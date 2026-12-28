@@ -326,6 +326,7 @@ test("recordings without their pages (no \"on\"): no play buttons, no download; 
 test("Download this book: the size first, then every recording, for offline; Remove takes them off again", async () => {
   const { page, context, errors } = await reader("traveller");
   await page.waitForFunction(() => /5 recordings · 10 MB/.test($("bds").textContent));
+  await page.click("#dmo");
   await page.click("#bdgo");
   assert.equal(await page.innerText("#bdg"), "Download · 10 MB");
   assert.equal(await kept(page), "", "nothing before the tap");
@@ -341,6 +342,7 @@ test("Download this book: the size first, then every recording, for offline; Rem
   await playing(page, 1);
   await page.click("#bpb");
   await context.setOffline(false);
+  await page.click("#dmo");
   await page.click("#bdr");
   await page.click("#dlgo");
   await page.waitForFunction(() => /^5 recordings · 10 MB/.test($("bds").textContent));
@@ -360,6 +362,7 @@ test("a download that is cancelled or drops goes on from where it was, by itself
     return void route.continue();
   });
   await page.waitForFunction(() => $("bds").textContent);
+  await page.click("#dmo");
   await page.click("#bdgo");
   await page.click("#bdg");
   await page.waitForFunction(() => bd.have.size === 1);
@@ -392,6 +395,7 @@ test("a full device: it stops with room left for progress, says so, and keeps wh
     StorageManager.prototype.estimate = async () => ({ quota: 1e9, usage: 0 });
     return bdRow(1);
   });
+  await page.click("#dmo");
   await page.click("#bdgo");
   assert.match(await page.innerText("#bdn"), /Data saver is on. This uses 10 MB/);
   assert.equal(await page.innerText("#bdg"), "Download anyway · 10 MB");
@@ -427,6 +431,7 @@ test("one missing on the server is left out and told; signing out stops a downlo
   try {
     const { page, context } = await reader("leaver");
     await page.waitForFunction(() => $("bds").textContent);
+    await page.click("#dmo");
     await page.click("#bdgo");
     await page.click("#bdg");
     await page.waitForFunction(() => bd.st === "err");

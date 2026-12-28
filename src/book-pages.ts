@@ -173,23 +173,18 @@ async function bpClear() {
   }
 }
 
-/** the Book pages row on the line page, for the lesson picked there */
+/** the book's recordings to download, in the line page's menu */
+function bdLine() {
+  const g = deck && prog ? lpS[lpAt()]?.g || curLesson([...$("lf").options].map(x => x.value)) || "" : "";
+  void bdRow(bpHas(g) ? +/^B(\d+)/.exec(g)![1] : 0);
+}
+/** what may be read here changed: the open line page shows it */
 function bpRow() {
-  // one lesson picked: that one; else the next one to do, as the ticket shows
-  const g = !deck || !prog ? "" : lr && lr[0] === lr[1] ? lr[0] : curLesson([...$("lf").options].map(x => x.value)) || "";
-  const on = bpHas(g);
-  $("bpgo").classList.toggle("hid", !on);
-  const les = lsHas(g);
-  $("lsgo").classList.toggle("hid", !les);
-  if (les) {
-    $("lsgo").dataset.g = g;
-    $("lsgol").textContent = lessonName(g);
+  if (deck && !$("dk").classList.contains("hid")) {
+    lpPaint();
+    void lpLoadAll();
   }
-  if (on) {
-    $("bpgo").dataset.g = g;
-    $("bpgol").textContent = lessonName(g);
-  }
-  void bdRow(on ? +/^B(\d+)/.exec(g)![1] : 0);
+  bdLine();
 }
 
 /** opens the reader at a lesson: "B1L05"; at: a page of the textbook or workbook (counted in the whole volume) */
@@ -809,7 +804,6 @@ $("bp2").onclick = bpTwoGo;
 $("bplb").onclick = () => bpTool("lens");
 $("bph").onclick = () => bpTool("hl");
 $("bpn").onclick = () => void bpAsk();
-$("bpgo").onclick = () => openPages($("bpgo").dataset.g!);
 
 {
   const box = $("bps");

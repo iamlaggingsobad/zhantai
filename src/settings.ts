@@ -81,7 +81,6 @@ $("sb").onchange = () => {
     renderDeck();
   }
 };
-$("start").onclick = () => start();
 $("play").onclick = () => {
   void play();
   const t = ins().find(i => !i.disabled);

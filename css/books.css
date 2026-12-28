@@ -59,7 +59,6 @@
   .bp-f .bp-w{display:none}
   .bp-f .bp-g{width:0}}
 #bpp svg{transform:rotate(180deg)}
-.trp.bpgo .zi{background:var(--ln-soft);color:var(--ln-tx)}
 /* the recordings of the page in view (src/book-audio.ts): a button on each printed pair of headphones, then a bar under the
    pages. It is as large as they are and the clear paper around them, so it grows with the page and covers no text; 44px to tap */
 .ba-b{--d:calc(var(--pw)*var(--z)*.042);position:absolute;z-index:1;display:grid;place-items:center;width:44px;height:44px;margin:-22px 0 0 -22px;padding:0;border:0;border-radius:var(--r-pill);background:none;cursor:pointer}

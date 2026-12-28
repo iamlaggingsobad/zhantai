@@ -32,8 +32,6 @@
 .pnl.shut .pnl-x>div{visibility:hidden;transition:visibility 0s .36s}
 .pnl.shut{padding-bottom:4px}
 .pnl-x>div>.ledg{padding-top:2px}
-.trk-l .tw:last-child{border-bottom:0}
-.trk-m{margin:8px auto 2px}
 .sb-p+.sb-p{margin-top:6px;padding-top:2px;border-top:1px dashed var(--rule)}
 .sb-p .lbl{margin:12px 0 8px}
 .ledg .lr:nth-last-child(-n+2){border-bottom:0}
@@ -53,18 +51,6 @@
 .tt th+th,.tt td+td{border-left:1px solid var(--rule2)}
 .tt td.hot{color:var(--ln-tx)}
 .tt td.z{color:var(--pencil);font-weight:400}
-.trk{margin-top:0}
-.trk .lbl{margin-bottom:2px}
-.lmtip{display:none}
-.trk-l{position:relative;max-height:var(--cap,999px);overflow:hidden;transition:max-height .42s var(--ease)}
-.trk-l.has-more:not(.all):not([style*="--cap"]) .tw:nth-child(n+6){display:none}
-.trk-l.has-more:not(.all){-webkit-mask-image:linear-gradient(#000 62%,transparent);mask-image:linear-gradient(#000 62%,transparent)}
-.trk-l.all{max-height:min(var(--full,999px),max(340px,60vh));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--rule) transparent}
-.trk-l.all::-webkit-scrollbar{width:6px}
-.trk-l.all::-webkit-scrollbar-thumb{background:var(--rule);border-radius:3px}
-.trk-m{display:flex;align-items:center;gap:6px;margin:6px auto 0}
-.trk-m .i{width:16px;height:16px;transform:rotate(90deg);transition:transform .34s var(--ease)}
-.trk-m[aria-expanded="true"] .i{transform:rotate(-90deg)}
 .tw{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--rule2)}
 .tw-h{font-family:var(--tc);font-size:20px;line-height:1.75;flex:none}
 .tw-h rt{font-size:10.5px}
@@ -94,7 +80,6 @@
 .lnh-z{flex:none;font:900 20px/1.2 var(--tc);color:var(--ink)}
 .lnh-e{min-width:0;overflow:hidden;text-overflow:ellipsis;font:500 13px/1.2 var(--sans);color:var(--mut)}
 .lnh .lnh-s{display:block;margin-top:1px;font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lnh-s #dt:not(:empty)+#dsb::before{content:" · "}
 .dmenu{position:absolute;right:12px;top:calc(max(8px,env(safe-area-inset-top)) + 48px);z-index:12;width:min(300px,calc(100% - 24px));display:flex;flex-direction:column;padding:8px;background:var(--card);border:1px solid var(--rule);border-radius:14px;box-shadow:0 18px 40px -14px rgba(0,0,0,.45);animation:fade .15s ease-out}
 #dk{position:relative}
 .dm-c{padding:6px 8px 10px;border-bottom:1px solid var(--rule)}
@@ -107,74 +92,6 @@
 .swr{display:flex;flex-wrap:wrap;gap:10px}
 .sw-c{position:relative;width:38px;height:38px;padding:0;border:0;border-radius:50%;background:var(--c);cursor:pointer;color:var(--on);font:900 15px/38px var(--tc)}
 .sw-c[aria-checked="true"]{box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--ink)}
-.lnb{display:flex;flex-direction:column;gap:14px;width:100%;max-width:640px;margin:0 auto;padding-top:2px}
-#mcap{margin:-6px 2px 0;font-size:13.5px}
-/* the route on a phone (A): a rail like Today's Coming up, the code on the line, the stamp (or its empty slot) right */
-.lrt{padding:0 4px}
-.lrt .tc-h h2,.lsx .tc-h h2,.ltw .tc-h h2{font-size:16px}
-.lrt .tc-h h2 [lang],.lsx .tc-h h2 [lang],.ltw .tc-h h2 [lang]{font-family:var(--tc);margin-right:2px}
-.lrt .tc-h .lnk{color:var(--ln-tx);font-size:13px;font-weight:700;text-decoration:none}
-.lrt-d{display:none}
-.lmap{display:flex;flex-direction:column;margin:2px -8px 0}
-.lmap:empty{display:none}
-.lm{position:relative;display:grid;grid-template-columns:30px minmax(0,1fr) 38px;align-items:center;column-gap:10px;width:100%;min-height:62px;padding:0 8px;border:0;border-radius:12px;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
-/* pressed: the line stays whole, as on Trip's list */
-.lmap .lm:active{transform:none;background:color-mix(in srgb,var(--ln) 18%,transparent)}
-.lm.far{display:none}
-.lmap.all .lm.far{display:grid}
-.lm::after{content:"";position:absolute;z-index:1;left:21px;top:50%;height:100%;width:4px;background:var(--ln);border-radius:2px}
-.lm:last-child::after,.lmap:not(.all) .lm.end::after{display:none}
-.lm>.tag,.lm>.rs-n{position:relative;z-index:2;justify-self:center}
-.lm .tag{width:auto;min-width:24px;height:28px;padding:1px 2px;border-width:2px;border-radius:6px;background:var(--paper)}
-.lm .tag i{font-size:8.5px}
-.lm .tag b{font-size:12px}
-.lm .tag.solo b{font-size:11px}
-.lm .tag.ok{background:var(--ln)}
-.lm.fut .tag{border-color:var(--empty);color:var(--mut)}
-.lm.ok .rs-n{background:var(--ln);color:var(--on-ln)}
-.lm.fut .rs-n{border-color:var(--empty);color:var(--mut)}
-.lm.cur{background:var(--ln-soft)}
-.lm.cur .tag,.lm.cur .rs-n{background:var(--ln-soft);transform:scale(1.08);box-shadow:0 0 0 1.5px var(--ln-soft),0 0 0 3.5px var(--ln),0 0 0 5.5px color-mix(in srgb,var(--ln) 24%,transparent),0 0 0 7.5px color-mix(in srgb,var(--ln) 13%,transparent),0 0 0 9.5px color-mix(in srgb,var(--ln) 6%,transparent)}
-.lm.cur .tag.ok{background:var(--ln)}
-.lm.cur .st-zh{color:var(--ln-tx)}
-.lm-t{min-width:0;display:flex;flex-direction:column}
-.lm .st-nm .st-zh{font-size:16px}
-.lm .st-en{font-size:12.5px}
-.lm-t small{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lm-k{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:2px dashed var(--empty);opacity:.8;box-sizing:border-box}
-.lm.ok .lm-k{border:0;opacity:1}
-.lm-k svg{width:42px;height:42px}
-.lm.cur .lm-k{border-color:var(--ln-tx);opacity:1}
-.lm-d,.lm-c{display:none}
-.lm:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
-.lrt-all{display:block;min-height:40px;margin:2px auto 0;color:var(--ln-tx);font-size:13.5px;font-weight:700;text-decoration:none}
-/* side trips: a short list, two to a row, under the weak words */
-.ltr h2{font-size:16px}
-.ltr h2 small{display:block;font-size:13px;font-weight:400;color:var(--mut)}
-.ltr .td-trg{grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin-top:8px;border:1px solid var(--rule);border-radius:12px;overflow:hidden;background:var(--card)}
-.ltr .td-trg .trp{display:grid;grid-template-columns:28px minmax(0,1fr);grid-template-areas:"z b" "z s";column-gap:9px;row-gap:1px;align-items:center;min-width:0;min-height:58px;padding:8px 10px;border-radius:0;border-top:1px solid var(--rule);box-shadow:none}
-.ltr .td-trg .trp:nth-child(-n+2){border-top:0}
-.ltr .td-trg .trp:nth-child(odd){border-right:1px solid var(--rule)}
-.ltr .td-trg .trp:hover{transform:none;background:var(--ln-soft)}
-.ltr .td-trg .trp .zi{grid-area:z;width:28px;height:28px;margin:0;border-radius:7px;font-size:14px;line-height:28px}
-.ltr .td-trg .trp b{grid-area:b;min-width:0;font-size:14px;line-height:1.2}
-.ltr .td-trg .trp small{grid-area:s;min-width:0;font-size:12px;line-height:1.25;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.trp[disabled]{opacity:.5;cursor:default;transform:none}
-.trp.wk{flex-direction:row;align-items:center;gap:12px;width:100%;min-height:0;margin-top:8px;padding:10px 12px}
-.trp.wk .zi{margin:0;flex:none;width:32px;height:32px;font-size:16px;line-height:32px;background:color-mix(in srgb,var(--seal) 12%,var(--card));color:var(--seal)}
-.trp.wk>span:last-child{display:flex;flex-direction:column}
-/* this line (S1): Today's board with the line's four numbers, its words by stage, the words missed most */
-.lsx-m{font-size:12.5px;color:var(--mut)}
-/* a phone stacks this line and its trickiest words; a computer puts them in one card with a switch */
-.lsxw{display:contents}
-.lsw{display:none}
-.lbd{margin:8px 0 12px;padding:12px 10px 10px}
-.lsg-b{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--rule2)}
-.lsg-b i{display:block;height:100%}
-.lsg-k{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;font-size:12.5px;color:var(--mut)}
-.lsg-k i{display:inline-block;width:9px;height:9px;margin-right:5px;border-radius:3px}
-.lsg-k b{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
-.ltw #dw{margin-top:4px}
 /* Change ride: the ride's options in a sheet */
 .ride .sh-h h2{font-family:var(--sans);font-weight:700}
 .ride .sh-h .lnk{color:var(--ln-tx);font-weight:700}
@@ -195,84 +112,7 @@
 .rd-r .step{width:150px;border:0;background:none}
 .rd-r .step .ib{width:44px;height:44px;border-radius:50%;border:0;background:var(--ln-soft);color:var(--ln-tx)}
 .rdgo{margin-top:6px;border-radius:24px;background:var(--bt);color:var(--on-bt);font-weight:700}
-@media (min-width:1024px){
-  /* P2 on a computer (2026-12-16): the whole route across the top in the phone's look, turned on its side; then the
-     ticket beside one card that switches between this line's numbers and its trickiest words; side trips in one row */
-  .lnb{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-rows:auto auto 1fr auto;grid-template-areas:"rt rt" "tk sx" "cp sx" "tr tr";gap:16px;max-width:none;align-items:start}
-  #dktx{grid-area:tk}
-  #mcap{grid-area:cp;margin:-8px 2px 0}
-  .ltr{grid-area:tr}
-  .ltr .trp.wk{margin-top:8px}
-  /* one row of however many there are (Measure words only shows for a line that has them); a line on each one's left,
-     the first one's cut off by the box */
-  .ltr .td-trg{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
-  .ltr .td-trg .trp,.ltr .td-trg .trp:nth-child(odd){border-top:0;border-right:0;box-shadow:-1px 0 0 var(--rule);align-items:start}
-  .ltr .td-trg .trp small{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-  /* this line and its trickiest words: one card, a switch on top */
-  .lsxw{grid-area:sx;display:block;padding:12px 16px 14px;border-radius:14px;background:var(--card);box-shadow:var(--sh)}
-  .lsw{display:flex;padding:3px;margin-bottom:10px;border-radius:18px;background:var(--rule2)}
-  .lsw button{flex:1;min-height:32px;border:0;border-radius:15px;background:none;color:var(--mut);font:700 13.5px/1 var(--sans);cursor:pointer}
-  .lsw button [lang]{font-family:var(--tc);margin-right:3px}
-  .lsw button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:var(--sh)}
-  .lsw button:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
-  .lsxw .tcard{padding:0;border-radius:0;background:none;box-shadow:none}
-  .lsxw .tc-h{justify-content:flex-end;min-height:0}
-  .lsxw .tc-h h2{display:none}
-  .lsxw:not(.tw) .ltw{display:none}
-  /* the card is as tall as the ticket (or this line's numbers, if taller) whichever side shows, so the side trips never
-     move: the numbers keep their room unseen, and the trickiest words lie over it and scroll (2026-12-16) */
-  .lsxw{align-self:stretch;position:relative}
-  .lsxw.tw .lsx{visibility:hidden}
-  .lsxw.tw .ltw{display:flex;flex-direction:column;position:absolute;inset:60px 16px 14px}
-  .lsxw #dw{flex:1;min-height:0;display:flex;flex-direction:column}
-  .lsxw .trk-l{flex:1;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--rule) transparent}
-  .lsxw .trk-l.has-more .tw:nth-child(n+6){display:flex!important}
-  .lsxw .trk-l.has-more:not(.all){-webkit-mask-image:none;mask-image:none}
-  .lsxw .trk-l.has-more:not(.end){-webkit-mask-image:linear-gradient(#000 calc(100% - 36px),transparent);mask-image:linear-gradient(#000 calc(100% - 36px),transparent)}
-  .lsxw .trk-m{display:none}
-  .lsxw.one .lsw{display:none}
-  .lsxw.one .tc-h{justify-content:space-between}
-  .lsxw.one .tc-h h2{display:block}
-  /* the route: every station at once, the stamp (or its dashed place) over the station's tag on the rail, then its
-     Chinese name across and the lesson number. English on pointing (title). Too many to fit: it scrolls sideways.
-     14px between stamp, tag and name (2026-12-16: it felt cramped at 8-9px) */
-  .lrt{grid-area:rt;padding:14px 16px 10px;border-radius:14px;background:var(--card);box-shadow:var(--sh)}
-  .lrt-d{display:block;margin-left:auto;font:700 14px/1.2 var(--tc);color:var(--ink)}
-  .lrt .tc-h .lnk{margin-left:14px}
-  .lrt-all{display:none !important}
-  .lmap{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(62px,1fr);margin:8px 0 0;overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--rule) transparent}
-  .lm,.lm.far,.lmap.all .lm.far{display:flex;flex-direction:column;align-items:center;min-width:0;min-height:0;padding:10px 2px 12px;border-radius:10px;text-align:center}
-  .lm-k{order:1;width:36px;height:36px}
-  .lm-k svg{width:40px;height:40px}
-  .lm>.tag,.lm>.rs-n{order:2;margin-top:14px;flex:none}
-  .lm .tag{height:28px}
-  .lm-d{display:none}
-  .lmap .lm::after,.lmap:not(.all) .lm.end::after{display:block}
-  .lmap .lm::after{left:0;right:0;top:72px;width:auto;height:4px;border-radius:0;background:var(--ln)}
-  .lmap .lm:first-child::after{left:50%}
-  .lmap .lm:last-child::after{right:50%}
-  .lmap .lm.fut::after{background:var(--rule)}
-  .lmap .lm.cur::after{background:linear-gradient(90deg,var(--ln) 50%,var(--rule) 50%)}
-  .lmap .lm.cur:first-child::after{background:var(--rule)}
-  .lm-t{order:3;width:100%;margin-top:14px;align-items:center}
-  .lm .st-nm{display:block;width:100%}
-  .lm .st-nm .st-zh{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13.5px;line-height:1.25;white-space:normal;text-wrap:balance;overflow-wrap:anywhere}
-  .lm.fut .st-zh{color:var(--mut);font-weight:500}
-  .lm .st-en,.lm-t small{display:none}
-  .lm-c{display:block;order:4;margin-top:5px;font:11px/1.2 var(--tc);color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
-  .lm.cur .lm-c{color:var(--ln-tx);font-weight:700}
-  .lm:hover{background:var(--ln-soft)}
-  /* L3: the station card (2026-12-16) */
-  .lrt{position:relative}
-  .lmtip{display:block;position:absolute;z-index:6;width:232px;padding:10px 12px;border-radius:10px;background:var(--card);box-shadow:0 6px 22px #0000003d,0 0 0 1px var(--rule);text-align:left;pointer-events:none}
-  .lmtip::before{content:"";position:absolute;top:-6px;left:var(--ax,50%);width:10px;height:10px;margin-left:-5px;background:var(--card);transform:rotate(45deg);box-shadow:-1px -1px 0 var(--rule)}
-  .lmtip-z{font:700 15px/1.3 var(--tc);color:var(--ink)}
-  .lmtip-e{display:inline-block;margin-left:6px;font-size:12.5px;color:var(--mut)}
-  .lmtip p{margin:4px 0 0;font:14px/1.4 var(--tc);color:var(--ink);overflow-wrap:anywhere}
-  .lmtip-n{margin-right:6px;font-style:normal;font-weight:700;color:var(--ln-tx)}
-  .lmtip-s{display:block;margin-top:3px;font-size:12px;color:var(--mut)}
-  .lmtip [hidden]{display:none}
-  .dmenu{top:72px}}
+@media (min-width:1024px){.dmenu{top:72px}}
 
 /* ---------- import ---------- */
 .drop{display:flex;flex-direction:column;align-items:center;gap:8px;padding:30px 12px;border:2px dashed var(--rule);border-radius:6px;color:var(--mut);cursor:pointer;text-align:center;background:var(--page)}

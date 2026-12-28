@@ -1,0 +1,514 @@
+/* Zhàntái · The line page: the line you hold and slide, a station's ticket and what is left there, the words board, other
+   ways to practise, and the sheets it opens (src/line-page.ts, src/line-ticket.ts) */
+/* a computer gives this page the window's width: the ticket in the middle with a column on each side */
+@media (min-width:1024px){html.tabs-on[data-scr=dk] .app{max-width:1752px}}
+.lp{width:100%;max-width:640px;margin:0 auto}
+.lp *,.lpls *,.tkp-ls *{min-width:0}
+.lp :is(ol,ul),.lpls ol{list-style:none;margin:0;padding:0}
+.lp li,.lpls li{margin:0;font-size:inherit}
+.lp h2{font:700 var(--fs-md)/1.3 var(--sans)}
+.lp small,.lpls small,.tkp-ls small{color:var(--mut);font-size:var(--fs-sm);line-height:1.35}
+.lp [lang],.lpls [lang]{font-family:var(--tc)}
+.lp-crd{border-radius:14px;background:var(--card);box-shadow:var(--sh)}
+/* rows, tiles and the ticket are buttons without a button's box; a press tints them and never shrinks what the line runs through */
+.lp-row,.lp-pt,.lp-chg,.lp-cov button,.lpls-r,.lpls-j button,.tkp-ls button{margin:0;padding:0;border:0;border-radius:8px;background:none;color:inherit;font-weight:400;text-align:left}
+:is(.lp-row,.lp-pt,.lp-chg,.lpls-r):active:not(:disabled){transform:none}
+:is(.lp-row,.lp-pt,.lp-chg,.lp-cov button,.lpls-r,.lpls-j button,.tkp-ls button):focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+.lp .btn:focus-visible,.lp .lnk:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.lp .btn{width:100%;height:auto;min-height:48px;line-height:1.2}
+.lp .lnk{flex:none;min-height:44px;font-size:var(--fs-sm);font-weight:700}
+@media (max-width:1023.98px){.lp-pc{display:none!important}}
+/* the header's count opens this line's stamps */
+.lnh .lnh-t{flex:1}
+.lnh .lnh-c{flex:none;min-height:44px;padding:0 8px;font-size:var(--fs-sm);font-weight:700;white-space:nowrap}
+@media (max-width:479.98px){.lnh .lnh-e{display:none}}
+.dm-t{display:flex;flex-direction:column}
+.dm-t small{color:var(--mut);font-weight:400}
+.dmenu .bd-p{padding:0 8px 8px}
+
+/* ---------- the line you hold and slide ---------- */
+.lp-ln{position:relative;padding:4px 16px 12px;margin-bottom:20px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.lp-top{display:flex;align-items:center;gap:4px;min-height:48px;margin-right:-12px}
+.lp-top>div{flex:1;line-height:1.3}
+.lp-top>.lnk{padding:0 8px}
+.lp-top .ib{border:0;background:none;color:var(--ln-tx)}
+.lp-top .ib:disabled{opacity:.3}
+.lp-bk .i{transform:rotate(180deg)}
+#lphint{display:block;min-height:20px}
+#lphint .lnk{position:relative;min-height:0;padding:0;line-height:20px}
+#lphint .lnk::after{content:"";position:absolute;inset:-12px -8px}
+.lp-wv{position:relative;z-index:1;height:156px;border-radius:8px;cursor:grab;touch-action:pan-y;outline:0}
+.lp-wv:focus-visible{outline:3px solid var(--focus);outline-offset:4px}
+.lp-wv.held{cursor:grabbing}
+.lp-wv>*{position:absolute;left:0;top:0;will-change:transform;pointer-events:none}
+/* drawn at their biggest and only ever scaled down, so they stay sharp on a phone */
+.lp-sg{top:28px;width:100px;height:4px;transform-origin:0 50%;background:var(--empty)}
+.lp-sg.ok{background:var(--ln)}
+.lp-nd{top:17px;display:flex;align-items:center;justify-content:center;width:26px;height:26px;margin-left:-13px;border-radius:50%;background:var(--card);box-shadow:inset 0 0 0 2.5px var(--empty);color:var(--mut)}
+.lp-nd b{font:700 16px/1 var(--sans);letter-spacing:-.04em}
+.lp-nd.ok{background:var(--ln);box-shadow:none;color:var(--on-ln)}
+.lp-nd.cur,.lp-nd.on:not(.ok){box-shadow:inset 0 0 0 3px var(--ln);color:var(--ln-tx)}
+.lp-v{top:48px;display:block;width:20px;margin-left:-10px;transform-origin:50% 0;font:700 16px/1.12 var(--tc);text-align:center}
+.lp-v i{display:block;font-style:normal}
+.lp-v .t{font:700 14px/1.3 var(--sans);letter-spacing:-.04em}
+.lp-v.far{color:var(--mut)}
+.lp-v.on{color:var(--ln-tx)}
+.lp-bub{position:absolute;z-index:3;left:0;top:4px;display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100% - 16px);min-height:44px;padding:4px 14px;border-radius:10px;background:var(--brd);color:var(--on-brd);line-height:1.25;opacity:0;pointer-events:none;transition:opacity .15s}
+.lp-bub.see{opacity:1}
+.lp-bub b{font:700 18px/1.2 var(--tc);white-space:nowrap}
+.lp-bub span{font-size:var(--fs-sm)}
+.lp-bub small{flex:none;color:inherit}
+/* a phone's marker: an arrow at the ticket under it */
+.lp-ptr{position:absolute;left:-14px;bottom:-14px;width:28px;height:16px;background:var(--ln);clip-path:polygon(0 0,100% 0,50% 100%);pointer-events:none;will-change:transform}
+.lp-ptr i{display:none}
+
+/* ---------- the ticket's place, the main button, the station's parts ---------- */
+.lp-two>*,.lp-ft>*{margin-bottom:12px}
+.lp-tkb{position:relative}
+/* the whole ticket is a button to choose another; it lies over the drawing, so the ticket's words stay readable to a screen reader */
+.lp-chg{position:absolute;inset:0;z-index:1;width:100%}
+@media (hover:hover){.lp-chg:hover{box-shadow:inset 0 0 0 3px rgba(31,30,28,.35)}}
+.lp-act{padding-top:16px}
+.lp-sub{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--mut);font-size:var(--fs-sm);line-height:1.35}
+#mcap{margin:0;font-size:var(--fs-sm)}
+.lp-tra{display:flex;align-items:center;gap:16px}
+.lp-tra .lp-tkb{flex:none}
+.lp-inf{flex:1}
+.lp-inf>b{display:block;font:700 var(--fs-lg)/1.3 var(--tc)}
+.lp-inf>small{display:block;margin-top:4px}
+.lp-tn{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.lp-tag.tag{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;width:36px;min-width:0;height:40px;padding:0;border:2px solid var(--ln);border-radius:8px;background:var(--card);color:var(--ln-tx);line-height:1.05}
+.lp-tag.tag i{font:700 var(--fs-xs)/1.05 var(--sans)}
+.lp-tag.tag b{font:700 var(--fs-md)/1.05 var(--sans)}
+.lp-tag.tag.w b{font-size:var(--fs-sm)}
+.lp-tag.tag.ok{background:var(--ln);color:var(--on-ln)}
+.lp-st{padding:12px 16px}
+.lp-st h2{margin-bottom:4px}
+.lp-pt{position:relative;display:flex;align-items:center;gap:14px;width:100%;min-height:60px;padding:8px 0;border-radius:10px}
+/* the line runs through the parts, red as far as you've come: each half has its own colour */
+.lp-pt::before{content:"";position:absolute;left:16px;top:0;bottom:0;width:4px;background:linear-gradient(var(--up,var(--rule)) 50%,var(--dn,var(--rule)) 50%)}
+.lp-pts .up{--up:var(--ln)}
+.lp-pts .dn{--dn:var(--ln)}
+.lp-pts li:first-child .lp-pt::before{top:50%;background:var(--dn,var(--rule))}
+.lp-pts li:last-child .lp-pt::before{bottom:50%;background:var(--up,var(--rule))}
+.lp-ci{position:relative;flex:none;display:grid;place-items:center;width:36px;height:36px;border:3px solid var(--empty);border-radius:50%;background:var(--card);color:var(--mut)}
+.lp-pt .i{width:16px;height:16px}
+.done .lp-ci{border-color:var(--ln);background:var(--ln);color:var(--on-ln)}
+/* at a stamped station nothing is left to do: a part without a tick is in the line's colour too, only not filled */
+.next .lp-ci,.open .lp-ci{border-color:var(--ln);color:var(--ln-tx)}
+.lock .lp-ci{border-style:dotted}
+.lp-tx{flex:1;line-height:1.3}
+.lp-tx b{display:block;font-size:var(--fs-md);font-weight:700}
+.lp-tx small{display:block}
+.lp-r{flex:none;display:flex;align-items:center;gap:6px;color:var(--mut);font-size:var(--fs-sm)}
+.lp-nx{display:inline-block;padding:2px 8px;border-radius:4px;background:var(--ln);color:var(--on-ln);font-size:var(--fs-xs);font-weight:700;line-height:1.4}
+.next .lp-pt{background:var(--ln-soft)}
+.next .lp-ci{background:var(--card)}
+.lp-ci.lp-sp{border-style:dashed}
+.done .lp-ci.lp-sp{border-style:solid;background:var(--card);color:var(--ln-tx);transform:rotate(-8deg)}
+.lp-sp span{font:900 14px/1 var(--tc);letter-spacing:-.08em;white-space:nowrap}
+@media (hover:hover){:is(.lp-pt,.lp-row:not(:disabled)):hover .lp-tx b,.lpls-r:hover .lpls-n b,.lp-cov button:hover{text-decoration:underline;text-underline-offset:3px}}
+/* what a test is about */
+.lp-cov{margin-top:8px;padding-top:12px;border-top:1px solid var(--rule)}
+.lp-cov>div{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px}
+.lp-cov>p{margin:0;color:var(--mut)}
+.lp-cov button{min-height:44px;padding:0 14px;border:1px solid var(--rule);line-height:1.25}
+.lp-cov button b{font:700 var(--fs-md)/1.2 var(--tc)}
+.lp-cov button small{margin-left:6px}
+
+/* ---------- the words board (.led-b, as Home's timetable), the reviews, other ways to practise ---------- */
+.lp-led{padding:12px 16px;border-radius:14px;box-shadow:var(--sh)}
+.lp-led h2{font-size:var(--fs-lg);line-height:36px}
+.lp-lh,.lp-led li,.lp-lf{display:grid;grid-template-columns:minmax(0,1fr) 88px 80px;column-gap:8px;align-items:center;white-space:nowrap}
+.lp-lh{height:28px;color:var(--led-low);font-size:var(--fs-sm)}
+.lp-lh>span+span,.lp-led li b,.lp-lf b{text-align:right}
+.lp-led li,.lp-lf{height:36px;font-size:var(--fs-md);font-variant-numeric:tabular-nums}
+.lp-led .low,.lp-lf{color:var(--led-low)}
+.lp-led .mid{color:#e8a32c}
+.lp-px{display:flex;gap:3px;margin:8px 0}
+.lp-px i{flex:1;height:8px;border-radius:2px;background:#2b2a25}
+.lp-px .a{background:var(--led)}
+.lp-px .m{background:#8a621f}
+.lp-prc{padding:4px 16px 8px;border-radius:14px;background:var(--card);box-shadow:var(--sh)}
+.lp-prc h2,.lp-prc #lstb{display:none}
+.lp-row{display:flex;align-items:center;gap:14px;width:100%;min-height:64px}
+.lp-row:disabled{cursor:default}
+.lp-zi{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:8px;background:var(--ln-soft);color:var(--ln-tx);font:900 18px/1 var(--tc)}
+.lp-six{display:none}
+.open .lp-six{display:block;border-top:1px solid var(--rule)}
+.lp-six .lp-row{min-height:48px;gap:12px}
+.lp-six .lp-tx{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px}
+/* the ticket's words slide in from the side you came from */
+@keyframes lptk{
+  from{opacity:.5;transform:translateX(var(--d,0))}}
+.go-r{--d:10px}
+.go-l{--d:-10px}
+:is(.go-r,.go-l) :is(.lt-to,.lt-big,.lt-fm)>*{animation:lptk .15s var(--ease)}
+.rm :is(.go-r,.go-l) :is(.lt-to,.lt-big,.lt-fm)>*{animation:none}
+
+/* ---------- a computer: every card is as tall as its neighbours, whatever the station has ---------- */
+@media (min-width:1024px){
+  .lp{max-width:none;padding-bottom:8px}
+  .lp-ln{margin-bottom:16px}
+  #lphint{display:inline;margin-left:8px}
+  .lp-wv{height:182px}
+  .lp-sg{top:40px}
+  .lp-nd{top:25.5px;width:33px;height:33px;margin-left:-16.5px;box-shadow:inset 0 0 0 3px var(--empty)}
+  .lp-nd b{font-size:21px}
+  .lp-v{top:64px;font-size:18px}
+  .lp-v .t{font-size:15.5px}
+  /* the frame round the station (lpPut): a cap that is its circle's top, a middle that stretches, a foot that stays */
+  .lp-ptr{left:-19px;top:52px;bottom:auto;width:38px;height:0;background:none;clip-path:none;transform-origin:19px 0}
+  .lp-ptr i{display:block;position:absolute;left:0;top:0;width:38px;height:19px;border:2px solid var(--ln);border-bottom:0;border-radius:19px 19px 0 0;background:var(--ln-soft);will-change:transform;transform-origin:0 0}
+  .lp-ptr i+i{height:100px;border-width:0 2px;border-radius:0}
+  .lp-ptr i+i+i{height:12px;border-width:0 2px 2px;border-bottom:2px solid var(--ln);border-radius:0 0 10px 10px}
+  .lp-pg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+  .lp-two,.lp-ft,.lp-prc{display:contents}
+  .lp-two>*,.lp-ft>*{margin-bottom:0}
+  .lp-lft{grid-area:1/1}
+  .lp-st{grid-area:1/2}
+  .lp-led{grid-area:2/1/4/2}
+  .lp-due{grid-area:2/2}
+  .lp-mds{grid-area:3/2}
+  .lp-act .btn{white-space:nowrap}
+  .lp-tra{gap:20px}
+  .lp-inf>b{font-size:var(--fs-xl)}
+  /* its own height never counts, so no station can push the page around: it always takes its neighbours' height (and
+     scrolls when the text is set very large) */
+  .lp-st{contain:size;display:flex;flex-direction:column;overflow-y:auto}
+  .lp-pts{flex:1;display:flex;flex-direction:column}
+  .lp-pts li{flex:1 1 60px;display:flex}
+  .lp-pts:has(+.lp-cov:not(.hid)),.lp-pts:has(+.lp-cov:not(.hid)) li{flex:none}
+  .lp-pts:has(+.lp-cov:not(.hid)) .lp-pt{min-height:52px;padding:4px 0}
+  .lp-cov{flex:1;min-height:0;display:flex!important;flex-direction:column;margin-top:4px}
+  .lp-cov.hid{display:none!important}
+  .lp-cov>div{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 0}
+  .lp-cov button{padding:4px 12px}
+  .lp-cov button small{display:block;margin:0}
+  .lp-cov:not(.n15) button:last-child:nth-child(odd){grid-column:span 2}
+  .lp-cov button.ok{border-color:var(--ln);background:var(--ln-soft)}
+  .n15>div{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .n15 button{min-height:40px;padding:0;font-size:var(--fs-lg);font-weight:700;text-align:center}
+  .tones p{display:grid;grid-template-columns:36px minmax(0,1fr);align-content:center;column-gap:8px;margin:0;padding:4px 12px;border-radius:8px;background:var(--rule2);line-height:1.25}
+  .tones p :is(b,small){grid-column:2}
+  .tones p i{grid-column:1;grid-row:1/3;align-self:center;height:36px;color:var(--ln-tx);font:700 48px/56px var(--sans);text-align:center}
+  .lp-led{display:flex;flex-direction:column}
+  .lp-led ul{flex:1;display:flex;flex-direction:column}
+  .lp-led li{flex:1 1 36px}
+  .lp-due,.lp-mds{border-radius:14px;background:var(--card);box-shadow:var(--sh)}
+  .lp-due{display:flex;flex-direction:column;padding:4px 16px}
+  .lp-due .lp-row{flex:1 1 60px;min-height:60px}
+  .lp-due .lp-row:not(.hid)~.lp-row{border-top:1px solid var(--rule2);border-radius:0}
+  .lp-prc #lstb:not(.hid){display:flex}
+  .lp-mds{padding:12px 16px}
+  #lpmo{display:none}
+  .lp-six,.open .lp-six{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;height:100%;border:0}
+  .lp-six .lp-row{justify-content:center;min-height:44px;background:var(--rule2);text-align:center}
+  .lp-six .lp-zi,.lp-six small{display:none}
+  .lp-six .lp-tx{display:block;flex:none}
+  .lp-six .lp-tx b{font-size:var(--fs-sm)}}
+@media (min-width:1336px){
+  .lp-pg{grid-template-columns:minmax(0,1fr) clamp(440px,35%,550px) minmax(0,1fr);grid-template-rows:1fr auto auto}
+  .lp-led{grid-area:1/1}
+  .lp-due{grid-area:2/1}
+  .lp-lft{grid-area:1/2/3/3}
+  .lp-st{grid-area:1/3/3/4}
+  .lp-mds{grid-area:3/1/4/4}
+  .lp-lh,.lp-led li,.lp-lf{grid-template-columns:minmax(0,1fr) 80px 76px;column-gap:4px}
+  .lp-prc h2{display:block}
+  .lp-six,.open .lp-six{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px;height:auto;margin-top:8px}
+  .lp-six .lp-row{justify-content:flex-start;gap:10px;min-height:56px;background:none;line-height:1.25;text-align:left}
+  .lp-six .lp-zi{display:grid}
+  .lp-six .lp-tx{flex:1}
+  .lp-six .lp-tx b{font-size:var(--fs-md)}
+  .lp-six small{display:block}}
+
+/* ---------- all stations: big rows in lesson groups; on a phone everything you press sits at the foot, by your thumb ---------- */
+.lpls .sh-p{height:92dvh;max-height:92dvh;background:var(--card)}
+.lpls .sh-h{border-bottom:0;padding:22px 16px 10px}
+.lpls-t{flex:1}
+.lpls .sh-h h2,.lpdl .sh-h h2{font:700 var(--fs-xl)/1.25 var(--sans);font-size-adjust:.52}
+.lpls .sh-h :is(.btn,.ib){display:none}
+.lpls .sh-b{position:relative;flex:1;display:block;padding:0}
+.lpls h3{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:baseline;margin:0;padding:8px 16px;background:var(--rule2);font:700 var(--fs-md)/1.3 var(--sans)}
+.lpls-r{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:6px 16px;border-radius:0}
+.lpls li+li .lpls-r{border-top:1px solid var(--rule2)}
+.lpls-l{position:absolute;left:36px;top:0;bottom:0;width:4px;background:var(--ln)}
+.lpls-g:first-child li:first-child .lpls-l{top:50%}
+.lpls-g:last-child li:last-child .lpls-l{bottom:50%}
+.lpls-r .lp-tag.tag{position:relative;width:44px;height:48px;border-radius:10px}
+.lpls-r .lp-tag.tag i{font-size:var(--fs-sm)}
+.lpls-r .lp-tag.tag b{font-size:20px}
+.lpls-r .lp-tag.tag.w b{font-size:var(--fs-md)}
+.lpls-n{flex:1;line-height:1.3}
+.lpls-n b{display:block;font:700 var(--fs-lg)/1.3 var(--tc)}
+.lpls-n span{display:block;color:var(--mut);font-size:var(--fs-sm);line-height:1.25}
+.lpls-e{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px;color:var(--ln-tx);font-size:var(--fs-sm)}
+.lpls-e .i{display:block;width:16px;height:16px}
+.lpls-r.on{background:var(--ln-soft)}
+.lpls-f{flex:none;padding:8px 12px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--rule);box-shadow:0 -6px 16px -12px rgba(0,0,0,.4)}
+.lpls-j{display:flex;gap:4px;margin:4px 0 10px;touch-action:none}
+.lpls-j button{flex:1;min-height:48px;border-radius:10px;background:var(--rule2);font-size:var(--fs-sm);font-weight:700;text-align:center;white-space:nowrap}
+.lpls-j button.on{background:var(--ink);color:var(--card)}
+.lpls-a{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}
+.lpls-a .btn2{min-height:48px;padding:0 18px;border-radius:24px;font-weight:700}
+@media (min-width:1024px){
+  /* a computer has the whole line at once, in up to three columns of the same groups */
+  .lpls.sheet,.lpdl.sheet{align-items:center;justify-content:center;padding:24px}
+  .lpls .sh-p{width:auto;max-width:calc(387px * var(--n,3));flex:1;height:auto;max-height:100%;border:0;border-radius:14px;overflow:hidden;animation-name:lpin}
+  .lpls.sheet.out .sh-p,.lpdl.sheet.out .sh-p{animation-name:lpin}
+  .lpls .sh-h{padding:12px 12px 12px 24px;border-bottom:1px solid var(--rule)}
+  .lpls-t{display:flex;align-items:baseline;gap:12px}
+  .lpls .sh-h .btn{display:flex;height:auto;min-height:44px;white-space:nowrap}
+  .lpls .sh-h .ib{display:grid;border:0;background:none}
+  .lpls-f{display:none}
+  .lpls .sh-b{flex:0 1 auto;min-height:0;display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:0 1px;background:var(--rule)}
+  .lpls .sh-b>div{display:flex;flex-direction:column;background:var(--card)}
+  .lpls-g{display:flex;flex-direction:column;flex:1 0 auto}
+  .lpls h3{position:static}
+  .lpls-g ol{flex:1;display:flex;flex-direction:column}
+  .lpls-g li{flex:1 1 56px;display:flex}
+  .lpls-r{min-height:56px;padding:4px 16px}
+  .lpls li+li .lpls-r{border-top:0}
+  .lpls-l{left:32px}
+  .lpls-g li:first-child .lpls-l{top:50%}
+  .lpls-g li:last-child .lpls-l{bottom:50%}
+  .lpls-r .lp-tag.tag{width:36px;height:40px;border-radius:8px}
+  .lpls-r .lp-tag.tag i{font-size:var(--fs-xs)}
+  .lpls-r .lp-tag.tag b{font-size:var(--fs-md)}
+  .lpls-r .lp-tag.tag.w b{font-size:var(--fs-sm)}
+  .lpls-n b{font-size:var(--fs-md)}}
+@keyframes lpin{
+  from{opacity:0;transform:translateY(12px)}}
+
+/* ---------- choosing a ticket, and the trickiest words ---------- */
+.lpdl .sh-p{background:var(--card)}
+.lpdl .sh-h{border-bottom:0;padding:22px 16px 4px}
+.lpdl .sh-h .ib{border:0;background:none}
+.lpdl-p{margin:0;color:var(--mut)}
+.tkp-ls{display:flex;flex-direction:column;gap:8px}
+.tkp-ls button{display:flex;align-items:center;gap:14px;width:100%;padding:8px;border:2px solid var(--rule);border-radius:10px}
+.tkp-ls button[aria-checked=true]{border-color:var(--ln);background:var(--ln-soft)}
+.tkp-t{flex:none;position:relative;display:block;width:176px;height:118px;overflow:hidden}
+.tkp-t .lt-cv{height:118px}
+.tkp-t .lt-cv.lt-sm>.lt{transform:scale(.419)}
+.tkp-t .lt-cv.lt-sm.lt-up{width:62px;height:110px;margin:2px auto 0}
+.tkp-t .lt-cv.lt-sm.lt-up>.lt{transform:scale(.295)}
+.tkp-n{flex:1;line-height:1.3}
+.tkp-n :is(b,small){display:block}
+.tkp-n b{font-family:var(--tc);font-weight:700}
+@media (min-width:1024px){
+  .lpdl .sh-p{flex:none;width:680px;max-width:100%;height:auto;max-height:100%;border:0;border-radius:14px;animation-name:lpin}
+  .lpdl .sh-h{padding:16px 12px 4px 20px}
+  .lpdl .sh-b{padding:4px 20px 20px}
+  .tkp-ls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .tkp-ls button{flex-direction:column;align-items:stretch;gap:6px}
+  .tkp-t{width:auto;height:104px}
+  .tkp-t .lt-cv.lt-sm{width:156px;height:104px;margin:0 auto}
+  .tkp-t .lt-cv.lt-sm>.lt{transform:scale(.371)}
+  .tkp-t .lt-cv.lt-sm.lt-up{width:59px;margin:0 auto}
+  .tkp-t .lt-cv.lt-sm.lt-up>.lt{transform:scale(.279)}
+  .tkp-n{flex:none}}
+
+/* ---------- the tickets (line-ticket.ts). Laid out on a fixed canvas and scaled whole, so their sizes are px ---------- */
+.lt *{box-sizing:border-box;min-width:0}
+.lt small{color:var(--mut);font-size:14px;line-height:1.35}
+.lt [lang]{font-family:var(--tc)}
+/* a ticket keeps its own paper and ink in light and dark, like the ID cards; dark only dims it a little */
+.lt{--card:#fdfcfa;--ink:#1f1e1c;--mut:#55534d;position:relative;overflow:hidden;background:var(--card);color:var(--ink);box-shadow:var(--sh)}
+.lt b,.lt span,.lt i{font-style:normal}
+.lt-hole{position:absolute;width:10px;height:10px;border-radius:50%;background:var(--paper);box-shadow:inset 0 1px 2px rgba(0,0,0,.35)}
+:root[data-theme="dark"] .lt{filter:brightness(.88)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .lt{filter:brightness(.88)}}
+.lt-mk{position:absolute;display:flex;align-items:center;justify-content:center;width:72px;height:72px;border:4px double #c8102e;border-radius:50%;color:#c8102e;font:900 28px/1 var(--tc)!important;letter-spacing:-.06em;opacity:.85;transform:rotate(-10deg)}
+.lt-hs{padding:16px 24px;border-radius:8px}
+.lt-hs .lt-r1{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;line-height:24px}
+.lt-hs .lt-r1 b{font-size:22px;line-height:24px}
+.lt-hs .lt-r2{display:flex;align-items:flex-start;gap:16px;height:96px;margin-top:8px}
+.lt-hs .lt-r2 b{display:block;white-space:nowrap;font:700 22px/1.2 var(--tc)}
+.lt-hs .lt-r2 span{display:block;font-size:14px;line-height:1.2}
+.lt-hs .lt-fm{flex:0 1 auto;max-width:36%;padding-top:26px;color:var(--mut)}
+.lt-hs .lt-aw{flex:none;width:32px;height:16px;margin-top:32px;fill:none;stroke:currentColor;stroke-width:2.5}
+.lt-hs .lt-to{flex:1}
+.lt-hs .lt-to b{font-weight:900;font-size:48px;line-height:60px}
+.lt-hs .lt-to.lt-n5 b,.lt-hs .lt-to.lt-n6 b{font-size:36px}
+.lt-hs .lt-to span{font-size:18px}
+.lt-hs .lt-sw{display:block;width:calc(100% + 48px);height:32px;margin:0 -24px}
+.lt-sw .lt-c{fill:#ee5a24}
+.lt-sw .lt-g{fill:#b9b7b2}
+.lt-hs .lt-r3{display:flex;gap:28px;margin-top:4px}
+.lt-hs .lt-r3 span{display:flex;align-items:center;gap:8px}
+.lt-hs .lt-r3 b{white-space:nowrap;font-size:28px;line-height:36px;font-variant-numeric:tabular-nums}
+.lt-hs .lt-r3 i{display:block;font-size:14px;line-height:1.15;white-space:nowrap}
+.lt-hs .lt-r3 i [lang]{display:block}
+.lt-hs .lt-r4{height:46px;margin-top:8px}
+.lt-hs.lt-st .lt-r4{padding-right:88px}
+.lt-hs .lt-r4 b{display:block;font:700 18px/1.3 var(--tc)}
+.lt-hs .lt-r4 small{display:block;line-height:1.35}
+.lt-hs .lt-hole{right:14px;top:62%}
+.lt-hs .lt-mk{right:30px;bottom:12px}
+/* the older High Speed Rail ticket: one colour all over, pale streaks across it, facts in two columns */
+.lt-ho{padding:14px 24px 16px;border-radius:8px;background:linear-gradient(166deg,transparent 34%,rgba(255,255,255,.42) 47%,rgba(255,255,255,.1) 56%,transparent 57%),linear-gradient(160deg,transparent 60%,rgba(255,255,255,.26) 76%,transparent 78%),linear-gradient(100deg,#f08a12,#f8a531 60%,#f39417)}
+.lt-ho small{color:inherit}
+.lt-ho .lt-g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);column-gap:16px;font-size:16px;line-height:24px}
+.lt-ho .lt-r2{display:grid;grid-template-columns:minmax(0,1fr) 40px minmax(0,1.8fr);column-gap:12px;height:88px;margin:8px 0}
+.lt-ho .lt-r2 b{display:block;font:700 22px/1.25 var(--tc);white-space:nowrap}
+.lt-ho .lt-fm{padding-top:22px}
+.lt-ho .lt-r2 span{display:block;font-size:14px;line-height:1.2}
+.lt-ho .lt-aw{width:36px;height:20px;margin-top:26px;fill:currentColor}
+.lt-ho .lt-to b{font-weight:900;font-size:48px;line-height:56px}
+.lt-ho .lt-to.lt-n4 b,.lt-ho .lt-to.lt-n5 b,.lt-ho .lt-to.lt-n6 b{font-size:36px}
+.lt-ho .lt-r4{height:46px;margin-top:8px}
+.lt-ho .lt-r4 b{display:block;font:700 18px/1.3 var(--tc)}
+.lt-ho .lt-r4 small{display:block;line-height:1.35}
+.lt-ho.lt-st .lt-r4{padding-right:88px}
+.lt-ho .lt-hole{right:14px;bottom:34%}
+.lt-ho .lt-mk{right:30px;bottom:10px;border-color:#9c1020;color:#9c1020}
+/* the first Taipei Metro ticket, 1996: two blues, white-edged bands with speed lines */
+.lt-mt{--ink:#fff;--mut:#bfe4f7;padding:14px 24px 12px;border-radius:8px;background:#45b3e3}
+.lt-mt .lt-bg{position:absolute;left:0;top:0;width:100%;height:100%}
+.lt-mt .lt-w{fill:#f6f3e6}
+.lt-mt .lt-n{fill:#123b8c}
+.lt-mt .lt-h{stroke:#f6f3e6;stroke-width:2;fill:none}
+.lt-mt>div,.lt-mt>span{position:relative}
+.lt-mt .lt-r1{display:flex;align-items:flex-start;gap:16px;height:84px;color:#0d2f74}
+.lt-mt .lt-r1 b{display:block;font:900 28px/1.15 var(--tc);letter-spacing:.04em}
+.lt-mt .lt-r1 i{display:block;font-size:12px;font-weight:700;line-height:1.5;white-space:nowrap}
+.lt-mt .lt-r1 div+svg+div{padding-top:6px}
+.lt-mt .lt-r1 div+svg+div b{font:700 16px/1.4 var(--sans);letter-spacing:0}
+.lt-mt .lt-aw{width:40px;height:32px;margin-top:6px;fill:none;stroke:#0d2f74;stroke-width:7}
+.lt-mt .lt-r2,.lt-tc .lt-r2{display:flex;align-items:flex-end;gap:14px}
+.lt-mt .lt-r2{height:86px;margin-top:8px}
+.lt-mt .lt-r2 b,.lt-tc .lt-r2 b{display:block;white-space:nowrap;font:700 22px/1.25 var(--tc)}
+.lt-mt .lt-r2 span,.lt-tc .lt-r2 span{display:block;font-size:14px;line-height:1.2}
+.lt-mt .lt-fm,.lt-tc .lt-fm{flex:0 1 auto;max-width:34%}
+.lt-mt .lt-fm{color:var(--mut)}
+.lt-mt .lt-to,.lt-tc .lt-to{flex:1}
+.lt-mt .lt-to b{font-weight:900;font-size:48px;line-height:56px}
+.lt-mt .lt-to.lt-n5 b,.lt-mt .lt-to.lt-n6 b{font-size:36px}
+.lt-mt .lt-r2 .lt-ar,.lt-tc .lt-r2 .lt-ar{flex:none;align-self:center;font:700 28px/1 var(--sans)}
+.lt-mt .lt-r3{display:flex;flex-wrap:wrap;column-gap:20px;margin-top:10px;font-size:14px;line-height:24px}
+.lt-mt .lt-r3 b{font-size:18px}
+.lt-mt .lt-r4{height:46px;margin-top:2px;padding-right:150px}
+.lt-mt .lt-r4 b,.lt-tc .lt-r4 b{display:block;font:700 18px/1.3 var(--tc)}
+.lt-mt .lt-r4 small{display:block;color:inherit;line-height:1.35}
+.lt-mt .lt-ln5{position:absolute;right:16px;bottom:14px;display:flex;gap:2px}
+.lt-mt .lt-ln5 i{display:flex;align-items:center;justify-content:center;width:22px;height:22px;background:#0d2f74;color:#fff;font:700 14px/1 var(--tc)}
+.lt-mt .lt-hole{position:absolute;left:10px;bottom:8px}
+.lt-mt .lt-mk{position:absolute;right:28px;top:112px;background:#f6f3e6;border-color:#c8102e}
+/* Taiwan Railway's big computer ticket, 2008 to 2019: ringed orange paper, spaced type, everything in two halves */
+.lt-tc,.lt-tr{--ring:#f9e4c2}
+.lt-tc{padding:14px 24px 12px;border-radius:4px;background:var(--rings),#fcf6ec}
+.lt-tc,.lt-tr{--rings:radial-gradient(circle at 50% 50%,var(--ring) 0,var(--ring) 2px,transparent 2.6px,transparent 6px,var(--ring) 6.6px,var(--ring) 10px,transparent 10.6px) 0 0/26px 26px,radial-gradient(circle at 50% 50%,var(--ring) 0,var(--ring) 2px,transparent 2.6px,transparent 6px,var(--ring) 6.6px,var(--ring) 10px,transparent 10.6px) 13px 13px/26px 26px}
+.lt-tc .lt-g3{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);column-gap:12px;font-size:18px;line-height:26px;letter-spacing:.04em;white-space:nowrap}
+.lt-tc .lt-g3 [lang]{font-weight:700}
+.lt-tc .lt-g3 small{color:inherit;letter-spacing:0}
+.lt-tc .lt-c [lang]{letter-spacing:.3em}
+.lt-tc .lt-r2{height:80px;margin:4px 0 6px}
+.lt-tc .lt-r2 b{letter-spacing:.16em}
+.lt-tc .lt-to b{font-weight:900;font-size:36px;line-height:48px}
+.lt-tc .lt-to.lt-n4 b{letter-spacing:.04em}
+.lt-tc .lt-to.lt-n5 b,.lt-tc .lt-to.lt-n6 b{font-size:36px;letter-spacing:0}
+.lt-tc .lt-e{font-size:16px}
+.lt-tc .lt-e b{font-size:22px;letter-spacing:0}
+.lt-tc .lt-r4{height:52px;margin-top:8px}
+.lt-tc .lt-r4 b{display:inline-block;padding:0 8px;background:var(--ink);color:#fcf6ec;line-height:26px}
+.lt-tc .lt-r4 small{display:block;color:var(--ink);line-height:1.35}
+.lt-tc .lt-hole{left:12px;bottom:10px}
+.lt-pf{position:absolute;display:flex;flex-direction:column;border:3px solid #2a9fdc;color:#1787c2;font:900 18px/24px var(--tc)!important;text-align:center;letter-spacing:.12em;transform:rotate(-3deg)}
+.lt-pf i{display:block;padding:1px 8px;font-family:var(--tc)}
+.lt-pf i+i{border-top:3px solid #2a9fdc}
+.lt-tc .lt-pf{right:28px;bottom:16px}
+.lt-tr{--ring:#dae9d0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;height:372px;padding:14px 8px;border-radius:3px;background:var(--rings),#eff5e9;box-shadow:3px 3px 0 #a9bf9b,var(--sh);text-align:center;line-height:1.2}
+.lt-tr .lt-day{align-self:flex-end;margin:0 12px 6px 0;font:700 22px/1.2 var(--sans);letter-spacing:.1em;transform:rotate(-2deg)}
+.lt-tr .lt-co{font:700 14px/1.4 var(--tc);letter-spacing:.3em;margin-right:-.3em}
+.lt-tr .lt-cl{font:900 22px/1.4 var(--tc);letter-spacing:.3em;margin-right:-.3em}
+.lt-tr div b{display:block;font:700 28px/1.3 var(--tc);white-space:nowrap}
+.lt-tr div.lt-n5 b,.lt-tr div.lt-n6 b{font-size:22px}
+.lt-tr div b i{margin-left:4px;font-size:16px}
+.lt-tr div span{display:block;font-size:12px;line-height:1.2;font-weight:600}
+.lt-tr .lt-big b{font-weight:900;font-size:36px}
+.lt-tr .lt-big.lt-n4 b{font-size:28px}
+.lt-tr .lt-big.lt-n5 b,.lt-tr .lt-big.lt-n6 b{font-size:22px;line-height:1.5}
+.lt-tr .lt-z{margin:4px 0;font:700 16px/1.3 var(--tc)}
+.lt-tr .lt-pr0{font:700 16px/1.4 var(--tc)}
+.lt-tr .lt-hole{left:14px;bottom:18px}
+.lt-tr .lt-pf{right:4px;top:61%;font-size:14px!important;line-height:18px!important;border-width:2px}
+.lt-tr .lt-pf i+i{border-top-width:2px}
+/* a ticket is one piece: laid out once, in a real ticket's shape, and only ever scaled as a whole */
+.lt-cv{height:var(--kh);overflow:visible}
+.lt-cv>.lt{box-sizing:border-box;width:440px;height:290px;transform:scale(var(--k));transform-origin:0 0}
+.lt-cv.lt-sm>.lt{width:420px;height:280px}
+.lt-sm .lt-hs,.lt-sm .lt-ho,.lt-sm .lt-mt,.lt-sm .lt-tc{padding:12px 22px}
+.lt-cv.lt-sm .lt small{font-size:16px;line-height:1.3}
+.lt-cv.lt-sm .lt-fm.lt-n5 b,.lt-cv.lt-sm .lt-fm.lt-n6 b{font-size:18px;letter-spacing:0}
+.lt-cv.lt-sm .lt-fm.lt-n4 b{letter-spacing:0}
+.lt-cv.lt-sm .lt-to.lt-n4 b{font-size:42px;letter-spacing:0}
+.lt-cv.lt-sm .lt-to.lt-n5 b,.lt-cv.lt-sm .lt-to.lt-n6 b{font-size:32px;letter-spacing:0}
+.lt-cv.lt-sm .lt-r2 span{font-size:16px;line-height:1.15}
+.lt-cv.lt-sm .lt-r2 .lt-ar{font-size:28px;line-height:1}
+.lt-sm .lt-hs .lt-r1{font-size:16px}
+.lt-sm .lt-hs .lt-r1 [lang]{font-size:18px}
+.lt-sm .lt-hs .lt-r2{gap:12px;height:92px;margin-top:4px}
+.lt-sm .lt-hs .lt-fm{padding-top:22px}
+.lt-sm .lt-hs .lt-aw{width:28px;margin-top:28px}
+.lt-sm .lt-hs .lt-to b{line-height:56px}
+.lt-sm .lt-hs .lt-sw{height:26px;width:calc(100% + 44px);margin:0 -22px}
+.lt-sm .lt-hs .lt-r3{gap:18px;margin-top:2px}
+.lt-sm .lt-hs .lt-r3 i{font-size:16px}
+.lt-sm .lt-hs .lt-r3 i [lang]{font-size:18px}
+.lt-sm .lt-hs .lt-r4{height:68px;margin-top:4px}
+.lt-sm .lt-hs .lt-r4 b,.lt-sm .lt-ho .lt-r4 b,.lt-sm .lt-mt .lt-r4 b{font-size:20px;line-height:1.25}
+.lt-sm .lt-hs.lt-st .lt-r4,.lt-sm .lt-ho.lt-st .lt-r4{padding-right:76px}
+.lt-sm .lt-hs .lt-mk,.lt-sm .lt-ho .lt-mk{right:16px;bottom:8px;width:68px;height:68px}
+.lt-sm .lt-hs .lt-hole{top:58%}
+.lt-sm .lt-ho .lt-g2{font-size:17px;line-height:24px;column-gap:10px;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
+.lt-sm .lt-ho .lt-g2 [lang]{font-size:18px}
+.lt-sm .lt-ho .lt-r2{height:92px;margin:0 0 2px;grid-template-columns:minmax(0,1fr) 34px minmax(0,1.75fr);column-gap:8px}
+.lt-sm .lt-ho .lt-fm{padding-top:20px}
+.lt-sm .lt-ho .lt-fm.lt-n6{padding-top:10px}
+.lt-sm .lt-ho .lt-aw{width:32px;margin-top:26px}
+.lt-sm .lt-ho .lt-to b{line-height:52px}
+.lt-sm .lt-ho .lt-r4{height:68px;margin-top:4px}
+.lt-sm .lt-mt .lt-r1{height:70px}
+.lt-sm .lt-mt .lt-r1 i{font-size:15.5px;letter-spacing:-.01em}
+.lt-sm .lt-mt .lt-r1 div+svg+div{display:none}
+.lt-sm .lt-mt .lt-r2{height:86px;margin-top:4px;gap:10px}
+.lt-sm .lt-mt .lt-to b{font-size:44px;line-height:46px}
+.lt-sm .lt-mt .lt-r3{font-size:16px;column-gap:14px;margin-top:4px;flex-wrap:nowrap;white-space:nowrap}
+.lt-sm .lt-mt .lt-r3 [lang]{font-size:18px}
+.lt-sm .lt-mt .lt-r4{height:68px;padding-right:128px}
+.lt-cv.lt-sm .lt-mt .lt-mk{right:16px;top:30px;width:58px;height:58px;font-size:24px!important}
+.lt-cv.lt-sm .lt-mt .lt-ln5{right:12px;bottom:12px}
+.lt-sm .lt-mt .lt-ln5 i{font-size:18px}
+.lt-sm .lt-tc .lt-g3{font-size:18px;line-height:25px;letter-spacing:.02em}
+.lt-sm .lt-tc .lt-r2{gap:10px;height:84px;margin:2px 0 4px}
+.lt-sm .lt-tc .lt-to b{line-height:50px}
+.lt-sm .lt-tc .lt-to:not(.lt-n4):not(.lt-n5):not(.lt-n6) b{font-size:42px}
+.lt-sm .lt-tc .lt-r4{height:70px;margin-top:4px}
+.lt-sm .lt-tc .lt-r4 b{font-size:18px}
+.lt-sm .lt-tc.lt-st .lt-r4{padding-right:150px}
+.lt-sm .lt-tc .lt-pf{right:14px;bottom:12px}
+.lt-cv.lt-sm.lt-up{flex:none;width:var(--tw);height:var(--th)}
+.lt-cv.lt-sm.lt-up>.lt{width:212px;height:372px;transform:scale(var(--kt))}
+.lt-sm .lt-tr div span{font-size:14px}
+.lt-sm .lt-tr .lt-co,.lt-sm .lt-tr .lt-z{font-size:16px}
+.lt-lg .lt-mt .lt-r1{height:72px}
+.lt-lg .lt-mt .lt-r4{height:60px;padding-right:134px}
+.lt-lg .lt-mt.lt-st .lt-r1 div+svg+div{display:none}
+.lt-lg .lt-mt .lt-mk{right:20px;top:22px;width:68px;height:68px}
+.lt-lg .lt-tc .lt-r2{height:92px}
+.lt-lg .lt-tc .lt-r4{height:72px}
+.lt-lg .lt-tc.lt-st .lt-r4{padding-right:150px}
+.lt-lg .lt-tc .lt-fm.lt-n5 b,.lt-lg .lt-tc .lt-fm.lt-n6 b{font-size:18px;letter-spacing:0}
+.lt-lg .lt-tc .lt-to.lt-n5 b,.lt-lg .lt-tc .lt-to.lt-n6 b{font-size:32px}
+.lt-mt .lt-mk{opacity:1}
+/* a title is one line: an own deck's name can be any length */
+.lt .lt-r4 :is(b,small){max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+/* a name longer than any station's (an own deck's): two smaller lines, and no more */
+.lt.lt .lt-nx.lt-nx b{display:-webkit-box;overflow:hidden;white-space:normal;overflow-wrap:anywhere;font-size:22px;line-height:27px;letter-spacing:0;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.lt.lt .lt-fm.lt-nx b{font-size:16px;line-height:20px}
+.lt-ho .lt-fm.lt-en,.lt-hs .lt-fm.lt-en,.lt-sm .lt-ho .lt-fm.lt-en{padding-top:4px}
+.lt.lt .lt-fm.lt-nx{padding-top:0}
+.lt-lg .lt-hs .lt-fm.lt-n6 b{font-size:18px}
+.lt-lg .lt-hs .lt-to.lt-n6 b{font-size:34px}

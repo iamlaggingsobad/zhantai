@@ -253,6 +253,10 @@ function closeLesson() {
     return;
   }
   show_(ls.from, true);
+  if (ls.from === "dk" && deck) {
+    // the parts done since
+    renderDeck();
+  }
 }
 
 /** back from practising its words */
@@ -1325,7 +1329,6 @@ function lsItem(it: LsItem, done: () => void) {
 }
 
 $("lsb").onclick = closeLesson;
-$("lsgo").onclick = () => void openLesson($("lsgo").dataset.g!, deck!.id);
 $("lsnx").onclick = () => {
   if (ls.test) {
     stNext();

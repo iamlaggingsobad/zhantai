@@ -662,6 +662,7 @@ async function openDeck(id: string, back?: boolean) {
   renderDeck();
   // drawing it anew moved it a little in Safari
   scrollTo(0, at);
+  void lpLoadAll();
 }
 /** new progress came in by sync while the line's page is open. Change ride, when open, stays as it is: only the numbers
     behind it are read again, so the ride it starts has them */
@@ -682,144 +683,14 @@ function renderDeck() {
   syncSt();
   const m = modeKey();
   const sent = isSent();
-  const key = (sent ? "s:" : "") + m;
-  const s = stats(deck!, prog!, m, key, sent);
-  const tot = s.tot || 1;
+  const s = stats(deck!, prog!, m, (sent ? "s:" : "") + m, sent);
   $("mcap").classList.toggle("hid", m.length === 1 && !$("ao").checked && !sent);
   $("mcap").textContent = modeLabel(m, $("ao").checked) + (sent ? (s.tot ? "  ·  sentences" : "  ·  no sentences found: re-import this deck so its sentences, translations and pinyin load (your progress is kept)") : "");
-  paintWeak(sent, m, key);
   mwPaint();
   paintLineHead();
-  paintLessonStrip();
-  bpRow();
-  {
-    /* this line's numbers (S1): due now, right, learned and mastered on a board, then its words by stage */
-    let tom = 0;
-    viewOf(deck!, sent).forEach((k, i) => {
-      const c = usable(k, m, false) && inL(k, deck) ? getRec(prog!, key, i) : null;
-      if (c && dueTomorrow(c.d)) {
-        tom++;
-      }
-    });
-    const lrn = learnedSet(prog!).size;
-    const st: [number | string, string, string, string][] = [[s.due, "待複習", "Due", "due now"], [pct(s.ok, s.s), "正確", "Right", "right"], [lrn, "已學", "Learned", "words learned"], [s.m, "熟練", "Mastered", "words mastered"]];
-    $("lbd").innerHTML = st.map(([v, zh, l, t]) => `<div class="ws" title="${v} ${t}"><span class="zh" lang="zh-TW">${zh}</span><b>${v}</b><small>${l}</small></div>`).join("");
-    $("lsxm").textContent = tom + " due tomorrow";
-    const seg: [number, string, string][] = [[s.m, "var(--ok)", "Mastered"], [s.r, "var(--gold)", "Reviewing"], [s.l, "var(--ln)", "Learning"], [s.n, "var(--rule)", "New"]];
-    $("lsg").innerHTML = '<div class="lsg-b" aria-hidden="true">' + seg.map(([n, c]) => n ? `<i style="width:${100 * n / tot}%;background:${c}"></i>` : "").join("") + '</div><div class="lsg-k">'
-      + seg.map(([n, c, l]) => `<span><i style="background:${c}"></i>${l} <b>${n}</b></span>`).join("") + "</div>";
-  }
-  const w: [Card, Rec][] = [];
-  viewOf(deck!, sent).forEach((k, i) => {
-    const c = getRec(prog!, key, i);
-    if (c && c.w > 0) {
-      w.push([k, c]);
-    }
-  });
-  w.sort((x, y) => y[1].w - x[1].w);
-  const W = w.slice(0, 60);
-  /* the words missed most: five, then the rest in their own scroll area */
-  $("ltw").classList.toggle("hid", !W.length);
-  $("lsxw").classList.toggle("one", !W.length);
-  if (!W.length) {
-    sxTab(false);
-  }
-  $("ltwm").textContent = w.length + " missed";
-  $("dw").innerHTML = W.length ? "<div class='trk-l'></div>" : "";
-  W.forEach(([k, c], wi) => {
-    const r = document.createElement("div");
-    r.className = "tw stg";
-    r.style.setProperty("--i", wi);
-    const h = document.createElement("span");
-    h.className = "tw-h";
-    h.lang = "zh-TW";
-    h.appendChild(rubyNode(k.h, k.p) || document.createTextNode(k.h));
-    const e = document.createElement("span");
-    e.className = "tw-e";
-    e.lang = "en";
-    e.textContent = (rubyNode(k.h, k.p) ? "" : k.p + "  ") + k.e;
-    const n = document.createElement("span");
-    n.className = "tw-c";
-    n.title = "Missed " + c.w + "×" + (c.tw ? " (" + c.tw + " for tones)" : "") + (c.w >= LEECH ? ". Leech: paused for 3 days" : "");
-    n.innerHTML = (c.w >= LEECH ? '<span class="lc" lang="zh-TW" aria-label="leech">難</span>' : '<span class="zi" lang="zh-TW">錯</span>') + "<span>" + c.w + "×</span>";
-    r.append(h, e, n);
-    $("dw").querySelector(".trk-l")!.appendChild(r);
-  });
-  paintTrk(W.length);
-  paintDkTicket();
-}
-
-/* a computer's numbers card: This line or Trickiest, one at a time (a phone shows both) */
-function sxTab(tw: boolean) {
-  $("lsxw").classList.toggle("tw", tw);
-  if (tw) {
-    trkFit();
-  }
-  ([["lswa", !tw], ["lswb", tw]] as const).forEach(([id, on]) => {
-    const b = $(id);
-    b.setAttribute("aria-selected", String(on));
-    b.tabIndex = on ? 0 : -1;
-  });
-}
-$("lswa").onclick = () => sxTab(false);
-$("lswb").onclick = () => sxTab(true);
-$("lsw").onkeydown = (e: KeyboardEvent) => {
-  if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-    const tw = !$("lsxw").classList.contains("tw");
-    sxTab(tw);
-    $(tw ? "lswb" : "lswa").focus();
-    e.preventDefault();
-  }
-};
-
-/* show five, then open the rest in its own scroll area */
-
-function paintTrk(n: number) {
-  const l = document.querySelector<HTMLElement>("#dw .trk-l");
-  if (!l) {
-    return;
-  }
-  l.classList.toggle("has-more", n > 5);
-  l.onscroll = () => trkEnd(l);
-  requestAnimationFrame(trkFit);
-  if (n <= 5) {
-    return;
-  }
-  const b = document.createElement("button");
-  b.type = "button";
-  b.className = "ob trk-m";
-  b.setAttribute("aria-expanded", "false");
-  const lab = (o: boolean) => b.innerHTML = "<span>" + (o ? "Show fewer" : "Show all " + n) + "</span>" + ic("chev");
-  lab(false);
-  b.onclick = () => {
-    const o = !l.classList.contains("all");
-    l.classList.toggle("all", o);
-    b.setAttribute("aria-expanded", o);
-    lab(o);
-    if (!o) {
-      l.scrollTop = 0;
-    }
-  };
-  l.after(b);
-}
-/* the list's height for five rows (and all of them), measured while it shows: on a computer it can be behind the
-   Trickiest switch when painted, so the switch measures it again. On a computer the list instead fills the card to the
-   ticket's height and scrolls; "end" drops its fade once the last row shows (2026-12-16) */
-function trkFit() {
-  const l = document.querySelector<HTMLElement>("#dw .trk-l");
-  if (!l) {
-    return;
-  }
-  const cap = ([...l.children] as HTMLElement[]).slice(0, 5).reduce((a, r) => a + r.offsetHeight, 0);
-  if (!cap) {
-    return;
-  }
-  l.style.setProperty("--cap", cap + "px");
-  l.style.setProperty("--full", l.scrollHeight + "px");
-  trkEnd(l);
-}
-function trkEnd(l: HTMLElement) {
-  l.classList.toggle("end", l.scrollTop + l.clientHeight >= l.scrollHeight - 2);
+  $("dtrk").classList.toggle("hid", !lpMissed().length);
+  lpPaint();
+  bdLine();
 }
 
 /* where the next new word comes from. If the lessons picked on that book have none left, the next lesson that has some
@@ -964,34 +835,31 @@ function paintLineHead() {
   $("dt").textContent = prettyDeck(deck.name);
   const ls = lineStamps(deck, prog!);
   const got = stampsGot();
-  $("dsb").textContent = (ls.length ? ls.filter(o => stamped(o, got)).length + " of " + ls.length + " stamps · " : "") + deck.cards.length + " words";
+  const n = ls.filter(o => stamped(o, got)).length;
+  $("dsb").textContent = !ls.length ? "Stamps" : lpWide.matches ? `${n} of ${ls.length} stamps` : `${n}/${ls.length} stamps`;
   swatches($("dcol"), li, i => {
     LS.set("line@" + deck!.id, String(i));
     // another free line: the deck's stations are worked out again from its first station
     LS.set("route@" + deck!.id, "null");
     deckLines.set(deck!.id, acicc(deck!) >= 0 ? i : lineOf(deck!, allDecks.length ? allDecks : [deck!]));
     paintLineHead();
-    paintDkTicket();
+    lpPaint();
   }, lineChoices(deck));
 }
 
-/** a ticket's band and its two sides, from pv to z: the line page's, and the one setting up shows (obTicket, shell.ts).
-    run: from the first of a picked run of stations to its last; one: a picked station; next: the next one */
-function tkFace(tk: HTMLElement, li: number, pv: MetroStop | null, z: MetroStop | null, kind: "run" | "one" | "next") {
+/** the two-sided ticket setting up shows (obTicket, shell.ts): its band and its two sides, from pv to z */
+function tkFace(tk: HTMLElement, li: number, pv: MetroStop | null, z: MetroStop) {
   const q = <E extends HTMLElement = HTMLElement>(c: string) => tk.querySelector<E>(c)!;
-  const run = kind === "run";
   /* the band: the line's square and where it's headed */
   const sg = q(".tk-t");
   sg.innerHTML = '<span class="td-sq" role="img"></span><span class="tk-to2"></span>';
   ziSet(sg.querySelector(".td-sq")!, li);
   sg.querySelector(".td-sq")!.setAttribute("aria-label", OB_LINES[li].zh);
-  if (z) {
-    const to = sg.querySelector(".tk-to2")!;
-    to.innerHTML = '<span lang="zh-TW">往</span> ';
-    to.append(z.to.en.split("/")[0]);
-  }
-  q(".tk-kd").innerHTML = run ? '<span lang="zh-TW">乘車</span> Ride' : '<span lang="zh-TW">單程票</span> Single';
-  /* From: the station before, or the first of a picked run */
+  const to = sg.querySelector(".tk-to2")!;
+  to.innerHTML = '<span lang="zh-TW">往</span> ';
+  to.append(z.to.en.split("/")[0]);
+  q(".tk-kd").innerHTML = '<span lang="zh-TW">單程票</span> Single';
+  /* From: the station before */
   const fr = q(".tk-from");
   fr.textContent = "";
   if (pv) {
@@ -1003,66 +871,15 @@ function tkFace(tk: HTMLElement, li: number, pv: MetroStop | null, z: MetroStop 
     fr.querySelector(".tk-e>span:last-child")!.textContent = pv.en;
   }
   tk.classList.toggle("no-from", !pv);
-  tk.classList.toggle("tk-rt", run);
-  q(".tk-kt").classList.toggle("hid", !run);
-  q(".tk-to .tk-k").innerHTML = run ? '<span lang="zh-TW">迄</span> To' : kind === "one" ? '<span lang="zh-TW">乘車</span> Your ride' : '<span lang="zh-TW">下一站</span> Next<span class="tk-kx"> station</span>';
+  q(".tk-to .tk-k").innerHTML = '<span lang="zh-TW">下一站</span> Next<span class="tk-kx"> station</span>';
   const kt = q(".tk-tt");
-  kt.textContent = z ? z.zh : "";
-  kt.lang = z ? "zh-TW" : "";
-  kt.style.setProperty("--sz", z ? stopSize(z.zh) : "1");
-  kt.style.setProperty("--n", z ? nameW(z.zh) : "4");
+  kt.textContent = z.zh;
+  kt.lang = "zh-TW";
+  kt.style.setProperty("--sz", stopSize(z.zh));
+  kt.style.setProperty("--n", nameW(z.zh));
   const en = q(".tk-to .tk-e");
-  en.innerHTML = z ? stopTag(z, "") + "<span></span>" : "";
-  if (z) {
-    en.lastElementChild!.textContent = z.en;
-  }
-}
-
-/* the ticket for this line (2026-12-15): the two-sided ticket A. The next station (or the one picked) from the
-   station before it; a picked run of stations from its first to its last; the lesson, the words and the minutes */
-function paintDkTicket() {
-  if (!deck || !prog) {
-    return;
-  }
-  const li = dkLine();
-  const m = modeKey();
-  const sent = isSent();
-  const s = stats(deck, prog, m, (sent ? "s:" : "") + m, sent);
-  const o = [...$("lf").options].map(x => x.value);
-  const one = !!lr && lr[0] === lr[1];
-  const g = one ? lr![0] : o.length ? curLesson(o) : "";
-  const many = !!lr && !one;
-  const gs = deckGroups(deck);
-  const sp = many ? null : deckStop(deck, g);
-  const a = many ? deckStop(deck, lr![0]) : null;
-  const b = many ? deckStop(deck, lr![1]) : null;
-  const two = !!a && !!b;
-  const k = gs.indexOf(g);
-  const pv = two ? a : sp && k > 0 ? deckStop(deck, gs[k - 1]) : null;
-  const z = two ? b : sp;
-  tkFace($("dktx"), li, pv, z, two ? "run" : one ? "one" : "next");
-  $("dkkn").textContent = two ? (gs.indexOf(lr![1]) - gs.indexOf(lr![0]) + 1) + " stations" : "";
-  if (!z) {
-    $("dksg").querySelector(".tk-to2")!.textContent = prettyDeck(deck.name);
-    $("dkt").textContent = many ? $("lrs").textContent.split(" · ")[0] : lessonName(g, deck).replace(/^Book \d+ · /, "") || prettyDeck(deck.name);
-  }
-  /* the lesson: its number on the label, its title under it; a run says how many stations */
-  const num = lessonNum(g);
-  $("dklk").textContent = two ? "Stations" : sp ? "Lesson " + sp.no : num ? "Lesson " + num : "Lesson";
-  $("dkl").textContent = two ? $("lrs").textContent.split(" · ")[0] : sp ? sp.title || "" : "";
-  $("dkl").lang = sp ? "zh-TW" : "";
-  $("dklw").classList.toggle("hid", !$("dkl").textContent);
-  const cap = newCap();
-  const left = cap ? Math.max(0, cap - newCount()) : 1e9;
-  const nw = $("ln").checked && !sent ? Math.min(+$("nn").value || 0, s.n, left) : 0;
-  const rev = Math.min(s.due, +$("n").value || 20);
-  const ws = $("dks");
-  ws.textContent = rev || nw ? [rev ? rev + " to review" : "", nw ? nw + " new" : ""].filter(Boolean).join(" · ") : "Ride ahead";
-  ws.title = rev || nw ? "" : "Nothing due here: ride ahead to review early";
-  const mins = rev || nw ? rideMin(rev, nw) : 0;
-  $("dkm").innerHTML = mins ? "<b>" + mins + "</b><small>min</small>" : "";
-  /* Depart names the station the ride goes to */
-  departText($("start"), z ? z.zh : "");
+  en.innerHTML = stopTag(z, "") + "<span></span>";
+  en.lastElementChild!.textContent = z.en;
 }
 
 /* ⋯: line colour, rename, reset, delete, all settings */
@@ -1085,7 +902,8 @@ document.addEventListener("click", e => {
   }
 });
 $("dmenu").addEventListener("click", e => {
-  if ((e.target as Element).closest(".dm-i")) {
+  // Download this book opens its size and buttons inside the menu
+  if ((e.target as Element).closest(".dm-i:not(#bdgo)")) {
     dmenu(false);
   }
 });
@@ -1116,7 +934,7 @@ function closeRide(now?: boolean) {
   document.documentElement.classList.remove("noscroll");
   const end = () => {
     r.className = "sheet ride hid";
-    paintDkTicket();
+    lpPaint();
   };
   if (now) {
     end();
@@ -1177,7 +995,6 @@ $("rdgo").onclick = () => {
   closeRide(true);
   start();
 };
-$("lstb").onclick = () => openBook(deck && deck.name);
 
 /* ---------- import: name the line and pick its line, then the new line ---------- */
 let imCol = 0;

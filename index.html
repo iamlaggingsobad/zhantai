@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="css/home.css">
 <link rel="stylesheet" href="css/forms.css">
 <link rel="stylesheet" href="css/deck.css">
+<link rel="stylesheet" href="css/line.css">
 <link rel="stylesheet" href="css/quiz.css">
 <link rel="stylesheet" href="css/page-turn.css">
 <link rel="stylesheet" href="css/stamps.css">
@@ -86,6 +87,7 @@
     <section class="sg">
       <div class="sg-r"><span>Look</span><div class="seg seg-s" id="thseg"><label><input type="radio" name="th" value="system"><small>Auto</small></label><label><input type="radio" name="th" value="light"><small>Light</small></label><label><input type="radio" name="th" value="dark"><small>Dark</small></label></div></div>
       <label class="sw"><span>Sounds<small>Answers, stamps and the ride</small></span><input type="checkbox" id="sfx" checked></label>
+      <button class="snr" type="button" id="tkrow"><span class="zi" lang="zh-TW" aria-hidden="true">票</span><span class="snr-t"><b>Your ticket</b><small id="sum-tk"></small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <button class="snr" type="button" data-go="snd"><span class="zi" lang="zh-TW" aria-hidden="true">音</span><span class="snr-t"><b>Sound and motion</b><small id="sum-snd"></small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button></section>
     <!-- shown where there are accounts, or book pages to read (paintSettings) -->
     <h3 class="sp-gh hid" id="bkgh">Lessons and book pages</h3>
@@ -279,6 +281,18 @@
     <section class="sg" id="wnset"><div class="wnl" id="wnl"></div></section>
     </div>
   </div></div></div>
+<!-- the line page's sheets: all its stations, the ticket (also from Settings, so after it), its trickiest words -->
+<div id="lpls" class="sheet lpls hid" role="dialog" aria-modal="true" aria-labelledby="lplst"><div class="sh-p">
+  <header class="sh-h"><div class="lpls-t"><h2 id="lplst"></h2><small id="lplsm"></small></div><button class="btn" id="lplsg" type="button"></button><button class="ib" id="lplsx" type="button" data-i="x" aria-label="Close"></button></header>
+  <div class="sh-b" id="lplsb"></div>
+  <div class="lpls-f"><small id="lplsjh">Jump to lessons</small><div class="lpls-j" id="lplsj" role="group" aria-labelledby="lplsjh"></div>
+    <div class="lpls-a"><button class="btn2" id="lplsc" type="button">Close</button><button class="btn" id="lplsn" type="button"></button></div></div></div></div>
+<div id="tkp" class="sheet lpdl hid" role="dialog" aria-modal="true" aria-labelledby="tkpt"><div class="sh-p">
+  <header class="sh-h"><h2 id="tkpt">Your ticket</h2><button class="ib" id="tkx" type="button" data-i="x" aria-label="Close"></button></header>
+  <div class="sh-b"><p class="lpdl-p">All drawn from real ones. Your pick shows on every line.</p><div class="tkp-ls" id="tkls" role="radiogroup" aria-labelledby="tkpt"></div></div></div></div>
+<div id="trk" class="sheet lpdl hid" role="dialog" aria-modal="true" aria-labelledby="trkt"><div class="sh-p">
+  <header class="sh-h"><h2 id="trkt"><span lang="zh-TW">最難</span> Trickiest words</h2><small id="trkm"></small><button class="ib" id="trkx" type="button" data-i="x" aria-label="Close"></button></header>
+  <div class="sh-b" id="dw" lang="zh-TW"></div></div></div>
 <div id="splash" class="splash" aria-hidden="true"><svg class="sp-mark"><use href="#mark"/></svg><b class="sp-zh">站臺</b><span class="sp-en">Zhàntái</span><div class="sp-bar"><i></i></div><small>Loading words</small></div>
 <nav id="tabs" class="tabs" aria-label="Main"><div class="tb-brand"><svg class="logo-s" aria-hidden="true"><use href="#logo"/></svg><span class="tb-pl"><b lang="zh-TW">站臺</b><i aria-hidden="true"></i><span>Zhàntái</span></span><span class="vb" role="note"><b class="vb-z" lang="zh-TW">版本</b><span class="vb-v"></span></span><button class="upc hid" id="updc" type="button"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg><span class="upc-t"><b><span lang="zh-TW">新版</span> Update ready</b><small>Tap to reload</small></span></button></div>
   <button type="button" class="tb" id="tbhome" data-tab="home"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg><span>Home</span></button><button type="button" class="tb" id="tbtrip" data-tab="trip"><svg class="i" aria-hidden="true"><use href="#i-map"/></svg><span>Trip</span></button><button type="button" class="tb" id="tbbook" data-tab="book"><svg class="i" aria-hidden="true"><use href="#i-stamp"/></svg><span>Stamps</span></button><button type="button" class="tb" id="tbset" data-tab="set"><svg class="i" aria-hidden="true"><use href="#i-sliders"/></svg><span>Settings</span></button></nav>
@@ -363,7 +377,14 @@
   <div class="ob-s hid" id="ob3" role="group" aria-labelledby="ob3t"><div class="ob-top"><button class="ib" id="ob3b" type="button" data-i="back" aria-label="Back"></button><small></small><button class="lnk" id="ob3s" type="button">Skip</button></div>
     <h1 id="ob3t">How much a day?</h1><p class="ob-p">Reviews come first, then new words. You can change this in Settings.</p>
     <div class="ob-ls" id="obplan" role="radiogroup" aria-labelledby="ob3t"></div>
-    <div class="ob-tk" id="obtk"></div>
+    <!-- the first ticket: tkFace in home.ts, obTicket in shell.ts -->
+    <div class="ob-tk" id="obtk"><div class="tk tka">
+      <div class="tk-t"></div>
+      <div class="tk-kd"></div>
+      <div class="tk-a"><div class="tk-fr"><div class="tk-from"></div><svg class="i tk-ar" aria-hidden="true"><use href="#i-arrow"/></svg><div class="tk-to"><span class="tk-k"></span><b class="tk-tt"></b><span class="tk-e"></span></div></div>
+        <div class="tk-fd"><div class="tk-ls"><small>Lesson</small><span class="tk-lt"></span></div><div class="tk-w"><small>Words</small><span class="tk-ws"></span></div></div></div>
+      <div class="tk-s"><svg class="tk-qr" viewBox="-2 -2 37 37" shape-rendering="crispEdges" aria-hidden="true"><rect x="-2" y="-2" width="37" height="37" rx="1.5" fill="#fff"/><path fill="#111" d="M0 0h7v1h-7zM8 0h3v1h-3zM13 0h2v1h-2zM16 0h1v1h-1zM18 0h1v1h-1zM21 0h2v1h-2zM26 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h3v1h-3zM12 1h1v1h-1zM16 1h2v1h-2zM20 1h3v1h-3zM26 1h1v1h-1zM32 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM10 2h1v1h-1zM12 2h1v1h-1zM15 2h5v1h-5zM21 2h2v1h-2zM24 2h1v1h-1zM26 2h1v1h-1zM28 2h3v1h-3zM32 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM9 3h1v1h-1zM13 3h2v1h-2zM20 3h4v1h-4zM26 3h1v1h-1zM28 3h3v1h-3zM32 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM11 4h1v1h-1zM13 4h2v1h-2zM17 4h2v1h-2zM22 4h2v1h-2zM26 4h1v1h-1zM28 4h3v1h-3zM32 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM9 5h1v1h-1zM11 5h2v1h-2zM16 5h2v1h-2zM21 5h2v1h-2zM24 5h1v1h-1zM26 5h1v1h-1zM32 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM24 6h1v1h-1zM26 6h7v1h-7zM9 7h5v1h-5zM15 7h1v1h-1zM22 7h1v1h-1zM1 8h1v1h-1zM6 8h5v1h-5zM13 8h2v1h-2zM17 8h1v1h-1zM22 8h1v1h-1zM25 8h1v1h-1zM31 8h2v1h-2zM1 9h3v1h-3zM10 9h1v1h-1zM13 9h1v1h-1zM15 9h2v1h-2zM18 9h2v1h-2zM21 9h1v1h-1zM23 9h1v1h-1zM28 9h3v1h-3zM1 10h7v1h-7zM9 10h2v1h-2zM12 10h1v1h-1zM18 10h1v1h-1zM21 10h1v1h-1zM24 10h2v1h-2zM28 10h1v1h-1zM30 10h2v1h-2zM0 11h1v1h-1zM3 11h2v1h-2zM7 11h2v1h-2zM10 11h3v1h-3zM15 11h1v1h-1zM19 11h2v1h-2zM22 11h2v1h-2zM26 11h7v1h-7zM1 12h1v1h-1zM4 12h1v1h-1zM6 12h2v1h-2zM9 12h1v1h-1zM13 12h1v1h-1zM16 12h3v1h-3zM20 12h2v1h-2zM25 12h2v1h-2zM32 12h1v1h-1zM0 13h2v1h-2zM3 13h2v1h-2zM8 13h1v1h-1zM11 13h2v1h-2zM15 13h2v1h-2zM22 13h6v1h-6zM30 13h3v1h-3zM0 14h1v1h-1zM4 14h4v1h-4zM9 14h2v1h-2zM12 14h2v1h-2zM20 14h3v1h-3zM25 14h2v1h-2zM28 14h4v1h-4zM2 15h2v1h-2zM7 15h1v1h-1zM9 15h2v1h-2zM12 15h1v1h-1zM14 15h2v1h-2zM18 15h1v1h-1zM20 15h1v1h-1zM23 15h1v1h-1zM25 15h1v1h-1zM27 15h1v1h-1zM29 15h2v1h-2zM32 15h1v1h-1zM0 16h2v1h-2zM3 16h1v1h-1zM5 16h4v1h-4zM11 16h3v1h-3zM17 16h1v1h-1zM22 16h1v1h-1zM24 16h2v1h-2zM27 16h3v1h-3zM32 16h1v1h-1zM0 17h2v1h-2zM5 17h1v1h-1zM7 17h1v1h-1zM12 17h1v1h-1zM15 17h5v1h-5zM22 17h5v1h-5zM29 17h4v1h-4zM1 18h1v1h-1zM3 18h4v1h-4zM8 18h6v1h-6zM15 18h1v1h-1zM18 18h2v1h-2zM23 18h1v1h-1zM27 18h1v1h-1zM29 18h2v1h-2zM32 18h1v1h-1zM2 19h4v1h-4zM8 19h1v1h-1zM10 19h1v1h-1zM13 19h3v1h-3zM20 19h1v1h-1zM22 19h2v1h-2zM25 19h1v1h-1zM28 19h5v1h-5zM2 20h2v1h-2zM5 20h2v1h-2zM8 20h1v1h-1zM11 20h1v1h-1zM13 20h1v1h-1zM17 20h1v1h-1zM20 20h1v1h-1zM22 20h1v1h-1zM25 20h1v1h-1zM28 20h2v1h-2zM31 20h2v1h-2zM0 21h1v1h-1zM2 21h1v1h-1zM4 21h1v1h-1zM7 21h1v1h-1zM9 21h2v1h-2zM12 21h3v1h-3zM16 21h1v1h-1zM18 21h1v1h-1zM22 21h2v1h-2zM28 21h3v1h-3zM0 22h1v1h-1zM2 22h1v1h-1zM5 22h3v1h-3zM10 22h2v1h-2zM13 22h1v1h-1zM17 22h2v1h-2zM20 22h3v1h-3zM25 22h1v1h-1zM27 22h1v1h-1zM30 22h2v1h-2zM0 23h1v1h-1zM2 23h1v1h-1zM9 23h1v1h-1zM15 23h3v1h-3zM19 23h1v1h-1zM24 23h3v1h-3zM28 23h5v1h-5zM0 24h5v1h-5zM6 24h1v1h-1zM8 24h1v1h-1zM10 24h5v1h-5zM17 24h4v1h-4zM23 24h7v1h-7zM31 24h1v1h-1zM8 25h2v1h-2zM12 25h1v1h-1zM14 25h2v1h-2zM19 25h2v1h-2zM22 25h3v1h-3zM28 25h1v1h-1zM30 25h1v1h-1zM32 25h1v1h-1zM0 26h7v1h-7zM8 26h3v1h-3zM15 26h2v1h-2zM22 26h3v1h-3zM26 26h1v1h-1zM28 26h1v1h-1zM30 26h1v1h-1zM0 27h1v1h-1zM6 27h1v1h-1zM9 27h1v1h-1zM12 27h3v1h-3zM18 27h3v1h-3zM23 27h2v1h-2zM28 27h5v1h-5zM0 28h1v1h-1zM2 28h3v1h-3zM6 28h1v1h-1zM10 28h1v1h-1zM12 28h2v1h-2zM15 28h3v1h-3zM21 28h2v1h-2zM24 28h6v1h-6zM31 28h2v1h-2zM0 29h1v1h-1zM2 29h3v1h-3zM6 29h1v1h-1zM9 29h1v1h-1zM12 29h1v1h-1zM15 29h2v1h-2zM18 29h3v1h-3zM22 29h2v1h-2zM25 29h1v1h-1zM27 29h2v1h-2zM30 29h1v1h-1zM32 29h1v1h-1zM0 30h1v1h-1zM2 30h3v1h-3zM6 30h1v1h-1zM9 30h3v1h-3zM16 30h2v1h-2zM19 30h3v1h-3zM24 30h1v1h-1zM27 30h2v1h-2zM31 30h2v1h-2zM0 31h1v1h-1zM6 31h1v1h-1zM8 31h4v1h-4zM13 31h4v1h-4zM18 31h1v1h-1zM22 31h4v1h-4zM27 31h4v1h-4zM0 32h7v1h-7zM9 32h1v1h-1zM11 32h1v1h-1zM13 32h3v1h-3zM18 32h2v1h-2zM22 32h3v1h-3zM27 32h1v1h-1zM31 32h1v1h-1z"/></svg><span class="tk-min" aria-hidden="true"></span></div>
+    </div></div>
     <div class="ob-a"><button class="btn" id="obdep" type="button">Depart</button><div class="pv c" id="obst" aria-live="polite"></div><button class="lnk hid" id="obskip" type="button">Skip for now</button></div></div>
   <div class="ob-s hid" id="obtn" role="group" aria-labelledby="obtnt"><div class="ob-top"><button class="ib" id="obtnb" type="button" data-i="back" aria-label="Back"></button><small></small><span></span></div>
     <h1 id="obtnt">Tones and pinyin</h1><p class="ob-p">Pinyin writes the sound of a character in letters. The mark on top is its tone.</p>
@@ -414,62 +435,69 @@
 </section>
 
 <section id="dk" class="scr hid">
-  <!-- the line page (2026-12-15, A on a phone; on a computer P2/R1 from 2026-12-16): a header like Home's with the line's
-       square and a band in its colour; the two-sided ticket; the route; side trips; this line's numbers -->
+  <!-- the line page (2026-12-29; src/line-page.ts): the whole line to hold and slide, the ticket of the station it stands on
+       with the one main button, what is done and left at that station, then the line's words and other ways to practise.
+       A phone has them under each other, a computer beside each other -->
   <header class="hd ph lnh" id="dkh"><button class="ib" id="db" type="button" data-i="back" aria-label="Back to Trip"></button>
     <span class="td-sq lnh-sq" id="dsq" aria-hidden="true"></span>
-    <h1 class="lnh-t"><span class="lnh-n"><span class="lnh-z" id="dz" lang="zh-TW"></span><span class="lnh-e" id="de"></span></span><small class="lnh-s"><span id="dt"></span><span id="dsb"></span></small></h1>
-    <button class="ib" id="dmo" type="button" data-i="more" aria-label="Line options: colour, rename, reset, delete" aria-haspopup="true" aria-expanded="false" aria-controls="dmenu"></button></header>
+    <h1 class="lnh-t"><span class="lnh-n"><span class="lnh-z" id="dz" lang="zh-TW"></span><span class="lnh-e" id="de"></span></span><small class="lnh-s"><span id="dt"></span></small></h1>
+    <button class="lnk lnh-c" id="dsb" type="button"></button>
+    <button class="ib" id="dmo" type="button" data-i="more" aria-label="Line options: ticket, colour, recordings, rename, reset, delete" aria-haspopup="true" aria-expanded="false" aria-controls="dmenu"></button></header>
   <div class="dmenu hid" id="dmenu" role="menu" aria-label="Line options">
     <div class="dm-c" role="group" aria-label="Line colour"><span class="dm-l">Line colour</span><div class="swr" id="dcol"></div></div>
+    <button class="dm-i" id="dtkt" type="button" role="menuitem"><span class="zi" lang="zh-TW" aria-hidden="true">票</span>Your ticket</button>
+    <button class="dm-i hid" id="dtrk" type="button" role="menuitem"><span class="zi" lang="zh-TW" aria-hidden="true">難</span>Trickiest words</button>
+    <div class="hid" id="bd">
+      <button class="dm-i" id="bdgo" type="button" aria-expanded="false" aria-controls="bdp"><span class="zi" lang="zh-TW" aria-hidden="true">音</span><span class="dm-t">Download this book<small id="bds"></small></span></button>
+      <div class="bd-p hid" id="bdp"><p id="bdt"></p>
+        <div class="bd-b" id="bdb" role="progressbar" aria-label="Recordings on this device" aria-valuemin="0" aria-valuemax="100"><i></i></div><small id="bdc"></small>
+        <p class="bd-n" id="bdn" role="status"></p>
+        <div class="bd-a"><button class="btn2" id="bdg" type="button"></button><button class="btn2" id="bdx" type="button">Cancel</button><button class="lnk bad" id="bdr" type="button">Remove</button></div></div>
+    </div>
     <button class="dm-i" id="ren" type="button" role="menuitem"><span class="zi" lang="zh-TW" aria-hidden="true">名</span>Rename</button>
     <button class="dm-i" id="reset" type="button" role="menuitem"><span class="zi" lang="zh-TW" aria-hidden="true">零</span>Reset progress</button>
     <button class="dm-i bad" id="del" type="button" role="menuitem"><span class="zi" lang="zh-TW" aria-hidden="true">刪</span>Delete line</button>
     <button class="dm-i setb" type="button" role="menuitem"><span class="zi" lang="zh-TW" aria-hidden="true">設</span>All settings, sound and sync</button>
   </div>
-  <div class="lnb">
-    <div class="tk tka" id="dktx">
-      <div class="tk-t" id="dksg"></div>
-      <div class="tk-kd" id="dkkd"></div>
-      <div class="tk-a"><small class="tk-kt hid" id="dkkt"><span lang="zh-TW">乘車</span> Your ride · <span id="dkkn"></span></small><div class="tk-fr"><div class="tk-from" id="dkfr"></div><svg class="i tk-ar" aria-hidden="true"><use id="dkau" href="#i-arrow"/></svg><div class="tk-to"><span class="tk-k" id="dkk"></span><b class="tk-tt" id="dkt"></b><span class="tk-e" id="dken"></span></div></div>
-        <div class="tk-fd"><div class="tk-ls" id="dklw"><small id="dklk">Lesson</small><span class="tk-lt" id="dkl"></span></div><div class="tk-w"><small>Words</small><span class="tk-ws" id="dks"></span></div></div></div>
-      <div class="tk-s" id="dkst"><svg class="tk-qr" viewBox="-2 -2 37 37" shape-rendering="crispEdges" aria-hidden="true"><rect x="-2" y="-2" width="37" height="37" rx="1.5" fill="#fff"/><path fill="#111" d="M0 0h7v1h-7zM8 0h3v1h-3zM13 0h2v1h-2zM16 0h1v1h-1zM18 0h1v1h-1zM21 0h2v1h-2zM26 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h3v1h-3zM12 1h1v1h-1zM16 1h2v1h-2zM20 1h3v1h-3zM26 1h1v1h-1zM32 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM10 2h1v1h-1zM12 2h1v1h-1zM15 2h5v1h-5zM21 2h2v1h-2zM24 2h1v1h-1zM26 2h1v1h-1zM28 2h3v1h-3zM32 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM9 3h1v1h-1zM13 3h2v1h-2zM20 3h4v1h-4zM26 3h1v1h-1zM28 3h3v1h-3zM32 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM11 4h1v1h-1zM13 4h2v1h-2zM17 4h2v1h-2zM22 4h2v1h-2zM26 4h1v1h-1zM28 4h3v1h-3zM32 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM9 5h1v1h-1zM11 5h2v1h-2zM16 5h2v1h-2zM21 5h2v1h-2zM24 5h1v1h-1zM26 5h1v1h-1zM32 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM24 6h1v1h-1zM26 6h7v1h-7zM9 7h5v1h-5zM15 7h1v1h-1zM22 7h1v1h-1zM1 8h1v1h-1zM6 8h5v1h-5zM13 8h2v1h-2zM17 8h1v1h-1zM22 8h1v1h-1zM25 8h1v1h-1zM31 8h2v1h-2zM1 9h3v1h-3zM10 9h1v1h-1zM13 9h1v1h-1zM15 9h2v1h-2zM18 9h2v1h-2zM21 9h1v1h-1zM23 9h1v1h-1zM28 9h3v1h-3zM1 10h7v1h-7zM9 10h2v1h-2zM12 10h1v1h-1zM18 10h1v1h-1zM21 10h1v1h-1zM24 10h2v1h-2zM28 10h1v1h-1zM30 10h2v1h-2zM0 11h1v1h-1zM3 11h2v1h-2zM7 11h2v1h-2zM10 11h3v1h-3zM15 11h1v1h-1zM19 11h2v1h-2zM22 11h2v1h-2zM26 11h7v1h-7zM1 12h1v1h-1zM4 12h1v1h-1zM6 12h2v1h-2zM9 12h1v1h-1zM13 12h1v1h-1zM16 12h3v1h-3zM20 12h2v1h-2zM25 12h2v1h-2zM32 12h1v1h-1zM0 13h2v1h-2zM3 13h2v1h-2zM8 13h1v1h-1zM11 13h2v1h-2zM15 13h2v1h-2zM22 13h6v1h-6zM30 13h3v1h-3zM0 14h1v1h-1zM4 14h4v1h-4zM9 14h2v1h-2zM12 14h2v1h-2zM20 14h3v1h-3zM25 14h2v1h-2zM28 14h4v1h-4zM2 15h2v1h-2zM7 15h1v1h-1zM9 15h2v1h-2zM12 15h1v1h-1zM14 15h2v1h-2zM18 15h1v1h-1zM20 15h1v1h-1zM23 15h1v1h-1zM25 15h1v1h-1zM27 15h1v1h-1zM29 15h2v1h-2zM32 15h1v1h-1zM0 16h2v1h-2zM3 16h1v1h-1zM5 16h4v1h-4zM11 16h3v1h-3zM17 16h1v1h-1zM22 16h1v1h-1zM24 16h2v1h-2zM27 16h3v1h-3zM32 16h1v1h-1zM0 17h2v1h-2zM5 17h1v1h-1zM7 17h1v1h-1zM12 17h1v1h-1zM15 17h5v1h-5zM22 17h5v1h-5zM29 17h4v1h-4zM1 18h1v1h-1zM3 18h4v1h-4zM8 18h6v1h-6zM15 18h1v1h-1zM18 18h2v1h-2zM23 18h1v1h-1zM27 18h1v1h-1zM29 18h2v1h-2zM32 18h1v1h-1zM2 19h4v1h-4zM8 19h1v1h-1zM10 19h1v1h-1zM13 19h3v1h-3zM20 19h1v1h-1zM22 19h2v1h-2zM25 19h1v1h-1zM28 19h5v1h-5zM2 20h2v1h-2zM5 20h2v1h-2zM8 20h1v1h-1zM11 20h1v1h-1zM13 20h1v1h-1zM17 20h1v1h-1zM20 20h1v1h-1zM22 20h1v1h-1zM25 20h1v1h-1zM28 20h2v1h-2zM31 20h2v1h-2zM0 21h1v1h-1zM2 21h1v1h-1zM4 21h1v1h-1zM7 21h1v1h-1zM9 21h2v1h-2zM12 21h3v1h-3zM16 21h1v1h-1zM18 21h1v1h-1zM22 21h2v1h-2zM28 21h3v1h-3zM0 22h1v1h-1zM2 22h1v1h-1zM5 22h3v1h-3zM10 22h2v1h-2zM13 22h1v1h-1zM17 22h2v1h-2zM20 22h3v1h-3zM25 22h1v1h-1zM27 22h1v1h-1zM30 22h2v1h-2zM0 23h1v1h-1zM2 23h1v1h-1zM9 23h1v1h-1zM15 23h3v1h-3zM19 23h1v1h-1zM24 23h3v1h-3zM28 23h5v1h-5zM0 24h5v1h-5zM6 24h1v1h-1zM8 24h1v1h-1zM10 24h5v1h-5zM17 24h4v1h-4zM23 24h7v1h-7zM31 24h1v1h-1zM8 25h2v1h-2zM12 25h1v1h-1zM14 25h2v1h-2zM19 25h2v1h-2zM22 25h3v1h-3zM28 25h1v1h-1zM30 25h1v1h-1zM32 25h1v1h-1zM0 26h7v1h-7zM8 26h3v1h-3zM15 26h2v1h-2zM22 26h3v1h-3zM26 26h1v1h-1zM28 26h1v1h-1zM30 26h1v1h-1zM0 27h1v1h-1zM6 27h1v1h-1zM9 27h1v1h-1zM12 27h3v1h-3zM18 27h3v1h-3zM23 27h2v1h-2zM28 27h5v1h-5zM0 28h1v1h-1zM2 28h3v1h-3zM6 28h1v1h-1zM10 28h1v1h-1zM12 28h2v1h-2zM15 28h3v1h-3zM21 28h2v1h-2zM24 28h6v1h-6zM31 28h2v1h-2zM0 29h1v1h-1zM2 29h3v1h-3zM6 29h1v1h-1zM9 29h1v1h-1zM12 29h1v1h-1zM15 29h2v1h-2zM18 29h3v1h-3zM22 29h2v1h-2zM25 29h1v1h-1zM27 29h2v1h-2zM30 29h1v1h-1zM32 29h1v1h-1zM0 30h1v1h-1zM2 30h3v1h-3zM6 30h1v1h-1zM9 30h3v1h-3zM16 30h2v1h-2zM19 30h3v1h-3zM24 30h1v1h-1zM27 30h2v1h-2zM31 30h2v1h-2zM0 31h1v1h-1zM6 31h1v1h-1zM8 31h4v1h-4zM13 31h4v1h-4zM18 31h1v1h-1zM22 31h4v1h-4zM27 31h4v1h-4zM0 32h7v1h-7zM9 32h1v1h-1zM11 32h1v1h-1zM13 32h3v1h-3zM18 32h2v1h-2zM22 32h3v1h-3zM27 32h1v1h-1zM31 32h1v1h-1z"/></svg><span class="tk-min" id="dkm" aria-hidden="true"></span></div>
-      <button class="btn tk-go" id="start" type="button">Depart</button><button class="btn2 tk-chg" id="dcr" type="button" aria-label="Change ride" aria-haspopup="dialog" aria-controls="ride"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg><span>Change<span class="tk-ch"> ride</span></span></button>
-    </div>
-<div class="pv" id="mcap"></div>
-    <section class="lrt" aria-labelledby="lrth"><div class="tc-h"><h2 id="lrth"><span lang="zh-TW">路線</span> Route</h2><span class="lrt-d" id="lrtd"></span><button class="lnk" id="lstb" type="button">Stamps</button></div>
-      <div class="lmap" id="lst" role="group" aria-label="Stations"></div>
-      <div class="lmtip hid" id="lmtip" aria-hidden="true"><b class="lmtip-z"></b><span class="lmtip-e"></span><p><i class="lmtip-n"></i><span class="lmtip-t"></span></p><small class="lmtip-s"></small></div>
-      <button class="lnk lrt-all hid" id="lstall" type="button" aria-expanded="false" aria-controls="lst"></button></section>
-    <section class="ltr" aria-labelledby="ltrh"><h2 id="ltrh">Side trips <small>other ways to practise this line’s words</small></h2>
-      <button class="trp wk" id="weak" type="button"></button>
-      <button class="trp wk bpgo hid" id="lsgo" type="button"><span class="zi" lang="zh-TW" aria-hidden="true">課</span><span><b>Lesson</b><small id="lsgol"></small></span></button>
-      <button class="trp wk bpgo hid" id="bpgo" type="button"><span class="zi" lang="zh-TW" aria-hidden="true">書</span><span><b>Book pages</b><small id="bpgol"></small></span></button>
-      <div class="hid" id="bd">
-        <button class="trp wk bpgo" id="bdgo" type="button" aria-expanded="false" aria-controls="bdp"><span class="zi" lang="zh-TW" aria-hidden="true">音</span><span><b>Download this book</b><small id="bds"></small></span></button>
-        <div class="bd-p hid" id="bdp"><p id="bdt"></p>
-          <div class="bd-b" id="bdb" role="progressbar" aria-label="Recordings on this device" aria-valuemin="0" aria-valuemax="100"><i></i></div><small id="bdc"></small>
-          <p class="bd-n" id="bdn" role="status"></p>
-          <div class="bd-a"><button class="btn2" id="bdg" type="button"></button><button class="btn2" id="bdx" type="button">Cancel</button><button class="lnk bad" id="bdr" type="button">Remove</button></div></div>
-      </div>
-      <div class="td-trg">
-        <button class="trp" id="pfc" type="button" title="Flip and rate yourself, like Anki"><span class="zi" lang="zh-TW" aria-hidden="true">卡</span><b>Flashcards</b><small>Flip, then rate it</small></button>
-        <button class="trp" id="tone" type="button" title="Hear it, pick the tones"><span class="zi" lang="zh-TW" aria-hidden="true">調</span><b>Tone drill</b><small>Hear it, pick tones</small></button>
-        <button class="trp" id="pmw" type="button" title="Pick the measure word that fits: 一＿書"><span class="zi" lang="zh-TW" aria-hidden="true">量</span><b>Measure words</b><small>Which fits? 一＿書</small></button>
-        <button class="trp" id="plis" type="button" title="Audio only: type what you hear"><span class="zi" lang="zh-TW" aria-hidden="true">耳</span><b>Listening</b><small>Hear it, type it</small></button>
-        <button class="trp" id="psen" type="button" title="Quiz the example sentences"><span class="zi" lang="zh-TW" aria-hidden="true">句</span><b>Sentences</b><small>Quiz the examples</small></button>
-        <button class="trp" id="pclz" type="button" title="Type the word missing from a sentence"><span class="zi" lang="zh-TW" aria-hidden="true">空</span><b>Fill the blank</b><small>Fill in the word</small></button>
-      </div>
+  <div class="lp" id="lp">
+    <section class="lp-crd lp-ln hid" id="lpln" aria-labelledby="lplnh">
+      <div class="lp-top"><div><h2 id="lplnh">The whole line</h2><span id="lphint"></span></div><button class="lnk" id="lpall" type="button" aria-haspopup="dialog" aria-controls="lpls"></button>
+        <button class="ib lp-bk" id="lpbk" type="button" data-i="chev" aria-label="Station before"></button><button class="ib" id="lpfw" type="button" data-i="chev" aria-label="Station after"></button></div>
+      <div class="lp-wv" id="lpwv" role="slider" tabindex="0" aria-label="Station"></div>
+      <div class="lp-bub" id="lpbub" aria-hidden="true"></div>
+      <div class="lp-ptr" id="lpptr" aria-hidden="true"><i></i><i></i><i></i></div>
     </section>
-    <!-- this line's numbers (2026-12-15, S1): a board with this line's four numbers, its words by stage,
-         and the words missed most. The calendar is on Home -->
-    <div class="lsxw" id="lsxw"><div class="lsw" id="lsw" role="tablist" aria-label="This line's numbers or its trickiest words">
-      <button type="button" role="tab" id="lswa" aria-selected="true" aria-controls="lsx"><span lang="zh-TW">本線</span> This line</button><button type="button" role="tab" id="lswb" aria-selected="false" aria-controls="ltw" tabindex="-1"><span lang="zh-TW">最難</span> Trickiest</button></div>
-    <section class="tcard lsx" id="lsx" aria-labelledby="lsxh"><div class="tc-h"><h2 id="lsxh"><span lang="zh-TW">本線</span> This line</h2><small class="lsx-m" id="lsxm"></small></div>
-      <div class="td-ws lbd"><div class="bst" id="lbd"></div></div>
-      <div class="lsg" id="lsg"></div></section>
-    <section class="tcard ltw hid" id="ltw" aria-labelledby="ltwh"><div class="tc-h"><h2 id="ltwh"><span lang="zh-TW">最難</span> Trickiest words</h2><small class="lsx-m" id="ltwm"></small></div>
-      <div id="dw" lang="zh-TW"></div></section></div>
+    <div class="lp-pg">
+      <div class="lp-two" id="lppan">
+        <div class="lp-lft"><div class="lp-tk" id="lptk"></div>
+          <div class="lp-act"><button class="btn" id="start" type="button"></button>
+            <div class="lp-sub"><span id="lpsub"></span><button class="lnk" id="dcr" type="button" aria-label="Change ride" aria-haspopup="dialog" aria-controls="ride">Change</button></div>
+            <div class="pv" id="mcap"></div></div></div>
+        <section class="lp-crd lp-st" aria-labelledby="lpsth"><h2 id="lpsth">At this station</h2><ol class="lp-pts" id="lppts"></ol><div class="lp-cov hid" id="lpcov"></div></section>
+      </div>
+      <div class="lp-ft">
+        <section class="led-b lp-led" aria-labelledby="lpledh"><h2 id="lpledh"><span lang="zh-TW">單字</span> Words</h2>
+          <div class="lp-lh" aria-hidden="true"><span><span lang="zh-TW">狀態</span> Status</span><span><span lang="zh-TW">字數</span> Words</span><span><span lang="zh-TW">進度</span> Share</span></div>
+          <ul id="lpled"></ul><div class="lp-px" id="lppx" aria-hidden="true"></div>
+          <div class="lp-lf"><span><span lang="zh-TW">全線</span> Whole line</span><b id="lpsum"></b><b></b></div></section>
+        <div class="lp-prc" id="lpprc">
+          <section class="lp-due" id="lpdue" aria-label="Reviews and stamps">
+            <button class="lp-row" id="rvgo" type="button"><span class="lp-zi" lang="zh-TW" aria-hidden="true">複</span><span class="lp-tx"><b></b><small></small></span></button>
+            <button class="lp-row" id="weak" type="button"><span class="lp-zi" lang="zh-TW" aria-hidden="true">弱</span><span class="lp-tx"><b></b><small></small></span></button>
+            <button class="lp-row" id="lstb" type="button"><span class="lp-zi" lang="zh-TW" aria-hidden="true">章</span><span class="lp-tx"><b>Stamp book</b><small></small></span></button></section>
+          <section class="lp-mds" aria-labelledby="lpmdh"><h2 id="lpmdh">More ways to practise</h2>
+            <button class="lnk" id="lpmo" type="button" aria-expanded="false" aria-controls="lpsix"></button>
+            <div class="lp-six" id="lpsix">
+              <button class="lp-row" id="pfc" type="button"><span class="lp-zi" lang="zh-TW" aria-hidden="true">卡</span><span class="lp-tx"><b>Flashcards</b><small>flip and rate, no typing</small></span></button>
+              <button class="lp-row" id="plis" type="button"><span class="lp-zi" lang="zh-TW" aria-hidden="true">耳</span><span class="lp-tx"><b>Listening</b><small>hear a word, type it</small></span></button>
+              <button class="lp-row" id="tone" type="button"><span class="lp-zi" lang="zh-TW" aria-hidden="true">調</span><span class="lp-tx"><b>Tone drill</b><small>hear it, pick the tones</small></span></button>
+              <button class="lp-row" id="psen" type="button"><span class="lp-zi" lang="zh-TW" aria-hidden="true">句</span><span class="lp-tx"><b>Sentences</b><small>type the examples</small></span></button>
+              <button class="lp-row" id="pclz" type="button"><span class="lp-zi" lang="zh-TW" aria-hidden="true">空</span><span class="lp-tx"><b>Fill the blank</b><small>one word is missing</small></span></button>
+              <button class="lp-row" id="pmw" type="button"><span class="lp-zi" lang="zh-TW" aria-hidden="true">量</span><span class="lp-tx"><b>Measure words</b><small>which one fits</small></span></button>
+            </div></section>
+        </div>
+      </div>
+    </div>
   </div>
   <input type="number" id="n" value="20" min="1" class="hid"><input type="number" id="nn" value="10" min="0" class="hid">
   <input type="checkbox" id="ao" class="hid" tabindex="-1" aria-hidden="true"><input type="checkbox" id="sm" class="hid" tabindex="-1" aria-hidden="true"><input type="checkbox" id="cl" class="hid" tabindex="-1" aria-hidden="true">
@@ -602,6 +630,8 @@
 <script src="js/book-covers.js"></script>
 <script src="js/stamps.js"></script>
 <script src="js/map-move.js"></script>
+<script src="js/line-page.js"></script>
+<script src="js/line-ticket.js"></script>
 <script src="js/trip.js"></script>
 <script src="js/session-end.js"></script>
 <script src="js/answer-help.js"></script>

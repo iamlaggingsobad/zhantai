@@ -242,20 +242,17 @@ html.rm .idc>.cd-f,html.rm .idc>.cd-b{transition:none}
 .tix-k{font-size:14px;color:var(--mut)}
 .tix-k span{font-family:var(--tc)}
 .tk-tt{font:900 30px/1.15 var(--tc);letter-spacing:0;overflow-wrap:anywhere}
-.tk-ws{color:var(--mut);font-size:15px}
 .tix-b{grid-column:1/-1;display:flex;flex-direction:column;gap:8px}
-.tk-go{height:48px;border-radius:24px;background:var(--bt);color:var(--on-bt);font:700 16px/1 var(--ui)}
 .btn2{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border:1px solid var(--rule);border-radius:24px;background:var(--card);color:var(--ink);font:700 15.5px/1.2 var(--sans);cursor:pointer}
 .btn2:hover{border-color:var(--ln)}
 
 .sg-ls{font-size:14px;color:var(--mut)}
 .sg-ls span{color:var(--ink);font-family:var(--tc)}
 
-/* the line page's ticket (canvas Today C): the line and where it's headed on a band; from the last station to the next;
-   the lesson and its words; a stub past the perforation with the code and the minutes; Depart under it like the gate */
+/* setting up's first ticket, two-sided (canvas Today C): the line and where it's headed on a band; from the last station to the next;
+   the lesson and its words; a stub past the perforation with the code and the minutes */
 .tk{position:relative;border:1px solid var(--rule);border-radius:14px;background:var(--card);box-shadow:var(--sh);overflow:hidden;animation:rise .42s var(--ease) both}
-/* the ticket's top band takes the button colour, like Depart at its foot, so both ends match in dark mode too
-   (--ln is brighter in dark mode for lines on paper; --bt keeps the official line colour) */
+/* its top band takes the button colour (--ln is brighter in dark mode for lines on paper; --bt keeps the official line colour) */
 .tk-t{display:flex;align-items:center;gap:7px;min-width:0;padding:7px 12px;background:var(--bt);color:var(--on-bt);font-size:12.5px;white-space:nowrap}
 .tk-t .td-sq{width:18px;height:18px;border-radius:5px;background:var(--on-bt);color:var(--bt);font-size:10px}
 .tk-t b{font:700 13px/1 var(--tc)}
@@ -310,13 +307,8 @@ html.rm .idc>.cd-f,html.rm .idc>.cd-b{transition:none}
 }
 .tk-e .tag{width:auto;min-width:0;height:17px;padding:0 4px;border-width:1.5px;border-radius:4px;display:inline-flex;gap:1px;background:none}
 .tk-e .tag i,.tk-e .tag b{font-size:10.5px;font-weight:700}
-.tk:not(.tk-rt) .tk-from .tag{--ln:var(--empty) !important;--ln-tx:var(--mut) !important}
+.tk-from .tag{--ln:var(--empty) !important;--ln-tx:var(--mut) !important}
 /* a review's round trip (kleo 2026-12-15, review ticket A): both ends in the line colour, both labels quiet */
-.tk-kt{display:block;margin-bottom:2px;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ln-tx)}
-.tk-kt [lang]{font-family:var(--tc);letter-spacing:0}
-.tk-kt.hid{display:none}
-.tk-rt .tk-from>b{color:var(--ln-tx)}
-.tk-rt .tk-to .tk-k{color:var(--mut);font-weight:400}
 .tk-fd{display:flex;gap:14px;margin-top:9px;padding-top:8px;border-top:1px solid var(--rule)}
 .tk-fd>div{min-width:0}
 .tk-ls{flex:1}
@@ -330,11 +322,6 @@ html.rm .idc>.cd-f,html.rm .idc>.cd-b{transition:none}
 .tk-min{display:flex;align-items:baseline;gap:2px}
 .tk-min b{font:700 20px/1 var(--sans);font-variant-numeric:tabular-nums}
 .tk-min small{font-size:11px;font-weight:600;color:var(--mut)}
-.tka .tk-go{min-width:0;height:46px;border-radius:0;background:var(--bt);color:var(--on-bt);font:700 16px/1 var(--ui)}
-/* Change ride on the stub's foot: "↻ Change" on a phone, "Change ride" on a computer */
-.tka .tk-chg{gap:5px;min-width:0;min-height:46px;padding:0 6px;border:0;border-left:2px dashed var(--paper);border-radius:0;background:var(--bt);color:var(--on-bt);font:700 14px/1 var(--ui);white-space:nowrap}
-.tk-chg .i{flex:none;width:16px;height:16px}
-.tk-ch{display:none}
 
 /* a station's code tag, as on the map and the official signs: the line's letters over the number */
 .tag{flex:none;display:inline-grid;grid-template-rows:1fr 1.2fr;place-items:center;width:34px;height:40px;padding:2px 0;border:2px solid var(--ln);border-radius:8px;background:var(--card);color:var(--ln-tx);font-family:var(--sans);line-height:1;box-sizing:border-box}
@@ -362,7 +349,6 @@ html.rm .idc>.cd-f,html.rm .idc>.cd-b{transition:none}
 .st-en{font-size:13px;color:var(--mut)}
 
 .td-sq{flex:none;display:grid;place-items:center;width:18px;height:18px;border-radius:5px;background:var(--ln);color:var(--on-ln);font:900 10px/1 var(--tc)}
-.rs-n{display:grid;place-items:center;min-width:24px;height:28px;border:2px solid var(--ln);border-radius:6px;background:var(--paper);font-size:12px;font-weight:700;color:var(--ln-tx);font-variant-numeric:tabular-nums}
 
 /* the word of the day */
 .td-wd{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"h p a" "h e a";align-items:center;column-gap:12px;row-gap:0;padding:12px 0 0;border-top:1px solid var(--rule)}
@@ -372,21 +358,6 @@ html.rm .idc>.cd-f,html.rm .idc>.cd-b{transition:none}
 .wd-e{grid-area:e;font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wd-k2{color:var(--ln-tx);font-weight:600}
 .wd-a{grid-area:a;width:40px;height:40px;border:0;border-radius:50%;background:var(--ln-soft);color:var(--ln-tx)}
-
-/* a board of four numbers (the line page) */
-.td-ws{--bk:color-mix(in srgb,var(--gold) 9%,var(--paper));--ba:var(--gold);margin:6px 0 10px;padding:12px 12px 6px;border:1px solid color-mix(in srgb,var(--gold) 22%,var(--rule));border-radius:12px;background:var(--bk)}
-.bst{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.ws{display:flex;flex-direction:column;align-items:center;min-width:0;text-align:center}
-.ws .zh{font:500 11px/1.3 var(--tc);color:var(--mut)}
-.ws b{font-size:23px;line-height:1.1;font-weight:700;color:var(--ba);font-variant-numeric:tabular-nums}
-.ws small{font-size:11.5px;line-height:1.2;color:var(--mut)}
-/* side trips: on the line's page */
-.td-trg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:10px}
-.trp{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:124px;padding:16px;border:0;border-radius:14px;background:var(--card);box-shadow:var(--sh);color:var(--ink);text-align:left;cursor:pointer;transition:transform .15s var(--ease)}
-.trp:hover{transform:translateY(-1px)}
-.trp .zi{width:40px;height:40px;margin-bottom:16px;border:0;border-radius:8px;background:var(--ln-soft);color:var(--ln-tx);font:900 20px/40px var(--tc);text-align:center}
-.trp b{font-size:16px}
-.trp small{font-size:13.5px}
 
 /* all done for today */
 .td-done{display:flex;flex-direction:column;align-items:center;gap:8px;padding:28px 12px 18px;text-align:center}
@@ -440,9 +411,7 @@ html.rm .idc>.cd-f,html.rm .idc>.cd-b{transition:none}
   .tix-l small{font-size:13px}
   .tix-m{padding:24px 26px;border-radius:0;box-shadow:none}
   .tix-b{grid-column:auto;justify-content:center;padding:0 26px;background:var(--card);border-radius:0 14px 14px 0;min-width:252px}
-  .tix{box-shadow:var(--sh);border-radius:14px}
-  /* this week: the board a little roomier */
-  .ws b{font-size:24px}}
+  .tix{box-shadow:var(--sh);border-radius:14px}}
 
 /* ---------- books list ---------- */
 .dk-st{flex:none;width:52px;height:52px;display:grid;place-items:center}

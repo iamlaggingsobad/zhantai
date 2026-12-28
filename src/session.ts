@@ -4,15 +4,6 @@
 const isWeak = (c: Rec | null) => !!c && c.w > 0 && (c.w >= 2 || c.b <= 3);
 const weakScore = (c: Rec) => c.w * 2 + Math.max(0, 4 - c.b) + (c.tw || 0);
 
-function paintWeak(sent: boolean, m: string, key: string) {
-  const n = viewOf(deck!, sent).filter((k, i) => usable(k, m, $("ao").checked) && inL(k, deck) && isWeak(getRec(prog!, key, i))).length;
-  const b = $("weak");
-  b.innerHTML = '<span class="zi" lang="zh-TW">弱</span><span><b>Weak spots' + (n ? " · " + n : "") + '</b><small>' + (n ? "The cards you miss most, due or not" : "Nothing yet: cards you miss land here") + "</small></span>";
-  b.disabled = !n;
-  b.title = n ? "Practise the cards you miss most, whether or not they are due" : "No weak spots yet. Cards you miss will show up here.";
-}
-$("weak").onclick = () => start(true);
-
 /* ---------- quiz ---------- */
 const M: Record<string, string> = { ā: "a1", á: "a2", ǎ: "a3", à: "a4", ē: "e1", é: "e2", ě: "e3", è: "e4", ī: "i1", í: "i2", ǐ: "i3", ì: "i4", ō: "o1", ó: "o2", ǒ: "o3", ò: "o4", ū: "u1", ú: "u2", ǔ: "u3", ù: "u4", ǖ: "v1", ǘ: "v2", ǚ: "v3", ǜ: "v4", ü: "v" };
 
@@ -470,6 +461,10 @@ async function runChain() {
     LS.set("lastDeck", ride.did);
   }
   fromHome = true;
+  reviewsOnly();
+}
+/** starts a ride of the open book's reviews, over the whole line */
+function reviewsOnly() {
   const sv = { ln: $("ln").checked, sm: $("sm").checked, cl: $("cl").checked, lln: LS.get("ln", "1"), lsm: LS.get("sm", "0"), lr };
   /* Home's ride counts every due card in the book, so its reviews ignore the book's lesson filter.
      Otherwise "Just Lesson 1" would hide reviews from other lessons and re-drill Lesson 1 instead. */
@@ -492,6 +487,9 @@ async function runChain() {
   }
 }
 let fcStart = false;
+/** what goes on after the ride about to start, for its "Next station" (the line page's rides); and after the one on now */
+let rideOn: (() => void) | null = null;
+let rideThenGo: (() => void) | null = null;
 let stayLesson = false;
 
 /* the lessons picked on this book have no new words left: offer the next lesson that has some, instead of quietly
@@ -534,6 +532,8 @@ function offerNextLesson(weak: boolean | undefined, fc: boolean) {
 function start(weak?: boolean) {
   const fc = fcStart;
   fcStart = false;
+  rideThenGo = rideOn;
+  rideOn = null;
   /* a lesson's word list (lesson.ts): only those words, this once, and back to the lesson after */
   const only = lsWords;
   lsWords = null;

@@ -108,9 +108,10 @@ wrangler.toml     the site on Cloudflare: a Worker with only static assets, serv
 css/              styles, loaded in this order
   base.css          colour tokens (light/dark), base elements, animations
   controls.css      buttons, inputs, collapsible sections
-  home.css          header, Home (your card, the ride), the line page's ticket, book list, timetable, stamp-book row, What's new and the iPhone tip
+  home.css          header, Home (your card, the ride), the first run's ticket, book list, timetable, stamp-book row, What's new and the iPhone tip
   forms.css         switches, steppers, chips
   deck.css          deck screen, statistics panels, import screen
+  line.css          the line page, its sheets, and the five tickets
   quiz.css          question card, answers, pinyin over hanzi, tone drill
   page-turn.css     a book whose pages turn
   stamps.css        stamps, Stamps tab, Trip map, end-of-session screen
@@ -142,12 +143,15 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   idcard.ts         your card on Home: it turns over, cards earned by studying, Edit card
   board.ts          Your lines on Trip: its rows open in place, one at a time
   led.ts            the LED boards' sideways slide: a lesson's sign on Next and Back, the month on Home's timetable
-  home.ts           Home (your card, the word of the day, the timetable) and Trip (the books), deck screen
+  home.ts           Home (your card, the word of the day, the timetable) and Trip (the books), the line page's header
   dialog.ts         in-app dialogs (instead of alert / confirm / prompt)
   book-covers.ts    the stamp book's covers, after real Taiwanese stamp books, Change cover, the owner's name and signature
   page-turn.ts      a book whose pages turn: the stamp book, ready for the book reader
   stamps.ts         stamps and the Stamps tab
   map-move.ts       how Trip's map moves by itself: to a line opened in Your lines, and back out
+  line-page.ts      the line page: the line to hold and slide, the station's ticket, one main button for what's next, its
+                    parts, the words board, All stations
+  line-ticket.ts    its ticket in five designs after real ones, and Your ticket (Settings, ⋯) to pick one
   trip.ts           the Trip tab's map: the Taipei Metro (pan, zoom, a line's card, a station's card, Depart), each
                     free line's city map, and 全台 for all of Taiwan
   session-end.ts    end-of-session screen

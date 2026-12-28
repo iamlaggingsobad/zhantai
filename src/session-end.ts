@@ -293,7 +293,7 @@ async function finishSession(o: SessionResult) {
         return;
       }
       if (!fromHome) {
-        start();
+        (rideThenGo || start)();
         return;
       }
       fromHome = false;

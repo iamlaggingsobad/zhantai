@@ -34,6 +34,9 @@ async function appBack() {
       return true;
     }
   }
+  if (lineSheetShut()) {
+    return true;
+  }
   if (!$("set").classList.contains("hid")) {
     setBack();
     return true;
@@ -130,7 +133,7 @@ addEventListener("keydown", e => {
 /* Escape on a computer goes back from a line's page, Add a deck, a drill, a session's end and a stamp book opened from a
    line, as the back arrow does, and closes a station's or line's card on the Trip map. The lesson, the ride and everything that opens over a screen have their own */
 addEventListener("keydown", e => {
-  if (e.key !== "Escape" || e.isComposing || e.repeat || lmPin || document.querySelector(".dlg:not(.hid),.sheet:not(.hid),.tipl,#dmenu:not(.hid),#gpop:not(.hid),#carmn")) {
+  if (e.key !== "Escape" || e.isComposing || e.repeat || document.querySelector(".dlg:not(.hid),.sheet:not(.hid),.tipl,#dmenu:not(.hid),#gpop:not(.hid),#carmn")) {
     return;
   }
   const s = cur_() || "";

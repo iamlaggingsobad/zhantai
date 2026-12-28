@@ -248,9 +248,7 @@ function lineStampsOf(d: Deck, p: Pick<Prog, "c" | "m">): (Stamp & { g: string }
     if (!o) {
       continue;
     }
-    const mine = d.cards.flatMap((c, i) => c.g === o.g ? [i] : []);
-    const w = plan.half ? Math.min(lineStops(li).find(x => x.plan?.half === 1 && x.lesson === plan.a)!.plan!.w!, Math.ceil(mine.length * .6)) : 0;
-    const part = plan.half === 1 ? mine.slice(0, w) : mine.slice(w);
+    const part = stopCards(d, o.g, plan);
     const l = part.filter(i => L.has(i)).length;
     if (plan.half === 1) {
       out.push({ ...o, id, code, plan, ok: o.ok || !!got[o.id] || !!fin[o.g + "1"] || (part.length > 0 && l >= part.length), prog: { n: part.length, l } });
@@ -259,6 +257,15 @@ function lineStampsOf(d: Deck, p: Pick<Prog, "c" | "m">): (Stamp & { g: string }
     }
   }
   return out;
+}
+/** the words of a stop, as places in the deck: all of its lesson's, or those of the half of it that is this stop */
+function stopCards(d: Deck, g: string, plan?: StopPlan): number[] {
+  const mine = d.cards.flatMap((c, i) => c.g === g ? [i] : []);
+  if (!plan?.half) {
+    return mine;
+  }
+  const w = Math.min(lineStops(acicc(d)).find(x => x.plan?.half === 1 && x.lesson === plan.a)!.plan!.w!, Math.ceil(mine.length * .6));
+  return plan.half === 1 ? mine.slice(0, w) : mine.slice(w);
 }
 /** a stop's station: by its own code when it has one, else its lesson's */
 const stampStop = (d: Deck | null | undefined, o: Stamp) => o.code ? stopAtCode(acicc(d!), o.code) : deckStop(d, o.g || o.id.split(":").pop());
@@ -825,176 +832,3 @@ $("bb").onclick = () => {
     void home();
   }
 };
-/* the line's route (2026-12-15): on a phone a rail like Today's Coming up, five stations round the next one and the
-   rest behind All stations (A); on a computer the same look on its side (R1, 2026-12-16): every station, its stamp over
-   its tag on the rail, its name across and its lesson number, the English on pointing. Stamped ones carry their stamp, the next (or the one picked) is ringed. Tap one to ride only
-   it, tap it again for all of them. */
-let lstAll = false;
-function paintLessonStrip() {
-  const el = $("lst");
-  lmTip(null);
-  el.textContent = "";
-  if (!deck) {
-    return;
-  }
-  const ls = lineStamps(deck, prog!);
-  const got = stampsGot();
-  const one = !!lr && lr[0] === lr[1];
-  // the lesson picked, at the half of it still to stamp; else the next stop
-  const of = one ? ls.filter(o => o.g === lr![0]) : [];
-  const cur = of.find(o => !stamped(o, got)) || of[of.length - 1] || nextStop(ls, o => stamped(o, got)) || ls[ls.length - 1];
-  const ci = Math.max(0, ls.indexOf(cur));
-  const n = ls.length;
-  const st = Math.max(0, Math.min(ci - 2, n - 5));
-  const s0 = n ? stampStop(deck, ls[0]) : null;
-  const d = $("lrtd");
-  d.textContent = "";
-  if (s0) {
-    const z = document.createElement("span");
-    z.lang = "zh-TW";
-    z.textContent = "往 " + s0.to.zh;
-    d.append(z);
-  }
-  el.style.setProperty("--p", n ? (100 * (ci + .5) / n).toFixed(1) + "%" : "0%");
-  el.style.setProperty("--n", String(n));
-  el.classList.toggle("all", lstAll);
-  const more = $("lstall");
-  more.classList.toggle("hid", n <= 5);
-  more.textContent = lstAll ? "Fewer stations" : "All " + n + " stations";
-  more.setAttribute("aria-expanded", String(lstAll));
-  more.onclick = () => {
-    lstAll = !lstAll;
-    paintLessonStrip();
-  };
-  let curEl: HTMLElement | null = null;
-  ls.forEach((o, i) => {
-    const g = o.g;
-    const ok = stamped(o, got);
-    const sp = stampStop(deck!, o);
-    const far = i < st || i >= st + 5;
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "lm" + (sp ? "" : " nost") + (ok ? " ok" : i > ci ? " fut" : "") + (o === cur ? " cur" : "") + (far ? " far" : "") + (i === Math.min(n, st + 5) - 1 ? " end" : "");
-    b.innerHTML = (sp ? stopTag(sp, ok ? "ok" : "") : '<span class="rs-n"></span>') + '<span class="lm-t"><span class="st-nm"></span><small></small></span>'
-      + '<span class="lm-k" aria-hidden="true">' + (ok ? stampSVG({ shape: "circle", ink: "var(--ln-tx)", rot: hashRot(o.id), big: o.num ? zhNum(o.num) : "到" }) : o === cur ? '<em class="rs-nx">Next</em>' : "") + "</span>"
-      + '<i class="lm-d" aria-hidden="true"></i><small class="lm-c" aria-hidden="true"></small>';
-    if (!sp) {
-      b.querySelector(".rs-n")!.textContent = pad2(o.num || i + 1);
-    }
-    // a station on the map goes by its name and code (淡水, R28); other decks by the lesson's name and number
-    const nm = sp ? sp.zh + " " + sp.en : lessonName(g, deck!) || o.label;
-    stopName(b.querySelector(".st-nm")!, sp, nm.replace(/^Book \d+ · /, ""));
-    const sub = ok ? "Stamped" : o.prog ? (o.prog.l ? o.prog.l + " of " + o.prog.n + " words" : o.prog.n + " words") : o.plan ? stopSpan(o.plan) : "";
-    b.querySelector(".lm-t small")!.textContent = sp ? [sp.no, sp.title, sub].filter(Boolean).join(" · ") : sub;
-    b.querySelector(".lm-c")!.textContent = sp ? sp.no : "";
-    // a computer shows these on a card when the station is pointed at or tabbed to (L3, 2026-12-16)
-    b.dataset.g = o.id;
-    b.dataset.tz = sp ? sp.zh : nm;
-    b.dataset.te = sp ? sp.code + " · " + sp.en : "";
-    b.dataset.tn = sp ? sp.no : "";
-    b.dataset.tt = sp ? sp.title : "";
-    b.dataset.ts = sub;
-    b.setAttribute("aria-label", nm + (sp && sp.title ? ", " + sp.no + " " + sp.title : "") + (ok ? ", stamped" : o.prog ? ", " + o.prog.l + " of " + o.prog.n + " learned" : "") + (!g ? ". Open " + o.hint : one && o === cur ? ". Picked: tap for all stations" : ". Ride only this station"));
-    if (o === cur) {
-      b.setAttribute("aria-current", "step");
-      curEl = b;
-    }
-    b.onclick = () => {
-      if (!g) {
-        void openStop(o.code!, deck!.id);
-        return;
-      }
-      if (!$("lf").querySelector('option[value="' + CSS.escape(g) + '"]')) {
-        return;
-      }
-      if (one && lr![0] === g) {
-        lmPin = "";
-        $("lqa").click();
-      } else {
-        lmPin = o.id;
-        pickLesson(g);
-      }
-      sfx("pick");
-    };
-    el.appendChild(b);
-  });
-  /* a computer's map scrolls sideways when a line has more stations than fit: the next one in view */
-  requestAnimationFrame(() => {
-    const c = curEl as HTMLElement | null;
-    if (c && el.scrollWidth > el.clientWidth) {
-      el.scrollLeft = Math.max(0, c.offsetLeft - el.offsetLeft - el.clientWidth / 2 + c.offsetWidth / 2);
-    }
-    // a clicked station keeps its card open through the redraw, while it's still the one picked
-    if (lmPin && !(one && ls.some(o => o.id === lmPin && o.g === lr![0]))) {
-      lmPin = "";
-    }
-    lmTip(lmPinned());
-  });
-}
-
-/* L3 on a computer (2026-12-16): pointing at a station on the route, or tabbing to it, opens a small card under it with
-   its name, English, lesson and words. It stays inside the route card at both ends; long lesson names wrap.
-   Clicking (or tapping) a station also pins its card open until it's clicked again, something else is clicked, or
-   Escape; pointing at others meanwhile shows theirs, then the pinned one again */
-let lmPin = "";
-function lmPinned(): HTMLElement | null {
-  return lmPin ? $("lst").querySelector<HTMLElement>('.lm[data-g="' + CSS.escape(lmPin) + '"]') : null;
-}
-function lmTip(b: HTMLElement | null) {
-  const t = $("lmtip");
-  if (!b || !matchMedia("(min-width:1024px)").matches) {
-    t.classList.add("hid");
-    return;
-  }
-  const d = b.dataset;
-  const set = (c: string, v: string) => {
-    const e = t.querySelector<HTMLElement>("." + c)!;
-    e.textContent = v;
-    e.hidden = !v;
-  };
-  set("lmtip-z", d.tz || "");
-  set("lmtip-e", d.te || "");
-  set("lmtip-n", d.tn || "");
-  set("lmtip-t", d.tt || "");
-  set("lmtip-s", d.ts || "");
-  t.querySelector("p")!.hidden = !d.tn && !d.tt;
-  t.classList.remove("hid");
-  const sec = t.offsetParent as HTMLElement;
-  const s = sec.getBoundingClientRect(), r = b.getBoundingClientRect();
-  const c = r.left + r.width / 2 - s.left;
-  const x = Math.max(8, Math.min(s.width - t.offsetWidth - 8, c - t.offsetWidth / 2));
-  t.style.left = x + "px";
-  t.style.top = (r.bottom - s.top + 6) + "px";
-  t.style.setProperty("--ax", Math.max(14, Math.min(t.offsetWidth - 14, c - x)) + "px");
-}
-{
-  const l = $("lst");
-  const btn = (e: Event) => (e.target as HTMLElement).closest<HTMLElement>(".lm");
-  l.addEventListener("pointerover", e => {
-    if ((e as PointerEvent).pointerType !== "touch") {
-      lmTip(btn(e) || lmPinned());
-    }
-  });
-  const rest = () => lmTip(l.contains(document.activeElement) && document.activeElement!.matches(":focus-visible") ? document.activeElement as HTMLElement : lmPinned());
-  l.addEventListener("pointerleave", rest);
-  l.addEventListener("focusin", e => {
-    const b = btn(e);
-    if (b && b.matches(":focus-visible")) {
-      lmTip(b);
-    }
-  });
-  l.addEventListener("focusout", () => lmTip(lmPinned()));
-  l.addEventListener("scroll", () => lmTip(lmPinned()), { passive: true });
-  l.addEventListener("keydown", e => {
-    if (e.key === "Escape") {
-      lmPin = "";
-      lmTip(null);
-    }
-  });
-  document.addEventListener("pointerdown", e => {
-    if (lmPin && !l.contains(e.target as Node)) {
-      lmPin = "";
-      lmTip(null);
-    }
-  });
-}
