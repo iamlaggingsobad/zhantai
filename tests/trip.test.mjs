@@ -607,6 +607,34 @@ const rowsLevel = (p, pn) => p.evaluate((pn) => {
   return Object.values(rows).every((r) => r.every(([a, n]) => a === r[0][0] && n === r[0][1]));
 }, pn);
 
+test("Turning the stamp book's pages never makes the window scroll: no scrollbar, nothing shifts", async () => {
+  for (const viewport of [{ width: 1920, height: 834 }, { width: 1024, height: 700 }, { width: 900, height: 700 }, { width: 390, height: 844 }]) {
+    const { page, context, errors } = await app0({ stamps: JSON.stringify({ "L:ACICC_Book1:B1L01": "2026-12-01" }), lastDeck: "d1" }, lessonOneDone(), { device: null, viewport });
+    await page.evaluate(() => openBook());
+    await page.waitForTimeout(300);
+    const most = await page.evaluate(async () => {
+      const E = document.documentElement, tab = (i) => document.querySelectorAll("#bkl button")[i].click();
+      const top = () => $("bkpg").getBoundingClientRect().top;
+      const h = E.scrollHeight, y = top(), m = { wide: 0, high: 0, moved: 0, turns: 0 };
+      // open it, a bookmark on, one far on, one back, a page on and back, the last one, shut it on its back, open that
+      for (const go of [() => $("bknx").click(), () => tab(1), () => tab(3), () => tab(1), () => $("bknx").click(), () => $("bkpv").click(), () => { bkSel = "back"; bkPage = 0; bkPaint(1); }, () => $("bkpv").click()]) {
+        go();
+        for (const t0 = performance.now(); performance.now() - t0 < 700;) {
+          await new Promise(requestAnimationFrame);
+          m.wide = Math.max(m.wide, E.scrollWidth - E.clientWidth);
+          m.high = Math.max(m.high, E.scrollHeight - h);
+          m.moved = Math.max(m.moved, Math.round(Math.abs(top() - y)));
+        }
+        m.turns++;
+      }
+      return m;
+    });
+    assert.deepEqual(most, { wide: 0, high: 0, moved: 0, turns: 8 }, viewport.width + " wide");
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+});
+
 test("Change cover and Edit card share one roomy layout on a computer; picking another moves nothing", async () => {
   const got = { "L:ACICC_Book1:B1L01": "2026-12-01", "cover:red": "2026-12-20" };
   const { page, context, errors } = await app0({ stamps: JSON.stringify(got), lastDeck: "d1" }, lessonOneDone(), { device: "desktop" });

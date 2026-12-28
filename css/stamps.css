@@ -11,6 +11,9 @@
 /* ---------- Stamps tab 紀念章: a stamp book 集章冊 (A, 2026-12-28): colour tabs, the pages, the page buttons ---------- */
 /* --st: a stamp's size, as big as the screen's height allows; --bh: the book's height from it, the same on every page
    (three rows of stamp and words, the line's name, the margins) */
+/* a turning page reaches past the window, mostly unseen: clipped, so no scrollbar comes up while it turns. On the whole
+   app's width, not the book's: an opening cover swings a little past the book */
+.app:has(#book:not(.hid)){overflow:clip}
 #book{width:100%;max-width:640px;margin:0 auto;--sheet:#fffdf6;--edge:#b9b19c;
   --st:clamp(80px,calc((100vh - 548px)/3),104px);--bh:calc(var(--st)*3 + 11.5rem + 74px)}
 @supports (height:1svh){#book{--st:clamp(80px,calc((100svh - 548px)/3),104px)}}
