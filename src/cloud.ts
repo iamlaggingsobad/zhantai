@@ -391,7 +391,7 @@ async function clFixTimes(part: ClChange[], r: PushResult) {
       ch = true;
     }
     if (ch) {
-      await dbPut("prog", p);
+      await dbKeep("prog", p);
     }
   }
   return fixed;
@@ -560,7 +560,7 @@ async function clPull() {
       }
     }
     if (ch) {
-      await dbPut("prog", p);
+      await dbKeep("prog", p);
     }
   }
   sentSave(sent);
@@ -690,7 +690,16 @@ async function clPullRevs() {
     if (!after) {
       now = num(r.now);
     }
-    n += await revsMerge(r.reviews || []);
+    try {
+      n += await revsMerge(r.reviews || []);
+    }
+    catch (e) {
+      if (isFull(e) || anyHeld()) {
+        /* no room for them: the rest of the sync counts, and clRevSince stays, so they come once there is */
+        return n;
+      }
+      throw e;
+    }
     after = r.next;
   } while (after);
   /* 5 minutes early, like the cards: a push still being written is picked up next time */

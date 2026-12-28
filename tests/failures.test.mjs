@@ -326,3 +326,31 @@ test("a full phone: signing out drops what was held of the account, and another 
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test("a full phone with an account: another device's progress still comes in, and the answers' log still goes out", async () => {
+  const cloud = { api: api.url, googleClientId: api.clientId };
+  const A = await openApp(app, { init: fullPhone, cloud });
+  const B = await openApp(app, { cloud });
+  for (const x of [A, B]) {
+    await seed(x.page, { cards });
+    await x.page.evaluate((c) => onGoogle({ credential: c }), await api.googleToken("fullpull"));
+    await x.page.evaluate(() => cloudSync());
+  }
+  await B.page.evaluate(async () => { await openDeck("d1"); await record(1, "h", true, false, false); await cloudSync(); });
+  await fill(A.page);
+  await study(A.page);
+  const r = await A.page.evaluate(() => cloudSync());
+  assert.ok(r && r.pulled > 0, "the sync went through");
+  const has = () => A.page.evaluate(async () => { const p = await dbGet("prog", "d1"); return [0, 1].map((i) => !!getRec(p, "h", i)?.s); });
+  assert.deepEqual(await has(), [true, true], "both devices' words");
+  assert.equal(await A.page.evaluate(async () => (await revsQueued()).length), 0);
+  await A.page.evaluate(() => { phoneFull(false); return saveAgain(); });
+  assert.equal(await A.page.evaluate(() => anyHeld()), false);
+  await A.page.reload();
+  await A.page.waitForFunction(() => typeof cloudSync === "function" && clSignedIn());
+  assert.deepEqual(await has(), [true, true], "saved once there is room");
+  // fullPhone throws inside the browser's own callback; a real full phone fails the save instead
+  assert.deepEqual([...A.errors, ...B.errors].filter((e) => !/QuotaExceeded/.test(e)), []);
+  await A.context.close();
+  await B.context.close();
+});
