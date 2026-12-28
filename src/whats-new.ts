@@ -71,7 +71,7 @@ async function whatsNew(now: string, ranBefore: boolean) {
   }
   LS.set("seenV", now);
   /* a browser that won't keep it would show the note on every start: better none */
-  if (LS.get("seenV", "") !== now) {
+  if (lsHeld.delete("seenV") || LS.get("seenV", "") !== now) {
     return;
   }
   if (!seen && !ranBefore) {
