@@ -464,8 +464,9 @@ function lmStamp(sp: MetroStop | null, ink: string, big: string, rot = 0) {
   const sub = sp.code + " · " + big;
   const fs = Math.min(ems(sp.zh) > 3 ? 11 : 12, 54 / ems(sp.zh));
   const fc = Math.min(6.5, 46 / ems(sub));
-  return `<svg class="st lm" viewBox="0 0 96 96" aria-hidden="true"><defs>${grainMask(id, sp.id + big, 96, true)}</defs>`
-    + `<g transform="rotate(${rot} 48 48)"><g mask="url(#${id})" opacity=".94">`
+  return `<svg class="st" viewBox="0 0 96 96" aria-hidden="true"><defs>${grainMask(id, sp.id + big, 96, true)}</defs>`
+    // as big as the real stamps (stamp-art.ts STAMP_D)
+    + `<g transform="rotate(${rot} 48 48) translate(48 48) scale(${(STAMP_D / 91.2).toFixed(3)}) translate(-48 -48)"><g mask="url(#${id})" opacity=".94">`
     + `<circle cx="48" cy="48" r="44" ${lmS(ink, 3.2)}/><circle cx="48" cy="48" r="39" ${lmS(ink, 1)}/>`
     // the drawing is made in y 9..60; drawn at .86 it sits in y 12..56, clear of the ring and the name
     + `<g transform="matrix(.86 0 0 .86 6.72 4.2)">${L.art(ink, t, bg)}</g>`

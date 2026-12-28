@@ -3,7 +3,7 @@
 .st{display:block;overflow:visible}
 .st text{stroke:none}
 .scell{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;font-size:13px;line-height:1.3}
-.scell svg{width:86px;height:86px}
+.scell svg{width:94px;height:94px}
 .scell b{font-weight:600;font-size:13.5px}
 .scell small{font-size:12px}
 .scell.no b{color:var(--mut);font-weight:500}
@@ -42,7 +42,7 @@
 .bkr h2{margin:14px 0 6px;font:700 16px/1 var(--sans)}
 .bkr-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .bkr .bkcell{padding:10px 4px 8px;border:1px solid var(--rule);border-radius:12px;background:var(--card);gap:2px}
-.bkr .bk-st{width:62px;height:62px}
+.bkr .bk-im{width:72px;height:72px}
 .bkr .bk-seal{width:22px;height:22px;right:-6px;top:-4px;font-size:8.5px}
 .bkr .bkcell b{margin-top:4px;font-size:13px;line-height:1.3}
 .bkr .bkcell small{min-height:0}
@@ -57,9 +57,9 @@
   #book>.bkr{grid-column:2;grid-row:3}
   .bkr h2{margin:4px 0 8px}
   .bkr-g{display:flex;flex-direction:column;gap:0;border:1px solid var(--rule);border-radius:14px;background:var(--card);overflow:hidden}
-  .bkr .bkcell,.bkr .bkcell:nth-child(4){display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-areas:"s b" "s m";align-items:center;column-gap:12px;padding:10px 14px;border:0;border-radius:0;background:none;text-align:left}
+  .bkr .bkcell,.bkr .bkcell:nth-child(4){display:grid;grid-template-columns:56px minmax(0,1fr);grid-template-areas:"s b" "s m";align-items:center;column-gap:12px;padding:10px 14px;border:0;border-radius:0;background:none;text-align:left}
   .bkr .bkcell+.bkcell{border-top:1px solid var(--rule)}
-  .bkr .bkcell>:first-child{grid-area:s;width:44px;height:44px}
+  .bkr .bkcell>:first-child{grid-area:s;width:56px;height:56px}
   .bkr .bkcell b{grid-area:b;margin:0;font-size:14px}
   .bkr .bkcell small{grid-area:m;font-size:12px}
   .bkr .bk-seal{width:18px;height:18px;font-size:7px}}
@@ -77,10 +77,10 @@
 .bkcell.nx small{font-weight:700;color:var(--ln-tx)}
 .bkg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:14px;column-gap:4px;margin-top:8px;padding:18px 8px 14px;background:var(--card);border-radius:16px;box-shadow:var(--sh)}
 .bkcell{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;text-align:center}
-.bk-st{position:relative;width:96px;height:96px;display:grid;place-items:center}
-.bk-st>svg{width:100%;height:100%}
-/* a station not stamped yet: a dashed ring with its code, the next stop's in the line colour (canvas MT9 stamps B, line) */
-.bk-slot{width:88px;height:88px;margin:4px;display:grid;place-items:center;border:2px dashed var(--empty);border-radius:50%;color:var(--empty);font:700 18px/1 var(--sans);font-variant-numeric:tabular-nums}
+.bk-im{position:relative;width:96px;height:96px;display:grid;place-items:center}
+.bk-im>svg{width:100%;height:100%}
+/* a station not stamped yet: a dashed ring as big as a round stamp (82 of the 96 box, stamp-art.ts), with its code, the next stop's in the line colour (canvas MT9 stamps B, line) */
+.bk-slot{width:82px;height:82px;margin:7px;display:grid;place-items:center;border:2px dashed var(--empty);border-radius:50%;color:var(--empty);font:700 18px/1 var(--sans);font-variant-numeric:tabular-nums}
 .bkcell.nx .bk-slot{border:3px dashed var(--ln);color:var(--ln-tx)}
 /* a milestone or whole book not earned yet: the station slot's dashed outline in its stamp's shape, an arc in its ink for how far along */
 .ms-sl{position:relative;width:100%;height:100%;display:grid;place-items:center}
@@ -109,6 +109,8 @@
 @media (min-width:1024px){
   /* D2: six across the 1040px width */
   .bkg{grid-template-columns:repeat(6,minmax(0,1fr));padding:22px 14px 18px}
+  .bkg .bk-im{width:120px;height:120px}
+  .bkg .bk-slot{width:102px;height:102px;margin:9px;font-size:20px}
 }
 
 /* ---------- Trip tab: the map of the six lines, and the list of your lines ---------- */
@@ -361,7 +363,7 @@
 .fin-nl span{font-family:var(--tc)}
 .dstamp{position:absolute;right:10px;top:-58px;width:132px;height:132px;pointer-events:none;z-index:2}
 .dstamp>svg{width:100%;height:100%}
-.dstamp:not(.arr){width:108px;height:108px;top:-40px;opacity:.88}
+.dstamp:not(.arr){width:118px;height:118px;top:-45px;opacity:.88}
 .fin-seal{position:absolute;right:-8px;top:-10px;display:grid;width:42px;height:42px;padding:3px;border-radius:3px;background:var(--seal);color:var(--paper);
   box-shadow:inset 0 0 0 2.5px var(--seal),inset 0 0 0 3.5px var(--paper);font:900 15px/1 "Noto Serif TC",var(--tc);place-items:center;rotate:6deg}
 .fin-seal span{line-height:1}
@@ -382,7 +384,7 @@
 .fin-w .more{font:600 14px/1.9 var(--sans);color:var(--mut);background:none}
 #dnew{display:flex;flex-wrap:wrap;justify-content:center;gap:14px}
 #dnew:empty{display:none}
-#dnew .scell svg{width:92px;height:92px}
+#dnew .scell svg{width:100px;height:100px}
 #dnew .scell b{color:var(--ln-tx)}
 #dmiss{width:100%;text-align:left}
 #dmiss:empty{display:none}

@@ -87,6 +87,10 @@ function grainDots(seed: string, box: number, round: boolean) {
 /** a mask with the grain's holes, for an SVG of size `box`; use it as mask="url(#id)" */
 const grainMask = (id: string, seed: string, box: number, round: boolean) => `<mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="${box}" height="${box}"><rect width="${box}" height="${box}" fill="#fff"/><g fill="#000">${grainDots(seed, box, round)}</g></mask>`;
 
+/* every shape looks the same size as a real station stamp (stamp-art.ts STAMP_D): the same area, round the middle of the box */
+const STAMP_K: Record<string, number> = { circle: .912, oval: 1.02, octa: .924, square: .829 };
+const stampFit = (shape?: string) => `translate(50 50) scale(${STAMP_K[shape || "square"] || STAMP_K.square}) translate(-50 -50)`;
+
 function stampSVG(s: StampLook) {
   const id = "st" + (++stSeq);
   const col = s.empty ? "var(--pencil)" : (INK[s.ink as keyof typeof INK] || s.ink);
@@ -120,10 +124,10 @@ function stampSVG(s: StampLook) {
   }
   if (s.empty) {
     sh = sh.replace(/stroke-width="[\d.]+"/g, 'stroke-width="1.6"');
-    return `<svg class="st" viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(${s.rot || 0} 50 50)"><g stroke="${col}" opacity=".9">${sh}</g></g><text x="50" y="50" font-size="${Math.min(fs, 26)}" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="var(--pencil)" opacity=".55">${escH(big)}</text></svg>`;
+    return `<svg class="st" viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(${s.rot || 0} 50 50) ${stampFit(s.shape)}"><g stroke="${col}" opacity=".9">${sh}</g></g><text x="50" y="50" font-size="${Math.min(fs, 26)}" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="var(--pencil)" opacity=".55">${escH(big)}</text></svg>`;
   }
   const gm = grainMask(id + "g", (s.shape || "") + big + (s.label || "") + (s.date || ""), 100, s.shape !== "square" && !!s.shape);
-  return `<svg class="st" viewBox="0 0 100 100" aria-hidden="true"><defs>${gm}</defs><g transform="rotate(${s.rot || 0} 50 50)"><g mask="url(#${id}g)" opacity=".94"><g stroke="${col}" filter="url(#ink)">${sh}</g><g filter="url(#inkt)">${tx}</g></g></g></svg>`;
+  return `<svg class="st" viewBox="0 0 100 100" aria-hidden="true"><defs>${gm}</defs><g transform="rotate(${s.rot || 0} 50 50) ${stampFit(s.shape)}"><g mask="url(#${id}g)" opacity=".94"><g stroke="${col}" filter="url(#ink)">${sh}</g><g filter="url(#inkt)">${tx}</g></g></g></svg>`;
 }
 /* a right or wrong answer's mark on the practice screens: a small round stamp like a station's, 對 in green or 錯 in
    red, tilted, with the same ink and grain. The character sits on its em box's middle (a baseline .37 of its size
@@ -367,9 +371,9 @@ function msSlot(o: Stamp) {
   // even a first step shows: never less than 2% of the way round
   const f = o.prog && o.prog.l > 0 ? Math.max(2, Math.min(100, 100 * o.prog.l / o.prog.n)) : 0;
   const big = o.big || "";
-  return `<span class="ms-sl" style="--c:${ink}"><svg viewBox="0 0 100 100" aria-hidden="true"><g class="ms-tr">${sh}</g>`
+  return `<span class="ms-sl" style="--c:${ink}"><svg viewBox="0 0 100 100" aria-hidden="true"><g transform="${stampFit(o.shape)}"><g class="ms-tr">${sh}</g>`
     + (f ? `<g class="ms-arc" stroke-dasharray="${f.toFixed(1)} 100">${sh}</g>` : "")
-    + `</svg><span lang="zh-TW"${[...big].length > 2 ? ' class="z3"' : ""}>${escH(big)}</span></span>`;
+    + `</g></svg><span lang="zh-TW"${[...big].length > 2 ? ' class="z3"' : ""}>${escH(big)}</span></span>`;
 }
 
 /* one cell of the grid. o: the stamp; li: its line (stations only); got: the days stamps were earned */
@@ -384,7 +388,7 @@ function bkCell(o: Stamp, li: number | null, got: Record<string, string>, i: num
   const name = sp ? sp.zh : station ? (o.label || "").replace(/^Book \d+ · /, "") : o.label;
   const seal = station && own && !!got["M:" + o.id.slice(2)];
   if (own) {
-    d.innerHTML = '<span class="bk-st"></span>';
+    d.innerHTML = '<span class="bk-im"></span>';
     const st = d.firstElementChild as HTMLElement;
     // the line's stamp ink: its colour, a deeper shade for the two yellow lines on white paper (--l4-st, --l5-st)
     const ink = "var(--l" + (li! + 1) + "-st, var(--l" + (li! + 1) + "))";
@@ -395,7 +399,7 @@ function bkCell(o: Stamp, li: number | null, got: Record<string, string>, i: num
       st.insertAdjacentHTML("beforeend", '<span class="bk-seal" aria-hidden="true"><span lang="zh-TW">滿</span><span lang="zh-TW">分</span></span>');
     }
   } else {
-    d.innerHTML = station ? '<span class="bk-slot" aria-hidden="true"></span>' : '<span class="bk-st"></span>';
+    d.innerHTML = station ? '<span class="bk-slot" aria-hidden="true"></span>' : '<span class="bk-im"></span>';
     if (station) {
       d.firstElementChild!.textContent = sp ? sp.code : pad2(o.num || i + 1);
     } else {

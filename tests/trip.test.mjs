@@ -379,12 +379,12 @@ test("Stamps: a card per line, its stations with the 滿分 seal, milestones; ev
   assert.match(await page.locator("#bkb .bkcell:nth-child(3)").innerText(), /R26\s+竹圍\s+Lesson 3/);
   assert.match(await page.locator("#bkb .bkcell:nth-child(8)").innerText(), /R22A\s+新北投\s+Side trip · Tones/);
   /* with the real stamps on this device (stamp-art.ts), an earned station shows its own stamp instead of the drawing */
-  assert.equal(await page.locator("#bkb .bkcell").first().locator("svg.rs").count(), 0);
+  assert.equal(await page.locator("#bkb .bkcell").first().locator("svg.st-real").count(), 0);
   await page.evaluate(async () => {
     artUrls.set("stamps/R28", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGP4DwABAQEAWk1v8QAAAABJRU5ErkJggg==");
     await openBook("ACICC_Book1");
   });
-  assert.equal(await page.locator("#bkb .bkcell").first().locator("svg.rs image").count(), 1, "R28's real stamp");
+  assert.equal(await page.locator("#bkb .bkcell").first().locator("svg.st-real image").count(), 1, "R28's real stamp");
   assert.equal(await page.locator("#bkb .bkcell").first().locator(".bk-seal").count(), 1, "still with its seal");
   await page.evaluate(() => artClear());
   /* every stamp the catalog says is earned shows earned in its group */
@@ -410,6 +410,46 @@ test("Stamps: a card per line, its stations with the 滿分 seal, milestones; ev
   assert.equal(await page.locator("#bkb .bkcell.no .ms-arc").count(), started, "an arc on each one started");
   assert.deepEqual(errors, []);
   await context.close();
+});
+
+test("Stamps: every shape is drawn as big as the others, and takes no style from the route's rows", async () => {
+  const { page, errors } = await app0({ stamps: JSON.stringify({ "L:ACICC_Book1:B1L01": "2026-12-01" }), lastDeck: "d1" }, lessonOneDone());
+  const r = await page.evaluate(async () => {
+    const codes = METRO_BOOKS.flatMap((_, li) => lineStops(li).map((s) => s.code));
+    const dot = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGP4DwABAQEAWk1v8QAAAABJRU5ErkJggg==";
+    artUrls.set("stamps/R28", dot);
+    await openBook("ACICC_Book1");
+    const box = document.querySelector("#bkb .bkcell svg.st-real");
+    const css = getComputedStyle(box);
+    // the outer ring or edge of the drawn stamps, in the 96-unit box
+    const host = document.createElement("div");
+    host.style.cssText = "position:fixed;left:0;top:0;width:96px;height:96px";
+    document.body.append(host);
+    const size = (svg, el) => {
+      host.innerHTML = svg;
+      host.firstChild.style.cssText = "width:96px;height:96px";
+      const b = host.querySelector(el).getBoundingClientRect();
+      return [b.width, b.height, b.left + b.width / 2, b.top + b.height / 2];
+    };
+    const drawn = {
+      circle: size(stampSVG({ shape: "circle", ink: "red", big: "三日" }), "g g g circle"),
+      square: size(stampSVG({ shape: "square", ink: "red", big: "初" }), "g g g rect"),
+      landmark: size(lmStamp(stopAtCode(0, "R28"), "red", "第一站"), "g g circle:not([r='39'])"),
+    };
+    host.remove();
+    return { unfitted: codes.filter((c) => !artFits.has(c)), out: [...artFits].filter(([, [x, y, w]]) => x < -5 || y < -5 || w < 55 || w > 102).map((x) => x[0]), n: codes.length, pad: css.padding, svg: box.getBoundingClientRect().width, cell: box.parentElement.getBoundingClientRect().width, drawn };
+  });
+  assert.equal(r.n, 136);
+  assert.deepEqual(r.unfitted, [], "every station's stamp has its place in the box");
+  assert.deepEqual(r.out, []);
+  assert.equal(r.pad, "0px", "no padding of a route row");
+  assert.equal(r.svg, r.cell);
+  for (const [k, [w, h, x, y]] of Object.entries(r.drawn)) {
+    const area = k === "square" ? w * h : Math.PI * w * h / 4;
+    assert.ok(Math.abs(area / 5281 - 1) < .12, k + " covers the same area: " + area);
+    assert.ok(Math.abs(x - 48) < 1 && Math.abs(y - 48) < 1, k + " is centred");
+  }
+  assert.deepEqual(errors, []);
 });
 
 test("Stamps, nothing collected: the empty book and the way to station 01 (dark mode too)", async () => {
