@@ -73,6 +73,10 @@ const ls = {
   did: "",
   l: null as Lesson | null,
   at: 0,
+  /** what the header says: its station, and the lesson (or the test) */
+  stop: null as MetroStop | null,
+  zh: "",
+  en: "",
   cards: new Map<string, Card>(),
   run: 0,
 };
@@ -176,9 +180,11 @@ async function openLesson(g: string, did: string, half?: 1 | 2) {
   ls.l = null;
   const li = +m[1] - 1;
   $("ls").style.cssText = `--ln:${lnFill(li)};--ln-tx:${lnText(li)};--on-ln:${lnOn(li)}`;
-  $("lstag").textContent = (half ? lineStops(li).find(p => p.lesson === +m[2] && p.plan?.half === half) : metroStopAt(li, +m[2]))?.code || "L" + +m[2];
-  $("lst1").textContent = METRO_BOOKS[li].titles[+m[2] - 1] || "";
-  $("lst2").textContent = `Lesson ${+m[2]}`;
+  const one = half && lineStops(li).find(p => p.lesson === +m[2] && p.plan?.half === half);
+  ls.stop = one ? stopAtCode(li, one.code) : metroStopAt(li, +m[2]);
+  ls.zh = METRO_BOOKS[li].titles[+m[2] - 1] || "";
+  ls.en = `Lesson ${+m[2]}`;
+  lsRide("", ls.en, 0, 0);
   $("lsn").replaceChildren();
   $("lsm").innerHTML = "<p class=\"ls-msg\">Loading…</p>";
   $("lsnx").classList.add("hid");
@@ -197,7 +203,7 @@ async function openLesson(g: string, did: string, half?: 1 | 2) {
       }
     }
     ls.l = lsFit(l, half);
-    $("lst2").textContent = `Lesson ${l.n}${half ? ", part " + half : ""} · ${l.en}`;
+    ls.en = `Lesson ${l.n}${half ? ", part " + half : ""} · ${l.en}`;
     lsGo(Math.min(lsMap("lsAt")[g + (half || "")] || 0, ls.l.parts.length - 1));
     void lsAhead(run);
   }
@@ -662,12 +668,45 @@ const lsBook = (vol: string, page: number) => {
 /* ---------- the parts ---------- */
 const lsOkSet = (s: LsSet) => s.items.filter(i => lsDone(i.id)).length;
 
+/** the header (train.ts): the board says the station, then zh and en; stop at of n, done: that one is finished */
+function lsRide(zh: string, en: string, at: number, n: number, done = false) {
+  const s = ls.stop;
+  $("lsct").textContent = n ? `${Math.min(at + 1, n)} / ${n}` : "";
+  carIn("lscar");
+  carSet({
+    key: `l${ls.run}.${n}`, to: n && s ? s.id : "", from: n && s ? carFrom(s) : "", gone: at + +done, left: Math.max(n, 1) - at - +done,
+    red: s?.zh || "", big: zh, small: en, zh: s?.zh || "", en: s?.en || "",
+  }, done);
+}
+$("lsmo").onclick = () => {
+  const head = lsEl("p", "car-wn", Object.assign(lsEl("b", "", ls.zh), { lang: "zh-TW" }), lsEl("small", "", ls.en));
+  const parts = ls.test || !ls.l ? [] : ls.l.parts.map((p, i) => {
+    const b = lsBtn("", "", () => {
+      carMenuShut();
+      lsGo(i);
+    });
+    b.append(Object.assign(lsEl("span", "", p.zh), { lang: "zh-TW" }), lsEl("span", "", p.en));
+    if (lsPartDone(p)) {
+      b.insertAdjacentHTML("beforeend", ic("check"));
+      b.setAttribute("aria-label", p.zh + " " + p.en + ", done");
+    }
+    if (i === ls.at) {
+      b.setAttribute("aria-current", "step");
+    }
+    return b;
+  });
+  carMenu($("lsmo"), [head, ...parts]);
+};
+
 function lsNav() {
   const l = ls.l!;
+  const now = l.parts[ls.at];
+  // the last part done is the platform; a text has no answers to say it is done
+  lsRide(now.zh, now.en, ls.at, l.parts.length, ls.at === l.parts.length - 1 && !!now.sets && lsPartDone(now));
   $("lsn").replaceChildren(...l.parts.map((p, i) => {
-    const b = lsBtn(lsPartDone(p) ? "ls-dn" : "", p.zh, () => lsGo(i));
-    b.lang = "zh-TW";
-    b.setAttribute("aria-label", p.en + (lsPartDone(p) ? ", done" : ""));
+    const b = lsBtn((i <= ls.at ? "on" : "") + (lsPartDone(p) ? " ls-dn" : ""), "", () => lsGo(i));
+    b.setAttribute("aria-label", p.zh + " " + p.en + (lsPartDone(p) ? ", done" : ""));
+    b.title = p.zh + " " + p.en;
     if (i === ls.at) {
       b.setAttribute("aria-current", "step");
     }
@@ -690,7 +729,8 @@ function lsGo(i: number) {
 
 function lsDraw() {
   const p = ls.l!.parts[ls.at];
-  const h = lsEl("h2", "", p.zh + " ", Object.assign(lsEl("small", "", p.en), { lang: "en" }));
+  // the board above says it: here for screen readers
+  const h = lsEl("h2", "tt-k", p.zh + " ", Object.assign(lsEl("small", "", p.en), { lang: "en" }));
   h.lang = "zh-TW";
   const tg = (k: string, t: string, on: boolean) => {
     const b = lsBtn("ls-tg", t, () => {

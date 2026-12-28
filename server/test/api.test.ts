@@ -11,6 +11,7 @@ import { REVIEW_ROOM } from "../src/reviews.ts";
 import { CODE_ABC, CODE_NEW_PER_DAY, CODE_NEW_PER_IP, checkChar, codeState, fmtCode, newCode, normCode } from "../src/code.ts";
 import { ERROR_BATCH, ERROR_NEW_PER_DAY, ERROR_ROWS, scrub } from "../src/errors.ts";
 import { FEEDBACK_NEW_PER_DAY, IMAGE_ROWS } from "../src/feedback.ts";
+import { skyOf } from "../src/weather.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const CLIENT_ID = "test-client.apps.googleusercontent.com";
@@ -862,4 +863,38 @@ test("art: the stamps for everyone, no sign-in; files in batches, with ETag and 
   for (const bad of ["/art/stamps/R99", "/art/../users", "/art/stamps/%E0%A4%A", "/art/stamps", "/art/x/y/z"]) {
     assert.equal((await call("GET", bad)).status, 404, bad);
   }
+});
+
+test("weather: no answer is a 503; then Open-Meteo's code as a sky, asked once and kept", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  let asked = 0;
+  let up = false;
+  const real = globalThis.fetch;
+  globalThis.fetch = (async (u: RequestInfo | URL) => {
+    asked++;
+    assert.match(String(u), /^https:\/\/api\.open-meteo\.com\//);
+    if (!up) throw new Error("down");
+    return new Response(JSON.stringify({ current: { weather_code: 61, precipitation: 1.2 } }));
+  }) as typeof fetch;
+  try {
+    assert.equal((await call("GET", "/weather")).status, 503);
+    assert.equal((await call("GET", "/weather")).status, 503);
+    assert.equal(asked, 1, "not asked again straight away");
+    up = true;
+    t.mock.timers.tick(6 * 60e3);
+    for (let i = 0; i < 2; i++) {
+      const r = await call("GET", "/weather");
+      assert.equal(r.status, 200, "signed out too");
+      assert.deepEqual(r.body, { sky: "rain" });
+    }
+    assert.equal(asked, 2, "kept");
+    up = false;
+    t.mock.timers.tick(40 * 60e3);
+    assert.deepEqual((await call("GET", "/weather")).body, { sky: "rain" }, "the last one while Open-Meteo is down");
+    t.mock.timers.tick(3 * 3600e3);
+    assert.equal((await call("GET", "/weather")).status, 503, "not an old one");
+  } finally {
+    globalThis.fetch = real;
+  }
+  assert.deepEqual([[0, 0], [2, 0], [3, 0], [45, 0], [51, 0], [51, .1], [65, 3], [81, 1], [95, 0], [99, 5]].map(([c, r]) => skyOf(c, r)), ["clear", "clear", "cloudy", "fog", "cloudy", "rain", "rain", "rain", "storm", "storm"]);
 });

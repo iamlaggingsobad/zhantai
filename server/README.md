@@ -102,13 +102,20 @@ and the app shows "Couldn't sync: too many requests". `/health` is never limited
 no sign-in) have their own limit: 10 a minute per IP address (`ERROR_LIMIT`); feedback (`POST /feedback`) 5 a minute
 per IP address (`FEEDBACK_LIMIT`).
 
+### Weather
+
+`GET /weather` (no sign-in, `IP_LIMIT`) gives the sky over Taipei for the app's train window: `{ "sky": "rain" }`. The
+Worker asks Open-Meteo (free for non-commercial use, no key, credited in the window's ⋯ menu) at most every 30 minutes
+per running copy and keeps the last answer up to 3 hours; otherwise 503, and the app shows a clear sky. Nothing about
+the person is sent on.
+
 ### Error reports
 
 When the app hits an error nothing caught, `src/errors.ts` sends a short report to `POST /errors`
 (`src/errors.ts`): the message, file and line, stack, app version and build
 (e.g. `v1.12.0-next.7+abc1234`) and browser name. Each row also has a channel (live, next, wip, dev) taken from the
 page's address, so the Next site's and phone previews' errors stay apart from the live app's (admin › Health filter).
-Phone previews (`wip-*`) may send error reports, nothing else. Emails, tokens, long numbers and
+Phone previews (`wip-*`) may send error reports and feedback and ask for the weather, nothing else. Emails, tokens, long numbers and
 URL queries are removed on the device and again on the server. The same error adds to one row's count; only the
 newest 500 rows are kept, none older than 90 days, and at most 100 new ones a day (so junk can't push real errors
 out); no user, device or IP address is stored. Only the app's own site

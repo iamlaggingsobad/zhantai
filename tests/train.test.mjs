@@ -1,0 +1,122 @@
+/* The train window (src/train.ts): the LED board and the view over word practice. Lessons and tests, which share it,
+   are in lesson.test.mjs and stop.test.mjs. */
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { readFile, readdir } from "node:fs/promises";
+import { join } from "node:path";
+import { serveApp, openApp, closeBrowser, fixture, seed, startSession, ROOT } from "./helpers/app.mjs";
+
+let app, cards;
+before(async () => {
+  app = await serveApp();
+  cards = await fixture("cards.json");
+});
+after(async () => {
+  await closeBrowser();
+  await app.close();
+});
+
+async function ride(n = 3, opts = {}, local = {}) {
+  const o = await openApp(app, opts);
+  await seed(o.page, { cards: cards.slice(0, n), local: { si: "0", aa: "0", ob: "1", ap: "0", ...local } });
+  await startSession(o.page, "p");
+  return o;
+}
+const board = (page) => page.$$eval("#carled > *", (e) => e.map((x) => x.textContent).join(" ").trim());
+const at = (page) => page.evaluate(() => car.at);
+const answer = async (page, t) => {
+  await page.fill("#ansbox input", t ?? await page.evaluate(() => cur.c.p));
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => checked);
+};
+
+test("the train rides on after a right answer, waits after a wrong one, and arrives with the last word", async () => {
+  const { page, context, errors } = await ride();
+  assert.equal(await board(page), "下一站 淡水 Tamsui");
+  await page.waitForSelector("#carout .car-s", { state: "attached" });
+  assert.equal(await at(page), 0);
+  await answer(page, "wrong");
+  await page.waitForTimeout(300);
+  assert.equal(await at(page), 0, "waits");
+  await page.click("#go");
+  await answer(page);
+  await page.waitForFunction(() => car.at === car.to && car.to === 1);
+  assert.equal(await board(page), "下一站 淡水 Tamsui");
+  while (!(await board(page)).startsWith("到了")) {
+    await page.click("#go");
+    await page.waitForFunction(() => !checked);
+    await answer(page);
+  }
+  assert.equal(await board(page), "到了 淡水 Tamsui");
+  await page.waitForFunction(() => !car.raf);
+  assert.equal(await page.isVisible("#carpf"), true, "the platform");
+  assert.equal(await page.innerText("#carpz"), "淡水");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("the board's words leave on the left and come back in from the right, now and then; not with less motion", async () => {
+  const { page, context } = await ride(1);
+  const run = await page.evaluate(() => {
+    const a = $("carled").getAnimations()[0];
+    a.pause();
+    const x = (s) => {
+      a.currentTime = 6000 + s * 1000;
+      return Math.round($("carled").getBoundingClientRect().left - $("carled").parentElement.getBoundingClientRect().left);
+    };
+    return { w: $("carled").parentElement.clientWidth, n: a.effect.getTiming().iterations, x: [x(0), x(1.5), x(2.99), x(3.02), x(6.1), x(15)] };
+  });
+  const [rest, going, gone, back, home, still] = run.x;
+  assert.deepEqual([rest, home, still], [0, 0, 0]);
+  assert.ok(going < 0 && gone < -run.w * .95 && back > run.w * .95, JSON.stringify(run));
+  assert.equal(run.n, Infinity);
+  await context.close();
+  const calm = await ride(2, { reducedMotion: "reduce" });
+  assert.equal(await calm.page.evaluate(() => $("carled").getAnimations().length), 0);
+  await answer(calm.page);
+  assert.deepEqual(await calm.page.evaluate(() => [car.at, car.raf]), [1, 0], "there at once");
+  await calm.context.close();
+});
+
+test("⋯ switches the window off, and it stays off; Escape shuts the menu, not the ride", async () => {
+  const { page, context, errors } = await ride();
+  const high = () => page.evaluate(() => document.querySelector(".car-w").offsetHeight);
+  assert.equal(await high(), 112);
+  await page.click("#qmo");
+  await page.click("#carmn .sw");
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator("#carmn").count(), 0);
+  assert.equal(await page.isVisible("#quiz"), true);
+  await page.waitForFunction(() => !document.querySelector(".car-w").offsetHeight);
+  assert.equal(await page.evaluate(() => LS.get("window", "1")), "0");
+  assert.equal(await page.isVisible("#carled"), true, "the board stays");
+  await page.evaluate(() => carKb(true));
+  assert.equal(await high(), 0);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("the window folds away while the phone's keyboard is open", async () => {
+  const { page, context } = await ride();
+  await page.evaluate(() => carKb(true));
+  await page.waitForFunction(() => !document.querySelector(".car-w").offsetHeight);
+  await context.close();
+});
+
+test("every station has its art, in colours the app knows", async () => {
+  const { page, context } = await openApp(app);
+  const { ids, pal } = await page.evaluate(() => ({ ids: Object.keys(METRO_STATIONS), pal: [...Object.keys(CAR_PAL.day), "on"] }));
+  await context.close();
+  const files = new Set(await readdir(join(ROOT, "train")));
+  const art = async (f) => JSON.parse(await readFile(join(ROOT, "train", f), "utf8"));
+  assert.equal(files.has("v-rooftops.json"), true);
+  for (const id of ids) {
+    assert.ok(files.has(`s-${id}.json`), id);
+    assert.ok(files.has(`v-${(await art(`s-${id}.json`)).view}.json`), id + "'s view");
+  }
+  for (const f of files) {
+    const a = await art(f);
+    const used = [...JSON.stringify(a).matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
+    assert.deepEqual(used.filter((k) => !pal.includes(k) && !a.pal?.[k]), [], f);
+  }
+});

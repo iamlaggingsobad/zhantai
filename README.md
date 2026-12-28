@@ -118,6 +118,7 @@ css/              styles, loaded in this order
   shell.css         tabs (bottom bar, PC sidebar), banners, loading screen, first run, error screen
   books.css         the Book pages reader (one page or two, magnifier, highlights)
   lesson.css        the interactive lessons
+  train.css         the train window: the header of word practice, lessons and tests
   type.css          which font goes where (Source Serif 4, Source Sans 3, Noto Serif TC; files in fonts/)
 
 src/              app code in TypeScript; the build makes js/<name>.js of each, loaded in this order (later files
@@ -148,6 +149,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   session-end.ts    end-of-session screen
   answer-help.ts    answer breakdown, pick-the-hanzi, practice modes, note drawer
   session.ts        starting a session: lessons, pinyin over hanzi, theme, strokes, examples
+  train.ts          the train window: the LED board (下一站 …) and the view outside, by Taipei's clock and weather
   tone-drill.ts     tone ear drill
   measure-words.ts  measure word drill (一＿書 → 本), and which measure words go with which of the books' nouns
   quiz.ts           showing cards, the help button
@@ -183,6 +185,8 @@ vendor/           third-party libraries, loaded only when needed
   hanzi-writer.min.js                                        for stroke order
 sounds/           the stamp sounds (CC0, Kenney Impact Sounds)
 fonts/            the web fonts, self-hosted (made by `npm run fonts`, don't edit): fonts.css, files/, OFL.txt
+train/            the views from the train window: v-*.json (32 views), s-*.json (a station's own part), made by
+                  scripts/train-art.mjs from drawings kept outside this repo, don't edit
 icons/            app and browser icons, made by `npm run icons` (scripts/icons.mjs) from one seal drawing
 data/             deck-meta.json: each book word's part of speech and the people's names, for books installed before
                   v1.4.0, and corrections to the books' own mistakes (made by `npm run deck-meta` from decks/; run it
@@ -193,7 +197,7 @@ decks/            Anki decks (.apkg) that the app can install, and index.json li
 ── shared, server ──
 shared/           api.ts: the account API's requests and answers, for both the app and server/
 server/           the account server: a Cloudflare Worker + D1 database. Setup guide in server/README.md
-  src/              the Worker (index.ts routes; auth, sync, reviews, errors)
+  src/              the Worker (index.ts routes; auth, sync, reviews, errors, weather)
   migrations/       the database schema, one numbered file per change (CI applies them before deploying)
   test/             the server's tests
 

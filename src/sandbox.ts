@@ -913,7 +913,8 @@ async function sbxOpen() {
       + "<div class=\"sbx-r\">" + btn("data-a=\"stback\"", "Reset stamps") + btn("data-a=\"stsee\"", "See it in Stamps") + "</div>"
       + "<div class=\"sbx-r\">" + btn("data-a=\"cvall\"", "Unlock all covers") + btn("data-a=\"cvnone\"", "Lock covers") + "</div>"
       + "<p class=\"sbx-o\" id=\"sbxsc\"></p><p>Changes stamps only, never your words. A removed stamp stays off until you give it or reset. Reset puts back the stamps from before you changed any.</p>")
-    + sec("dt", "Date", "<div class=\"sbx-r\">" + btn("data-t=\"1\"", "+1 day") + btn("data-t=\"7\"", "+1 week") + btn("data-t=\"30\"", "+30 days") + btn("data-a=\"midn\"", "Just before midnight") + btn("data-t=\"0\"", "Real date") + "</div><p>Due cards, streaks and stamps follow the fake date.</p>")
+    + sec("dt", "Date", "<div class=\"sbx-r\">" + btn("data-t=\"1\"", "+1 day") + btn("data-t=\"7\"", "+1 week") + btn("data-t=\"30\"", "+30 days") + btn("data-a=\"midn\"", "Just before midnight") + btn("data-t=\"0\"", "Real date") + "</div><p>Due cards, streaks and stamps follow the fake date.</p>"
+      + "<div class=\"sbx-r\">Train window <select id=\"sbxwh\" aria-label=\"Time outside\">" + opt("", "Taipei time") + opt("6.75", "Sunrise") + opt("12", "Noon") + opt("17.25", "Sunset") + opt("21", "Night") + "</select><select id=\"sbxww\" aria-label=\"Weather outside\">" + opt("", "Real weather") + Object.keys(CAR_WX).map(k => opt(k, CAR_WX[k][1])).join("") + "</select></div>")
     + sec("tu", "Tutorials and notes", "<div class=\"sbx-r\">" + Object.keys(SBX_TUTOR).map(k => btn("data-u=\"" + k + "\"", SBX_TUTOR[k].label)).join("") + btn("data-a=\"tuall\"", "All of them") + "</div><p>The first run (welcome, no books): preset Fresh install.</p>")
     + sec("dl", "Books and downloads", "<div class=\"sbx-r\">Remove <select id=\"sbxrm\">" + ds.map(d => opt(d.id, prettyDeck(d.name))).join("") + "</select>" + btn("data-a=\"rm\"", "Remove") + btn("data-a=\"rmall\"", "Remove all") + "</div>"
       + "<p>Then install again from Trip › More books, to test the download. Its progress goes with it.</p>"
@@ -974,6 +975,12 @@ async function sbxOpen() {
   paintEv();
   q<HTMLSelectElement>("#sbxnet").value = sbxNet;
   q<HTMLSelectElement>("#sbxdev").value = sbxLs("sbxDev") || "";
+  const [wh, ww] = [q<HTMLSelectElement>("#sbxwh"), q<HTMLSelectElement>("#sbxww")];
+  [wh.value, ww.value] = (sbxLs("sbxWin") || "|").split("|");
+  wh.onchange = ww.onchange = () => void live(() => {
+    localStorage.setItem("sbxWin", wh.value + "|" + ww.value);
+    void carPaint();
+  });
   q<HTMLInputElement>("#sbxfull").checked = sbxFull;
   /* the network and full storage change at once while the sandbox is on; starting it reloads, to fake from the start */
   const live = async (f: () => void) => {

@@ -511,6 +511,7 @@ if (window.visualViewport) {
   const fit = () => {
     const kb = Math.max(0, innerHeight - vv.height - vv.offsetTop);
     document.documentElement.style.setProperty("--kb", kb > 80 ? kb + "px" : "0px");
+    carKb(kb > 80);
     if (kb > 80 && !$("quiz").classList.contains("hid")) {
       const g = $("go");
       if (g) {

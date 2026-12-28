@@ -1,0 +1,145 @@
+/* Zhàntái · The train window: the header of word practice, lessons and tests (src/train.ts) */
+/* --car: the wall of the car, --car-f: the window's frame, --car-off: progress still to come */
+:root{--car:#dedbd2;--car-f:#a9a69c;--car-off:#b5b2a7}
+:root[data-theme="dark"]{--car:#1d2024;--car-f:#3a3f46;--car-off:#454a52}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--car:#1d2024;--car-f:#3a3f46;--car-off:#454a52}}
+
+.car-h{position:relative;z-index:3;background:var(--car)}
+/* word practice: the wall goes edge to edge (a border image spills sideways without making the page scroll) */
+#qhd{margin-bottom:12px;padding-top:env(safe-area-inset-top);border:0;border-image:linear-gradient(var(--car),var(--car)) fill 0//0 100vmax}
+.car-r{display:flex;align-items:center;height:52px}
+.car-r .ib{border:0;background:none;box-shadow:none}
+.car-r .ib:first-child{margin-left:-10px}
+.car-r .ib:last-child{margin-right:-10px}
+.car-r b,#qhd #left{margin-left:auto;font:700 14px/1 var(--sans);color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+/* the board: one line that leaves on the left now and then and comes back in from the right, as in a real car. A name too
+   long for the board is read whole on its way out. */
+.car-b{container-type:inline-size;border-radius:6px;overflow:hidden;box-shadow:inset 0 0 0 1px #34363a}
+.car-b p,#ls .car-b p{display:flex;align-items:baseline;gap:8px;width:max-content;min-width:100%;margin:0;padding:0 12px;font-size:16px;line-height:40px;white-space:nowrap}
+.car-b .r{color:var(--led-red);font-size:16px}
+.car-b .z{font-size:22px}
+.car-b :empty{display:none}
+.led-run{animation:led-run 20s 6s linear infinite}
+@keyframes led-run{
+  0%{transform:none}
+  15%{transform:translateX(-100%)}
+  15.01%{transform:translateX(100cqw)}
+  30%,100%{transform:none}}
+/* a wider board: the same speed */
+@media (min-width:600px){
+  .led-run{animation-duration:32s}}
+.rm .car-b p{width:auto}
+.rm .car-b p>:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* the window: 92 px high whatever the width, in a 4 px frame. Its height folds away: the one place height may animate */
+.car-w{height:112px;padding-top:12px;overflow:hidden;transition:height .25s var(--ease),opacity .15s}
+.car-win{position:relative;height:92px;margin:4px;border-radius:14px;overflow:hidden;box-shadow:0 0 0 4px var(--car-f);isolation:isolate}
+.car-win *{position:absolute}
+.car-sky,.car-out,.car-s,.car-x,.car-g{inset:0}
+.car-l{top:0;left:0;width:calc(100% + 716px);height:92px;background:0 0/716px 92px repeat-x;will-change:transform}
+.car-o,.car-m{background:0 0/100% 100% no-repeat}
+.car-o{left:0;will-change:transform}
+.car-t{inset:0;background:0 0/358px 92px repeat-x}
+.car-sun{width:24px;height:24px;border-radius:50%;background:#fff4cf}
+.car-sun.moon{width:13px;height:13px;background:#f4f0dc}
+.car-x.rain,.car-x.storm{background:repeating-linear-gradient(110deg,transparent 0 13px,rgba(255,255,255,.19) 13px 14px)}
+.car-x.fog{background:var(--fog);opacity:.45}
+/* far lightning: one soft glow after a right answer, never a flash */
+.car-x.storm::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 70% 0,#dfe6ff,transparent 65%);opacity:0}
+.car-x.storm.go::after{animation:car-glow 2.4s .6s ease-in-out both}
+@keyframes car-glow{
+  0%,100%{opacity:0}
+  40%{opacity:.4}}
+/* reflections on the glass, and the post in the middle */
+.car-g{background:linear-gradient(115deg,transparent 12%,rgba(255,255,255,.15) 12% 20%,transparent 20% 24%,rgba(255,255,255,.1) 24% 27%,transparent 27%)}
+.car-g::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:6px;margin-left:-3px;background:var(--car-f)}
+/* the platform: roof, floor, two pillars and the name sign on the left; the right half stays free for the station itself */
+.car-pf{left:-30px;right:-30px;top:0;bottom:0;--p:#b9b5aa;--q:#8f8b80}
+.car-pf::before{content:"";position:absolute;inset:0;background:linear-gradient(var(--q) 6px,var(--ln) 6px 8px,transparent 8px calc(100% - 13px),var(--p) calc(100% - 13px) calc(100% - 10px),rgba(255,255,255,.75) calc(100% - 10px) calc(100% - 8px),var(--p) calc(100% - 8px))}
+.car-pf::after{content:"";position:absolute;left:40px;right:36px;top:8px;bottom:13px;border:solid var(--p);border-width:0 8px}
+.car-pf span{left:78px;top:20px;width:max-content;min-width:96px;max-width:108px;padding:3px 8px 6px;border-bottom:4px solid var(--ln);border-radius:3px;background:#fff;color:#24231f;font:400 10px/1.1 var(--sans);text-align:center;text-wrap:balance}
+.car-pf span *{position:static;display:block}
+.car-pf span b{font:900 15px/1.2 var(--tc)}
+/* small movements, played once (.go) */
+.car-m.go{animation-timing-function:ease-in-out;animation-fill-mode:both}
+.car-m.sway{transform-origin:50% 100%}
+.car-m.swing{transform-origin:50% 0}
+.car-m.dip{transform-origin:30% 100%}
+.car-m.pass{transform:translateX(-160px)}
+.rock.go{animation-name:car-rock}
+.sway.go{animation-name:car-sway}
+.rise.go{animation-name:car-rise}
+.swing.go{animation-name:car-swing}
+.dip.go{animation-name:car-dip}
+.blink.go{animation-name:car-blink}
+.turn.go{animation-name:car-turn}
+.glide.go{animation-name:car-glide}
+.glide.again.go{animation-name:car-glide2}
+.pass.go{animation-name:car-pass;animation-timing-function:linear}
+@keyframes car-rock{
+  0%,100%{transform:none}
+  20%,60%{transform:translateY(-.8px) rotate(-1.5deg)}
+  40%,80%{transform:translateY(1px) rotate(1.5deg)}}
+@keyframes car-sway{
+  0%,100%{transform:none}
+  25%,75%{transform:skewX(-2deg)}
+  50%{transform:skewX(2deg)}}
+@keyframes car-rise{
+  0%,100%{transform:none;opacity:1}
+  60%{transform:translateY(-10px);opacity:0}
+  61%{transform:translateY(8px);opacity:0}}
+@keyframes car-swing{
+  0%,100%{transform:none}
+  20%,60%{transform:rotate(-9deg)}
+  40%,80%{transform:rotate(9deg)}}
+@keyframes car-dip{
+  0%,30%,80%,100%{transform:none}
+  45%,65%{transform:rotate(16deg)}}
+@keyframes car-blink{
+  0%,60%,100%{opacity:1}
+  30%{opacity:.25}}
+@keyframes car-turn{
+  to{transform:rotate(30deg)}}
+@keyframes car-glide{
+  to{transform:translate(var(--dx),var(--dy))}}
+@keyframes car-glide2{
+  0%{transform:none;opacity:0}
+  15%{opacity:1}
+  100%{transform:translate(var(--dx),var(--dy))}}
+@keyframes car-pass{
+  to{transform:translateX(860px)}}
+/* the progress: a segment a card, part or question, in the line's colour */
+.car-n{display:flex;gap:4px;height:5px;margin:6px 0 12px;transition:margin .25s var(--ease)}
+.car-n>*{position:relative;flex:1;min-width:0;border-radius:3px;background:var(--car-off)}
+.car-n>.on{background:var(--ln)}
+.car-n>.one{background:linear-gradient(90deg,var(--ln) var(--k),var(--car-off) 0)}
+/* folded, or the window switched off */
+.fold .car-w,.nv .car-w{height:0;opacity:0;padding:0}
+.fold:not(.nv) .car-n{margin-top:10px}
+/* a short phone (an iPhone 13 in Safari): a lower header, and an open hint takes the window's place until the answer,
+   so the answer box stays above the buttons */
+@media (max-width:1023px) and (max-height:760px){
+  .car-r{height:44px}
+  .car-b p,#ls .car-b p{line-height:36px}
+  .car-w{height:108px;padding-top:8px}
+  #qhd{margin-bottom:8px}
+  #quiz:has(:is(#hb,#ip):not(.hid)):has(#fb.hid) .car-w{height:0;opacity:0;padding:0;transition:none}
+}
+/* switched off: a black wall, and the board holds the progress too */
+.car-h.nv{--car:#17181a;--car-off:rgba(255,181,46,.3)}
+.nv .car-r b,#qhd.nv #left,.nv .car-r .ib,#ls .nv .car-r .ib{color:#d8d5cc}
+.nv .car-b p{padding-bottom:16px}
+.nv .car-n{margin:-15px 12px 22px;height:3px;gap:2px;z-index:1;position:relative}
+.nv .car-n>.on{background:#ffb52e}
+.nv .car-n>.one{background:linear-gradient(90deg,#ffb52e var(--k),var(--car-off) 0)}
+/* ⋯ */
+.car-mn{top:calc(max(8px,env(safe-area-inset-top)) + 46px);right:max(8px,calc(50% - 320px));color:var(--ink);font:16px/1.3 var(--sans)}
+.car-mn>*{min-height:44px;padding:8px}
+.car-mn>*+*{border-top:1px solid var(--rule2)}
+.car-mn button{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer}
+.car-mn button[aria-current]{font-weight:700}
+.car-mn button .i{margin-left:auto;color:var(--logo)}
+.car-mn [lang=zh-TW]{font-family:var(--tc)}
+.car-mn small{display:block;font-size:14px;color:var(--mut)}
+#ls .car-wn,.car-wn{margin:0}
+.car-wn a{display:block;padding:12px 0 4px;font-size:14px;color:var(--ln-tx)}

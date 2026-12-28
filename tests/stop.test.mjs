@@ -212,7 +212,7 @@ test("Book 2: a listening side trip, and a review that mixes in Book 1's words",
   const mix = await go("G10");
   assert.equal(mix.length, 15);
   assert.equal(mix.filter((q) => q.w.endsWith("二")).length, 5, JSON.stringify(mix.map((q) => q.w)));
-  assert.match(await page.innerText(".ls-h"), /G10[\s\S]*複習[\s\S]*Book 1, Lessons 1–8/);
+  assert.match(await page.innerText(".ls-h"), /1 \/ 15[\s\S]*中正紀念堂[\s\S]*複習\s*Review/);
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -252,7 +252,7 @@ test("without the books, a review asks the deck's own words; 80% stamps it, less
   assert.equal(new Set(box.map((b) => b[1])).size, 1, "as wide as each other");
   const n = await page.evaluate(() => st.qs.length);
   assert.equal(n, 15);
-  assert.match(await page.innerText(".ls-h"), /R25[\s\S]*關渡 複習[\s\S]*Lessons 1–3/);
+  assert.match(await page.innerText(".ls-h"), /1 \/ 15[\s\S]*關渡[\s\S]*複習\s*Review/);
   assert.ok(await page.evaluate(() => st.qs.every((q) => q.it.k !== "pick" || q.it.o.length === 4)));
   await page.click("#lsnx"); // skipped: not right
   for (let i = 1; i < n; i++) {
@@ -289,7 +289,8 @@ test("the side trip: the tones first, then words with four spellings", async () 
   await page.waitForSelector("#lsnx", { state: "visible" });
   assert.match(await page.innerText("#lsm"), /Four tones[\s\S]*Tones that change/);
   await page.click("#lsnx");
-  assert.match(await page.innerText("#lsm"), /1 of 12\s+Which tones are right\?/);
+  assert.equal(await page.innerText("#lsct"), "1 / 12");
+  assert.match(await page.innerText("#lsm"), /Which tones are right\?/);
   await answer(page, false);
   assert.match(await page.innerText(".ls-fb"), /Not this one/);
   await answer(page);
@@ -315,7 +316,7 @@ test("with the books, a review is the official test; it goes on where it was lef
   assert.equal(await page.evaluate(() => st.said), false, "not counted");
   await page.click("#lsb");
   await stop(page, "R22");
-  assert.match(await page.innerText("#lsm"), /2 of 6/);
+  assert.equal(await page.innerText("#lsct"), "2 / 6");
   for (let i = 1; i < 5; i++) {
     await answer(page, i !== 3);
     await page.click("#lsnx");
@@ -337,7 +338,7 @@ test("a test left after a wrong answer counts it: it goes on with the next quest
   await answer(page, false);
   await page.click("#lsb");
   await stop(page, "R22");
-  assert.match(await page.innerText("#lsm"), /2 of 6/);
+  assert.equal(await page.innerText("#lsct"), "2 / 6");
   assert.deepEqual(await page.evaluate(() => st.miss), [0]);
   for (let i = 1; i < 5; i++) {
     await answer(page);
@@ -357,7 +358,7 @@ test("a long lesson opens by its half: its dialogue, words and grammar; the prac
   const parts = async (half) => {
     await page.evaluate((h) => openLesson("B1L06", "d1", h), half);
     await page.waitForSelector("#lsm h2");
-    return page.evaluate(() => [$("lstag").textContent, ...ls.l.parts.map((p) => p.id.slice(3) + (p.sets ? p.sets.map((s) => s.en).join() : ""))]);
+    return page.evaluate(() => [ls.stop?.code, ...ls.l.parts.map((p) => p.id.slice(3) + (p.sets ? p.sets.map((s) => s.en).join() : ""))]);
   };
   assert.deepEqual(await parts(1), ["R21", "t1", "v1", "gFirst"]);
   assert.deepEqual(await parts(2), ["R20", "t2", "v2", "t3", "v3", "gSecond", "wWork"]);

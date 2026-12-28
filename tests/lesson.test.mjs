@@ -107,7 +107,7 @@ async function open(sub, allow = true, device = PHONE) {
   }
   return o;
 }
-const part = (page) => page.innerText("#lsn [aria-current]");
+const part = (page) => page.evaluate(() => ls.l.parts[ls.at]?.zh ?? "");
 const item = (page, id) => page.locator(`[data-id="${id}"]`);
 
 test("not allowed: no Lesson button, and it can't be opened", async () => {

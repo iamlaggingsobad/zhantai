@@ -66,6 +66,8 @@ test("More help adds only what the question doesn't show, and the answer box sta
   assert.ok(ip.includes("李明"), "the half-blanked hanzi: " + ip);
   assert.ok(!ip.includes("a man from Taiwan"), "the English is on the question already: " + ip);
   assert.ok(!ip.includes("是來自台灣"), "so is the example: " + ip);
+  // fonts in, small movements done (the LED board's never ends)
+  await page.evaluate(() => Promise.all([document.fonts.ready, ...document.getAnimations().filter((x) => x.effect.getTiming().iterations !== Infinity).map((x) => x.finished.catch(() => {}))]));
   await page.evaluate(() => window.scrollTo(0, 0));
   const box = await page.locator("#ansbox input").boundingBox();
   const vh = await page.evaluate(() => innerHeight);
@@ -81,6 +83,8 @@ test("the hint shows right under the answer box, on screen on an iPhone-sized sc
   await seed(page, { cards, local: { si: "0", aa: "0", rb: "0" } });
   await startSession(page, "h");
   await page.click("#hint");
+  // fonts in, small movements done (the LED board's never ends)
+  await page.evaluate(() => Promise.all([document.fonts.ready, ...document.getAnimations().filter((x) => x.effect.getTiming().iterations !== Infinity).map((x) => x.finished.catch(() => {}))]));
   await page.evaluate(() => window.scrollTo(0, 0));
   const hb = await page.locator("#hb").boundingBox();
   const bar = await page.evaluate(() => Math.min(innerHeight, ...["#hint", "#go"].map((s) => document.querySelector(s).getBoundingClientRect().top)));

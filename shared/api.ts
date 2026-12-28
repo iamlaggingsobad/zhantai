@@ -226,6 +226,11 @@ export interface OkResult {
   ok: true;
 }
 
+/** GET /weather: the sky over Taipei now */
+export interface WeatherResult {
+  sky: "clear" | "cloudy" | "rain" | "storm" | "fog";
+}
+
 /** What every route answers when it refuses a request. */
 export interface ErrorResult {
   error: string;

@@ -159,9 +159,10 @@ async function openStop(code: string, did: string) {
   }
   Object.assign(ls, { g: "", did, half: undefined, test: stSaid, l: { book: li + 1, n: 0, zh: "", en: "", words: {}, parts: [] }, cards: new Map(d.cards.map(c => [c.h, c])) });
   $("ls").style.cssText = `--ln:${lnFill(li)};--ln-tx:${lnText(li)};--on-ln:${lnOn(li)}`;
-  $("lstag").textContent = code;
-  $("lst1").textContent = sp.zh + " " + stopKind(p).zh;
-  $("lst2").textContent = `${stopKind(p).en} · ${stopSpan(p)}`;
+  ls.stop = sp;
+  ls.zh = sp.zh + " " + stopKind(p).zh;
+  ls.en = `${stopKind(p).en} · ${stopSpan(p)}`;
+  stRide(0, 0);
   $("lsn").replaceChildren();
   $("lsnx").classList.add("hid");
   $("lsnx").classList.remove("ls-skip");
@@ -223,6 +224,13 @@ function stVoice() {
   return !!vs && (!vs.length || vs.some(v => /^zh[-_](?!HK)/i.test(v.lang)));
 }
 
+/** the header: question at of n; done: this one was right, so the train goes on */
+function stRide(at: number, n: number, done = false) {
+  const k = stopKind(ls.stop!.plan!);
+  lsRide(k.zh, k.en, at, n, done);
+  carSegs($("lsn"), n ? Math.min(at + 1, n) : 0, n);
+}
+
 function stDraw() {
   const { qs, at } = st!;
   const q = qs[at];
@@ -231,11 +239,8 @@ function stDraw() {
   lsHush();
   lsVoiceOff();
   lsShut();
-  const bar = lsEl("div", "ls-pg", lsEl("i", ""));
-  bar.setAttribute("aria-hidden", "true");
-  (bar.firstChild as HTMLElement).style.width = 100 * at / qs.length + "%";
-  $("lsn").replaceChildren(bar);
-  const box = lsEl("div", "ls-w ls-one", lsEl("p", "ls-no", `${at + 1} of ${qs.length}`), lsEl("h2", "ls-qh", ...zhRuns(q.ask || "")));
+  stRide(at, qs.length);
+  const box = lsEl("div", "ls-w ls-one", lsEl("h2", "ls-qh", ...zhRuns(q.ask || "")));
   if (q.hear) {
     const t = lsTurns(q.hear);
     const b = lsBtn("btn2 ls-hear", "", () => void lsSay(t));
@@ -264,6 +269,8 @@ function stSaid(ok: boolean) {
   st.said = true;
   if (!ok) {
     st.miss.push(st.at);
+  } else {
+    stRide(st.at, st.qs.length, true);
   }
   stKeep();
   document.querySelector("#ls .ls-said")?.classList.remove("hid");
@@ -339,7 +346,7 @@ function stDone() {
     });
   }
   box.append(lsBtn("btn2 ls-q", pass ? "Do it again" : "Try again", () => void openStop(code, ls.did)));
-  $("lsn").replaceChildren();
+  stRide(qs.length, qs.length);
   $("lsm").replaceChildren(box);
   $("lsm").scrollTop = 0;
   $("lsnx").classList.remove("hid", "ls-skip");

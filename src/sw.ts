@@ -172,7 +172,7 @@ self.addEventListener("fetch", (e: FetchEvent) => {
     }))));
     return;
   }
-  const lib = /\/(vendor|icons)\//.test(u.pathname);
+  const lib = /\/(vendor|icons|train)\//.test(u.pathname);
   if (r.mode === "navigate" || (/\.(js|css|json)$/.test(u.pathname) && !lib)) {
     e.respondWith(networkFirst(e, r));
     return;

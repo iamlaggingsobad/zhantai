@@ -23,12 +23,9 @@ async function ride(deck, opts = {}) {
 
 test("the header names the line's station and counts the cards; the card asks for the pinyin of the word", async () => {
   const { page, context, errors } = await ride(cards.slice(0, 3));
-  assert.match(await page.innerText("#qto"), /Toward\s*往\s*淡水\s*Tamsui/, "Book 1 lesson 1 is 淡水");
-  assert.equal(await page.isVisible("#qbdg"), false, "the station's tag replaces the badge");
+  assert.match(await page.innerText("#carled"), /下一站\s*淡水\s*Tamsui/, "Book 1 lesson 1 is 淡水");
   assert.equal(await page.innerText("#left"), "1 / 3");
-  assert.match(await page.innerText("#qtz"), /R\s*28/, "the track ends at the station's tag");
-  assert.equal(await page.innerText("#qta"), "紅", "the first station starts from the line's square");
-  assert.equal(await page.innerText("#qttn"), "淡水 Tamsui");
+  assert.deepEqual([await page.locator("#qsg i").count(), await page.locator("#qsg i.on").count()], [3, 1]);
   const h = await page.evaluate(() => cur.c.h);
   assert.equal(await page.innerText("label.qask"), "Pinyin for " + h);
   assert.match(await page.innerText("#qtip"), /tone as a number/);

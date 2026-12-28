@@ -31,6 +31,9 @@ async function appBack() {
     setBack();
     return true;
   }
+  if (carMenuShut()) {
+    return true;
+  }
   if (rideOpen()) {
     closeRide();
     return true;

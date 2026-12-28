@@ -19,6 +19,7 @@
      GET    /books           the book pages this account may read (see books.ts)
      POST   /books/join      an invite link lets this account read them
      GET    /books/pages     some of those pages (?keys=…)
+     GET    /weather         the sky over Taipei now (no sign-in; see weather.ts)
      POST   /errors          an error report from the app (no sign-in needed; see errors.ts)
      POST   /feedback        a message from Settings › Send feedback (no sign-in needed; see feedback.ts)
    Too many requests in a minute get 429 with Retry-After (see signedIn below).                                                  */
@@ -33,6 +34,7 @@ import { sendFeedback } from "./feedback";
 import { Env, HttpError, clientIp, corsHeaders, json, rateLimit, withHeaders } from "./http";
 import { pullReviews } from "./reviews";
 import { pull, push } from "./sync";
+import { weather } from "./weather";
 
 export type { Env };
 
@@ -107,6 +109,9 @@ async function route(req: Request, env: Env): Promise<Response> {
     case "GET /art":
       await rateLimit(env.IP_LIMIT, `ip:${clientIp(req)}`);
       return artList(url, env);
+    case "GET /weather":
+      await rateLimit(env.IP_LIMIT, `ip:${clientIp(req)}`);
+      return weather();
     case "POST /errors":
       await rateLimit(env.ERROR_LIMIT, `ip:${clientIp(req)}`);
       return reportErrors(req, env);
@@ -136,7 +141,7 @@ async function countFail(req: Request, env: Env, status: number): Promise<void> 
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
-    const cors = corsHeaders(req.headers.get("Origin"), env, /^\/(errors|feedback)\/*$/.test(new URL(req.url).pathname));
+    const cors = corsHeaders(req.headers.get("Origin"), env, /^\/(errors|feedback|weather)\/*$/.test(new URL(req.url).pathname));
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     try {
       return withHeaders(await route(req, env), cors);

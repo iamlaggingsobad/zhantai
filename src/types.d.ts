@@ -9,6 +9,7 @@ type SyncDay = import("../shared/api").SyncDay;
 type SyncStamp = import("../shared/api").SyncStamp;
 type SyncReview = import("../shared/api").SyncReview;
 type PushBody = import("../shared/api").PushBody;
+type WeatherResult = import("../shared/api").WeatherResult;
 type PushResult = import("../shared/api").PushResult;
 type PullResult = import("../shared/api").PullResult;
 type ReviewsResult = import("../shared/api").ReviewsResult;
@@ -182,6 +183,8 @@ interface Sess {
   cl?: boolean;
   /** cards dealt so far this session (the practice screen's "7 / 17") */
   k?: number;
+  /** where it rides to: its lesson and station, all its stops, which ride it is (quiz.ts) */
+  to?: { g: string; s: MetroStop | null; all: number; no: number };
   /** cards that count as new this session (s: the session it belongs to) */
   newSet?: Set<number> & { s?: Sess };
 }

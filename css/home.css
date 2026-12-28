@@ -341,12 +341,10 @@ html.rm .idc>.cd-f,html.rm .idc>.cd-b{transition:none}
 .tag.big.solo b{font-size:18px}
 .z2{letter-spacing:-.04em}
 .tix-l .tix-z.z2{font-size:13px}
-.qbdg.nonum span.z2{font-size:10px}
 .ln-bd.z2{font-size:11px}
 .bk-sq.z2{font-size:10.5px}
 .bkhd .bk-sq.z2{font-size:12px}
 .fin-bd span.z2{font-size:10px}
-.qtrack .lsq.z2{font-size:10px}
 /* station names: the Chinese never wraps (a long one is shrunk by --sz, see stopSize), the English moves under it */
 .st-nm{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:6px;min-width:0}
 .st-nm .st-zh{font:700 calc(19px * var(--sz,1))/1.25 var(--tc);white-space:nowrap}

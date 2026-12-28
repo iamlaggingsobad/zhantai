@@ -63,7 +63,7 @@ test("Depart rides the warm-up, the lesson part and its words; then today is don
   assert.equal(await page.innerText("#dgo"), "Next: Dialogue 1");
   await page.click("#dgo");
   await page.waitForSelector("#lsm h2");
-  assert.equal(await page.innerText("#lsn [aria-current]"), "對話一");
+  assert.equal(await page.getAttribute("#lsn [aria-current]", "aria-label"), "對話一 Dialogue 1");
   assert.equal(await page.innerText("#lsnx"), "Next: New words 1");
   await page.click("#lsnx");
   await page.waitForFunction(() => cur_() === "quiz" && cur);
@@ -77,7 +77,7 @@ test("Depart rides the warm-up, the lesson part and its words; then today is don
   assert.equal(await page.innerText("#tdx"), "Ride on: Dialogue 2");
   await page.click("#tdx");
   await page.waitForSelector("#lsm h2");
-  assert.equal(await page.innerText("#lsn [aria-current]"), "對話二");
+  assert.equal(await page.getAttribute("#lsn [aria-current]", "aria-label"), "對話二 Dialogue 2");
   assert.deepEqual(errors, []);
 });
 

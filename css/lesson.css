@@ -5,23 +5,11 @@
 #ls [lang=zh-TW]{font-family:var(--tc)}
 #ls p{margin:0 0 var(--p2)}
 .ls-w{width:100%;max-width:640px;margin:0 auto}
-.ls-h{padding:calc(env(safe-area-inset-top) + var(--p2)) var(--p4) var(--p1);background:color-mix(in srgb,var(--ln) var(--bandk),var(--paper));border-bottom:4px solid var(--ln)}
-.ls-h>.ls-w:first-child{display:flex;align-items:center;gap:var(--p2)}
-#ls .ls-h .ib{border:0;background:none;color:var(--ink);margin-left:calc(var(--p3)*-1)}
-.ls-tag{flex:none;padding:var(--p1) var(--p2);border-radius:4px;background:var(--ln);color:var(--on-ln);font:700 var(--f2)/1.25 var(--sans)}
-.ls-t{min-width:0}
-.ls-t b{display:block;font-weight:900;font-size:var(--f4);line-height:1.25}
-.ls-t small{display:block;font-size:var(--f2);color:var(--mut)}
-/* the parts as stops on the line */
-.ls-n{display:flex;margin-top:var(--p2)}
-.ls-n button{position:relative;display:flex;flex-direction:column;align-items:center;flex:1;min-width:0;min-height:48px;padding:0;border:0;background:none;color:var(--mut);font:700 var(--f2)/1.25 var(--tc);cursor:pointer}
-/* pressed: the line stays whole */
-.ls-n button:active{transform:none;border-radius:var(--r);background:color-mix(in srgb,var(--ln) 18%,transparent)}
-.ls-n button::before{content:"";position:relative;z-index:1;display:block;width:16px;height:16px;margin:0 auto var(--p1);border:3px solid var(--ln);border-radius:50%;background:var(--paper)}
-.ls-n button+button::after{content:"";position:absolute;top:6px;right:50%;width:100%;height:4px;background:var(--ln)}
-.ls-n .ls-dn::before{background:var(--ln)}
-.ls-n [aria-current]{color:var(--ink)}
-.ls-n [aria-current]::before{box-shadow:0 0 0 4px color-mix(in srgb,var(--ln) 35%,transparent)}
+.ls-h{padding:env(safe-area-inset-top) var(--p4) 0}
+#ls .ls-h .ib{color:var(--ink)}
+/* a part is a thin segment under the window; the finger gets 44 px, up over the glass */
+.ls-h .car-n button{padding:0;border:0;cursor:pointer}
+.ls-h .car-n button::before{content:"";position:absolute;inset:-34px -2px -5px}
 .ls-m{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:var(--p4) var(--p4) 32px}
 .ls-f{position:relative;padding:var(--p3) var(--p4) calc(env(safe-area-inset-bottom) + var(--p3));border-top:1px solid var(--rule)}
 .ls-f .btn{width:100%;max-width:640px;margin:0 auto}
@@ -91,9 +79,6 @@ textarea.ls-in{min-height:112px;resize:vertical}
 .ls-sr b{font-size:var(--f6);line-height:1.25}
 .ls-x{margin-left:auto}
 /* a stop's test: one question at a time (src/stop.ts) */
-.ls-pg{height:8px;margin:var(--p1) 0 var(--p2);border-radius:4px;background:color-mix(in srgb,var(--ln) 20%,var(--paper));overflow:hidden;flex:1}
-.ls-pg i{display:block;height:100%;background:var(--ln)}
-#ls .ls-no{margin:0;font-size:var(--f2);color:var(--mut);font-variant-numeric:tabular-nums}
 .ls-qh{margin:0 0 var(--p3);font-weight:900;font-size:var(--f5);line-height:1.25}
 /* a test's answers: one per row, easy to tap; pictures and words to put in order stay side by side */
 .ls-one .ls-pk{flex-direction:column}

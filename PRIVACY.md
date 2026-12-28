@@ -13,6 +13,9 @@ the error message, the file and line, the app version and the browser's name (li
 includes your progress, decks, answers, account or anything that identifies you or your device, and email addresses
 or codes in the message are removed first. Reports are kept for at most 90 days.
 
+**Weather in the train window**: the app asks its own server for the weather over Taipei, the same for everyone. The
+server gets it from Open-Meteo.com, which never hears from your device. Your location is never asked for.
+
 **Microphone**: only used when you press Record on a speaking question. The recording is kept in memory on your
 device so you can play it back, is never sent anywhere, and is gone when you move on.
 
