@@ -64,6 +64,11 @@ for (const id of ["ap", "rf", "sx"] as const) {
   $(id).checked = LS.get(id, "1") === "1";
   $(id).onchange = () => LS.set(id, $(id).checked ? "1" : "0");
 }
+/* these were read only when a line's page opened, so Settings opened before that showed them all at their defaults */
+for (const [id, def] of [["ln", "1"], ["si", "1"], ["aa", "1"], ["sb", "1"], ["rb", "1"], ["pk", "0"]] as const) {
+  $(id).checked = LS.get(id, def) === "1";
+}
+syncLn();
 $("pk").onchange = () => LS.set("pk", $("pk").checked ? "1" : "0");
 $("aa").onchange = () => LS.set("aa", $("aa").checked ? "1" : "0");
 $("rb").onchange = () => LS.set("rb", $("rb").checked ? "1" : "0");
