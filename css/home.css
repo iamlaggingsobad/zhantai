@@ -173,6 +173,8 @@ html.rm .idc>.cd-f,html.rm .idc>.cd-b{transition:none}
 .rl-t [lang]{font-family:var(--tc);font-weight:700}
 .rl-m{line-height:24px}
 .rl-e{align-items:center;font-size:16px}
+.rd-why{margin:0;font-size:14px;color:var(--mut)}
+.rd-why .lnk{min-height:36px;text-decoration:underline;text-underline-offset:3px}
 #allbtn{min-height:48px}
 /* a phone: Depart never slides under the tabs, whatever the height or the slips above (.td-r makes no box, so it can stick
    anywhere in .td) */

@@ -370,7 +370,7 @@ async function home(to?: "trip") {
   /* no book yet: one column, so the welcome sits in the middle of a computer's screen */
   $("td").classList.toggle("td-0", !ds.length);
   if (!ds.length) {
-    (["idc", "tkln", "tdl", "allbtn", "tdwd", "tdmp"] as const).forEach(id => $(id).classList.add("hid"));
+    (["idc", "tkln", "tdl", "rdwhy", "allbtn", "tdwd", "tdmp"] as const).forEach(id => $(id).classList.add("hid"));
     $("home").removeAttribute("style");
     ["--ln", "--ln-tx", "--on-ln", "--ln-soft", "--bt", "--on-bt"].forEach(k => document.documentElement.style.removeProperty(k));
     LS.set("rideln", "");

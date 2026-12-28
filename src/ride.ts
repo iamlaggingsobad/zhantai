@@ -29,6 +29,8 @@ interface Ride {
   on: boolean;
 }
 let ride: Ride | null = null;
+/** the last lesson asked for didn't come */
+let rideMiss = false;
 
 /** the answer mode a book was last ridden in */
 const rideMode = (d: Deck) => {
@@ -50,6 +52,7 @@ async function rideLeft(d: Deck, p: Prog, g: string) {
     l = JSON.parse(await (await lsPage(`b${+b}m`, +n)).text()) as Lesson;
   }
   catch (e) {
+    rideMiss = true;
     return null;
   }
   const halves: (1 | 2 | undefined)[] = lineStops(+b - 1).some(s => s.lesson === +n && s.plan?.half) ? [1, 2] : [undefined];
@@ -95,6 +98,7 @@ async function planRide(due: { id: string; due: number }[], d: Deck, p: Prog, ca
     stops.push({ k: "warm", zh: "暖身", en: "Warm-up", sub: plural(n, "word") + " to review", min: rideMin(n, 0), ids: due.map(x => x.id) });
   }
   const nx = nextNew(d, p, LS.get("mode", "h"));
+  rideMiss = false;
   const most = Math.min(+LS.get("nn@" + d.id, LS.get("nn", "10")) || 10, cap);
   const les = await rideLesson(d, p, nx?.g || "");
   const words = (ws: string[] | undefined, k: number, v?: LsPart) => {
@@ -197,6 +201,25 @@ async function rideDone(): Promise<Stamp[]> {
 /* ---------- drawing it on Home ---------- */
 const RIDE_IC = { warm: "refresh", part: "book", words: "keys" };
 
+/** why today's ride leaves the lesson out, and whether signing in may help; "": it doesn't, or that isn't known yet */
+function rideWhy(g: string): [string, boolean] {
+  const m = /^B(\d+)L\d+$/.exec(g);
+  if (!m) {
+    return ["", false];
+  }
+  if (lsHas(g)) {
+    return [rideMiss ? (navigator.onLine ? "The lesson didn’t load" : "You’re offline and the lesson isn’t on this device") + ", so this ride is words only." : "", false];
+  }
+  if (bpWho()) {
+    // signed in: said once the server has listed this account's books
+    return [LS.get("books", "") && !bpVols()[`b${+m[1]}m`] ? "Lessons are for invited accounts and this one isn’t, so this ride is words only." : "", false];
+  }
+  if (/^wip-/.test(location.hostname)) {
+    return ["This test link has no sign-in, so no lessons: this ride is words only.", false];
+  }
+  return clOn() ? ["Lessons need an invited account. Until you sign in, this ride is words only.", true] : ["", false];
+}
+
 /** the lesson, its stops down the line and Depart. done: today's ride is over, or there is nothing to ride */
 function drawRide(d: Deck, li: number, done: boolean) {
   const r = ride!;
@@ -236,6 +259,18 @@ function drawRide(d: Deck, li: number, done: boolean) {
   end.innerHTML = '<span class="rl-d" aria-hidden="true">' + ic("check") + '</span><span class="rl-t"><span><span lang="zh-TW">終點</span> Done for today</span></span>';
   ol.append(end);
   ol.classList.toggle("hid", done);
+  const [why, sign] = done || r.en ? ["", false] : rideWhy(r.g);
+  const n = $("rdwhy");
+  n.replaceChildren(why);
+  if (sign) {
+    const s = document.createElement("button");
+    s.type = "button";
+    s.className = "lnk";
+    s.textContent = "Sign in";
+    s.onclick = () => openSettings("sync");
+    n.append(" ", s);
+  }
+  n.classList.toggle("hid", !why);
   const b = $("allbtn");
   departText(b, sp ? sp.zh : "");
   b.onclick = () => void depart();

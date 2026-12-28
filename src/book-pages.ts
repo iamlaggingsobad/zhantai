@@ -124,7 +124,7 @@ async function bpSync() {
       // signed out, or someone else signed in, while it was asked
       return;
     }
-    const had = LS.get("books", "{}");
+    const had = LS.get("books", "");
     LS.set("books", JSON.stringify(vols));
     if (await caches.has(BP_CACHE)) {
       const c = await caches.open(BP_CACHE);

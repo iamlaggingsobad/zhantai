@@ -130,3 +130,29 @@ test("a lesson that can't be loaded: the ride keeps to words", async () => {
   assert.deepEqual(await stops(page), ["生詞 New words"]);
   assert.deepEqual(errors, []);
 });
+
+test("a ride without the lesson says why, with Sign in where that helps", async () => {
+  const { page, errors } = await open();
+  assert.equal(await page.isVisible("#rdwhy"), false, "the lesson is there");
+  const why = () => page.evaluate(async () => {
+    await home();
+    return $("rdwhy").classList.contains("hid") ? "" : $("rdwhy").innerText;
+  });
+  await page.evaluate(() => {
+    window.bpVols = () => ({});
+    CL.api = "http://accounts.invalid";
+  });
+  assert.match(await why(), /Until you sign in, this ride is words only\. Sign in$/);
+  await page.click("#rdwhy button");
+  await page.waitForSelector("#sp-sync", { state: "visible" });
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => {
+    localStorage.setItem("clTok", "token");
+    localStorage.removeItem("books");
+  });
+  assert.equal(await why(), "", "not known until the server has listed the books");
+  await page.evaluate(() => localStorage.setItem("books", "{}"));
+  assert.match(await why(), /this one isn’t/);
+  assert.equal(await page.isVisible("#rdwhy button"), false);
+  assert.deepEqual(errors, []);
+});
