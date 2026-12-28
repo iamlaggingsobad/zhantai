@@ -26,6 +26,8 @@ interface TurnOpts {
   slide: HTMLElement;
   /** corners and outer edges fold over */
   fold?: boolean;
+  /** a turn has ended, wherever it was heading */
+  done?: () => void;
 }
 type Pt = [x: number, y: number];
 /** a page folding over. Points are measured from the spine outward and from the page's top */
@@ -123,6 +125,7 @@ function pageTurn(box: HTMLElement, opts: TurnOpts) {
       const v = r.on ? r.to : r.from;
       drop();
       place(v);
+      opts.done?.();
     }
   };
   const show = (v: TurnView) => {

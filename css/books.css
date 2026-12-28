@@ -34,8 +34,22 @@
 .bp-s.hl .bp-c{cursor:crosshair}
 .bp-s.hl .bp-m{cursor:pointer}
 .bp-s.lens .bp-c{cursor:none}
-.bp-z{position:fixed;left:0;top:0;width:340px;height:190px;border:2px solid var(--ink);border-radius:14px;background:#fff no-repeat;box-shadow:var(--sh);pointer-events:none}
+.bp-z{position:fixed;z-index:4;left:0;top:0;width:340px;height:190px;border:2px solid var(--ink);border-radius:14px;background:#fff no-repeat;box-shadow:var(--sh);pointer-events:none}
 .bp-s.zoomed .bp-p{overscroll-behavior-x:contain}
+/* the page turn (book-pages.ts): a swipe turns the page, so the pages don't slide under the finger */
+.bp-s.flip:not(.zoomed,.hl,.lens){overflow-x:hidden;touch-action:pan-y}
+/* the turning layer: copies of the pages over them, as the stamp book turns (page-turn.css) with no boards or page edges,
+   so it looks just like the pages before and after */
+#bp>.bp-tn{position:absolute;z-index:2;pointer-events:none;--pt-e:0px;--pt-b:0px;--pt-paper:var(--paper);--pt-line:var(--rule);--pt-board:var(--paper)}
+#bp>.bp-tn[hidden]{display:none}
+.bp-tn>:is(.pt-bd,.pt-ed){display:none}
+/* a side of the spread with no page is paper, as it is on the pages under it */
+.bp-tn>.pt-pg{background:var(--paper)}
+/* the leaf rises a little as it turns: it goes under the bars, not over them */
+#bp>:is(.bp-h,.bp-f){position:relative;z-index:3;background:var(--paper)}
+.bp-tn .bp-c img{display:block;width:100%;height:100%;background:#fff}
+.bp-tn .bp-c p{margin:0;padding:0 24px;color:var(--mut);text-align:center}
+.bp-tn .bp-c.wait{display:grid;align-content:center;justify-items:center}
 .bp-f{display:flex;align-items:center;justify-content:center;gap:var(--bp-2);padding:var(--bp-1) var(--bp-2) calc(env(safe-area-inset-bottom) + var(--bp-1));border-top:1px solid var(--rule)}
 .bp-n{min-width:72px;height:44px;padding:0 var(--bp-1);border:0;border-radius:var(--bp-r);background:none;color:var(--ink);cursor:pointer;font:700 1rem/1.25 var(--sans);font-variant-numeric:tabular-nums}
 .bp-f .bp-g{width:16px}

@@ -390,3 +390,68 @@ test("the sandbox on Next asks with the device's unlock token, not with an accou
   assert.ok(asked.includes("Sandbox " + key), String(asked));
   await o.context.close();
 });
+
+test("the page turn: a page turns like paper over the pages and gets out of the way; a swipe turns it; off in Settings or with Reduce motion", async () => {
+  const { page, context, errors } = await signedIn("turner", true, { device: PHONE });
+  await page.click("#bpgo");
+  await shown(page);
+  const tap = (id) => page.evaluate((id) => {
+    $(id).click();
+    return [!bpTnBox.hidden, bpTnBox.querySelectorAll(".pt-lf").length];
+  }, id);
+  const gone = () => page.waitForFunction(() => bpTnBox.hidden && !bpTnBox.querySelector(".pt-lf"));
+  assert.equal(await page.isVisible(".bp-tn"), false);
+  assert.deepEqual(await tap("bpx"), [true, 1], "a leaf turns over the pages");
+  assert.equal(await count(page), "2 / 8", "the number changes at once");
+  await gone();
+  assert.equal(await page.evaluate(() => $("bps").scrollLeft), await page.evaluate(() => $("bps").clientWidth), "the page under it is already there");
+  // back while it turns: the same leaf goes back
+  await page.evaluate(() => {
+    $("bpx").click();
+    $("bpp").click();
+  });
+  assert.equal(await count(page), "2 / 8");
+  await gone();
+
+  // a swipe turns the page; up and down doesn't
+  const swipe = (dx, dy = 0) => page.evaluate(([dx, dy]) => {
+    const r = $("bps").getBoundingClientRect();
+    const at = (type, x, y) => $("bps").dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, isPrimary: true, pointerType: "touch", clientX: x, clientY: y }));
+    at("pointerdown", r.left + r.width / 2, r.top + 200);
+    at("pointerup", r.left + r.width / 2 + dx, r.top + 200 + dy);
+  }, [dx, dy]);
+  await swipe(-150);
+  assert.equal(await count(page), "3 / 8");
+  await gone();
+  await swipe(20, 200);
+  assert.equal(await count(page), "3 / 8", "scrolling down isn't a turn");
+  await swipe(150);
+  assert.equal(await count(page), "2 / 8");
+  await gone();
+
+  // the highlighter's drag marks; it doesn't turn
+  await page.click("#bph");
+  await swipe(-150);
+  assert.equal(await count(page), "2 / 8");
+  await page.click("#bph");
+  // zoomed, the page slides as it is panned
+  await page.click("#bpzi");
+  assert.deepEqual(await tap("bpx"), [false, 0]);
+  await page.click("#bpzo");
+
+  await page.evaluate(() => openSettings());
+  assert.equal(await page.isVisible("#bpflr"), true, "Settings has the switch where the books can be read");
+  await page.click("#bpflr");
+  assert.equal(await page.evaluate(() => localStorage.getItem("bpFlip")), "0");
+  await page.evaluate(() => closeSettings());
+  assert.deepEqual(await tap("bpx"), [false, 0], "off: the page slides as before");
+  assert.equal(await page.evaluate(() => $("bps").classList.contains("flip")), false);
+  await page.evaluate(() => {
+    localStorage.removeItem("bpFlip");
+    localStorage.setItem("motion", "less");
+    paintMotion();
+  });
+  assert.deepEqual(await tap("bpp"), [false, 0], "Reduce motion: the page just changes");
+  assert.deepEqual(errors, []);
+  await context.close();
+});

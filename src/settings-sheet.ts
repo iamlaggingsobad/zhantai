@@ -152,6 +152,8 @@ function paintSettings() {
   paintAcct();
   paintBackup();
   paintChanges();
+  /* Page turn: only where the book pages can be read (book-pages.ts) */
+  $("bpflr").classList.toggle("hid", !Object.keys(bpVols()).length);
   /* the preview's strip, chips and yellow can be hidden to see it as the live app looks (preview.ts) */
   $("setpv").classList.toggle("hid", !PREVIEW);
   $("setpv").lastChild!.textContent = pvLook() ? "Hide preview strip" : "Show preview strip";

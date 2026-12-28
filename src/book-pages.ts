@@ -204,6 +204,7 @@ function openPages(g: string, at?: { kind: "t" | "w"; page: number }) {
 }
 
 function closePages() {
+  bpTnEnd();
   bp.run++;
   bpDrop();
   bpTool("");
@@ -287,6 +288,8 @@ function bpOpen(i: number, k?: number) {
 
 /** the views of the section, one or two pages each, at the page in view */
 function bpLay() {
+  bpTnEnd();
+  $("bps").classList.toggle("flip", bpFlip());
   bp.two = bpTwo();
   bp.slides = bpSlides();
   const len = bp.slides.flat().filter(k => k >= 0).length;
@@ -449,6 +452,11 @@ function bpGo(i: number, anim = true) {
   if (!d) {
     return;
   }
+  // the next or the page before turns like paper; underneath, the pages are already there
+  if (anim && Math.abs(i - bpSl()) === 1 && bpTurns()) {
+    bpTurn(i);
+    anim = false;
+  }
   box.scrollTo({ left: d.offsetLeft, behavior: anim && !lessMotion() ? "smooth" : "instant" });
   d.scrollTo(0, 0);
   bpSeen(i);
@@ -476,6 +484,7 @@ async function bpAsk() {
 
 /** zoom z, keeping the point (x, y) of the page box under the finger; the middle without one */
 function bpZoom(z: number, x?: number, y?: number, fit = false) {
+  bpTnEnd();
   const box = $("bps");
   const d = box.children[bpSl()] as HTMLElement | undefined;
   const was = bp.zoom;
@@ -519,6 +528,7 @@ function bpScroll(dir: 1 | -1) {
 
 /* ---- tools: the magnifier and the highlighter, one at a time ---- */
 function bpTool(t: typeof bp.tool) {
+  bpTnEnd();
   bp.tool = bp.tool === t ? "" : t;
   $("bps").classList.toggle("lens", bp.tool === "lens");
   $("bps").classList.toggle("hl", bp.tool === "hl");
@@ -652,6 +662,122 @@ function bpMarkAt(m: HTMLElement, b: BpBox) {
   box.addEventListener("pointerleave", () => $("bpz").classList.add("hid"));
 }
 
+/* ---- the page turn (2026-12-28): the next page or the one before turns like paper, as in the stamp book (page-turn.ts,
+   the quick turn: no fold). It plays on a layer over the pages, with copies of them, so zoom, the highlighter, the
+   magnifier and two pages work on the real pages as before. Only at zoom 1 (a zoomed page slides, as it is panned).
+   Off in Settings › Page turn, or with Reduce motion: the pages slide or change as before ---- */
+const bpFlip = () => LS.get("bpFlip", "") !== "0";
+const bpTurns = () => bpFlip() && !lessMotion() && bp.zoom === 1;
+const bpTnBox = document.createElement("div");
+bpTnBox.className = "bp-tn";
+bpTnBox.hidden = true;
+bpTnBox.setAttribute("aria-hidden", "true");
+$("bp").append(bpTnBox);
+const bpTn = pageTurn(bpTnBox, {
+  two: () => bp.two,
+  // the layer takes no finger: swipes and taps reach the pages under it
+  near: () => null,
+  moved: () => undefined,
+  slide: bpTnBox,
+  done: () => {
+    bpTnBox.hidden = true;
+  },
+});
+/** the turn ends at once, where it was heading */
+const bpTnEnd = () => {
+  bpTn.settle();
+  bpTnBox.hidden = true;
+};
+/** a view's pages, copied for the turning layer */
+function bpTnView(i: number): TurnView {
+  const cell = (c: Element | undefined) => {
+    if (!(c instanceof HTMLElement) || !c.dataset.k) {
+      return null;
+    }
+    const n = c.cloneNode(true) as HTMLElement;
+    n.removeAttribute("role");
+    n.removeAttribute("aria-label");
+    return n;
+  };
+  const [a, b] = [...$("bps").children[i].children];
+  const key = `${bp.kind}${bp.sec}:${i}`;
+  return bp.two ? { key, left: cell(a), right: cell(b) ?? undefined } : { key, right: cell(a) ?? undefined };
+}
+/** turn from the view in sight to view i, next to it */
+function bpTurn(i: number) {
+  const was = bpSl();
+  if (bpTnBox.hidden) {
+    // the layer lies exactly over the pages in sight
+    const d = $("bps").children[was] as HTMLElement;
+    const rs = [...d.children].map(c => c.getBoundingClientRect());
+    const o = $("bp").getBoundingClientRect();
+    const l = Math.min(...rs.map(r => r.left)), t = Math.min(...rs.map(r => r.top));
+    const w = Math.max(...rs.map(r => r.right)) - l, h = Math.max(...rs.map(r => r.bottom)) - t;
+    if (w < 1 || h < 1) {
+      return;
+    }
+    Object.assign(bpTnBox.style, { left: l - o.left + "px", top: t - o.top + "px", width: w + "px", height: h + "px" });
+    bpTnBox.hidden = false;
+    bpTn.show(bpTnView(was));
+  }
+  bpTn.turn(bpTnView(i), i > was ? 1 : -1);
+}
+/* with the page turn on, a swipe at zoom 1 turns the page instead of sliding it; a trackpad's sideways scroll too */
+{
+  const box = $("bps");
+  const free = () => box.classList.contains("flip") && bp.zoom === 1 && !bp.tool;
+  let sw: { id: number; x: number; y: number; t: number } | null = null;
+  box.addEventListener("pointerdown", e => {
+    sw = e.isPrimary && e.pointerType !== "mouse" && !e.button && free() ? { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp } : null;
+  });
+  box.addEventListener("pointerup", e => {
+    const s = sw;
+    sw = null;
+    if (!s || s.id !== e.pointerId) {
+      return;
+    }
+    const dx = e.clientX - s.x, dy = e.clientY - s.y;
+    // far enough, or a quick flick, and more sideways than up or down
+    if (Math.abs(dx) > 1.5 * Math.abs(dy) && (Math.abs(dx) > 60 || Math.abs(dx) > 24 && e.timeStamp - s.t < 250)) {
+      bpGo(bpSl() + (dx < 0 ? 1 : -1));
+    }
+  });
+  box.addEventListener("pointercancel", () => {
+    sw = null;
+  });
+  // a pinch is no swipe
+  box.addEventListener("touchstart", e => {
+    if (e.touches.length > 1) {
+      sw = null;
+    }
+  }, { passive: true });
+  let gone = 0, wt = 0, quiet = 0;
+  box.addEventListener("wheel", e => {
+    if (e.ctrlKey || !free() || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) {
+      return;
+    }
+    clearTimeout(quiet);
+    // one turn per sideways scroll: it waits until the scroll has stopped
+    quiet = window.setTimeout(() => {
+      gone = 0;
+      wt = 0;
+    }, 220);
+    if (wt) {
+      return;
+    }
+    gone += e.deltaX;
+    if (Math.abs(gone) > 50) {
+      wt = 1;
+      bpGo(bpSl() + (gone > 0 ? 1 : -1));
+    }
+  }, { passive: true });
+}
+$("bpflip").checked = bpFlip();
+$("bpflip").onchange = () => {
+  LS.set("bpFlip", $("bpflip").checked ? "1" : "0");
+  $("bps").classList.toggle("flip", bpFlip());
+};
+
 $("bpb").onclick = closePages;
 $("bpt").onclick = () => bpKind("t");
 $("bpw").onclick = () => bpKind("w");
@@ -685,6 +811,7 @@ $("bpgo").onclick = () => openPages($("bpgo").dataset.g!);
     if ($("bp").classList.contains("hid")) {
       return;
     }
+    bpTnEnd();
     if (bp.tool === "lens" && innerWidth < 1024) {
       bpTool("");
     }

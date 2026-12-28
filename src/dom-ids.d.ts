@@ -147,6 +147,8 @@ interface DomIds {
   "sgv": HTMLElementTagNameMap["b"];
   "sgp": HTMLElementTagNameMap["button"];
   "sfx": HTMLElementTagNameMap["input"];
+  "bpflr": HTMLElementTagNameMap["label"];
+  "bpflip": HTMLElementTagNameMap["input"];
   "sum-plan": HTMLElementTagNameMap["small"];
   "sum-py": HTMLElementTagNameMap["small"];
   "sum-card": HTMLElementTagNameMap["small"];
