@@ -72,6 +72,7 @@ for (const [n, m, asks] of [[1, "h", "Pick the hanzi"], [2, "p", "Type the pinyi
     assert.deepEqual(await ls(page, "mode", "mode@d1", "nwcap", "nn", "ob", "pk"), [m, m, "5", "5", "1", m === "h" ? "1" : null]);
     for (let i = 0; i < 6; i++) await answer(page);
     await scr(page, "done");
+    await page.waitForFunction(() => $("dm").textContent);
     assert.match(await page.innerText("#dm"), /好的開始\s*A good start/);
     assert.equal(await page.innerText("#dsub"), "Your first 3 words, and a stamp for today.");
     assert.equal(await page.isVisible("#again"), false, "one way on");

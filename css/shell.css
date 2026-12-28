@@ -178,16 +178,7 @@ html.preview .sp-bar i{box-shadow:inset 0 0 0 1px #24231f}
 .ob-tg{flex:none;font-size:12px;color:var(--mut)}
 .ob-tg:empty{display:none}
 .ob-sts .ob-o:has(input:checked) .ob-tg{font-weight:700;color:var(--on-ln);background:var(--ln);border-radius:10px;padding:2px 8px}
-.ob-tl .tag{background:var(--card)}
-.ob-tm .st-nm .st-zh{font:800 calc(26px * var(--sz,1))/1.2 var(--tc)}
-.ob-tk{display:flex;margin-top:24px;background:var(--card);border-radius:14px;box-shadow:var(--sh);overflow:hidden}
-.ob-tl{flex:none;width:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px 6px;background:var(--c);color:var(--on);border-right:2px dashed var(--paper)}
-.ob-tl span{font:900 20px/1 var(--tc)}
-.ob-tl b{font:800 34px/1.1 var(--sans);margin:4px 0 2px;font-variant-numeric:tabular-nums}
-.ob-tl small{color:inherit;font-size:12px;font-weight:700}
-.ob-tm{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding:16px}
-.ob-tm b{font:800 26px/1.2 var(--sans)}
-.ob-tm>span:last-child{color:var(--mut);font-size:14px}
+.ob-tk{margin-top:24px}
 /* setting up (src/setup.ts): each step's Skip, and a new step's heading takes the focus without a ring */
 .ob-top .lnk{min-width:44px;min-height:44px;padding:0 var(--sp-2);font-size:var(--fs-md)}
 .ob-top small{white-space:nowrap}

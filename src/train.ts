@@ -324,6 +324,13 @@ function carSet(r: CarRide, right = false) {
       led.classList.add("led-run");
     }
   }
+  if (was?.key !== r.key) {
+    if (r.to && r.left) {
+      rideSfx.depart();
+    }
+  } else if (here && was.left) {
+    void carBell(r.key);
+  }
   $("carpz").textContent = r.zh;
   $("carpe").textContent = r.en;
   const fresh = was?.key !== r.key || was.gone + was.left !== r.gone + r.left;
@@ -340,6 +347,19 @@ function carSet(r: CarRide, right = false) {
   }
   if (right) {
     carPlay();
+  }
+}
+
+/** the train has arrived: its sound comes after the answer's and the word's audio, if you are still here then */
+async function carBell(key: string) {
+  const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
+  await afterSfx();
+  await wait(250);
+  for (let i = 0; i < 20 && !aud.paused && !aud.ended; i++) {
+    await wait(200);
+  }
+  if (car.ride?.key === key && !car.ride.left && $("car").offsetParent) {
+    rideSfx.arrive();
   }
 }
 

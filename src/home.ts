@@ -781,6 +781,49 @@ function paintLineHead() {
   }, lineChoices(deck));
 }
 
+/** a ticket's band and its two sides, from pv to z: the line page's, and the one setting up shows (obTicket, shell.ts).
+    run: from the first of a picked run of stations to its last; one: a picked station; next: the next one */
+function tkFace(tk: HTMLElement, li: number, pv: MetroStop | null, z: MetroStop | null, kind: "run" | "one" | "next") {
+  const q = <E extends HTMLElement = HTMLElement>(c: string) => tk.querySelector<E>(c)!;
+  const run = kind === "run";
+  /* the band: the line's square and where it's headed */
+  const sg = q(".tk-t");
+  sg.innerHTML = '<span class="td-sq" role="img"></span><span class="tk-to2"></span>';
+  ziSet(sg.querySelector(".td-sq")!, li);
+  sg.querySelector(".td-sq")!.setAttribute("aria-label", OB_LINES[li].zh);
+  if (z) {
+    const to = sg.querySelector(".tk-to2")!;
+    to.innerHTML = '<span lang="zh-TW">往</span> ';
+    to.append(z.to.en.split("/")[0]);
+  }
+  q(".tk-kd").innerHTML = run ? '<span lang="zh-TW">乘車</span> Ride' : '<span lang="zh-TW">單程票</span> Single';
+  /* From: the station before, or the first of a picked run */
+  const fr = q(".tk-from");
+  fr.textContent = "";
+  if (pv) {
+    fr.innerHTML = '<span class="tk-k"><span lang="zh-TW">起</span> From</span><b lang="zh-TW"></b><span class="tk-e">' + stopTag(pv) + "<span></span></span>";
+    const b = fr.querySelector("b")!;
+    b.textContent = pv.zh;
+    b.style.setProperty("--sz", stopSize(pv.zh));
+    b.style.setProperty("--n", nameW(pv.zh));
+    fr.querySelector(".tk-e>span:last-child")!.textContent = pv.en;
+  }
+  tk.classList.toggle("no-from", !pv);
+  tk.classList.toggle("tk-rt", run);
+  q(".tk-kt").classList.toggle("hid", !run);
+  q(".tk-to .tk-k").innerHTML = run ? '<span lang="zh-TW">迄</span> To' : kind === "one" ? '<span lang="zh-TW">乘車</span> Your ride' : '<span lang="zh-TW">下一站</span> Next<span class="tk-kx"> station</span>';
+  const kt = q(".tk-tt");
+  kt.textContent = z ? z.zh : "";
+  kt.lang = z ? "zh-TW" : "";
+  kt.style.setProperty("--sz", z ? stopSize(z.zh) : "1");
+  kt.style.setProperty("--n", z ? nameW(z.zh) : "4");
+  const en = q(".tk-to .tk-e");
+  en.innerHTML = z ? stopTag(z, "") + "<span></span>" : "";
+  if (z) {
+    en.lastElementChild!.textContent = z.en;
+  }
+}
+
 /* the ticket for this line (2026-12-15): the two-sided ticket A. The next station (or the one picked) from the
    station before it; a picked run of stations from its first to its last; the lesson, the words and the minutes */
 function paintDkTicket() {
@@ -803,44 +846,11 @@ function paintDkTicket() {
   const k = gs.indexOf(g);
   const pv = two ? a : sp && k > 0 ? deckStop(deck, gs[k - 1]) : null;
   const z = two ? b : sp;
-  const tk = $("dktx");
-  /* the band: the line's square and where it's headed */
-  const sg = $("dksg");
-  sg.innerHTML = '<span class="td-sq" role="img"></span><span class="tk-to2"></span>';
-  ziSet(sg.querySelector(".td-sq")!, li);
-  sg.querySelector(".td-sq")!.setAttribute("aria-label", OB_LINES[li].zh);
-  const to = sg.querySelector<HTMLElement>(".tk-to2")!;
-  if (z) {
-    to.innerHTML = '<span lang="zh-TW">往</span> ';
-    to.append(z.to.en.split("/")[0]);
-  } else {
-    to.textContent = prettyDeck(deck.name);
-  }
-  $("dkkd").innerHTML = two ? '<span lang="zh-TW">乘車</span> Ride' : '<span lang="zh-TW">單程票</span> Single';
-  /* From: the station before, or the first of a picked run */
-  const fr = $("dkfr");
-  fr.textContent = "";
-  if (pv) {
-    fr.innerHTML = '<span class="tk-k"><span lang="zh-TW">起</span> From</span><b lang="zh-TW"></b><span class="tk-e">' + stopTag(pv) + "<span></span></span>";
-    fr.querySelector("b")!.textContent = pv.zh;
-    fr.querySelector("b")!.style.setProperty("--sz", stopSize(pv.zh));
-    fr.querySelector("b")!.style.setProperty("--n", nameW(pv.zh));
-    fr.querySelector(".tk-e>span:last-child")!.textContent = pv.en;
-  }
-  tk.classList.toggle("no-from", !pv);
-  tk.classList.toggle("tk-rt", two);
-  $("dkkt").classList.toggle("hid", !two);
+  tkFace($("dktx"), li, pv, z, two ? "run" : one ? "one" : "next");
   $("dkkn").textContent = two ? (gs.indexOf(lr![1]) - gs.indexOf(lr![0]) + 1) + " stations" : "";
-  $("dkk").innerHTML = two ? '<span lang="zh-TW">迄</span> To' : one ? '<span lang="zh-TW">乘車</span> Your ride' : '<span lang="zh-TW">下一站</span> Next<span class="tk-kx"> station</span>';
-  const kt = $("dkt");
-  kt.textContent = z ? z.zh : many ? $("lrs").textContent.split(" · ")[0] : lessonName(g, deck).replace(/^Book \d+ · /, "") || prettyDeck(deck.name);
-  kt.lang = z ? "zh-TW" : "";
-  kt.style.setProperty("--sz", z ? stopSize(z.zh) : "1");
-  kt.style.setProperty("--n", z ? nameW(z.zh) : "4");
-  const en = $("dken");
-  en.innerHTML = z ? stopTag(z, "") + "<span></span>" : "";
-  if (z) {
-    en.lastElementChild!.textContent = z.en;
+  if (!z) {
+    $("dksg").querySelector(".tk-to2")!.textContent = prettyDeck(deck.name);
+    $("dkt").textContent = many ? $("lrs").textContent.split(" · ")[0] : lessonName(g, deck).replace(/^Book \d+ · /, "") || prettyDeck(deck.name);
   }
   /* the lesson: its number on the label, its title under it; a run says how many stations */
   const num = lessonNum(g);

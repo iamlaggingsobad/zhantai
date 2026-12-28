@@ -131,8 +131,11 @@ function obTry() {
   const say = (r: Res, t: string) => {
     f.className = "ob-tyf " + r;
     f.innerHTML = ic(r === "ok" ? "check" : r === "warn" ? "bulb" : "x");
-    f.append(...zhRuns(t));
-    sfx(r === "ok" ? "stamp" : r === "warn" ? "warn" : "wrong");
+    /* one box: the line is a flex row, and loose words in it would wrap one by one */
+    const s = document.createElement("span");
+    s.append(...zhRuns(t));
+    f.append(s);
+    sfx(r === "ok" ? "right" : r === "warn" ? "almost" : "wrong");
   };
   if (m === "h") {
     const g = document.createElement("div");
@@ -293,10 +296,11 @@ function obGet(st: HTMLElement): Promise<Deck | null> {
     }
     catch (e) {
       st.textContent = "Couldn’t get the book: " + (e instanceof Error ? e.message : String(e)) + ". Check the connection and try again.";
-      obGot = null;
       return null;
     }
     finally {
+      /* a step back may change the choices: the next press saves them again (the book itself is here by then) */
+      obGot = null;
       obBusy = false;
       backs.forEach(b => b.disabled = false);
     }

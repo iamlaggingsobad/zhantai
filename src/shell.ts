@@ -523,19 +523,28 @@ function obOnTags() {
   const sp = metroStopAt(obLine, obFrom)!;
   $("obonn").textContent = "Get on at " + sp.zh;
 }
-/* the first ticket: the station you get on at, on the line picked, at the pace picked */
+/* the first ticket: the line page's own (#dktx, tkFace in home.ts) without its buttons, to the station you get on at, on
+   the line picked, at the pace picked */
 function obTicket() {
-  const l = OB_LINES[obLine];
   const n = obWords();
   const sp = metroStopAt(obLine, obFrom)!;
-  const t = $("obtk");
+  const box = $("obtk");
   /* setting up again while riding a deck of your own: it has no station here */
-  t.classList.toggle("hid", !!obOwn && !obSet.has("line"));
-  t.innerHTML = '<div class="ob-tl" aria-hidden="true"></div><div class="ob-tm"><small>Next station <span lang="zh-TW">下一站</span></small><span class="st-nm"></span><span></span></div>';
-  t.style.setProperty("--c", l.c);
-  t.style.setProperty("--on", l.on);
+  box.classList.toggle("hid", !!obOwn && !obSet.has("line"));
+  let t = box.querySelector<HTMLElement>(".tk");
+  if (!t) {
+    t = $("dktx").cloneNode(true) as HTMLElement;
+    t.querySelectorAll("button").forEach(b => b.remove());
+    [t, ...t.querySelectorAll("[id]")].forEach(e => e.removeAttribute("id"));
+    box.replaceChildren(t);
+  }
   setLine(t, obLine);
-  t.querySelector(".ob-tl")!.innerHTML = stopTag(sp, "big");
-  stopName(t.querySelector(".st-nm")!, sp, "");
-  t.querySelector(".ob-tm>span:last-child")!.textContent = l.en + ", Book " + (obLine + 1) + " · " + n + " new words · about " + n + " min";
+  tkFace(t, obLine, obFrom > 1 ? metroStopAt(obLine, obFrom - 1) : null, sp, "next");
+  const put = (c: string, x: string) => t.querySelector(c)!.textContent = x;
+  put(".tk-ls small", "Lesson " + sp.no);
+  put(".tk-lt", sp.title || "");
+  t.querySelector<HTMLElement>(".tk-lt")!.lang = "zh-TW";
+  t.querySelector(".tk-ls")!.classList.toggle("hid", !sp.title);
+  put(".tk-ws", n + " new");
+  t.querySelector(".tk-min")!.innerHTML = "<b>" + n + "</b><small>min</small>";
 }

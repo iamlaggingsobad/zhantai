@@ -24,6 +24,7 @@ const SFX = (() => {
       return null;
     }
     ctx = new AC();
+    aud.addEventListener("play", hushRide);
     master = ctx.createGain();
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -14;
@@ -300,6 +301,17 @@ const SFX = (() => {
   const TAP = new Set(["deal", "fback", "ffront", "pnext", "pback", "on", "off", "pick", "saved", "sopen", "sclose"]);
   /* how long each one rings, in seconds (the rest under half a second), to count what is still sounding */
   const LEN: Record<string, number> = { depart: 1.9, arrive: 1.9, good: 1.4, right: .8, wrong: .6, almost: .6, newst: .9, saved: .7 };
+  /* the ride's: a new one takes over from the last, and any word or lesson audio fades it out. Depart's three notes are
+     heard first: the first word waits for them, not for the motor */
+  const RIDE = new Set(["depart", "arrive", "good"]);
+  const DEPART_HOLD = 1.1;
+  let rideOut: GainNode | null = null;
+  const hushRide = () => {
+    if (rideOut && ctx) {
+      rideOut.gain.setTargetAtTime(0, ctx.currentTime, .06);
+      rideOut = null;
+    }
+  };
   const GAIN = 1.2;
   const TAP_GAIN = .8;
   const last: Record<string, number> = {};
@@ -335,6 +347,13 @@ const SFX = (() => {
     out = c.createGain();
     out.gain.value = vol() * GAIN * (tap ? TAP_GAIN : 1);
     out.connect(master!);
+    if (RIDE.has(name)) {
+      hushRide();
+      rideOut = out;
+      if (name === "depart") {
+        answerEnd = Math.max(answerEnd, t + DEPART_HOLD);
+      }
+    }
     if (tap) {
       if (lastTap && t < lastTapAt + .5) {
         lastTap.gain.setTargetAtTime(0, t, .01);
@@ -344,7 +363,7 @@ const SFX = (() => {
     }
     SOUNDS[name](t);
   }
-  /** milliseconds until the last answer sound has finished (0 when none is playing) */
+  /** milliseconds until the last answer sound, or depart's notes, have finished (0 when none is playing) */
   const left = () => ctx ? Math.max(0, (answerEnd - ctx.currentTime) * 1000) : 0;
   return { play, left };
 })();
@@ -367,7 +386,7 @@ const afterSfx = async () => {
     await new Promise(r => setTimeout(r, ms));
   }
 };
-/* the ride's sounds, for the lesson header to call: the train leaving, the train arriving, a good ride */
+/* the ride's sounds, called by the header (train.ts): the train leaving, the train arriving, a good ride */
 const rideSfx = {
   depart: (d?: number) => sfx("depart", d),
   arrive: (d?: number) => sfx("arrive", d),

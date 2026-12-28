@@ -28,7 +28,11 @@ async function device(sub, prog, logs, stamps) {
 }
 const card = (page, i, mode = "h") => page.evaluate(([i, m]) => dbGet("prog", "d1").then((p) => ((p.m || {})[m] || {})[i] || null), [i, mode]);
 const day = (page, id) => page.evaluate((id) => dbGet("log", id).then((l) => (l ? [l.n, l.ok] : null)), id);
-const sync = (page) => page.evaluate(() => cloudSync());
+/* back online, the app syncs by itself, and a sync asked for meanwhile does nothing: wait for that one first */
+const sync = (page) => page.evaluate(async () => {
+  while (clBusy) await new Promise((r) => setTimeout(r, 20));
+  return cloudSync();
+});
 
 test("two devices, one account: newest answer wins, daily counts add up, nothing is pushed twice", async () => {
   const today = new Date().toLocaleDateString("en-CA");
