@@ -63,7 +63,8 @@ async function appBack() {
   }
   switch (cur_()) {
     case "quiz":
-      if (await uiConfirm("End this session?", "Answers so far are saved.", { ok: "End session", cancel: "Keep going", zi: "止" })) {
+      /* nothing typed or answered yet: nothing to ask about, as with × */
+      if (!total && !checked && !hinted && !ins().some(i => i.value) || await uiConfirm("End this session?", "Answers so far are saved.", { ok: "End session", cancel: "Keep going", zi: "止" })) {
         $("quit").click();
       }
       return true;

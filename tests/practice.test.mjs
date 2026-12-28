@@ -127,3 +127,28 @@ test("on a computer: answer box, Hint and Check in one row; Tab reaches Hint and
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test("Esc or back before anything is typed or answered ends the ride at once; after that it asks", async () => {
+  const { page, context, errors } = await openApp(app, { device: "desktop" });
+  await seed(page, { cards, local: { si: "0", ob: "1", mode: "p" } });
+  const ride = async () => {
+    await page.evaluate(async () => {
+      await openDeck("d1");
+      start();
+    });
+    await page.waitForSelector("#ansbox input");
+    await page.focus("#ansbox input");
+  };
+  await ride();
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(300);
+  assert.ok(await page.isHidden("#quiz"), "ended");
+  assert.ok(await page.isHidden("#dlg"), "without a question");
+  await ride();
+  await page.fill("#ansbox input", "ni");
+  await page.keyboard.press("Escape");
+  await page.waitForSelector("#dlg:not(.hid)");
+  assert.match(await page.innerText("#dlg"), /End this session\?/);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
