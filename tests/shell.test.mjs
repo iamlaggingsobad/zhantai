@@ -2,7 +2,7 @@
    someone new, banners, the loading screen and the error screen. */
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { serveApp, openApp, closeBrowser, fixture, seed, openLines } from "./helpers/app.mjs";
+import { serveApp, openApp, closeBrowser, fixture, seed, openLinePage } from "./helpers/app.mjs";
 
 let app, cards;
 before(async () => {
@@ -120,8 +120,7 @@ test("tabs: Home, Trip, Stamps and Settings; a book is under Trip; back goes to 
   await page.tap("#tbtrip");
   assert.equal(await scr(page), "trip");
   assert.equal(await current(page), "trip");
-  await openLines(page);
-  await page.tap("#decks .deck .dk-op");
+  await openLinePage(page, "tap");
   assert.equal(await scr(page), "dk");
   assert.equal(await current(page), "trip", "a book's page belongs to Trip");
   await back(page);

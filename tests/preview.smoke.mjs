@@ -11,7 +11,7 @@
    - No page errors, and no console errors while online. */
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
-import { closeBrowser, PHONE, openLines } from "./helpers/app.mjs";
+import { closeBrowser, PHONE, openLinePage, openLines } from "./helpers/app.mjs";
 import { openSite } from "./helpers/site.mjs";
 
 const URL_ = process.env.SITE_URL;
@@ -64,8 +64,7 @@ test(`${PHONE}: ${URL_} opens, installs Book 1, answers three cards and works of
      (about 1.4 s): let it settle before tapping the book */
   await page.waitForTimeout(2500);
   /* with a book, Your lines sits shut in a bar over the map */
-  await openLines(page);
-  await page.click("#decks .deck .dk-op");
+  await openLinePage(page);
   await page.waitForSelector("#start", { state: "visible" });
   await page.click("#start");
   for (let i = 0; i < 3; i++) {

@@ -190,6 +190,14 @@ export async function openLines(page) {
   }
 }
 
+/** From Trip to the first book's line page, as a person goes: its row, then Line page on its card. tap: page.click's or
+    page.tap's name */
+export async function openLinePage(page, tap = "click") {
+  await openLines(page);
+  await page[tap]("#decks .deck .nm");
+  await page[tap]("#tpan .tp-ln");
+}
+
 /** Opens the seeded book and starts a session in the given quiz mode ("h" hanzi, "p" pinyin, "e" English). */
 export async function startSession(page, mode = "h") {
   await page.evaluate((m) => localStorage.setItem("mode@d1", m), mode);

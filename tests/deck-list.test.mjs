@@ -5,7 +5,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { serveApp, openApp, closeBrowser, fixture, seed, ROOT, openLines } from "./helpers/app.mjs";
+import { serveApp, openApp, closeBrowser, fixture, seed, ROOT } from "./helpers/app.mjs";
 import { deckIndex } from "../scripts/deck-index.mjs";
 
 let app, cards;
@@ -56,33 +56,23 @@ test("the books not on this device are listed while GitHub's API refuses (rate l
   await context.close();
 });
 
-test("More books: each book as the line it opens, as a list or as tiles (kept)", async () => {
+test("More books: each book as the line it opens, in the board's own rows", async () => {
   const { page, context, errors } = await openApp(app);
   /* Book 1 here with its audio: nothing to update, so every row is a book not here yet */
   await seed(page, { cards: cards.map((c) => ({ ...c, a: "x.mp3" })) });
   assert.ok(await listed(page));
-  assert.match(await page.innerText("#ghnew .gh-h"), /Coming soon\s*即將通車/);
+  assert.match(await page.innerText("#ghnew .gh-h"), /More books\s*即將通車/);
   const row = page.locator('#ghnew .gh-row[data-n="ACICC_Book2.apkg"]');
-  assert.equal(await row.locator(".gh-sl").textContent(), "綠");
-  assert.equal(await row.locator("b span").textContent(), "松山新店線");
-  assert.match(await row.locator(".due").textContent(), /^\d+ MB · Songshan-Xindian Line$/);
+  assert.equal(await row.locator(".lb-sq").textContent(), "綠2");
+  assert.equal(await row.locator(".nm b").textContent(), "松山新店線");
+  assert.match(await row.locator(".due").textContent(), /^G01 · \d+ MB$/, "where it starts, and its size");
+  assert.equal(await row.locator(".lb-nx b").textContent(), "新店");
   assert.equal(await row.locator("button").getAttribute("aria-label"), "Install ACICC Book 2");
-  assert.equal(await page.evaluate(() => $("ghnew").classList.contains("tiles")), false, "a list at first");
-  // the list sits on the Trip page
-  await page.evaluate(() => trip());
-  await listed(page);
-  await openLines(page);
-  await page.click('#ghnew .gh-vw [data-v="tiles"]');
-  assert.equal(await page.evaluate(() => $("ghnew").classList.contains("tiles")), true);
-  assert.equal(await page.evaluate(() => localStorage.getItem("ghView")), "tiles");
-  await listed(page);
-  assert.equal(await page.evaluate(() => $("ghnew").classList.contains("tiles")), true, "still tiles when drawn again");
-  assert.equal(await page.getAttribute('#ghnew .gh-vw [data-v="tiles"]', "aria-pressed"), "true");
   assert.deepEqual(errors, []);
   await context.close();
 });
 
-test("after restoring six books on a computer: Trip's lists stay under the header, and a book studied in another mode isn't \"not started\"", async () => {
+test("after restoring six books on a computer: Trip's board stays under the header, and a book studied in another mode comes before the ones still to start", async () => {
   const { page, context, errors } = await openApp(app, { viewport: { width: 1340, height: 915 } });
   /* the backup: six books without audio, the first one studied in English while the app is set to hanzi */
   const decks = [1, 2, 3, 4, 5, 6].map((b) => {
@@ -95,10 +85,17 @@ test("after restoring six books on a computer: Trip's lists stay under the heade
   await page.evaluate(() => trip());
   assert.equal((await listed(page)).length, 6);
   await page.waitForTimeout(500);
-  const due = await page.locator("#decks .deck .due").allTextContents();
-  assert.equal(due.length, 6);
-  assert.doesNotMatch(due[0], /not started/);
-  assert.ok(due.slice(1).every((x) => /not started/.test(x)), due.join(" / "));
+  /* the board: the book you ride (the first, none ridden yet) with Depart, then the one started in English, then the rest */
+  const rows = page.locator("#decks .deck");
+  assert.deepEqual(await rows.locator(".nm small").allTextContents(), ["Book 1", "Book 2", "Book 3", "Book 4", "Book 5", "Book 6"]);
+  assert.equal(await page.locator("#decks .deck.cur .lb-go").count(), 1, "one Depart");
+  await page.evaluate(() => {
+    localStorage.setItem("lastDeck", allDecks.find(d => /Book3/.test(d.name)).id);
+    return home();
+  });
+  assert.deepEqual(await rows.locator(".nm small").allTextContents(), ["Book 3", "Book 1", "Book 2", "Book 4", "Book 5", "Book 6"], "Book 1 was started in English");
+  assert.doesNotMatch(await page.innerText("#trip"), /not started/, "nothing repeated on every row");
+  await listed(page);
   assert.match(await page.locator("#ghnew .gh-row .due").first().textContent(), /^\d+ MB · audio and strokes missing$/);
   const y = await page.evaluate(() => {
     scrollTo(0, 0);

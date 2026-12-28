@@ -3,7 +3,7 @@
    These are the paths that broke live before: a file left out of the deploy kept phones on an old version (v1.4.0). */
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { closeBrowser, fixture, seed, sleep, openLines } from "./helpers/app.mjs";
+import { closeBrowser, fixture, seed, sleep, openLinePage } from "./helpers/app.mjs";
 import { serveSite, openSite, swList, swConst, cacheNames, waitForCaches } from "./helpers/site.mjs";
 import { startApi } from "./helpers/api.mjs";
 
@@ -23,8 +23,7 @@ const appVersion = (page) => page.textContent("#ver");
 async function studyOneCard(page) {
   await page.evaluate(() => localStorage.setItem("mode@d1", "p"));
   await page.click("#tbtrip");
-  await openLines(page);
-  await page.click("#decks .deck .dk-op");
+  await openLinePage(page);
   await page.click("#start");
   await page.waitForSelector("#ansbox input");
   await page.fill("#ansbox input", await page.evaluate(() => cur.c.p));

@@ -107,7 +107,8 @@ async function main(url, lastPath, outPath) {
       await tap("#trltg");
       await new Promise((r) => setTimeout(r, 600));
     }
-    await tap("#decks .deck .dk-op");
+    await tap("#decks .deck .lb-r");
+    await tap("#tpan .tp-ln");
     await tap("#start");
     await page.waitForSelector("#ansbox input", { visible: true });
     await flow.snapshot({ name: "Practice" });

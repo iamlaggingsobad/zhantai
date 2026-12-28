@@ -181,6 +181,68 @@ function setLine(el: HTMLElement, li: number) {
   el.style.setProperty("--on-bt", ALL_LINES[li].inkOn ? "var(--on-bt-lt)" : "var(--on-bt-dk)");
 }
 
+/** a book's row on the Trip board (C, 2026-12-28): the line's square with the book's number, its name, its next stop and
+    its stamps. The book you ride (cur) also gets its next lesson, what's due and Depart. A tap shows its line on the map
+    with its card (Y1, 2026-12-16), whose Line page opens its page; a book with no stations on the map opens its page.
+    rides: its stations by line; dn of n stamped; fresh: new words today */
+function lineRow(d: Deck, li: number, s: ReturnType<typeof stats>, rides: MapLine[], dn: number, n: number, cur: boolean, fresh: number) {
+  const l = OB_LINES[li];
+  const bk = acicc(d);
+  const name = bk >= 0 ? "Book " + (bk + 1) : prettyDeck(d.name);
+  // the line it goes on with, as showDeckLine picks it
+  const ml = rides.find(x => x.les.some(y => !y.ok));
+  const x = ml && dn < n ? ml.les[ml.at] : undefined;
+  const st = ml && x ? netOf(ml.li).st[x.sid] : undefined;
+  const due = s.due ? s.due + " due" : "";
+  const el = document.createElement("div");
+  el.className = "deck stg" + (cur && st ? " cur" : "");
+  el.dataset.id = d.id;
+  el.dataset.li = String(li);
+  setLine(el, li);
+  el.innerHTML = '<button class="lb-r" type="button"><span class="lb-sq" aria-hidden="true"><b></b>' + (bk >= 0 ? "<i>" + (bk + 1) + "</i>" : "") + "</span>"
+    + '<span class="nm"><b lang="zh-TW"></b><small></small></span><span class="lb-nx"><b></b><small></small></span>'
+    + (n ? '<span class="lb-n' + (dn ? "" : " z") + '"><span><b>' + dn + "</b>/" + n + '</span><span class="lb-bar"><i style="width:' + (100 * dn / n).toFixed(1) + '%"></i></span></span>' : "") + "</button>";
+  ziSet(el.querySelector(".lb-sq b")!, li);
+  el.querySelector(".nm b")!.textContent = l.zh;
+  el.querySelector(".nm small")!.textContent = name;
+  const nx = el.querySelector<HTMLElement>(".lb-nx b")!;
+  const sub = el.querySelector(".lb-nx small")!;
+  if (ml && x && st) {
+    nx.textContent = st.zh;
+    nx.lang = "zh-TW";
+    nx.style.setProperty("--sz", stopSize(st.zh));
+    sub.textContent = codeOn(netOf(ml.li), x.sid, ml.li) + " " + st.en;
+  } else if (n) {
+    nx.textContent = dn === n ? "All stamped" : "No station yet";
+    sub.textContent = due;
+  } else {
+    // a deck with no lessons has no stations: its words instead
+    nx.textContent = s.m + " of " + (s.tot || 0);
+    sub.textContent = "words mastered" + (due ? ", " + due : "");
+  }
+  const row = el.querySelector<HTMLButtonElement>(".lb-r")!;
+  row.setAttribute("aria-label", l.en + ", " + prettyDeck(d.name) + ": " + (n ? dn + " of " + n + " stations stamped" : s.m + " of " + (s.tot || 0) + " words mastered") + (st ? ", next stop " + st.en : "") + (due ? ", " + due : "") + ", " + s.n + " new");
+  row.onclick = () => {
+    if (!showDeckLine(d.id)) {
+      void openDeck(d.id);
+    }
+  };
+  if (cur && ml && x && st) {
+    const more = document.createElement("div");
+    more.className = "lb-x";
+    more.innerHTML = '<span class="lb-le"><span></span> <span lang="zh-TW"></span><small></small></span><button class="btn lb-go" type="button">Depart</button>';
+    const [a, b] = more.querySelectorAll(".lb-le>span");
+    a.textContent = stopSays(x);
+    b.textContent = x.title;
+    more.querySelector("small")!.textContent = [due, fresh ? fresh + " new today" : ""].filter(Boolean).join(", ");
+    const go = more.querySelector<HTMLButtonElement>(".lb-go")!;
+    go.setAttribute("aria-label", "Depart, " + st.en);
+    go.onclick = () => void goStop(ml, x);
+    el.appendChild(more);
+  }
+  return el;
+}
+
 /* the whole app takes the colour of the line you ride; kept so the next start paints it before the first frame (index.html) */
 function rideLine(li: number) {
   setLine(document.documentElement, li);
@@ -344,6 +406,10 @@ async function drawHome(to?: "trip") {
   const lastId = LS.get("lastDeck", "");
   /* the line of the next lesson of the deck ridden last */
   let nextLine = -1;
+  /* Your lines (C, 2026-12-28): the book you ride opens the board with its next lesson and Depart; then the lines you've
+     started, those still to start, and the finished ones */
+  const curId = ds.some(x => x.id === lastId) ? lastId : ds.length ? ds[0].id : "";
+  const board: { el: HTMLElement; k: number }[] = [];
   // new words still allowed today (the daily cap), for "5 new today" under a line you've started
   const capT = newCap();
   const leftT = capT ? Math.max(0, capT - newCount()) : 0;
@@ -355,8 +421,7 @@ async function drawHome(to?: "trip") {
       dueList.push({ id: d.id, due: s.due });
     }
     newN[d.id] = s.n;
-    /* a line in the list: its badge, line name, book and the line in English, how far along (stamps, or words mastered
-       when the deck has no lessons) */
+    /* a line on the board: its square, line name and book, its next stop, how far along (stamps) */
     const li = deckLines.get(d.id) ?? 0;
     // a book moved to another line's colour keeps only its lessons there
     const ls: (Stamp & { g: string })[] = acicc(d) === li ? lineStamps(d, p) : lessonStamps(d, p);
@@ -373,48 +438,6 @@ async function drawHome(to?: "trip") {
     const nw = learnedSet(p).size;
     words += nw;
     books += d.cards.length > 0 && nw >= d.cards.length ? 1 : 0;
-    const n0 = ls.length ? dn : s.m;
-    const n1 = ls.length ? ls.length : s.tot || 0;
-    const el = document.createElement("div");
-    el.className = "deck";
-    el.tabIndex = 0;
-    el.setAttribute("role", "button");
-    el.innerHTML = '<span class="ln-bd" aria-hidden="true"></span><div class="nm"><b><span lang="zh-TW"></span> <small></small></b><span class="ln-bar" aria-hidden="true"><i></i></span><span class="due"></span></div><span class="ln-n"></span><span class="dk-op" title="Line page">' + ic("chev") + "</span>";
-    const l = OB_LINES[li];
-    const bd = el.querySelector<HTMLElement>(".ln-bd")!;
-    ziSet(bd, li);
-    bd.style.setProperty("--c", l.c);
-    bd.style.setProperty("--on", l.on);
-    el.querySelector("b span")!.textContent = l.zh;
-    el.querySelector("b small")!.textContent = acicc(d) >= 0 ? "Book " + (acicc(d) + 1) : prettyDeck(d.name);
-    el.querySelector<HTMLElement>(".ln-bar i")!.style.cssText = "width:" + (n1 ? 100 * n0 / n1 : 0) + "%;background:" + l.c;
-    /* compact T1: "12 due · 5 new today" on a line you've started, "657 new · not started" on one you haven't */
-    /* answers are kept by mode (p.m); p.c only has those from before modes */
-    const begun = [p.c, ...Object.values(p.m || {})].some(R => Object.keys(R || {}).length > 0);
-    el.querySelector(".due")!.innerHTML = (s.due ? "<em>" + s.due + " due</em> · " : "") + (!begun ? s.n + " new · not started" : capT ? Math.min(s.n, leftT) + " new today" : s.n + " new");
-    const nn = el.querySelector<HTMLElement>(".ln-n")!;
-    nn.innerHTML = n0 + "<span>/" + n1 + "</span>";
-    nn.classList.toggle("z", !n0);
-    el.setAttribute("aria-label", l.en + ", " + prettyDeck(d.name) + ": " + (ls.length ? dn + " of " + ls.length + " stations stamped" : s.m + " of " + n1 + " words mastered") + (s.due ? ", " + s.due + " due" : "") + ", " + s.n + " new");
-    /* a tap shows the book's line on the map with its card (Y1, 2026-12-16); the chevron, or a book with no stations on
-       the map, opens the line page */
-    el.dataset.id = d.id;
-    el.onkeydown = e => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        if (!showDeckLine(d.id)) {
-          void openDeck(d.id);
-        }
-      }
-    };
-    el.classList.add("stg");
-    el.style.setProperty("--i", $("decks").children.length);
-    el.onclick = e => {
-      if ((e.target as Element).closest(".dk-op") || !showDeckLine(d.id)) {
-        void openDeck(d.id);
-      }
-    };
-    $("decks").appendChild(el);
     /* the map: each lesson at its station, by line (a long deck's carry on onto the next free line); one deck per
        line, the one ridden last when two share it */
     const byLine = new Map<number, MapLine["les"]>();
@@ -432,17 +455,28 @@ async function drawHome(to?: "trip") {
         nextLine = h[0];
       }
     });
+    const rides: MapLine[] = [];
     byLine.forEach((les, k) => {
+      let at = les.findIndex(x => x.g && !x.ok);
+      if (at < 0) {
+        at = les.findIndex(x => x.plan?.k !== "side" && !x.ok);
+      }
+      const ml = { li: k, id: d.id, name: prettyDeck(d.name), les, at: at < 0 ? les.length - 1 : at };
+      rides.push(ml);
       if (!mapL.has(k) || d.id === lastId) {
-        let at = les.findIndex(x => x.g && !x.ok);
-        if (at < 0) {
-          at = les.findIndex(x => x.plan?.k !== "side" && !x.ok);
-        }
-        mapL.set(k, { li: k, id: d.id, name: prettyDeck(d.name), les, at: at < 0 ? les.length - 1 : at });
+        mapL.set(k, ml);
       }
     });
+    /* answers are kept by mode (p.m); p.c only has those from before modes */
+    const begun = dn > 0 || [p.c, ...Object.values(p.m || {})].some(R => Object.keys(R || {}).length > 0);
+    const over = ls.length > 0 && dn === ls.length;
+    const isCur = d.id === curId && !over;
+    board.push({ el: lineRow(d, li, s, rides, dn, ls.length, isCur, capT ? Math.min(s.n, leftT) : s.n), k: isCur ? 0 : over ? 3 : begun ? 1 : 2 });
   }
-  $("decks").classList.toggle("ln-list", ds.length > 0);
+  board.sort((a, b) => a.k - b.k).forEach(({ el }, i) => {
+    el.style.setProperty("--i", String(i));
+    $("decks").appendChild(el);
+  });
   $("tmap").classList.toggle("hid", !ds.length);
   /* the docked bar over the map (phone Trip A): your lines' squares and what's due, so it says enough shut */
   $("trw").classList.toggle("dock", ds.length > 0);

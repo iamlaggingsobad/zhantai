@@ -325,6 +325,8 @@ const tm = {
   cur: -1,
   selLine: -1,
   selSt: "",
+  /** the line pointed at in Your lines or on the map (-1: none) */
+  lit: -1,
   view: { x: 0, y: 0, w: 0, h: 0 },
   drawn: "",
   /** the map on show, and whether 全台 is on show instead */
@@ -401,13 +403,13 @@ function mapSvg(mode: MMMode, only = -1) {
       o.push(`<path d="${d}" class="mm-hit" data-line="${li}"/>`);
       if ((l.code === "Y" || l.code === "KO") && on) {
         // yellow gets a thin ink casing so it reads on paper
-        o.push(`<path d="${d}" class="mm-case" opacity="${op}"/>`);
+        o.push(`<path d="${d}" class="mm-case" data-l="${li}" opacity="${op}"/>`);
       }
       if (li === sel) {
         o.push(`<path d="${d}" class="mm-glow" style="stroke:${col}"/>`);
       }
       // a line you don't ride yet is a faint dotted trace at every zoom, there but behind yours (2026-12-15)
-      o.push(`<path d="${d}" class="mm-ln${!on ? " mm-off" : ""}" style="stroke:${col}" opacity="${op}"/>`);
+      o.push(`<path d="${d}" class="mm-ln${!on ? " mm-off" : ""}" data-l="${li}" style="stroke:${col}" opacity="${op}"/>`);
     });
     const p = net.routes[li][0];
     for (const [e, q] of [[p[0], p[1]], [p[p.length - 1], p[p.length - 2]]]) {
@@ -421,7 +423,7 @@ function mapSvg(mode: MMMode, only = -1) {
   for (const [li, ex, ey, bx, by] of ends) {
     const on = tm.lines.has(li);
     const col = on ? lnFill(li) : "var(--rule)";
-    o.push(`<g class="mm-end" data-line="${li}" opacity="${dim && li !== sel ? .22 : !on && mode === "far" ? .45 : 1}"><path d="M${f1(ex)},${f1(ey)} L${f1(bx)},${f1(by)}" style="stroke:${col}"/>`
+    o.push(`<g class="mm-end" data-line="${li}" data-l="${li}" opacity="${dim && li !== sel ? .22 : !on && mode === "far" ? .45 : 1}"><path d="M${f1(ex)},${f1(ey)} L${f1(bx)},${f1(by)}" style="stroke:${col}"/>`
       + `<rect x="${f1(bx - hs)}" y="${f1(by - hs)}" width="${f1(2 * hs)}" height="${f1(2 * hs)}" rx="${f1(4 * fz)}" style="fill:${col};stroke-width:${f1(1.6 * fz)}"/>`
       + `<text x="${f1(bx)}" y="${f1(by + (ALL_LINES[li].short.length > 1 ? 3.6 : 5) * fz)}" font-size="${f1((ALL_LINES[li].short.length > 1 ? 9.5 : 14) * fz)}" lang="zh-TW" style="fill:${on ? lnOn(li) : "var(--paper)"}">${ALL_LINES[li].short}</text></g>`);
   }
@@ -481,7 +483,7 @@ function mapSvg(mode: MMMode, only = -1) {
     const v = net.st[sid];
     const [x, y] = mmP(v.x, v.y);
     const ls = linesAt(sid);
-    o.push(`<g class="mm-st" data-st="${sid}" opacity="${!dim || onSel(sid) ? 1 : .3}"><circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(16 * Math.max(1, fz * .8))}" class="mm-tap"/>`);
+    o.push(`<g class="mm-st" data-st="${sid}" data-l="${linesAt(sid).join(" ")}" opacity="${!dim || onSel(sid) ? 1 : .3}"><circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(16 * Math.max(1, fz * .8))}" class="mm-tap"/>`);
     /* the station you're at and the one picked each get one highlight: the marker lifts onto a plate that hugs its
        shape (both tags of a change), white or black when picked, the line's colour where you are; a soft glow round the
        plate and a paper edge keep it apart from a line of the same colour */
@@ -595,12 +597,12 @@ function layoutSvg(L: MetroMap, only = -1) {
       const d = mmPath(p);
       o.push(`<path d="${d}" class="mm-hit" data-line="${li}"/>`);
       if (ALL_LINES[li].code === "Y" && on) {
-        o.push(`<path d="${d}" class="mm-case" opacity="${op}"/>`);
+        o.push(`<path d="${d}" class="mm-case" data-l="${li}" opacity="${op}"/>`);
       }
       if (li === sel) {
         o.push(`<path d="${d}" class="mm-glow" style="stroke:${col}"/>`);
       }
-      o.push(`<path d="${d}" class="mm-ln${!on ? " mm-off" : ""}" style="stroke:${col}" opacity="${op}"/>`);
+      o.push(`<path d="${d}" class="mm-ln${!on ? " mm-off" : ""}" data-l="${li}" style="stroke:${col}" opacity="${op}"/>`);
     });
   });
   // the end squares, apart from the end tag (E2), with the line's Hanzi at both ends (B1)
@@ -612,7 +614,7 @@ function layoutSvg(L: MetroMap, only = -1) {
     }
     const on = tm.lines.has(li);
     const [bx, by] = mmP(bx0, by0);
-    o.push(`<g class="mm-end" data-line="${li}" opacity="${dim && li !== sel ? .22 : 1}"><rect x="${f1(bx - bs / 2)}" y="${f1(by - bs / 2)}" width="${f1(bs)}" height="${f1(bs)}" rx="${f1(bs * .24)}" style="fill:${on ? lnFill(li) : "var(--rule)"};stroke-width:${f1(2.4 * k)}"/>`
+    o.push(`<g class="mm-end" data-line="${li}" data-l="${li}" opacity="${dim && li !== sel ? .22 : 1}"><rect x="${f1(bx - bs / 2)}" y="${f1(by - bs / 2)}" width="${f1(bs)}" height="${f1(bs)}" rx="${f1(bs * .24)}" style="fill:${on ? lnFill(li) : "var(--rule)"};stroke-width:${f1(2.4 * k)}"/>`
       + `<text x="${f1(bx)}" y="${f1(by)}" dominant-baseline="central" font-size="${f1(bs * .68)}" lang="zh-TW" style="fill:${on ? lnOn(li) : "var(--paper)"}">${ALL_LINES[li].short}</text></g>`);
   }
   const TH = L.TH * k;
@@ -641,7 +643,7 @@ function layoutSvg(L: MetroMap, only = -1) {
     const codes = L.C[sid] ?? net.st[sid].codes;
     const split = L.SPLIT[sid];
     const lit = sid === tm.selSt || sid === here;
-    o.push(`<g class="mm-st" data-st="${sid}" opacity="${!dim || onSel(sid) ? 1 : .3}"><circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(TH)}" class="mm-tap"/>`);
+    o.push(`<g class="mm-st" data-st="${sid}" data-l="${linesAt(sid).join(" ")}" opacity="${!dim || onSel(sid) ? 1 : .3}"><circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(TH)}" class="mm-tap"/>`);
     if (split) {
       // 板橋: its tags apart, joined by a dotted passage, as on the poster
       for (const p of Object.values(split)) {
@@ -803,6 +805,7 @@ function drawMap(force = false) {
   if (force || key !== tm.drawn) {
     svg.querySelector(".mm-g")!.innerHTML = tm.tw ? twSvg() : mapSvg(mode);
     tm.drawn = key;
+    paintLit();
     $("tmap").dataset.mode = tm.tw ? "tw" : mode;
     $("tmap").classList.toggle("lay", !tm.tw && !!tm.net.layout);
   }
@@ -1353,6 +1356,16 @@ function mapGestures(svg: SVGSVGElement) {
   };
   svg.addEventListener("pointerup", up);
   svg.addEventListener("pointercancel", up);
+  /* a mouse on a line lights it and its row; over a station of several lines, the one it came along */
+  svg.addEventListener("pointerover", e => {
+    if (e.pointerType === "touch" || pts.size) {
+      return;
+    }
+    const el = (e.target as Element).closest<SVGElement>("[data-st],[data-line],[data-l]");
+    const ls = el ? (el.dataset.line ?? el.dataset.l ?? "").split(" ").map(Number).filter(x => x >= 0) : [];
+    litLine(ls.includes(tm.lit) ? tm.lit : ls[0] ?? -1);
+  });
+  svg.addEventListener("pointerleave", () => litLine(-1));
   svg.addEventListener("wheel", e => {
     e.preventDefault();
     stopFling();
@@ -1813,6 +1826,8 @@ function clearOfSheet(sid: string) {
 }
 
 function showPanel() {
+  // the row under the mouse goes away with the list
+  tm.lit = -1;
   $("tpan").classList.remove("hid");
   $("trw").classList.add("tp-open");
 }
@@ -1840,6 +1855,65 @@ function showDeckLine(id: string) {
   }
   openLine(m.li);
   return true;
+}
+
+/** lights line li (-1: none) while the mouse or the keyboard is on it: its row in Your lines in the line's own colour, and
+    its line on the map with the rest faded, as when it is picked. Nothing is drawn again. A phone has no pointer to rest
+    there: a tap picks the line instead */
+function litLine(li: number) {
+  if (li !== tm.lit) {
+    tm.lit = li;
+    paintLit();
+  }
+}
+function paintLit() {
+  // a line or a station that is picked keeps the map to itself
+  const li = $("trw").classList.contains("tp-open") ? -1 : tm.lit;
+  document.querySelectorAll<HTMLElement>("#decks .deck, #ghnew .gh-row").forEach(r => r.classList.toggle("lit", li >= 0 && r.dataset.li === String(li)));
+  const g = $("tmap").querySelector(".mm-g");
+  if (!g || li < 0 && !g.classList.contains("lit")) {
+    return;
+  }
+  const mine = [...g.querySelectorAll<SVGElement>("[data-l]")];
+  const has = (el: SVGElement) => el.dataset.l!.split(" ").includes(String(li));
+  // a line that isn't on the map on show fades nothing
+  const on = li >= 0 && mine.some(has);
+  g.classList.toggle("lit", on);
+  g.querySelectorAll(".mm-glow.lt").forEach(x => x.remove());
+  for (const el of mine) {
+    const hi = on && has(el);
+    el.classList.toggle("hi", hi);
+    if (!el.classList.contains("mm-ln")) {
+      continue;
+    }
+    // a line you don't ride is grey until it is lit
+    if (el.classList.contains("mm-off")) {
+      el.style.stroke = hi ? lnFill(li) : "var(--rule)";
+    }
+    if (hi) {
+      const w = el.cloneNode() as SVGElement;
+      w.setAttribute("class", "mm-glow lt");
+      w.removeAttribute("data-l");
+      w.style.stroke = lnFill(li);
+      el.before(w);
+    }
+  }
+}
+{
+  const trl = $("trl");
+  const rowLi = (t: EventTarget | null) => +((t as Element | null)?.closest<HTMLElement>("[data-li]")?.dataset.li ?? -1);
+  trl.addEventListener("pointerover", e => {
+    if (e.pointerType !== "touch") {
+      litLine(rowLi(e.target));
+    }
+  });
+  trl.addEventListener("pointerleave", () => litLine(-1));
+  trl.addEventListener("focusin", e => {
+    if ((e.target as Element).matches(":focus-visible")) {
+      litLine(rowLi(e.target));
+    }
+  });
+  trl.addEventListener("focusout", () => litLine(-1));
 }
 
 function closePanel() {
@@ -1903,7 +1977,7 @@ function twSvg() {
     const col = on ? lnFill(li) : "var(--twg)";
     const pts = TW_TRACE[li].map(twP);
     const d = pts.map(([x, y], i) => (i ? "L" : "M") + f1(x) + "," + f1(y)).join(" ");
-    o.push(`<g data-net="${L.city}" class="tw-l"><path d="${d}" class="mm-hit"/><path d="${d}" class="tw-ln${on ? " on" : ""}${L.code === "HSR" && !on ? " hsr" : ""}" style="stroke:${col}"/>`);
+    o.push(`<g data-net="${L.city}" data-l="${li}" class="tw-l"><path d="${d}" class="mm-hit"/><path d="${d}" class="tw-ln${on ? " on" : ""}${L.code === "HSR" && !on ? " hsr" : ""}" style="stroke:${col}"/>`);
     for (const [x, y] of pts) {
       o.push(`<circle cx="${f1(x)}" cy="${f1(y)}" r="${on ? 3.2 : 2.4}" class="tw-dot" style="stroke:${col}"/>`);
     }
@@ -1928,7 +2002,7 @@ function twSvg() {
   }
   o.push(`<circle cx="${f1(tx)}" cy="${f1(ty)}" r="14" class="tw-ring"/><circle cx="${f1(tx)}" cy="${f1(ty)}" r="22" class="mm-tap"/></g>`);
   const g = geoOf(TAIPEI_NET);
-  const mini = withNet(TAIPEI_NET, () => TAIPEI_NET.lis.flatMap(li => (TAIPEI_NET.draw ?? TAIPEI_NET.routes)[li].map(p => `<path d="${mmPath(p)}" style="stroke:${tm.lines.has(li) ? lnFill(li) : "var(--rule)"}"/>`)).join(""));
+  const mini = withNet(TAIPEI_NET, () => TAIPEI_NET.lis.flatMap(li => (TAIPEI_NET.draw ?? TAIPEI_NET.routes)[li].map(p => `<path data-l="${li}" d="${mmPath(p)}" style="stroke:${tm.lines.has(li) ? lnFill(li) : "var(--rule)"}"/>`)).join(""));
   o.push(`<g data-net="taipei" class="tw-in"><rect x="${ix}" y="${iy}" width="${iw}" height="${iw + 22}" rx="12"/>`
     + `<svg x="${ix + 6}" y="${iy + 6}" width="${iw - 12}" height="${iw - 12}" viewBox="0 0 ${f1(g.w)} ${f1(g.h)}" class="tw-mini">${mini}</svg>`
     + `<text x="${ix + 10}" y="${iy + iw + 12}" class="tw-cap"><tspan lang="zh-TW">台北捷運</tspan><tspan dx="4">Taipei Metro</tspan></text></g>`);
@@ -1998,8 +2072,10 @@ function swCity(): MetroNet | null {
   return li === undefined ? null : netOf(li);
 }
 
-/** 全台 / 台北 / the city, over the map; and 全台's key and its card for adding a deck */
+/** 全台 / 台北 / the city, over the map; and 全台's key */
 function paintSwitch() {
+  // the key of Taiwan's map shows with it, at the foot of Your lines
+  $("trw").classList.toggle("isl", tm.tw);
   const box = $("tmap");
   const sw = box.querySelector<HTMLElement>(".mm-sw");
   if (!sw) {
@@ -2023,14 +2099,11 @@ function paintSwitch() {
   paintFreeLine();
 }
 
-/** the line a deck you add from a file rides next (and the one after it): in the ⓘ by Add deck, with the map's key,
-    and at the top of Add a deck. It used to be a card over the map of Taiwan */
+/** the line a deck you add from a file rides next: by Add deck at the foot of Your lines, and at the top of Add a deck. It
+    used to be a card over the map of Taiwan */
 function paintFreeLine() {
-  const taken = linesTaken(allDecks, "");
-  const [nx, then] = freeOrder(allDecks, "");
-  const two = then != null && !taken.has(then) && !taken.has(nx);
+  const [nx] = freeOrder(allDecks, "");
   document.querySelectorAll(".tw-nx").forEach(e => e.textContent = ALL_LINES[nx].zh);
-  $("trlnx").textContent = "A deck you add from a file rides the " + ALL_LINES[nx].en + " next" + (two ? ", then the " + ALL_LINES[then].en : "") + ".";
   const z = $("imfrz");
   ziSet(z, nx);
   z.style.setProperty("--c", lnFill(nx));
@@ -2057,9 +2130,6 @@ function trlSync() {
 function trlSet(open: boolean) {
   trlO = open;
   trlSync();
-  if (!open) {
-    trlInfo(false);
-  }
 }
 /* the map's top and the tab bar's height, so the map fills what's between them */
 function trlFit() {
@@ -2071,10 +2141,6 @@ function trlFit() {
   const st = $("trip").style;
   st.setProperty("--mt", Math.round(r.top + scrollY) + "px");
   st.setProperty("--tabh", (tabs && tabs.offsetHeight) + "px");
-}
-function trlInfo(on: boolean) {
-  $("trlinfo").classList.toggle("hid", !on);
-  $("trli").setAttribute("aria-expanded", String(on));
 }
 {
   /* a pull ends in a click on the bar too: that click is the pull's, not a tap */
@@ -2088,16 +2154,6 @@ function trlInfo(on: boolean) {
   };
   $("trltg").onclick = tap;
   $("trlgr").onclick = tap;
-  $("trli").onclick = e => {
-    e.stopPropagation();
-    paintFreeLine();
-    trlInfo($("trlinfo").classList.contains("hid"));
-  };
-  document.addEventListener("click", e => {
-    if (!$("trlinfo").classList.contains("hid") && !(e.target as Element).closest("#trlinfo")) {
-      trlInfo(false);
-    }
-  });
   /* pull the bar up to open it, down to shut it: like a sheet's top bar, the sheet follows the finger, and letting go
      past 60px (or after a quick flick) settles it open or shut; a shorter pull springs back */
   const h = document.querySelector<HTMLElement>(".trl-h")!;
@@ -2109,7 +2165,7 @@ function trlInfo(on: boolean) {
     return Math.max(62, Math.min(62 + $("trlb").scrollHeight, Math.min(innerHeight * .56, innerHeight - mt - tabh - 24)));
   };
   h.addEventListener("pointerdown", e => {
-    if (!trlDock() || (e.target as Element).closest("#new, #trli") || e.button > 0) {
+    if (!trlDock() || e.button > 0) {
       y0 = -1;
       return;
     }
@@ -2192,6 +2248,8 @@ function paintTripMap(lines: MapLine[], cur: number) {
   const box = $("tmap");
   tm.lines = new Map(lines.map(l => [l.li, l]));
   tm.cur = cur;
+  // the rows were drawn again: the one under the mouse went with them
+  tm.lit = -1;
   if (!box.querySelector("svg")) {
     box.innerHTML = '<svg role="img"><g class="mm-g"></g></svg><div class="mm-sw" role="group" aria-label="Map"></div>'
       + '<div class="mm-cp" aria-hidden="true"><svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="13.5"/><path d="M15,4.5 L18.6,15 L11.4,15Z"/><text x="15" y="24">N</text></svg></div>'

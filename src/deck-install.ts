@@ -376,23 +376,13 @@ async function ghNewDecks() {
       return;
     }
     const mb = (f: GhFile) => Math.max(1, Math.round(f.size / 1048576)) + " MB";
-    /* a book not here yet is the line it opens (即將通車, coming soon): its badge as a dashed outline in the line's colour
-       and a dotted track like the lines you don't ride on the map, which fills in while it downloads. An update for a
-       book you have is its line as it is. As a list or as tiles, two across (canvas, More books A + C) */
+    /* the board goes on with the books not here yet (C, 2026-12-28): the line each one opens (即將通車, coming soon), its
+       square a dashed outline in the line's colour, the stop it starts at and its size. A dotted track shows while it downloads,
+       and the square fills in when it's in. An update for a book you have is its line as it is */
     const fresh = need.every(x => x.why === "new");
-    const tiles = LS.get("ghView", "") === "tiles";
-    box.classList.toggle("tiles", tiles);
-    box.innerHTML = `<div class="gh-h"><span>${fresh ? 'Coming soon <span lang="zh-TW">即將通車</span>' : "More books"}</span>`
-      + `<span class="gh-vw" role="group" aria-label="Show as"><button type="button" class="ib" data-v="list" aria-label="List" aria-pressed="${!tiles}">${ic("rows")}</button>`
-      + `<button type="button" class="ib" data-v="tiles" aria-label="Tiles" aria-pressed="${tiles}">${ic("tiles")}</button></span>`
+    box.innerHTML = `<div class="gh-h"><h3>More books${fresh ? ' <span lang="zh-TW">即將通車</span>' : ""}</h3>`
       + `${need.length > 1 ? `<button class="lnk" id="ghall" type="button">Install all (${need.length})</button>` : ""}</div><div class="gh-ls"></div>`;
     const ls = box.querySelector(".gh-ls")!;
-    box.querySelectorAll<HTMLButtonElement>(".gh-vw button").forEach(b => b.onclick = () => {
-      const t = b.dataset.v === "tiles";
-      LS.set("ghView", t ? "tiles" : "list");
-      box.classList.toggle("tiles", t);
-      box.querySelectorAll(".gh-vw button").forEach(o => o.setAttribute("aria-pressed", String(o === b)));
-    });
     need.forEach((x, i) => {
       const r = document.createElement("div");
       const base = prettyDeck(x.f.name);
@@ -402,25 +392,34 @@ async function ghNewDecks() {
       r.dataset.n = x.f.name;
       const l = li >= 0 ? OB_LINES[li] : null;
       if (l) {
-        r.style.setProperty("--c", l.c);
-        r.style.setProperty("--ctx", l.tx);
-        r.style.setProperty("--on", l.on);
+        r.dataset.li = String(li);
+        setLine(r, li);
       }
       const act = x.why === "audio" ? "Add audio" : x.why === "ex" ? "Update" : "Install";
-      r.innerHTML = `<span class="gh-sl" aria-hidden="true"></span><div class="nm"><b><span lang="zh-TW"></span> <small></small></b><span class="gh-bar"><i></i></span><span class="due"></span></div>`
+      r.innerHTML = `<span class="lb-sq" aria-hidden="true"><b></b>${l ? `<i>${li + 1}</i>` : ""}</span><div class="nm"><b lang="zh-TW"></b><small></small></div>`
+        + `<div class="lb-nx"><b lang="zh-TW"></b><span class="due"></span><span class="gh-bar"><i></i></span></div>`
         + `<button class="gh-in" type="button" data-k="${i}">${ic(x.why === "audio" ? "volume" : "download")}<span>${act}</span></button>`;
-      const sl = r.querySelector<HTMLElement>(".gh-sl")!;
+      const sq = r.querySelector<HTMLElement>(".lb-sq b")!;
+      const nx = r.querySelector<HTMLElement>(".lb-nx b")!;
+      // where it will start: its first lesson, as the row says once it is in
+      const a = l && x.why === "new" ? lineStops(li).find(y => y.lesson) : undefined;
       if (l) {
-        ziSet(sl, li);
-        r.querySelector("b span")!.textContent = l.zh;
-        r.querySelector("b small")!.textContent = /^ACICC Book \d/i.test(base) ? base.replace(/^ACICC /i, "") : base;
+        ziSet(sq, li);
+        r.querySelector(".nm b")!.textContent = l.zh;
+        r.querySelector(".nm small")!.textContent = /^ACICC Book \d/i.test(base) ? base.replace(/^ACICC /i, "") : base;
       } else {
-        sl.textContent = "冊";
-        r.querySelector("b span")!.remove();
-        r.querySelector("b small")!.textContent = base;
+        sq.textContent = "冊";
+        r.querySelector(".nm b")!.remove();
+        r.querySelector(".nm small")!.textContent = base;
+      }
+      if (a) {
+        nx.textContent = METRO_STATIONS[a.st].zh;
+        nx.style.setProperty("--sz", stopSize(nx.textContent));
+      } else {
+        nx.remove();
       }
       r.querySelector("button")!.setAttribute("aria-label", act + " " + base);
-      r.querySelector(".due")!.textContent = mb(x.f) + (x.why === "audio" ? " · audio and strokes missing" : x.why === "ex" ? " · adds pinyin and English to example sentences" : l ? " · " + l.en : "");
+      r.querySelector(".due")!.textContent = (a ? a.code + " · " : "") + mb(x.f) + (x.why === "audio" ? " · audio and strokes missing" : x.why === "ex" ? " · adds pinyin and English to example sentences" : "");
       r.querySelector("button")!.onclick = () => ghInstall([x.f.name]);
       ls.appendChild(r);
     });

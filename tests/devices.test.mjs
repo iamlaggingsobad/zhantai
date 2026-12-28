@@ -2,7 +2,7 @@
    Open the app, start a book and answer a card by tapping, with nothing wider than the screen. */
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { serveApp, openApp, closeBrowser, fixture, seed, BROWSER, openLines } from "./helpers/app.mjs";
+import { serveApp, openApp, closeBrowser, fixture, seed, BROWSER, openLinePage } from "./helpers/app.mjs";
 
 let app, cards;
 before(async () => {
@@ -32,8 +32,7 @@ for (const device of BROWSER === "webkit" ? ["iphone", "desktop"] : ["android", 
     const tap = (sel) => (device === "desktop" ? page.click(sel) : page.tap(sel));
     await page.evaluate(() => localStorage.setItem("mode@d1", "p"));
     await tap("#tbtrip");
-    await openLines(page);
-    await tap("#decks .deck .dk-op");
+    await openLinePage(page, device === "desktop" ? "click" : "tap");
     await tap("#start");
     await page.waitForSelector("#ansbox input");
     assert.deepEqual(await tooWide(page), [], "the question");

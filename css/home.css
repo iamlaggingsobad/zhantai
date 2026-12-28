@@ -441,15 +441,11 @@ html.rm .idc>.cd-f,html.rm .idc>.cd-b{transition:none}
   .ws b{font-size:24px}}
 
 /* ---------- books list ---------- */
-.deck{display:flex;align-items:center;gap:14px;padding:12px 2px;border-bottom:1px solid var(--rule2);cursor:pointer}
-.deck:hover .nm b{color:var(--ln-tx)}
-.deck>.i{color:var(--mut)}
 .dk-st{flex:none;width:52px;height:52px;display:grid;place-items:center}
 .dk-st svg{width:52px;height:52px}
 .nm{flex:1;min-width:0}
 .nm b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .15s}
 .due{display:block;color:var(--mut);font-size:14px;margin-top:1px}
-.due em{font-style:normal;color:var(--ln-tx);font-weight:600}
 .lslot{width:40px;height:40px;display:grid;place-items:center;border:1.4px dashed var(--pencil);border-radius:50%;font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
 .dk-st .lslot{width:46px;height:46px}
 .empty{text-align:center;color:var(--mut);padding:28px 0}
@@ -461,53 +457,28 @@ html.rm .idc>.cd-f,html.rm .idc>.cd-b{transition:none}
 :root[data-theme="dark"] .emp-ic img+img{display:block}
 .empty b{display:block;color:var(--tx);font-size:20px;margin-bottom:4px}
 .empty .btn{margin:18px auto 0;display:inline-flex}
-#ghnew{margin-top:0}
-/* Coming soon 即將通車 (compact T1): a quiet 13px heading with the list or tiles toggle, then one card of rows */
-.gh-h{display:flex;align-items:center;gap:8px;margin:16px 0 6px;font:600 13px/1 var(--sans);color:var(--mut)}
-.gh-h>span:first-child{flex:1;min-width:0}
-.gh-h [lang]{font-family:var(--tc);font-weight:700}
-.gh-h .lnk{flex:none;min-height:0;padding:0;font:600 13px/1 var(--sans)}
-/* list or tiles */
-.gh-vw{display:flex;flex:none;border:1px solid var(--rule);border-radius:8px;overflow:hidden}
-.gh-vw .ib{width:32px;height:28px;border:0;border-radius:0;background:none;color:var(--mut)}
-.gh-vw .ib+.ib{border-left:1px solid var(--rule)}
-.gh-vw .ib[aria-pressed="true"]{background:var(--ln-soft);color:var(--ln-tx)}
-.gh-vw .i{width:16px;height:16px}
-/* a book not here yet: the line it opens, its 26px badge a dashed outline in the line's colour; a dotted track shows
-   only while it downloads, and the badge fills in when it's in */
-.gh-ls{border:1px solid var(--rule);border-radius:14px;background:var(--card);overflow:hidden}
-.gh-row{--c:var(--mut);--ctx:var(--mut);--on:var(--paper);display:flex;align-items:center;gap:11px;min-height:56px;padding:8px 12px;border-bottom:1px solid var(--rule)}
-.gh-row:last-child{border-bottom:0}
-.gh-sl{flex:none;display:grid;place-items:center;box-sizing:border-box;width:26px;height:26px;border-radius:7px;border:2px dashed var(--c);color:var(--ctx);font:900 13px/1 var(--tc);transition:background .3s,color .3s}
-.gh-sl.z2{font-size:9px}
-.gh-row .nm b{font:700 15px/1.25 var(--tc);color:var(--ink)}
-.gh-row .nm b small{margin-left:1px;font:500 12px/1 var(--sans);color:var(--mut)}
-.gh-row .due{margin:0;font-size:12px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.gh-row.upd .due{white-space:normal}
-.gh-bar{position:relative;display:none;width:70%;height:4px;margin:5px 0 3px;background:radial-gradient(circle,var(--c) 1.6px,transparent 1.9px) 0 50%/9px 4px repeat-x}
-.gh-bar i{position:absolute;inset:0 auto 0 0;width:0;border-radius:2px;background:var(--c);transition:width .25s}
-.gh-row.busy .gh-bar,.gh-row.wait .gh-bar,.gh-row.done .gh-bar{display:block}
-.gh-row.busy .gh-sl,.gh-row.upd .gh-sl{border-style:solid}
-.gh-row.upd .gh-sl,.gh-row.done .gh-sl{background:var(--c);border-color:var(--c);color:var(--on)}
-.gh-row.done .due{color:var(--ok);font-weight:600}
+/* More books 即將通車: the board goes on with the books not here yet (css/stamps.css has the board itself). The band above
+   them has Install all when there are two or more */
+.gh-h{display:flex;align-items:center;gap:var(--sp-2);min-height:32px;padding:0 var(--sp-4);background:var(--rule2);color:var(--mut);border-bottom:1px solid var(--rule)}
+.gh-h h3{flex:1;min-width:0;margin:0;font:700 var(--fs-sm)/1.25 var(--sans)}
+.gh-h [lang]{margin-left:var(--sp-1);font-family:var(--tc)}
+.gh-h .lnk{position:relative;flex:none;min-height:0;padding:0;font:700 var(--fs-sm)/1 var(--sans)}
+.gh-h .lnk::after{content:"";position:absolute;inset:-9px -8px}
+/* a dotted track shows only while it downloads, in the place of its first stop, and the square fills in when it's in */
+.gh-row .due{margin:0;font-size:var(--fs-xs);line-height:1.3}
+.gh-row:is(.busy,.wait,.done) .lb-nx b{display:none}
+.gh-bar{position:relative;display:none;height:4px;margin:6px 0 2px;background:radial-gradient(circle,var(--ln) 1.6px,transparent 1.9px) 0 50%/9px 4px repeat-x}
+.gh-bar i{position:absolute;inset:0 auto 0 0;width:0;border-radius:2px;background:var(--ln);transition:width .25s}
+.gh-row:is(.busy,.wait,.done) .gh-bar{display:block}
+.gh-row.done .due{color:var(--ok);font-weight:700}
 .gh-row.done .gh-in{color:var(--ok);background:none;opacity:1}
 .gh-row.gone{animation:ghgo .26s ease forwards}
 @keyframes ghgo{to{opacity:0;transform:scale(.97)}}
-/* Install, Update, Add audio: a 30px pill in the line's soft colour */
-.gh-in{flex:none;display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 11px;border:0;border-radius:15px;background:var(--ln-soft);color:var(--ln-tx);font:700 12.5px/1 var(--sans);cursor:pointer}
-.gh-in .i{width:15px;height:15px}
+/* Install, Update, Add audio: a 32px pill in its own line's soft colour, 44px to tap */
+.gh-in{position:relative;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-1);min-width:96px;min-height:32px;margin-right:var(--sp-3);padding:0 var(--sp-3);border:0;border-radius:var(--r-pill);background:color-mix(in srgb,var(--ln) 10%,var(--card));color:var(--ln-tx);font:700 var(--fs-sm)/1 var(--sans);white-space:nowrap;cursor:pointer}
+.gh-in::after{content:"";position:absolute;inset:-6px}
+.gh-in .i{width:16px;height:16px}
 .gh-in:disabled{opacity:.45}
-/* tiles, two across; an odd last one takes the whole row */
-#ghnew.tiles .gh-ls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;border:0;border-radius:0;background:none;overflow:visible}
-#ghnew.tiles .gh-row{position:relative;flex-direction:column;align-items:stretch;gap:2px;min-height:0;padding:16px 12px 12px;border:1px solid var(--rule);border-radius:14px;background:var(--card);overflow:hidden}
-#ghnew.tiles .gh-row:last-child:nth-child(odd){grid-column:1/-1}
-#ghnew.tiles .gh-row::before{content:"";position:absolute;inset:0 0 auto 0;height:5px;background:repeating-linear-gradient(90deg,var(--c) 0 8px,transparent 8px 13px);opacity:.8}
-#ghnew.tiles .gh-sl{align-self:flex-start;width:30px;height:30px;font-size:15px;margin-bottom:6px}
-#ghnew.tiles .nm b{font-size:16px;line-height:1.25;white-space:normal}
-#ghnew.tiles .nm b small{display:block;margin-top:2px;font-size:12.5px;line-height:1.3}
-#ghnew.tiles .gh-row .due{font-size:12.5px;color:var(--mut)}
-#ghnew.tiles .gh-bar{width:100%}
-#ghnew.tiles .gh-in{align-self:flex-start;margin-top:10px}
 
 /* ---------- the timetable behind the streak flame ---------- */
 /* an LED board, as in a metro car: the same black in light and dark, its lights that are off a faint grid. The words are

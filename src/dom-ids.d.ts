@@ -54,8 +54,6 @@ interface DomIds {
   "i-keys": SVGElementTagNameMap["symbol"];
   "i-ticket": SVGElementTagNameMap["symbol"];
   "i-map": SVGElementTagNameMap["symbol"];
-  "i-rows": SVGElementTagNameMap["symbol"];
-  "i-tiles": SVGElementTagNameMap["symbol"];
   "i-stamp": SVGElementTagNameMap["symbol"];
   "i-wifi-off": SVGElementTagNameMap["symbol"];
   "logo": SVGElementTagNameMap["symbol"];
@@ -332,13 +330,10 @@ interface DomIds {
   "trltg": HTMLElementTagNameMap["button"];
   "trlsq": HTMLElementTagNameMap["span"];
   "trldue": HTMLElementTagNameMap["span"];
-  "new": HTMLElementTagNameMap["button"];
-  "trli": HTMLElementTagNameMap["button"];
-  "trlinfo": HTMLElementTagNameMap["div"];
-  "trlnx": HTMLElementTagNameMap["span"];
   "trlb": HTMLElementTagNameMap["div"];
   "decks": HTMLElementTagNameMap["div"];
   "ghnew": HTMLElementTagNameMap["div"];
+  "new": HTMLElementTagNameMap["button"];
   "ob": HTMLElementTagNameMap["section"];
   "ob1": HTMLElementTagNameMap["div"];
   "obt": HTMLElementTagNameMap["h1"];

@@ -2,7 +2,7 @@
    is in the new grid, the 滿分 seal on a station, and the empty book. */
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { serveApp, openApp, closeBrowser, fixture, seed } from "./helpers/app.mjs";
+import { serveApp, openApp, closeBrowser, fixture, seed, openLines } from "./helpers/app.mjs";
 
 let app, cards;
 before(async () => {
@@ -109,7 +109,8 @@ test("Trip: the metro map with your stations, and the list of lines", async () =
   assert.equal(await page.evaluate(() => Math.abs(mmScale() - 1) < .01), true, "Where you are goes back close in");
   await page.tap("#trlgr");
   await page.waitForTimeout(400);
-  await row.locator(".dk-op").tap();
+  await row.locator(".nm").tap();
+  await page.locator("#tpan .tp-ln").tap();
   await page.waitForTimeout(300);
   assert.equal(await page.evaluate(() => document.querySelector("#tabs [aria-current]")?.dataset.tab), "trip", "a line's page sits under Trip");
   assert.equal(await page.isVisible("#dk"), true);
@@ -932,18 +933,20 @@ test("Trip map: a deck that isn't a book rides a free line on its own city map; 
   await page.waitForTimeout(200);
   assert.equal(await page.getAttribute("#tmap", "data-mode"), "tw");
   assert.equal(await page.locator("#tmap .tw-l").count(), 5);
-  assert.equal(await page.locator("#tmap .mm-add, #tmap .mm-key").count(), 0, "nothing over the island: Add deck and the key are in the bar");
-  /* the ⓘ by Add deck: the next free line and the map's key; Add a deck names it too */
-  await page.tap("#trli");
-  assert.ok(await page.isVisible("#trlinfo"));
-  assert.match(await page.innerText("#trlinfo"), /Next free line: 台中捷運綠線[\s\S]*Taichung Green Line next[\s\S]*Free line for a new deck[\s\S]*High speed rail/);
-  await page.tap("#tmap .mm-sw [data-sw='tw']");
-  assert.equal(await page.isVisible("#trlinfo"), false, "a tap anywhere else shuts it");
+  assert.equal(await page.locator("#tmap .mm-add, #tmap .mm-key").count(), 0, "nothing over the island: Add deck and the key are in Your lines");
+  /* the foot of Your lines: Add deck with the next free line, and the key while Taiwan is on show; Add a deck names it too */
+  await openLines(page);
+  assert.match(await page.innerText("#new"), /Add deck[\s\S]*台中捷運綠線/);
+  assert.match(await page.innerText("#trlb .lb-key"), /Free line for a new deck[\s\S]*High speed rail/);
+  await page.click("#trltg");
+  await page.waitForTimeout(400);
   await page.locator("#tmap .tw-in rect").tap({ force: true });
   // after the quarter second a tap waits for a second one
   await page.waitForTimeout(450);
   assert.match(await page.getAttribute("#tmap svg", "aria-label"), /^Taipei Metro map\./);
   assert.notEqual(await page.getAttribute("#tmap", "data-mode"), "tw");
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector(".lb-key")).display), "none", "no key on a city's map");
+  await openLines(page);
   await page.tap("#new");
   assert.equal(await page.isVisible("#imp"), true, "Add deck opens Add a deck");
   assert.match(await page.innerText("#imfr"), /Next free line: 台中捷運綠線\s*A deck you import rides the Taichung Green Line next/);
@@ -951,7 +954,7 @@ test("Trip map: a deck that isn't a book rides a free line on its own city map; 
   await context.close();
 });
 
-test("a book in Your lines shows its line on the map with its card; the chevron and Line page open the line page", async () => {
+test("a book in Your lines shows its line on the map with its card, whose Line page opens the line page", async () => {
   for (const device of ["android", "desktop"]) {
     const { page, context, errors } = await app0({ lastDeck: "d1" }, null, { device });
     await page.evaluate(() => trip());
@@ -981,10 +984,65 @@ test("a book in Your lines shows its line on the map with its card; the chevron 
       await page.waitForTimeout(400);
     }
     assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("#tmap .mm-hit")).vectorEffect), "non-scaling-stroke", "a line's tap area keeps its size at every zoom");
-    await page.click("#decks .deck .dk-op");
+    await row.locator(".nm").click();
+    await page.click("#tpan .tp-ln");
     await page.waitForTimeout(300);
-    assert.equal(await page.evaluate(() => $("dk").classList.contains("hid")), false, device + ": the chevron opens the line page");
+    assert.equal(await page.evaluate(() => $("dk").classList.contains("hid")), false, device + ": Line page opens the line page");
     assert.deepEqual(errors, []);
     await context.close();
   }
+});
+
+/** n books on the device, each with its audio and none of its words learned; the last one ridden is `last` */
+async function books(page, ns, last) {
+  await page.evaluate(async ([cards, ns, last]) => {
+    for (const n of ns) {
+      await dbPut("decks", { id: "b" + n, name: "ACICC_Book" + n, src: "ACICC_Book" + n, pre: true, cards: cards.map(c => ({ ...c, a: "x.mp3", g: (c.g || "").replace(/^B1/, "B" + n) })) });
+    }
+    localStorage.setItem("lastDeck", last);
+    const all = (d) => lineStamps(d, { c: {} }).map(o => [o.id, "2026-12-01"]);
+    const got = Object.fromEntries((await dbAll("decks")).filter(d => d.id === "b2").flatMap(all));
+    localStorage.setItem("stamps", JSON.stringify(got));
+    await home();
+    trip();
+    await ghNewDecks();
+  }, [cards, ns, last]);
+  await page.waitForSelector("#tmap[data-mode]");
+}
+
+test("Your lines is a departure board: the book you ride first with Depart, the finished one last; the mouse lights a line on the board and the map", async () => {
+  const { page, context, errors } = await openApp(app, { device: "desktop" });
+  await page.evaluate(() => {
+    localStorage.setItem("ob", "1");
+    localStorage.setItem("stampsInit", "1");
+  });
+  await books(page, [1, 2, 3], "b3");
+  const rows = page.locator("#decks .deck");
+  assert.deepEqual(await rows.evaluateAll(rs => rs.map(r => r.dataset.id)), ["b3", "b1", "b2"]);
+  assert.match(await rows.nth(0).innerText(), /藍\s*3\s*板南線\s*Book 3[\s\S]*Lesson 1[\s\S]*Depart/);
+  assert.match(await rows.nth(2).innerText(), /All stamped/);
+  assert.equal(await page.locator(".lb-go").count(), 1, "one Depart");
+  /* the board never runs over the map or out of the window, down to the narrowest computer window */
+  for (const width of [1280, 1024]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.waitForTimeout(100);
+    const [m, b] = [await page.locator("#tmap").boundingBox(), await page.locator("#trl").boundingBox()];
+    assert.ok(m.x + m.width <= b.x && b.width >= 370 && b.x + b.width <= width, width + ": " + JSON.stringify([m, b]));
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
+  /* a row under the mouse lights its line, and only that */
+  const lit = () => page.evaluate(() => [...new Set([...document.querySelectorAll("#tmap .mm-ln.hi")].map(p => p.dataset.l))].join());
+  await rows.nth(0).locator(".nm").hover();
+  assert.equal(await lit(), "2");
+  assert.equal(await rows.nth(0).evaluate(r => r.classList.contains("lit")), true);
+  await page.locator("#ghnew .gh-row").first().locator(".nm").hover();
+  assert.equal(await lit(), "3", "a book not here yet lights its line too");
+  await page.mouse.move(2, 2);
+  assert.equal(await page.locator("#tmap .mm-g.lit, #tmap .hi, #trl .lit").count(), 0, "nothing stays lit");
+  /* Depart rides the next lesson */
+  await page.click(".lb-go");
+  await page.waitForFunction(() => document.querySelector("#trip").classList.contains("hid"));
+  assert.equal(await page.evaluate(() => localStorage.getItem("lastDeck")), "b3");
+  assert.deepEqual(errors, []);
+  await context.close();
 });
