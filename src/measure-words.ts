@@ -365,7 +365,7 @@ async function mwAnswer(i: number) {
   const o = mw!.opts![i];
   const q = mw!.cur!;
   const good = o.ok;
-  sfx(good ? "stamp" : "wrong");
+  sfx(good ? "right" : "wrong");
   ([...$("mwo").children] as HTMLButtonElement[]).forEach((b, j) => {
     b.disabled = true;
     if (mw!.opts![j].ok) {

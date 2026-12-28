@@ -20,9 +20,15 @@ async function play(rate?: number): Promise<void> {
     return;
   }
   rate = rate || 1;
+  const c0 = cur;
   try {
     const u = await getUrl(cur.c.a);
     if (!u) {
+      return;
+    }
+    /* after an answer: the answer sound first, then the word (unless the card has moved on meanwhile) */
+    await afterSfx();
+    if (cur !== c0) {
       return;
     }
     aud.pause();

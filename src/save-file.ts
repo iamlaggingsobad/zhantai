@@ -167,7 +167,7 @@ $("exp").onclick = async () => {
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     LS.set("bkLast", String(Date.now()));
     paintBackup("Saved “" + name + "” to your downloads: " + plural(sm.books, "book") + ", " + plural(sm.words, "word") + " studied.");
-    sfx("stamp");
+    sfx("saved");
     toast("Backup saved");
   }
   catch (e: any) {
@@ -462,7 +462,7 @@ $("imf").onchange = async (e) => {
     await ghRefreshDeck();
     LS.set("lastEdit", String(Date.now()));
     paintBackup(r);
-    sfx("stamp");
+    sfx("saved");
     toast("Backup restored");
     if (typeof cloudSync === "function") {
       void cloudSync(true);

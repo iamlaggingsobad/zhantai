@@ -13,7 +13,7 @@ import { ROOT, DIST, build } from "./build.mjs";
 import { lessonVols } from "./books/lessons.mjs";
 
 /* folders and top-level files a build reads */
-const DIRS = ["src", "css", "data", "icons", "vendor", "fonts", "sounds", "shared"];
+const DIRS = ["src", "css", "data", "icons", "vendor", "fonts", "shared"];
 const FILES = ["index.html", "manifest.json", "manifest-next.json", "CHANGELOG.md", "_headers", "PRIVACY.md", "LICENSE", "THIRD_PARTY_NOTICES.md"];
 /* editors save in several writes: wait for them to finish */
 const SETTLE_MS = 200;

@@ -189,6 +189,10 @@ async function tnPlay(rate: number) {
     if (!u) {
       return;
     }
+    await afterSfx();
+    if (!tn || tn.cur !== q) {
+      return;
+    }
     aud.pause();
     aud.src = u;
     aud.defaultPlaybackRate = rate;
@@ -209,7 +213,7 @@ async function tnAnswer(i: number) {
   const o = tn!.opts![i];
   const q = tn!.cur!;
   const good = o.ok;
-  sfx(good ? "stamp" : "wrong");
+  sfx(good ? "right" : "wrong");
   ([...$("topts").children] as HTMLButtonElement[]).forEach((b, j) => {
     b.disabled = true;
     if (tn!.opts![j].ok) {

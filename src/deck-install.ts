@@ -512,7 +512,7 @@ async function ghInstall(names: string[], opt: { on?: (t: string, f: number | nu
       if (f) {
         await dlForget(f);
       }
-      sfx("stamp", .27);
+      sfx("saved", .27);
       say(n, "Installed", 1, "done");
       // the line opens: its badge fills in and a tick shows for about a second, then the row leaves the list, so Install
       // all shortens the list book by book (2026-12-16, option 1). With reduced motion it just goes

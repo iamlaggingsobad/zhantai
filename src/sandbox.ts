@@ -1037,7 +1037,7 @@ async function sbxOpen() {
     if (go) {
       void g.offsetWidth;
       g.classList.add("go");
-      sfx("press", FIN.hit);
+      sfx("ticket", FIN.hit);
       if (seal) {
         sfx("seal", FIN.seal - FIN.at + FIN.hit * .8);
       }

@@ -20,7 +20,7 @@ const PAGES = {
   plan: ["scseg", "ln", "nwm", "nwp", "rf", "si", "aa", "nmseg"],
   py: ["pyseg", "tcseg", "rb"],
   card: ["sb", "sx", "pk", "wr", "dr"],
-  snd: ["sfxv", "ap"],
+  snd: ["sfxv", "sfxt", "ap"],
   sync: ["exp", "imb", "mrg"],
   new: ["wnl"],
   help: ["setv", "setupd"],

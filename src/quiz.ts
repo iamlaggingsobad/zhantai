@@ -669,7 +669,7 @@ function flip() {
   s.classList.remove("flip");
   void s.offsetWidth;
   s.classList.add("flip");
-  sfx("tick");
+  sfx("fback");
   if (c.a && $("ap").checked && !playedShow) {
     playedShow = true;
     void play();
@@ -728,7 +728,7 @@ function rate(g: number) {
     queue.splice(Math.min(3, queue.length), 0, o);
     lastRec.ins = o;
   }
-  sfx(ok ? "stamp" : "wrong", 0);
+  sfx(ok ? "right" : "wrong", 0);
   buzz(ok ? 10 : [20, 40, 20]);
   $("fcr").classList.add("hid");
   next();

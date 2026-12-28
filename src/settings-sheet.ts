@@ -77,7 +77,7 @@ function paintSumm() {
   $("sum-plan").textContent = (fsrsOn() ? "Smart schedule" : "Simple steps") + " · " + (!$("ln").checked ? "reviews only" : n ? n + " new words a day" : "no limit on new words");
   $("sum-py").textContent = ({ p: "Pinyin", z: "Zhuyin", b: "Pinyin and zhuyin" } as Record<string, string>)[pyMode()] + " · tone colours " + (tcMode() === "off" ? "off" : "on");
   $("sum-card").textContent = ($("pk").checked ? "Pick the hanzi" : "Typing") + ($("sx").checked ? " · example sentence shown" : "");
-  $("sum-snd").textContent = "Volume " + $("sfxv").value + "% · word audio " + ($("ap").checked ? "on" : "off");
+  $("sum-snd").textContent = "Volume " + $("sfxv").value + "% · tap sounds " + ($("sfxt").checked ? "on" : "off") + " · word audio " + ($("ap").checked ? "on" : "off");
   {
     const n = gdRead().length;
     const t = n >= GD.length ? "All five read" : n ? n + " of 5 read" : "Five short reads, about a minute each";
@@ -108,6 +108,7 @@ function openSettings(pg?: SetPage) {
   paintSettings();
   setPage(pg || "main");
   s.className = "sheet";
+  sfx("sopen");
   document.documentElement.classList.add("noscroll");
   setTimeout(() => (pg && pg !== "main" ? $("setbk") : $("setx")).focus(), 60);
 }
@@ -118,6 +119,7 @@ function closeSettings() {
     return;
   }
   s.classList.add("out");
+  sfx("sclose");
   document.documentElement.classList.remove("noscroll");
   setCloseT = setTimeout(async () => {
     s.className = "sheet hid";

@@ -23,8 +23,10 @@ document.querySelectorAll<HTMLElement>(".sw").forEach(l => {
 });
 $("sfx").checked = LS.get("sfx", "1") === "1";
 $("sfxv").value = String(Math.round(+LS.get("sfxv", ".7") * 100));
+$("sfxt").checked = LS.get("sfxt", "1") === "1";
 const paintVol = () => {
   $("volrow").classList.toggle("off", !$("sfx").checked);
+  $("sfxtrow").classList.toggle("off", !$("sfx").checked);
   $("sfxv").style.setProperty("--p", $("sfxv").value + "%");
 };
 paintVol();
@@ -32,22 +34,28 @@ $("sfx").onchange = () => {
   LS.set("sfx", $("sfx").checked ? "1" : "0");
   paintVol();
   if ($("sfx").checked) {
-    SFX.preview();
+    sfx("right");
   }
 };
+$("sfxt").onchange = () => LS.set("sfxt", $("sfxt").checked ? "1" : "0");
 let volT = 0;
 $("sfxv").oninput = () => {
   LS.set("sfxv", String(+$("sfxv").value / 100));
   paintVol();
   clearTimeout(volT);
-  volT = setTimeout(() => sfx("stamp"), 120);
+  volT = setTimeout(() => sfx("right"), 120);
 };
 
-/* a small tick for switches, chips and the mode buttons */
+/* switches pop up when turned on and down when off; chips and the mode buttons tick */
 document.addEventListener("change", e => {
-  const t = e.target as HTMLElement;
-  if (t.matches && t.matches(".sw input,.chp input,.seg input") && t.id !== "sfx") {
-    sfx("tick");
+  const t = e.target as HTMLInputElement;
+  if (!t.matches || t.id === "sfx") {
+    return;
+  }
+  if (t.matches(".sw input")) {
+    sfx(t.checked ? "on" : "off");
+  } else if (t.matches(".chp input,.seg input")) {
+    sfx("pick");
   }
 });
 /* saved on change, and read at start: before, these were only saved when a session started, so a change made in

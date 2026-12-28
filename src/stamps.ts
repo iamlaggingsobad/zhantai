@@ -743,6 +743,7 @@ async function openBook(target?: string | null) {
   bkMoved = d => {
     const to = seq()[place() + d];
     if (to) {
+      sfx(d > 0 ? "pnext" : "pback");
       [bkSel, bkPage] = to;
       sync();
     }
@@ -913,7 +914,7 @@ function paintLessonStrip() {
         lmPin = o.id;
         pickLesson(g);
       }
-      sfx("tick");
+      sfx("pick");
     };
     el.appendChild(b);
   });

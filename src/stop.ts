@@ -310,7 +310,7 @@ function stDone() {
   lsShut();
   if (pass && award(id)) {
     stNew = true;
-    sfx("press", .2);
+    sfx("newst", .2);
     void cloudSync(true);
   }
   const sp = stopAtCode(li, code)!;

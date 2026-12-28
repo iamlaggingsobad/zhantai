@@ -141,9 +141,9 @@ async function finishSession(o: SessionResult) {
   void tix.offsetWidth;
   tix.classList.add("thud");
   if (r >= .7) {
-    sfx("done");
+    sfx("good");
   }
-  sfx("press", FIN.at + FIN.hit);
+  sfx("ticket", FIN.at + FIN.hit);
   setTimeout(() => buzz(arrived ? [22, 40, 14] : 14), (FIN.at + FIN.hit) * 1000);
   if (perfect) {
     sfx("seal", FIN.seal + FIN.hit * .8);
@@ -308,9 +308,9 @@ async function finishSession(o: SessionResult) {
       (c.firstChild as SVGSVGElement).classList.add("press");
       (c.firstChild as SVGSVGElement).style.animationDelay = (t0 + k * .28) + "s";
       dn.appendChild(c);
-      sfx("press", t0 + k * .28 + .27);
+      /* each stamp lands with a tap; the last one also gets the two notes */
+      sfx(k === Math.min(all.length, 6) - 1 ? "newst" : "newtap", t0 + k * .28 + .27);
     });
-    sfx("bell", t0 + Math.min(all.length, 6) * .28 + .25);
     if (all.length > 6) {
       const m = document.createElement("div");
       m.className = "scell";

@@ -90,7 +90,7 @@ const stepLesson = (d: number) => {
   const k = o.indexOf($("lq1").dataset.g!) + d;
   if (k >= 0 && k < o.length) {
     pickLesson(o[k]);
-    sfx("tick");
+    sfx("pick");
   }
 };
 $("lqp").onclick = () => stepLesson(-1);

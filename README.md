@@ -128,7 +128,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   core.ts           shared helpers, app state, settings storage, on-demand library loader
   tones.ts          pinyin syllables and tones, pinyin → zhuyin, tone colours
   fsrs.ts           FSRS scheduler (the "Simple" step ladder lives in answer.ts)
-  sfx.ts            sound effects, synthesised in the browser, plus two recorded stamp knocks (sounds/)
+  sfx.ts            sound effects, all made in code in the browser (chimes, UI sounds, paper and wood)
   db.ts             IndexedDB storage (decks, audio, progress, daily log, review log)
   anki-import.ts    reading .apkg / .txt / .csv / .tsv decks
   stats.ts          audio playback, quiz modes, per-deck statistics
@@ -183,7 +183,6 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
 vendor/           third-party libraries, loaded only when needed
   jszip.min.js, fzstd.js, sql-wasm.js, sql-wasm-binary.js   for importing Anki decks
   hanzi-writer.min.js                                        for stroke order
-sounds/           the stamp sounds (CC0, Kenney Impact Sounds)
 fonts/            the web fonts, self-hosted (made by `npm run fonts`, don't edit): fonts.css, files/, OFL.txt
 train/            the views from the train window: v-*.json (32 views), s-*.json (a station's own part), made by
                   scripts/train-art.mjs from drawings kept outside this repo, don't edit
@@ -320,5 +319,5 @@ Tests never touch the internet: GitHub, Google and fonts are blocked, and the se
 
 ## License
 
-The code is MIT licensed (see `LICENSE`). The decks, the libraries in `vendor/` and the sounds in `sounds/` keep their own terms: see
+The code is MIT licensed (see `LICENSE`). The decks and the libraries in `vendor/` keep their own terms: see
 `THIRD_PARTY_NOTICES.md`. What the account feature stores is described in `PRIVACY.md`.

@@ -14,7 +14,7 @@ interface WorkerGlobalScope {
 }
 declare const VERSION: string; /* "learntw-v1.2.3" */
 declare const BUILD: string; /* "f5f76f0" */
-declare const LIBS: string; /* "learntw-libs-" and a hash of vendor/, icons/ and sounds/ */
+declare const LIBS: string; /* "learntw-libs-" and a hash of vendor/ and icons/ */
 /* a book's files while it downloads (deck-install.ts), kept across app updates so a download carries on */
 const DL = "learntw-dl-1";
 const FONTS = "learntw-fonts-3";

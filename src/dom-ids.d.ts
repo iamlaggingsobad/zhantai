@@ -191,6 +191,8 @@ interface DomIds {
   "sp-snd": HTMLElementTagNameMap["div"];
   "volrow": HTMLElementTagNameMap["label"];
   "sfxv": HTMLElementTagNameMap["input"];
+  "sfxtrow": HTMLElementTagNameMap["label"];
+  "sfxt": HTMLElementTagNameMap["input"];
   "ap": HTMLElementTagNameMap["input"];
   "sp-sync": HTMLElementTagNameMap["div"];
   "acct": HTMLElementTagNameMap["div"];

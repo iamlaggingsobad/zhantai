@@ -6,7 +6,7 @@
    - dist/js/changelog.js (the app's What's new) is made from CHANGELOG.md (scripts/changelog.mjs).
    - dist/sw.js gets its lists filled in from what was built, so the service worker never caches a file that isn't
      published (v1.4.0) and never misses one: VERSION from app-version in index.html, CORE from the styles and
-     scripts index.html loads (and data/), STATIC from icons/, vendor/ and sounds/.
+     scripts index.html loads (and data/), STATIC from icons/ and vendor/.
    - Everything else the page needs is copied as it is. decks/ (200 MB) only with --decks: CI's publish step uses it;
      the tests serve decks/ straight from the repo. Cloudflare refuses files over 25 MiB and every book is bigger, so
      each book is cut into parts of DECK_PART bytes (Book1.apkg.1, .2, …), and decks/index.json says how many
@@ -83,7 +83,7 @@ function sinceRelease(tag, since) {
 
 /* the largest part of a book: under Cloudflare's 25 MiB limit for one file, with room to spare */
 export const DECK_PART = 20 * 1024 * 1024;
-const STATIC_DIRS = ["css", "icons", "vendor", "fonts", "data", "sounds", "train"];
+const STATIC_DIRS = ["css", "icons", "vendor", "fonts", "data", "train"];
 
 const files = async (dir) => (await readdir(join(ROOT, dir), { withFileTypes: true })).filter((e) => e.isFile()).map((e) => e.name).sort();
 const exists = (p) => stat(p).then((s) => s.isFile(), () => false);
@@ -209,8 +209,8 @@ export async function build({ decks = false, out = DIST } = {}) {
 
   const data = (await files("data")).map((f) => "data/" + f);
   const core = ["./", "index.html", "manifest.json", ...styles, ...scripts, ...data];
-  const libs = [...(await files("icons")).map((f) => "icons/" + f), ...(await files("vendor")).map((f) => "vendor/" + f), ...(await files("sounds")).map((f) => "sounds/" + f)];
-  /* the libraries, icons and sounds' cache is named for what they hold: a changed icon makes a new one, an unchanged
+  const libs = [...(await files("icons")).map((f) => "icons/" + f), ...(await files("vendor")).map((f) => "vendor/" + f)];
+  /* the libraries and icons' cache is named for what they hold: a changed icon makes a new one, an unchanged
      set is kept across updates (it used to be a number bumped by hand). The train window's art (train/) is kept there
      too, a station when it is first ridden */
   const lh = createHash("sha256");

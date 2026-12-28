@@ -309,7 +309,7 @@ function reveal(r: Res, skip: boolean, res: Record<string, Res>) {
   if (r !== "ok") {
     requestAnimationFrame(() => $("fb").scrollIntoView({ block: "nearest", behavior: lessMotion() ? "auto" : "smooth" }));
   }
-  sfx(r === "ok" ? "stamp" : r === "warn" ? "warn" : "wrong", r === "ok" ? .3 : 0);
+  sfx(r === "ok" ? "right" : r === "warn" ? "almost" : "wrong", r === "ok" ? .3 : 0);
   const writing = startWrite();
   /* "Draw after the answer": not with the new-word writing step, which already has you draw it */
   const drawing = !writing && drawStart(c);

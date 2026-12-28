@@ -18,13 +18,6 @@ Stored in `fonts/` (downloaded from Google Fonts by `npm run fonts`; the app nev
 Source Serif 4, Source Sans 3 and Noto Serif TC, all under the [SIL Open Font License 1.1](https://openfontlicense.org).
 The licence text with each font's copyright line is in `fonts/OFL.txt`.
 
-## Sounds in `sounds/`
-
-`stamp.mp3` and `seal.mp3` are `impactWood_heavy_000` and `impactWood_heavy_003` from
-[Impact Sounds](https://kenney.nl/assets/impact-sounds) 1.0 by Kenney (www.kenney.nl), trimmed and converted to MP3.
-Licence: [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (public domain; credit not required).
-The app's other sounds are synthesised in code (`src/sfx.ts`).
-
 ## Decks in `decks/`
 
 The `ACICC_Book1`–`ACICC_Book6` decks are [Valentin Herrmann's Anki decks](https://valentin-herrmann.de/p/my-anki-decks-for-learning-chinese-v2/)

@@ -899,6 +899,7 @@ function openRide() {
   dmenu(false);
   paintRideLen();
   r.className = "sheet ride";
+  sfx("sopen");
   document.documentElement.classList.add("noscroll");
   setTimeout(() => $("rdx").focus(), 60);
   guideModes();
@@ -918,6 +919,7 @@ function closeRide(now?: boolean) {
     return;
   }
   r.classList.add("out");
+  sfx("sclose");
   setTimeout(() => {
     end();
     $("dcr").focus();

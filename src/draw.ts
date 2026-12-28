@@ -167,7 +167,7 @@ function drawDone(R: DrawRun, slips: number) {
   $("drawm").textContent = R.m ? "Done, with " + R.m + (R.m === 1 ? " slip." : " slips.") + " (Not graded.)" : "Done, no slips ✓";
   $("draws").textContent = "Next";
   R.m = 0;
-  sfx("tick");
+  sfx("pick");
   if (R.mode !== "live") {
     return;
   }

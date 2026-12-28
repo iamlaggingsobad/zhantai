@@ -92,17 +92,15 @@ test("drills get no 滿分 seal and no Next station", async () => {
   assert.deepEqual(errors, []);
 });
 
-test("the stamp sounds load (recorded, CC0) and the press plays without errors", async () => {
+test("every sound plays without errors, and the ride's sounds are there for the lesson header", async () => {
   const { page, errors } = await ride();
-  const r = await page.evaluate(async () => Promise.all(["sounds/stamp.mp3", "sounds/seal.mp3"].map(async (u) => {
-    const x = await fetch(u);
-    return x.ok && (await x.arrayBuffer()).byteLength > 1000;
-  })));
-  assert.deepEqual(r, [true, true]);
-  await page.evaluate(() => {
-    sfx("press");
-    sfx("seal", 0.2);
-  });
+  const names = ["right", "wrong", "almost", "deal", "fback", "ffront", "depart", "arrive", "good", "ticket", "seal", "newst", "newtap", "pnext", "pback", "on", "off", "pick", "saved", "sopen", "sclose"];
+  await page.evaluate((ns) => {
+    ns.forEach((n, i) => sfx(n, i * 0.08));
+    rideSfx.depart();
+    rideSfx.arrive(0.1);
+    rideSfx.good(0.2);
+  }, names);
   await page.waitForTimeout(300);
   assert.deepEqual(errors, []);
 });

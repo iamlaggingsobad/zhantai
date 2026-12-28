@@ -451,7 +451,7 @@ function wrNext(s: StrokeQuizInfo) {
   const poor = W.m > 2 * W.n;
   const L = W.L;
   $("hwm").textContent = poor ? "Written, with " + W.m + " slips. This word comes back tomorrow." : "Written ✓";
-  sfx(poor ? "warn" : "stamp");
+  sfx(poor ? "almost" : "right");
   if (poor && L === lastRec && L.r === "ok" && !L.h && !L.undone && !sess.cl) {
     regradeHint(L).catch(saveFail);
   }
