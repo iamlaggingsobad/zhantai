@@ -106,7 +106,7 @@ function paintTimetable(L: Record<string, LogDay>, goal: number, due: Record<str
     const still = !dir || lessMotion() || !el.offsetWidth;
     ttRows = ttDays(L, goal, due);
     const [zh, en] = ttMonth();
-    const m = ttZh(zh) + en;
+    const m = (ttZh(zh) + en).replaceAll("–", "<i>–</i>");
     const mo = el.querySelector(".tt-m")!;
     if (mo.innerHTML !== m) {
       mo.innerHTML = m;

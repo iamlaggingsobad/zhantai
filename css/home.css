@@ -526,6 +526,9 @@ html.rm .idc>.cd-f,html.rm .idc>.cd-b{transition:none}
 .tt-w{margin:0 -12px}
 .tt-n{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:0;background:none;color:inherit;font-size:22px;line-height:1}
 .tt-m{flex:1;min-width:0;font-size:16px;line-height:24px;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+/* room round the dashes and between the Chinese and the English; the longest (2025年10月–11月 Oct–Nov) still fits at 360 */
+.tt-m i{margin:0 4px;font-style:normal}
+.tt-m [lang]{margin-right:8px}
 .tt-h,.tt-f{display:grid;grid-template-columns:72px 1fr 116px;column-gap:8px;align-items:center;white-space:nowrap}
 .tt-h{height:28px;font-size:14px;color:var(--led-low)}
 .tt-g{list-style:none;margin:0;padding:0}
