@@ -112,7 +112,7 @@ const ticketCanvas = (k: TicketKind, t: TicketFace, wide = false) => `<div class
 function ticketSample(): TicketFace {
   const s = metroStopAt(0, 3)!;
   const b = metroStopAt(0, 2)!;
-  return { zh: s.zh, en: s.en, code: s.code, from: b, line: METRO_LINES[0].zh, no: "第三課", noEn: "Lesson 3", title: s.title, sub: "Lesson 3", facts: [["3", "課", "Lesson"], ["40", "單字", "words"]], fact: "單字 40 個", mark: "" };
+  return { zh: s.zh, en: s.en, code: s.code, from: b, line: METRO_LINES[0].zh, no: "第三課", noEn: "Lesson 3", title: s.title, sub: "Lesson 3", facts: [["3", "課", "Lesson"], ["41", "單字", "words"]], fact: "單字 41 個", mark: "" };
 }
 let tkPrev: HTMLElement | null = null;
 function openTickets() {

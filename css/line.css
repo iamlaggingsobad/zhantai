@@ -87,13 +87,15 @@
 .lp-pt{position:relative;display:flex;align-items:center;gap:14px;width:100%;min-height:60px;padding:8px 0;border-radius:10px}
 /* the line runs through the parts, red as far as you've come: each half has its own colour */
 .lp-pt::before{content:"";position:absolute;left:16px;top:0;bottom:0;width:4px;background:linear-gradient(var(--up,var(--rule)) 50%,var(--dn,var(--rule)) 50%)}
+/* .done is also the finish screen's class (stamps.css): none of that here */
+.lp-pts li{gap:0;max-width:none;padding:0;overflow:visible}
 .lp-pts .up{--up:var(--ln)}
 .lp-pts .dn{--dn:var(--ln)}
 .lp-pts li:first-child .lp-pt::before{top:50%;background:var(--dn,var(--rule))}
 .lp-pts li:last-child .lp-pt::before{bottom:50%;background:var(--up,var(--rule))}
 .lp-ci{position:relative;flex:none;display:grid;place-items:center;width:36px;height:36px;border:3px solid var(--empty);border-radius:50%;background:var(--card);color:var(--mut)}
 .lp-pt .i{width:16px;height:16px}
-.done .lp-ci{border-color:var(--ln);background:var(--ln);color:var(--on-ln)}
+.lp-pts .done .lp-ci{border-color:var(--ln);background:var(--ln);color:var(--on-ln)}
 /* at a stamped station nothing is left to do: a part without a tick is in the line's colour too, only not filled */
 .next .lp-ci,.open .lp-ci{border-color:var(--ln);color:var(--ln-tx)}
 .lock .lp-ci{border-style:dotted}
@@ -105,7 +107,7 @@
 .next .lp-pt{background:var(--ln-soft)}
 .next .lp-ci{background:var(--card)}
 .lp-ci.lp-sp{border-style:dashed}
-.done .lp-ci.lp-sp{border-style:solid;background:var(--card);color:var(--ln-tx);transform:rotate(-8deg)}
+.lp-pts .done .lp-ci.lp-sp{border-style:solid;background:var(--card);color:var(--ln-tx);transform:rotate(-8deg)}
 .lp-sp span{font:900 14px/1 var(--tc);letter-spacing:-.08em;white-space:nowrap}
 @media (hover:hover){:is(.lp-pt,.lp-row:not(:disabled)):hover .lp-tx b,.lpls-r:hover .lpls-n b,.lp-cov button:hover{text-decoration:underline;text-underline-offset:3px}}
 /* what a test is about */
@@ -150,7 +152,9 @@
 @media (min-width:1024px){
   .lp{max-width:none;padding-bottom:8px}
   .lp-ln{margin-bottom:16px}
-  #lphint{display:inline;margin-left:8px}
+  .lp-top h2,#lphint{display:inline}
+  #lphint{margin-left:8px}
+  .lp-ph{display:none}
   .lp-wv{height:182px}
   .lp-sg{top:40px}
   .lp-nd{top:25.5px;width:33px;height:33px;margin-left:-16.5px;box-shadow:inset 0 0 0 3px var(--empty)}

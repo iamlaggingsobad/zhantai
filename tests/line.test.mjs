@@ -69,6 +69,31 @@ test("the board's three numbers add up to the whole line, before and after some 
   }
 });
 
+test("a finished station: one unbroken line through its parts; on a computer the hint sits beside the heading", async () => {
+  const m = {};
+  for (let i = 0; i < 40; i++) {
+    m[i] = { b: 8, d: Date.now() + 9e8, s: 9, r: 9, w: 0, t: 1 };
+  }
+  for (const device of ["android", "desktop"]) {
+    const { page, context, errors } = await openApp(app, { device });
+    await seed(page, { cards, prog: { m: { h: m } }, local: { si: "0", ob: "1", mode: "h" } });
+    await page.evaluate(() => openDeck("d1"));
+    await page.keyboard.press("Tab");
+    await page.focus("#lpwv");
+    await page.keyboard.press("Home");
+    await page.waitForTimeout(400);
+    const li = await page.evaluate(() => [...document.querySelectorAll("#lppts li")].map(l => ({ done: l.classList.contains("done"), gap: l.getBoundingClientRect().height - l.firstElementChild.getBoundingClientRect().height })));
+    assert.ok(li.some(l => l.done), device + ": the station is finished");
+    assert.ok(li.every(l => Math.abs(l.gap) < 1), device + ": no gap between the parts, " + JSON.stringify(li));
+    if (device === "desktop") {
+      const [h, a] = await page.evaluate(() => ["#lplnh", "#lphint"].map(q => document.querySelector(q).getBoundingClientRect()).map(r => ({ y: r.top + r.height / 2, l: r.left, r: r.right })));
+      assert.ok(Math.abs(h.y - a.y) < 6 && a.l >= h.r, "one row: " + JSON.stringify([h, a]));
+    }
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+});
+
 test("the strip by keyboard and arrows: the ticket, the button and the parts follow; Back to brings the next station back", async () => {
   const { page, context, errors } = await line();
   await page.focus("#lpwv");
