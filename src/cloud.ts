@@ -766,7 +766,7 @@ async function clSyncOnce(quiet?: boolean): Promise<SyncDone> {
       if (!$("home").classList.contains("hid") || !$("trip").classList.contains("hid")) {
         void redraw();
       } else if (!$("dk").classList.contains("hid") && deck) {
-        void openDeck(deck.id);
+        void deckSynced();
       }
     }
     return { pushed, pulled };

@@ -128,7 +128,7 @@ test("on a computer: answer box, Hint and Check in one row; Tab reaches Hint and
   await context.close();
 });
 
-test("Esc or back before anything is typed or answered ends the ride at once; after that it asks", async () => {
+test("Esc, × or back before anything is typed or answered ends the ride at once; after that it asks", async () => {
   const { page, context, errors } = await openApp(app, { device: "desktop" });
   await seed(page, { cards, local: { si: "0", ob: "1", mode: "p" } });
   const ride = async () => {
@@ -149,6 +149,21 @@ test("Esc or back before anything is typed or answered ends the ride at once; af
   await page.keyboard.press("Escape");
   await page.waitForSelector("#dlg:not(.hid)");
   assert.match(await page.innerText("#dlg"), /End this session\?/);
+  await page.click("#dlgc");
+  await page.waitForSelector("#dlg.hid", { state: "attached" });
+  await page.click("#quit");
+  await page.waitForSelector("#dlg:not(.hid)");
+  await page.click("#dlgc");
+  await page.waitForSelector("#dlg.hid", { state: "attached" });
+  assert.ok(await page.isVisible("#quiz"), "× asks too, and Keep going stays");
+  assert.equal(await page.inputValue("#ansbox input"), "ni", "with what was typed");
+  await page.click("#quit");
+  await page.click("#dlgo");
+  await page.waitForSelector("#quiz", { state: "hidden" });
+  await ride();
+  await page.click("#quit");
+  await page.waitForSelector("#quiz", { state: "hidden" });
+  assert.ok(await page.isHidden("#dlg"), "× on a ride not begun doesn't ask");
   assert.deepEqual(errors, []);
   await context.close();
 });

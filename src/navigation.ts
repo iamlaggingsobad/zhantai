@@ -63,10 +63,7 @@ async function appBack() {
   }
   switch (cur_()) {
     case "quiz":
-      /* nothing typed or answered yet: nothing to ask about, as with × */
-      if (!total && !checked && !hinted && !ins().some(i => i.value) || await uiConfirm("End this session?", "Answers so far are saved.", { ok: "End session", cancel: "Keep going", zi: "止" })) {
-        $("quit").click();
-      }
+      await endRide();
       return true;
     case "bp":
       closePages();
@@ -179,13 +176,22 @@ const backFromSession = () => {
 };
 $("again").onclick = backFromSession;
 $("nxt").onclick = () => runChain();
-$("quit").onclick = () => {
+/** ×, Escape and a phone's back: asks first, unless nothing is typed or answered yet */
+async function endRide() {
+  if (total || checked || hinted || ins().some(i => i.value)) {
+    // the next word doesn't come up behind the question
+    clearTimeout(autoT);
+    if (!await uiConfirm("End this session?", "Answers so far are saved.", { ok: "End session", cancel: "Keep going", zi: "止" })) {
+      return;
+    }
+  }
   aud.pause();
   /* the drawing pad stays in the hidden quiz screen otherwise, its quiz still listening until the next card */
   drawStop();
   backFromSession();
   void cloudSync(true);
-};
+}
+$("quit").onclick = () => void endRide();
 
 /* "More help" before you answer: the rest of the card, with what you are asked for still half blanked out
    (hintStr level 2), and the example with the word hidden. It used to show the whole card, which gave the answer

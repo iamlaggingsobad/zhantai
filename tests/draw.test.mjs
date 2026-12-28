@@ -210,6 +210,7 @@ test("ending a session while the pad is open closes it", async () => {
   await answer(page, "yi1");
   assert.equal(await padShown(page), true);
   await page.click("#quit");
+  await page.click("#dlgo");
   await page.waitForTimeout(400);
   assert.equal(await page.evaluate(() => drawRun), null, "nothing left running");
   assert.equal(await page.evaluate(() => $("draw").classList.contains("hid") && !$("drawb").firstChild), true, "pad hidden and emptied");

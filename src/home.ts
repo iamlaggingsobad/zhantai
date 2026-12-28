@@ -625,6 +625,21 @@ async function openDeck(id: string, back?: boolean) {
   $("aa").checked = LS.get("aa", "1") === "1";
   renderDeck();
 }
+/** new progress came in by sync while the line's page is open. Change ride, when open, stays as it is: only the numbers
+    behind it are read again, so the ride it starts has them */
+async function deckSynced() {
+  const id = deck!.id;
+  if (rideOpen()) {
+    const [p, l] = await Promise.all([dbGet("prog", id), logs()]);
+    if (rideOpen() && deck?.id === id) {
+      prog = p || { id, c: {} };
+      logM = l;
+      renderDeck();
+    }
+    return;
+  }
+  await openDeck(id);
+}
 function renderDeck() {
   syncSt();
   const m = modeKey();

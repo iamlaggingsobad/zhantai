@@ -242,6 +242,26 @@ test("a sync that pulls new answers while a book page is open refreshes it inste
   assert.deepEqual([...A.errors, ...B.errors], []);
 });
 
+test("a sync leaves Change ride open as it is, and the ride it starts has the pulled answers", async () => {
+  const A = await device("ride-open", {}, []);
+  const B = await device("ride-open", { m: { h: { 4: R(T0 + 9000, 3) } } }, []);
+  await sync(B.page);
+  await A.page.evaluate(async () => {
+    await openDeck("d1");
+    openRide();
+  });
+  await A.page.waitForTimeout(300);
+  await A.page.fill("#nn", "7");
+  const res = await sync(A.page);
+  assert.ok(res.pulled > 0);
+  await A.page.waitForFunction(() => !!(prog.m || {}).h?.[4]);
+  assert.ok(await A.page.isVisible("#ride"), "still open");
+  assert.equal(await A.page.inputValue("#nn"), "7", "with what was being typed");
+  await A.page.click("#rdx");
+  await A.page.waitForSelector("#ride", { state: "hidden" });
+  assert.deepEqual([...A.errors, ...B.errors], []);
+});
+
 /* ---- the review log ---- */
 const rev = (id, t, extra = {}) => ({ id, deck: "ACICC_Book1", card: "k" + id, mode: "h", t, g: 3, v: 0, el: 0, iv: 3, S: 3.2, D: 5, q: 1, ...extra });
 const revs = (page) => page.evaluate(() => dbAll("revs").then((a) => a.sort((x, y) => (x.id < y.id ? -1 : 1))));

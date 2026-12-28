@@ -25,7 +25,7 @@ export const SRC = {
   "ride": ["ride", "study"],
   "cloud": ["sync", "sync-code", "failures"],
   "config": ["sync", "failures"],
-  "core": ["shell", "study", "settings-and-backup", "lang", "failures"],
+  "core": ["shell", "study", "settings-and-backup", "lang", "failures", "whats-new"],
   "db": ["storage", "data-safety", "review-log", "failures"],
   "deck-install": ["deck-list", "data-safety", "failures"],
   "dialog": ["shell", "data-safety"],
