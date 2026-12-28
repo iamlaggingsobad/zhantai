@@ -2,7 +2,9 @@
    pages: it is handed them as elements, so a page whose pictures load late fills in wherever it is by then.
    Two pages side by side (opts.two) or one; a cover shuts it (on two pages the shut book stands in the middle).
    A turn is one leaf swung on the spine, on the compositor; it can be stopped, turned back or overtaken at any time, and
-   a finger can hold it. With Reduce motion the pages just change. css/page-turn.css */
+   a finger can hold it. With opts.fold, holding or dragging a page's corner or outer edge folds the paper over, with its
+   back and the page behind on view; let go past the middle it turns, before that it falls back (a finger or a mouse).
+   With Reduce motion the pages just change. css/page-turn.css */
 interface TurnView {
   /** says which page this is: a turn back to the page it came from picks up the same leaf */
   key: string;
@@ -22,6 +24,29 @@ interface TurnOpts {
   moved: (dir: number) => void;
   /** what slides so the shut book stands in the middle: the book and what sticks out of it */
   slide: HTMLElement;
+  /** corners and outer edges fold over */
+  fold?: boolean;
+}
+type Pt = [x: number, y: number];
+/** a page folding over. Points are measured from the spine outward and from the page's top */
+interface TurnFold {
+  from: TurnView;
+  to: TurnView;
+  dir: number;
+  /** the page's size, the spine's x and the page's top in the book */
+  w: number;
+  h: number;
+  spine: number;
+  top: number;
+  /** where the paper was taken hold of, and where that point is now */
+  c: Pt;
+  f: Pt;
+  /** let go: on to the next page, or back */
+  on: boolean;
+  /** only a corner lifted under the mouse */
+  hint: boolean;
+  raf: number;
+  els: Record<"over" | "page" | "flap" | "cast" | "edge", HTMLElement>;
 }
 interface TurnRun {
   from: TurnView;
@@ -48,6 +73,7 @@ function pageTurn(box: HTMLElement, opts: TurnOpts) {
   const slots = [add("pt-pg l"), add("pt-pg r")];
   let now: TurnView | null = null;
   let run: TurnRun | null = null;
+  let bend: TurnFold | null = null;
   const MS = 520;
   const swing = (t: number) => t * t * (3 - 2 * t);
   const settleEase = (t: number) => 1 - (1 - t) ** 3;
@@ -75,6 +101,11 @@ function pageTurn(box: HTMLElement, opts: TurnOpts) {
     opts.slide.style.transform = slideOf(v) ? `translateX(${slideOf(v)}%)` : "";
   };
   const drop = () => {
+    if (bend) {
+      cancelAnimationFrame(bend.raf);
+      bend.els.over.remove();
+      bend = null;
+    }
     if (run) {
       run.anims.forEach(a => a.cancel());
       Object.values(run.els).forEach(e => e.remove());
@@ -83,8 +114,9 @@ function pageTurn(box: HTMLElement, opts: TurnOpts) {
   };
   /** end the turn at once, where it was heading */
   const settle = () => {
-    if (run) {
-      const v = run.on ? run.to : run.from;
+    const r = run || bend;
+    if (r) {
+      const v = r.on ? r.to : r.from;
       drop();
       place(v);
     }
@@ -107,11 +139,14 @@ function pageTurn(box: HTMLElement, opts: TurnOpts) {
       front: { opacity: (.14 * up).toFixed(3) },
       back: { opacity: (.12 * up).toFixed(3) },
       cast: { opacity: (.8 * up).toFixed(3) },
+      // one side at a time: WebKit doesn't always hide a side that faces away
+      face: { visibility: p < .5 ? "visible" : "hidden" },
+      rear: { visibility: p < .5 ? "hidden" : "visible" },
       ...(x || slideOf(early) || slideOf(late) ? { slide: { transform: `translateX(${x.toFixed(3)}%)` } } : {}),
     };
   };
   let grow = 1;
-  const parts = (r: TurnRun): Record<string, HTMLElement> => ({ leaf: r.els.leaf, front: r.els.sf, back: r.els.sb, cast: r.els.cast, slide: opts.slide });
+  const parts = (r: TurnRun): Record<string, HTMLElement> => ({ leaf: r.els.leaf, front: r.els.sf, back: r.els.sb, cast: r.els.cast, face: r.els.sf.parentElement!, rear: r.els.sb.parentElement!, slide: opts.slide });
   const hold = (p: number) => {
     const r = run!;
     r.p = p;
@@ -136,10 +171,9 @@ function pageTurn(box: HTMLElement, opts: TurnOpts) {
     hold(a);
     const ms = Math.max(120, MS * (two() ? 1 : .8) * Math.sqrt(Math.abs(b - a) / end()));
     r.path = { a, b, ms, ease };
-    const N = 16;
-    const steps = [...Array(N + 1)].map((_, i) => pose(r, a + (b - a) * ease(i / N)));
+    const steps = [...Array(33)].map((_, i) => pose(r, a + (b - a) * ease(i / 32)));
     const els = parts(r);
-    r.anims = Object.keys(steps[0]).map(k => els[k].animate(steps.map(s => s[k]), { duration: ms, fill: "forwards" }));
+    r.anims = Object.keys(steps[0]).map(k => els[k].animate(steps.map(s => s[k].visibility ? { ...s[k], easing: "step-end" } : s[k]), { duration: ms, fill: "forwards" }));
     r.anims[0].onfinish = settle;
   };
   /** lay the leaf over the book, at the end it starts from */
@@ -186,14 +220,141 @@ function pageTurn(box: HTMLElement, opts: TurnOpts) {
     swingTo(swing);
   };
 
-  /* a finger: sideways it holds the leaf, let go past a quarter (or flung) the page turns; up and down the page scrolls */
-  let grab: { id: number; x: number; y: number; dir: number; v: number; lx: number; lt: number; cut?: TurnView } | null = null;
+  /* ---- the fold ---- */
+  const px = (n: number) => n.toFixed(1) + "px";
+  const poly = (ps: Pt[]) => ps.length > 2 ? `polygon(${ps.map(q => px(q[0]) + " " + px(q[1])).join(",")})` : "polygon(0 0,0 0,0 0)";
+  /** the paper, folded so that c lies at f: the fold runs halfway between them, square to the line that joins them */
+  const bendTo = (to: Pt) => {
+    const b = bend!, { w, h, c } = b;
+    let [x, y] = to;
+    // paper doesn't stretch: f stays as near to both ends of the spine as c is
+    for (let i = 0; i < 2; i++) {
+      for (const sy of [0, h]) {
+        const far = Math.hypot(c[0], c[1] - sy), d = Math.hypot(x, y - sy);
+        if (d > far) {
+          x *= far / d;
+          y = sy + (y - sy) * far / d;
+        }
+      }
+    }
+    b.f = [x, y];
+    const len = Math.hypot(x - c[0], y - c[1]);
+    const n: Pt = len > .5 ? [(x - c[0]) / len, (y - c[1]) / len] : [-1, 0];
+    const m: Pt = [(x + c[0]) / 2, (y + c[1]) / 2];
+    const side = (q: Pt) => (q[0] - m[0]) * n[0] + (q[1] - m[1]) * n[1];
+    /* the page cut along the fold: what still lies flat, and what is folded over */
+    const cut = (keep: number) => {
+      const ps: Pt[] = [[0, 0], [w, 0], [w, h], [0, h]], out: Pt[] = [];
+      ps.forEach((q, i) => {
+        const r = ps[(i + 1) % 4], u = side(q) * keep, v = side(r) * keep;
+        if (u >= 0) {
+          out.push(q);
+        }
+        if (u * v < 0) {
+          const t = u / (u - v);
+          out.push([q[0] + (r[0] - q[0]) * t, q[1] + (r[1] - q[1]) * t]);
+        }
+      });
+      return out;
+    };
+    const fwd = b.dir > 0;
+    const flat = cut(1).map(([a, d]): Pt => [fwd ? a : w - a, d]);
+    const over = len > .5 ? cut(-1).map(([a, d]): Pt => [fwd ? w - a : a, d]) : [];
+    b.els.page.style.clipPath = poly(flat);
+    b.els.flap.style.clipPath = b.els.cast.style.clipPath = poly(over);
+    /* the back of the page, mirrored over the fold */
+    const at = (u: number, v: number): Pt => {
+      const q: Pt = [fwd ? w - u : u, v], k = 2 * side(q);
+      return [b.spine + b.dir * (q[0] - k * n[0]), b.top + q[1] - k * n[1]];
+    };
+    const o = at(0, 0), i = at(1, 0), j = at(0, 1);
+    const mx = [i[0] - o[0], i[1] - o[1], j[0] - o[0], j[1] - o[1]].map(v => v.toFixed(5)).join();
+    b.els.flap.style.transform = `matrix(${mx},${o[0].toFixed(2)},${o[1].toFixed(2)})`;
+    b.els.cast.style.transform = `matrix(${mx},${(o[0] - 3 * b.dir).toFixed(2)},${(o[1] + 5).toFixed(2)})`;
+    /* the shadow on the page behind, along the fold */
+    b.els.edge.style.transform = `translate(${px(fwd ? m[0] : w - m[0])},${px(m[1])}) rotate(${Math.atan2(-n[1], -n[0] * b.dir).toFixed(4)}rad)`;
+    b.els.edge.style.opacity = Math.min(1, len / 60).toFixed(2);
+  };
+  /** move f to a point, in ms; then `done` */
+  const bendBy = (to: Pt, ms: number, done?: () => void) => {
+    const b = bend!, a = b.f, t0 = performance.now();
+    cancelAnimationFrame(b.raf);
+    const step = (now: number) => {
+      const t = Math.min(1, Math.max(0, now - t0) / ms), k = settleEase(t);
+      bendTo([a[0] + (to[0] - a[0]) * k, a[1] + (to[1] - a[1]) * k]);
+      if (t < 1) {
+        b.raf = requestAnimationFrame(step);
+      } else if (done) {
+        done();
+      }
+    };
+    b.raf = requestAnimationFrame(step);
+  };
+  /** take hold of the page on that side at height y (0: its top); false: it can't fold */
+  const take = (dir: number, y: number, hint = false) => {
+    if (!opts.fold || !now || now.cover || lessMotion() || dir < 0 && !two()) {
+      return false;
+    }
+    settle();
+    const to = opts.near(dir);
+    if (!to || to.cover) {
+      return false;
+    }
+    const from = now, early = dir > 0 ? from : to, late = dir > 0 ? to : from;
+    const s = slots[dir > 0 ? 1 : 0], w = s.offsetWidth, h = s.offsetHeight;
+    const over = add("pt-fo"), held = add("pt-fp " + (dir > 0 ? "f" : "b"), over);
+    const page = add("pt-in", held), edge = add("pt-fe", held), cast = add("pt-fc", over), flap = add("pt-fl", over);
+    held.insertBefore(edge, page);
+    Object.assign(held.style, { left: px(s.offsetLeft), top: px(s.offsetTop), width: px(w), height: px(h) });
+    for (const e of [cast, flap]) {
+      Object.assign(e.style, { width: px(w), height: px(h) });
+    }
+    put(slots[0], two() ? early.left : null);
+    put(slots[1], late.right);
+    put(page, dir > 0 ? early.right : late.left);
+    put(flap, dir > 0 ? two() ? late.left : null : early.right);
+    flap.classList.add(dir > 0 ? "b" : "f");
+    // near a corner, the corner itself
+    const cy = y < 72 ? 0 : y > h - 72 ? h : y;
+    bend = { from, to, dir, w, h, spine: s.offsetLeft + (dir > 0 ? 0 : w), top: s.offsetTop, c: [w, cy], f: [w, cy], on: false, hint, raf: 0, els: { over, page, flap, cast, edge } };
+    bendTo([w, cy]);
+    return true;
+  };
+  /** how a held corner lifts by itself */
+  const lifted = (): Pt => {
+    const { c, h } = bend!;
+    return [c[0] - 34, c[1] + (c[1] === 0 ? 22 : c[1] === h ? -22 : 0)];
+  };
+  const fall = (on: boolean) => {
+    const b = bend!;
+    b.on = on;
+    b.hint = false;
+    const x = on ? -b.w : b.w;
+    bendBy([x, b.c[1]], Math.max(140, 460 * Math.sqrt(Math.abs(x - b.f[0]) / (2 * b.w))), settle);
+  };
+
+  /* a finger: sideways it holds the leaf, let go past a quarter (or flung) the page turns; up and down the page scrolls.
+     On a corner or an outer edge, a finger or the mouse folds the page */
+  let grab: { id: number; x: number; y: number; dir: number; v: number; lx: number; lt: number; cut?: TurnView; edge: number; py: number; at?: Pt; wait: number } | null = null;
   let dragged = 0;
   const reach = (g: { x: number; dir: number }, x: number) => Math.max(0, -g.dir * (x - g.x) - 8);
   const letGo = (turnIt: boolean) => {
     const g = grab;
     grab = null;
-    if (!g || !g.dir) {
+    if (!g) {
+      return;
+    }
+    clearTimeout(g.wait);
+    if (bend && !run) {
+      dragged = performance.now();
+      const dir = bend.dir;
+      fall(turnIt);
+      if (turnIt) {
+        opts.moved(dir);
+      }
+      return;
+    }
+    if (!g.dir) {
       return;
     }
     dragged = performance.now();
@@ -210,11 +371,53 @@ function pageTurn(box: HTMLElement, opts: TurnOpts) {
       }
     }
   };
+  /** the side whose outer edge is under x (1 right, -1 left), 0 for none */
+  const edgeAt = (x: number) => {
+    const r = box.getBoundingClientRect();
+    return r.right - x < 32 ? 1 : x - r.left < 32 && two() ? -1 : 0;
+  };
+  /** the paper is held: from here it follows the pointer */
+  const seize = (g: NonNullable<typeof grab>, x: number, y: number) => {
+    clearTimeout(g.wait);
+    if (!bend) {
+      if (!take(g.edge, g.py)) {
+        g.edge = 0;
+        return false;
+      }
+    }
+    cancelAnimationFrame(bend!.raf);
+    bend!.hint = false;
+    // from here on the paper moves as far as the pointer does
+    g.at = [bend!.f[0], bend!.f[1]];
+    g.x = x;
+    g.y = y;
+    box.setPointerCapture(g.id);
+    return true;
+  };
   box.addEventListener("pointerdown", e => {
-    if (e.pointerType !== "mouse" && e.isPrimary) {
-      grab = { id: e.pointerId, x: e.clientX, y: e.clientY, dir: 0, v: 0, lx: e.clientX, lt: e.timeStamp };
-    } else if (!e.isPrimary) {
+    if (!e.isPrimary) {
       letGo(false);
+      return;
+    }
+    if (e.button) {
+      return;
+    }
+    const co = (e.target as Element).closest(".pt-co");
+    const edge = opts.fold && !lessMotion() && now && !now.cover ? co ? co.classList.contains("l") ? -1 : 1 : edgeAt(e.clientX) : 0;
+    if (e.pointerType === "mouse" && !edge) {
+      return;
+    }
+    const g = grab = { id: e.pointerId, x: e.clientX, y: e.clientY, dir: 0, v: 0, lx: e.clientX, lt: e.timeStamp, edge, py: e.clientY - slots[1].getBoundingClientRect().top, wait: 0 };
+    if (edge && bend && bend.hint) {
+      return;
+    }
+    if (edge) {
+      // held still: the paper lifts by itself
+      g.wait = window.setTimeout(() => {
+        if (grab === g && !g.dir && take(edge, g.py)) {
+          bendBy(lifted(), 180);
+        }
+      }, 170);
     }
   });
   box.addEventListener("pointermove", e => {
@@ -222,9 +425,21 @@ function pageTurn(box: HTMLElement, opts: TurnOpts) {
     if (!g || e.pointerId !== g.id) {
       return;
     }
-    const dx = e.clientX - g.x;
-    if (!g.dir) {
-      if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(e.clientY - g.y)) {
+    const dx = e.clientX - g.x, dy = e.clientY - g.y;
+    if (g.edge && !g.at) {
+      const corner = (e.target as Element).classList?.contains("pt-co");
+      if (Math.hypot(dx, dy) < 6 || !bend && !corner && e.pointerType !== "mouse" && Math.abs(dx) < Math.abs(dy)) {
+        return;
+      }
+      if (seize(g, e.clientX, e.clientY)) {
+        return;
+      }
+    }
+    if (e.pointerType === "mouse" && !g.at) {
+      return;
+    }
+    if (!g.at && !g.dir) {
+      if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy)) {
         return;
       }
       settle();
@@ -243,11 +458,15 @@ function pageTurn(box: HTMLElement, opts: TurnOpts) {
     }
     const dt = e.timeStamp - g.lt;
     if (dt > 0) {
-      g.v = .6 * -g.dir * (e.clientX - g.lx) / dt + .4 * g.v;
+      g.v = .6 * -(g.at && bend ? bend.dir : g.dir) * (e.clientX - g.lx) / dt + .4 * g.v;
       g.lx = e.clientX;
       g.lt = e.timeStamp;
     }
-    if (run && !g.cut) {
+    if (g.at && bend) {
+      const b = bend, to: Pt = [g.at[0] + b.dir * dx, g.at[1] + dy];
+      cancelAnimationFrame(b.raf);
+      b.raf = requestAnimationFrame(() => bendTo(to));
+    } else if (run && !g.cut) {
       // the leaf's edge stays under the finger
       const c = reach(g, e.clientX) / run.els.leaf.offsetWidth;
       hold(Math.min(end(), Math.acos(Math.max(-1, Math.min(1, g.dir > 0 ? 1 - c : (two() ? -1 : 0) + c))) / Math.PI));
@@ -255,8 +474,17 @@ function pageTurn(box: HTMLElement, opts: TurnOpts) {
   });
   const up = (e: PointerEvent, ok: boolean) => {
     const g = grab;
-    if (g && e.pointerId === g.id) {
-      const still = e.timeStamp - g.lt > 90;
+    if (!g || e.pointerId !== g.id) {
+      return;
+    }
+    const still = e.timeStamp - g.lt > 90;
+    if (g.at && bend) {
+      const x = g.at[0] + bend.dir * (e.clientX - g.x);
+      letGo(ok && (x < (two() ? 0 : .35 * bend.w) && (still || g.v > -.1) || !still && g.v > .5));
+    } else if (bend) {
+      // a click on a lifted corner turns the page; a hold let go falls back
+      letGo(ok && bend.hint);
+    } else {
       letGo(ok && (reach(g, e.clientX) > .25 * slots[1].offsetWidth && (still || g.v > -.1) || !still && g.v > .4));
     }
   };
@@ -269,6 +497,29 @@ function pageTurn(box: HTMLElement, opts: TurnOpts) {
       e.preventDefault();
     }
   }, true);
+  if (opts.fold) {
+    /* the corners: no scrolling from there, so the paper goes any way; under the mouse they lift a little; a tap turns */
+    ["l t", "l", "r t", "r"].forEach(k => {
+      const e = add("pt-co " + k), dir = k[0] === "r" ? 1 : -1;
+      const y = () => k.endsWith("t") ? 0 : slots[1].offsetHeight;
+      e.addEventListener("pointerenter", ev => {
+        if (ev.pointerType === "mouse" && !ev.buttons && !grab && !run && !(bend && bend.on) && take(dir, y(), true)) {
+          bendBy(lifted(), 180);
+        }
+      });
+      e.addEventListener("pointerleave", () => {
+        if (bend && bend.hint && !grab) {
+          fall(false);
+        }
+      });
+      e.addEventListener("click", () => {
+        if (!run && !bend && take(dir, y())) {
+          fall(true);
+          opts.moved(dir);
+        }
+      });
+    });
+  }
 
   return { show, turn, settle };
 }

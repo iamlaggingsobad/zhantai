@@ -1,5 +1,6 @@
 /* Zhàntái · a book whose pages turn (src/page-turn.ts). The user of it sets the height and the colours:
-   --pt-paper, --pt-line (the edge of a sheet), --pt-board (the cover's cloth) */
+   --pt-paper, --pt-line (the edge of a sheet), --pt-board (the cover's cloth); in the dark also --pt-back (a wash
+   over the back of a folded page) and --pt-dark (how strong its shadows are) */
 .pt{--pt-e:8px;--pt-b:4px;position:relative;z-index:1;perspective:2800px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .pt.one{--pt-e:6px;--pt-b:3px;perspective:1800px;perspective-origin:0 50%}
 .pt>*{position:absolute}
@@ -36,3 +37,19 @@
 .pt-sh{top:var(--pt-b);bottom:var(--pt-b);left:20%;right:20%;opacity:0;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(0,0,0,.28) 50%,transparent)}
 .pt-sh.r,.one>.pt-sh{left:50%;right:20%;background:linear-gradient(90deg,rgba(0,0,0,.28),transparent)}
 .one>.pt-sh{left:0;right:30%}
+/* a page folding over: the page cut along the fold, its back mirrored over it, a flat shadow under that and a soft one on
+   the page behind. On one page at a time the fold ends at the book's edge */
+.pt-fo{inset:0;pointer-events:none}
+.one>.pt-fo{overflow:hidden}
+.pt-fp{position:absolute;overflow:hidden}
+.pt-fl,.pt-fc{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform,clip-path}
+.pt-fl{background:var(--pt-paper)}
+.pt-fl>*{position:absolute;inset:0;width:100%;height:100%;box-sizing:border-box}
+.pt-fl::after{content:"";position:absolute;inset:0;background:var(--pt-back,rgba(0,0,0,.05))}
+.pt-fc{background:rgba(0,0,0,var(--pt-dark,.14))}
+.pt-fe{position:absolute;left:0;top:-1500px;width:26px;height:3000px;transform-origin:0 1500px;background:linear-gradient(90deg,rgba(0,0,0,calc(var(--pt-dark,.14)*1.8)),transparent)}
+/* where a page can be taken by its corner */
+.pt-co{right:0;bottom:0;width:44px;height:44px;z-index:2;touch-action:none;cursor:grab}
+.pt-co.t{bottom:auto;top:0}
+.pt-co.l{right:auto;left:0}
+.shut>.pt-co,.one>.pt-co.l,.rm .pt-co{display:none}

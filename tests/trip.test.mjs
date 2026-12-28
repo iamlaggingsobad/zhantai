@@ -443,6 +443,30 @@ test("Stamps: a tab per line and its pages, the 滿分 seal, milestones; every e
   await finger("pointerup", 150);
   await still();
   assert.equal(await page.innerText("#bkpc"), "Page 2 of 5", "a swipe to the right goes back");
+  /* a corner held: the paper folds, with the page behind on view; let go early it falls back, past the middle it turns */
+  const corner = (type, x, y) => page.evaluate(([t, dx, dy]) => {
+    const el = document.getElementById("bkb"), r = el.getBoundingClientRect();
+    el.querySelector(".pt-co.r:not(.t)").dispatchEvent(new PointerEvent(t, { pointerId: 8, isPrimary: true, pointerType: "touch", bubbles: true, clientX: r.right - 12 + dx, clientY: r.bottom - 12 + dy }));
+  }, [type, x, y]);
+  await corner("pointerdown", 0, 0);
+  await page.waitForSelector("#bkb .pt-fo");
+  await corner("pointermove", -20, -10);
+  await corner("pointermove", -90, -60);
+  await page.waitForFunction(() => document.querySelector("#bkb .pt-fp .pt-in").style.clipPath.split(",").length === 5);
+  assert.equal(await page.locator("#bkb .pt-pg.r .bkp").count() > 0, true, "the page behind is there");
+  await page.waitForTimeout(120);
+  await corner("pointerup", -90, -60);
+  await still();
+  assert.equal(await page.innerText("#bkpc"), "Page 2 of 5", "let go early");
+  await corner("pointerdown", 0, 0);
+  await corner("pointermove", -20, -10);
+  await corner("pointermove", -300, -40);
+  await page.waitForTimeout(120);
+  await corner("pointerup", -300, -40);
+  await still();
+  assert.equal(await page.innerText("#bkpc"), "Page 3 of 5", "let go past the middle");
+  await page.tap("#bkpv");
+  await still();
   /* turned back halfway: no waiting, and it ends where it was last sent */
   await page.evaluate(() => { bkTurn(1); bkTurn(-1); bkTurn(1); bkTurn(1); });
   assert.equal(await page.locator("#bkb .pt-lf").count(), 1, "one leaf at a time");
@@ -459,6 +483,10 @@ test("Stamps: a tab per line and its pages, the 滿分 seal, milestones; every e
   /* less motion: the page just changes */
   await page.evaluate(() => { document.documentElement.classList.add("rm"); bkTurn(-1); });
   assert.equal(await page.locator("#bkb .pt-lf").count(), 0);
+  await corner("pointerdown", 0, 0);
+  await page.waitForTimeout(250);
+  await corner("pointerup", 0, 0);
+  assert.equal(await page.locator("#bkb .pt-fo").count(), 0, "no fold either");
   assert.equal(await page.innerText("#bkpc"), "Page 5 of 5");
   assert.equal(await size(), big, "as big on a page that isn't full");
   /* a line whose book isn't added: blank frames */

@@ -702,7 +702,7 @@ async function openBook(target?: string | null) {
     const v = view(place())!;
     // the focus was on a page that goes away (the cover, a row of the contents): on to the bookmark
     const lost = $("bkb").contains(document.activeElement);
-    bkBook ??= pageTurn($("bkb"), { two: () => bkWide.matches, near: d => bkNear(d), moved: d => bkMoved(d), slide: $("bkw") });
+    bkBook ??= pageTurn($("bkb"), { two: () => bkWide.matches, near: d => bkNear(d), moved: d => bkMoved(d), slide: $("bkw"), fold: true });
     if (dir) {
       bkBook.turn(v, dir);
     } else {
