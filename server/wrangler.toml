@@ -28,8 +28,7 @@ database_name = "zhantai-audio"
 database_id = "b091031a-36ce-4922-b352-ed0caa7aae3a"
 migrations_dir = "migrations-books"
 
-# The original recordings, which replace those: a database for every 460 MB (scripts/books/upload.mjs). Books 1 and 2 so far;
-# the other books play the old ones above.
+# The original recordings, which replace those: a database for every 460 MB (scripts/books/upload.mjs).
 [[d1_databases]]
 binding = "AUDIO_1"
 database_name = "zhantai-audio-1"
@@ -40,6 +39,24 @@ migrations_dir = "migrations-books"
 binding = "AUDIO_2"
 database_name = "zhantai-audio-2"
 database_id = "a41dcd4f-b61b-4b33-b56a-af84314afb53"
+migrations_dir = "migrations-books"
+
+[[d1_databases]]
+binding = "AUDIO_3"
+database_name = "zhantai-audio-3"
+database_id = "8c7f4a5d-e83e-42db-8808-8458c0b1052a"
+migrations_dir = "migrations-books"
+
+[[d1_databases]]
+binding = "AUDIO_4"
+database_name = "zhantai-audio-4"
+database_id = "e10bd570-feb3-4e66-aad5-c92b97a4a2f8"
+migrations_dir = "migrations-books"
+
+[[d1_databases]]
+binding = "AUDIO_5"
+database_name = "zhantai-audio-5"
+database_id = "cf6451f6-0330-4819-95c6-e13cdf0c6f2e"
 migrations_dir = "migrations-books"
 
 # Rate limits, counted per minute (period must be 10 or 60 seconds). namespace_id is any number unique in the account.
