@@ -430,3 +430,20 @@ test("a question's Cancel with Enter cancels: the deck isn't reset", async () =>
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test("import: Enter in the line's name imports it, once however often it is pressed", async () => {
+  const { page, context, errors } = await openApp(app, { device: "desktop" });
+  await page.evaluate(async (text) => {
+    localStorage.setItem("ob", "1");
+    $("new").click();
+    await $("file").onchange({ target: { files: [new File([text], "Mine.tsv")] } });
+  }, cards.slice(0, 12).map((c) => [c.h, c.p, c.e, c.g + "-I-01"].join("\t")).join("\n"));
+  await page.fill("#dn", "My line");
+  await page.focus("#dn");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
+  await page.waitForSelector("#imdone:not(.hid)");
+  assert.deepEqual(await page.evaluate(async () => (await dbAll("decks")).map((d) => d.name)), ["My line"]);
+  assert.deepEqual(errors, []);
+  await context.close();
+});

@@ -1280,6 +1280,13 @@ function imCount() {
     }
   }
 }
+/* Enter in the name imports, as the button under it does */
+$("dn").addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.isComposing && !e.repeat) {
+    e.preventDefault();
+    $("save").click();
+  }
+});
 $("dn").addEventListener("input", () => {
   imCount();
   // only a More books install takes a book's colours; anything else stays on the free lines

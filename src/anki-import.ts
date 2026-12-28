@@ -235,7 +235,21 @@ function preview(): void {
 }
 $("grp").onchange = fillFields;
 (["fh", "fp", "fe"] as const).forEach(i => $(i).onchange = preview);
+/* one import at a time: a second click (or Enter) while it saves would add the deck twice. More books installs with this too */
 $("save").onclick = async () => {
+  const b = $("save");
+  if (b.disabled && !ghInst) {
+    return;
+  }
+  b.disabled = true;
+  try {
+    await importSave();
+  }
+  finally {
+    b.disabled = false;
+  }
+};
+async function importSave() {
   const g = groups[$("grp").value as unknown as number];
   const a = $("fh").value as unknown as number;
   const b = $("fp").value as unknown as number;
@@ -369,4 +383,4 @@ $("save").onclick = async () => {
   catch (err: any) {
     $("msg").textContent = "Couldn’t save: " + err.message;
   }
-};
+}
