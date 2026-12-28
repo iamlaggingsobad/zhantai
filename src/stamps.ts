@@ -737,7 +737,8 @@ async function openBook(target?: string | null) {
 
 /* the cover, after Taiwan Railways' 鐵印帳 (one plain cloth, gold foil: the title down the middle between two marks, a
    round emblem under it; plan/design/mockups/stamps-directions/SOURCES.md). Ours: a metro line down each side, 站 in the
-   ring with a dot for each of the six lines. back: the back cover, plain but for the ring */
+   ring with a dot for each of the six lines. back: the back cover, as
+   on real ones: the crest above the middle, the name down under it */
 function bkCover(back = false) {
   const b = document.createElement("button");
   b.type = "button";
@@ -747,8 +748,9 @@ function bkCover(back = false) {
   const line = '<path d="M0 0V212M10 44V256"/><circle cx="0" cy="0" r="5"/><circle cx="0" cy="106" r="5"/><circle cx="10" cy="150" r="5"/><circle cx="10" cy="256" r="5"/>';
   const dots = [...Array(6).keys()].map(i => `<circle class="f" cx="${(150 + 47 * Math.sin(i * Math.PI / 3)).toFixed(1)}" cy="${(420 - 47 * Math.cos(i * Math.PI / 3)).toFixed(1)}" r="3.4"/>`).join("");
   const title = `<g class="t">${col("站臺", 86, 46)}${col("集章冊", 196, 46)}</g><g class="o"><g transform="translate(98 48)">${line}</g><g transform="translate(202 48) scale(-1 1)">${line}</g></g>`;
-  b.innerHTML = `<svg viewBox="0 0 300 520" aria-hidden="true" lang="zh-TW">${back ? "" : title}<g class="o">`
-    + `<circle cx="150" cy="420" r="56"/><circle cx="150" cy="420" r="38"/></g>${dots}<text class="z" x="150" y="437">站</text></svg>`;
+  const ring = `<g class="o"><circle cx="150" cy="420" r="56"/><circle cx="150" cy="420" r="38"/></g>${dots}<text class="z" x="150" y="437">站</text>`;
+  b.innerHTML = `<svg viewBox="0 0 300 520" aria-hidden="true" lang="zh-TW">`
+    + (back ? `<g transform="translate(0 -250)">${ring}</g>${col("站臺", 288, 46)}` : title + ring) + "</svg>";
   b.onclick = () => bkTurn(back ? -1 : 1);
   return b;
 }
