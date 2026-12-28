@@ -397,9 +397,10 @@ test("Stamps: a tab per line and its pages, the 滿分 seal, milestones; every e
   assert.equal(await page.innerText("#bkpc"), "Page 3 of 5");
   await page.evaluate(() => {
     const el = document.getElementById("bkb");
-    const at = (x) => new Touch({ identifier: 1, target: el, clientX: x, clientY: 300 });
-    el.dispatchEvent(new TouchEvent("touchstart", { touches: [at(100)], changedTouches: [at(100)] }));
-    el.dispatchEvent(new TouchEvent("touchend", { touches: [], changedTouches: [at(300)] }));
+    /* plain events: WebKit has no Touch constructor */
+    const at = (x) => ({ clientX: x, clientY: 300 });
+    el.dispatchEvent(Object.assign(new Event("touchstart"), { touches: [at(100)], changedTouches: [at(100)] }));
+    el.dispatchEvent(Object.assign(new Event("touchend"), { touches: [], changedTouches: [at(300)] }));
   });
   assert.equal(await page.innerText("#bkpc"), "Page 2 of 5", "a swipe to the right goes back");
   for (let i = 0; i < 3; i++) {

@@ -90,7 +90,8 @@ test("Home's timetable: a departure board, a row a day with what was answered, w
   await page.evaluate(() => appBack());
   assert.equal(await page.isVisible("#hm"), false, "back closes it");
   await page.setViewportSize({ width: 1280, height: 800 });
-  assert.equal(await page.isVisible("#td > #hm .led-c"), true, "a computer has it on Home, lit");
+  /* a computer has it on Home, lit (the move and its lights follow the resize a moment later) */
+  await page.waitForSelector("#td > #hm .tt-g .led-c");
   await page.click("#gset");
   assert.equal(await page.isVisible("#gpop"), true);
   assert.equal(await page.locator("#gpop #hm").count(), 0, "and only the goal in the flame");
