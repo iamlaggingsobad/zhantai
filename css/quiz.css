@@ -61,7 +61,7 @@ input[type=text].ans.r-warn{border-color:var(--warn);box-shadow:0 0 0 3px color-
 .kbtip{display:flex;flex-direction:column;gap:4px;font-size:13.5px;color:var(--mut);background:var(--page);border:1px dashed var(--rule);border-radius:6px;padding:12px 14px}
 .kbtip b{color:var(--tx);font-weight:600}
 .kbtip .row{margin-top:8px;gap:8px}
-.kbtip button{font-size:14px;padding:8px 10px}
+.kbtip button{min-height:44px;font-size:14px;padding:8px 10px}
 
 /* hanzi on practice squares, pinyin above */
 ruby{ruby-position:over;ruby-align:center;padding:0 .12em}

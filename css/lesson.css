@@ -39,7 +39,7 @@
 /* a word: a column per character, its syllable centred above it; words stand further apart than their syllables */
 .ls-c{display:inline-flex;flex-wrap:wrap;align-items:flex-end;gap:0 var(--p1);padding:2px var(--p1);border:0;border-radius:4px;background:none;color:inherit;font:inherit}
 button.ls-c{min-height:44px;cursor:pointer}
-.ls-c.on{background:color-mix(in srgb,var(--ln) 20%,var(--paper))}
+.ls-c.on{background:color-mix(in srgb,var(--ln) 13%,var(--paper))}
 .ls-k{display:inline-flex;flex-direction:column;align-items:center;white-space:nowrap}
 .ls-pt{padding-bottom:2px;margin-left:calc(var(--p1)*-1)}
 .ls-pt:first-child{margin-left:var(--p1)}
@@ -106,7 +106,9 @@ textarea.ls-in{min-height:112px;resize:vertical}
 .ls-tx .ls-bk{margin:0;padding:0}
 .ls-op .ls-pic{max-height:112px;margin:0}
 .ls-end{text-align:center}
-.ls-end h2{font-weight:900;font-size:var(--f6);line-height:1.25;outline:none}
+.ls-end h2{font-weight:900;font-size:var(--f6);line-height:1.25}
+/* focused by the app so its result is read out, not a thing to press */
+#ls .ls-end h2:focus-visible{outline:none}
 .ls-stamp{width:160px;margin:0 auto var(--p3)}
 .ls-stamp svg{display:block;width:100%;height:auto}
 .ls-again{padding:var(--p3) 0;border-top:1px solid var(--rule);text-align:left}

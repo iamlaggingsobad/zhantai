@@ -34,7 +34,7 @@ test("someone new gets the first run: welcome, pick a line, how much a day; back
   await page.click("#obgo");
   assert.equal(await page.locator("#oblines .ob-o").count(), 6, "six lines");
   assert.equal(await page.locator("#oblines input:checked").inputValue(), "0", "Book 1 picked");
-  assert.match(await page.innerText("#oblines .ob-o:nth-child(1)"), /淡水信義線 Book 1\s+New to Chinese\? Start here\s+淡水 → 廣慈\/奉天宮 · 15 stations/);
+  assert.match(await page.innerText("#oblines .ob-o:nth-child(1)"), /淡水信義線 Book 1\s+New to Chinese\? Start here\s+淡水 → 廣慈\/奉天宮 · 29 stations/);
   await page.click("#oblines .ob-o:nth-child(2)");
   assert.equal(await page.innerText("#ob2n"), "Board 松山新店線");
   await page.click("#ob2n");

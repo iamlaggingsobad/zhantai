@@ -154,7 +154,7 @@ html.preview .sp-bar i{box-shadow:inset 0 0 0 1px #24231f}
 /* a line's name is display hanzi (canvas MT9 first run A) */
 .ob-ot b[lang]{font-family:var(--tc);font-size:17px}
 #oblines .ob-ot small{font-size:13px}
-.ob-ot .ob-x{color:var(--mut);font-size:13px}
+.ob-ot .ob-x{color:var(--mut);font-size:14px}
 /* Book 1 is where someone new starts: said in the red line's own text colour */
 .ob-ot .ob-hi{color:var(--l1-tx);font-weight:700}
 /* where you get on: the line picked, then the first station or a later one (skipped ones say so) */

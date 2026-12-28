@@ -331,7 +331,10 @@ function stDone() {
       }
       const r = lsEl("div", "ls-ans", "→ ");
       r.append(it.py && it.o ? pyNode(a) : lsZh(it.k === "order" ? lsCut(lsPlain(a)).join(" ") : a));
-      d.append(r);
+      // what was heard is the answer itself: once is enough
+      if (d.textContent !== r.textContent!.slice(2)) {
+        d.append(r);
+      }
       box.append(d);
     });
   }

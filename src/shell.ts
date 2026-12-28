@@ -340,9 +340,8 @@ function obShow() {
   $("obcode").classList.toggle("hid", !(typeof clOn === "function" && clOn()));
   /* each line: its square, name and book, where to start, and its ends with the number of stations (MT9-First-A) */
   obOpts($("oblines"), "obl", OB_LINES.slice(0, BOOK_LINES).map((l, i) => {
-    const b = METRO_BOOKS[i];
     const a = metroStopAt(i, 1);
-    return { t: l.zh, tb: "Book " + (i + 1), s: i ? "After Book " + i : "New to Chinese? Start here", hi: !i, x: (a ? a.zh + " → " + a.to.zh + " · " : "") + b.stations.length + " stations", bd: l };
+    return { t: l.zh, tb: "Book " + (i + 1), s: i ? "After Book " + i : "New to Chinese? Start here", hi: !i, x: (a ? a.zh + " → " + a.to.zh + " · " : "") + lineStops(i).length + " stations", bd: l };
   }), obLine, i => {
     obLine = i;
     obFrom = 1;
