@@ -115,6 +115,21 @@ async function appBack() {
   }
   return false;
 }
+/* the first run on a computer: Enter is the step's main button (on another button it presses that one, in the try-out's box
+   it checks), Escape one step back */
+addEventListener("keydown", e => {
+  const t = e.target as Element;
+  if (cur_() !== "ob" || e.repeat || e.isComposing || e.defaultPrevented || document.querySelector(".dlg:not(.hid),.sheet:not(.hid),.tipl")) {
+    return;
+  }
+  if (e.key === "Enter" && !t.closest?.("button,a,input:not([type=radio])")) {
+    e.preventDefault();
+    $(obAt()).querySelector<HTMLElement>(".ob-a .btn")?.click();
+  } else if (e.key === "Escape" && obAt() !== obPath()[0]) {
+    e.preventDefault();
+    obBack();
+  }
+});
 /* Escape on a computer goes back from a line's page, Add a deck, a drill, a session's end and a stamp book opened from a
    line, as the back arrow does, and closes a station's or line's card on the Trip map. The lesson, the ride and everything that opens over a screen have their own */
 addEventListener("keydown", e => {

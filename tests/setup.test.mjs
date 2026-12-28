@@ -200,3 +200,24 @@ test("Settings, Cards and answers: Cards ask for sets every book; none is marked
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test("computer: Enter goes on with the first run, Escape goes one step back", async () => {
+  const { page, context, errors } = await openApp(app, { device: "desktop" });
+  await page.waitForSelector("#ob1", { state: "visible" });
+  const at = () => page.evaluate(() => obAt());
+  const press = async (k) => {
+    await page.keyboard.press(k);
+    await page.waitForTimeout(80);
+    return at();
+  };
+  assert.equal(await press("Escape"), "ob1", "nothing before the welcome");
+  assert.equal(await press("Enter"), "obq1");
+  assert.equal(await press("Enter"), "obq2", "what is picked already is kept");
+  await page.focus("#obknow input");
+  const next = await press("Enter");
+  assert.notEqual(next, "obq2", "on a choice too");
+  assert.equal(await press("Escape"), "obq2");
+  assert.equal(await press("Escape"), "obq1");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
