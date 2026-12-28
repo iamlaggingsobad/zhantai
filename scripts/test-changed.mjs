@@ -21,6 +21,7 @@ export const SRC = {
   "book-pages": ["book-pages", "lesson"],
   "lesson": ["lesson", "stop"],
   "stop": ["stop"],
+  "ride": ["ride", "study"],
   "cloud": ["sync", "sync-code", "failures"],
   "config": ["sync", "failures"],
   "core": ["shell", "study", "settings-and-backup", "lang"],

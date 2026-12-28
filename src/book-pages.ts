@@ -137,6 +137,10 @@ async function bpSync() {
     }
     if (had !== JSON.stringify(vols)) {
       bpRow();
+      if (!$("home").classList.contains("hid")) {
+        // Home's ride goes through the lessons now, or no longer does
+        void home();
+      }
     }
   }
   catch (e) {

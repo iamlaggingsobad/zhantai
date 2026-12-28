@@ -100,7 +100,7 @@ test("first run Depart: the book installs, the pace is kept and the first ride s
   await context.close();
 });
 
-test("tabs: Today, Trip, Stamps and Settings; a book is under Trip; back goes to Today", async () => {
+test("tabs: Home, Trip, Stamps and Settings; a book is under Trip; back goes to Home", async () => {
   const { page, context, errors } = await openApp(app, { device: "android" });
   await seed(page, { cards, local: { si: "0" } });
   assert.equal(await scr(page), "home");
@@ -118,7 +118,7 @@ test("tabs: Today, Trip, Stamps and Settings; a book is under Trip; back goes to
   await back(page);
   assert.equal(await scr(page), "trip", "back from a book: Trip");
   await back(page);
-  assert.equal(await scr(page), "home", "back from Trip: Today");
+  assert.equal(await scr(page), "home", "back from Trip: Home");
   await page.tap("#tbbook");
   assert.equal(await scr(page), "book");
   assert.equal(await page.isVisible("#bb"), false, "a tab has no back arrow");
@@ -127,7 +127,7 @@ test("tabs: Today, Trip, Stamps and Settings; a book is under Trip; back goes to
   assert.equal(await page.isVisible("#set"), true, "Settings opens");
   await page.click("#setx");
   await page.waitForTimeout(300);
-  /* the book of today's ticket is one tap from Today (its line's name), its side trips two */
+  /* the ride's book is one tap from Home (its lesson), its side trips two */
   await page.tap("#tbhome");
   await page.tap("#tkln");
   assert.equal(await scr(page), "dk");
@@ -168,7 +168,7 @@ test("banners: offline, sync failed and update ready say what to do; hidden duri
   await context.close();
 });
 
-test("error screen: Reload and Back to Today", async () => {
+test("error screen: Reload and Back to Home", async () => {
   const { page, context, errors } = await openApp(app);
   await seed(page, { cards });
   await page.evaluate(() => crash());
@@ -182,57 +182,33 @@ test("error screen: Reload and Back to Today", async () => {
   await context.close();
 });
 
-test("computer Today (D2): two columns; Where you are shows your line alone and moves, zooms and opens a station in place", async () => {
-  const { page, context, errors } = await openApp(app, { device: "desktop" });
+test("Home: Depart is on screen above the tabs on a small phone; on a computer your card is left of the ride", async () => {
+  const { page, context, errors } = await openApp(app, { viewport: { width: 360, height: 560 } });
   await seed(page, { cards, local: { si: "0", ob: "1" } });
-  await page.waitForSelector("#tdmpb svg .mm-st");
-  const a = await page.locator(".td-a").boundingBox();
-  const b = await page.locator(".td-b").boundingBox();
-  assert.equal(Math.round(a.width), 560, "a 560px left column");
-  assert.ok(b.x >= a.x + a.width + 24 && Math.abs(b.y - a.y) < 2, "the map and the week beside it");
-  assert.equal(await page.locator("#today .trp, .td .trp").count(), 0, "no side trips on Today: Change ride opens the line's page, which has them");
-  const lines = await page.evaluate(() => [...new Set([...document.querySelectorAll("#tdmpb [data-line]")].map((e) => e.dataset.line))]);
-  assert.equal(lines.length, 1, "only the line you ride: " + lines);
-  const vb = () => page.evaluate(() => $("tdmpb").querySelector("svg").getAttribute("viewBox").split(" ").map(Number));
-  const v0 = await vb();
-  await page.click('#tdmpb [data-z="1"]');
-  // + glides in, about a quarter of a second
-  await page.waitForTimeout(400);
-  const v1 = await vb();
-  assert.ok(v1[2] < v0[2], "+ zooms in: " + v0 + " → " + v1);
-  const box = await page.locator("#tdmpb").boundingBox();
-  await page.mouse.move(box.x + 60, box.y + 60);
-  await page.mouse.down();
-  await page.mouse.move(box.x + 100, box.y + 90, { steps: 5 });
-  await page.mouse.up();
-  const v2 = await vb();
-  assert.ok(v2[0] !== v1[0] || v2[1] !== v1[1], "a drag moves it");
-  assert.equal(await page.evaluate(() => document.documentElement.dataset.scr), "home", "and stays on Today");
-  await page.click('#tdmpb [data-z="0"]');
-  // the click lands on the station's lifted plate, drawn over its tap area, as a person's would
-  await page.locator("#tdmpb .mm-st:has(.mm-pl.here) .mm-tap").click({ force: true });
-  await page.waitForSelector("#tdmpb .wh-c:not(.hid)");
-  assert.match(await page.innerText("#tdmpb .wh-c"), /Lesson 1 · next/);
-  await page.click("#tdmpb .wh-c .lnk");
-  await page.waitForTimeout(500);
-  assert.equal(await page.evaluate(() => document.documentElement.dataset.scr), "trip", "Open in Trip");
-  assert.ok(await page.isVisible("#tpan"), "with the station's card open");
+  const box = (q) => page.locator(q).boundingBox();
+  await page.waitForSelector("#allbtn:not(.hid)");
+  const [b, t] = [await box("#allbtn"), await box("#tabs")];
+  assert.ok(b.y >= 0 && b.y + b.height <= t.y, "Depart clear of the tabs: " + JSON.stringify([b, t]));
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const [c, r] = [await box("#idc"), await box(".td-r")];
+  assert.equal(Math.round(c.width), 400);
+  assert.ok(r.x >= c.x + c.width + 24 && Math.abs(r.y - c.y) < 2, "side by side: " + JSON.stringify([c, r]));
   assert.deepEqual(errors, []);
   await context.close();
 });
 
-test("on a computer, Today's welcome for someone with no book sits in the middle of the screen", async () => {
+test("on a computer, Home's welcome for someone with no book sits in the middle of the screen", async () => {
   const { page, context, errors } = await openApp(app, { viewport: { width: 1280, height: 800 } });
   await page.evaluate(() => localStorage.setItem("ob", "1"));
   await page.reload();
   await page.waitForSelector("#today .empty");
   const [td, em] = await page.evaluate(() => ["#td", "#today .empty"].map((s) => document.querySelector(s).getBoundingClientRect()).map((r) => r.left + r.width / 2));
-  assert.ok(Math.abs(td - em) < 4, `welcome centred under Today (${em} vs ${td})`);
+  assert.ok(Math.abs(td - em) < 4, `welcome centred under Home (${em} vs ${td})`);
   assert.deepEqual(errors, []);
   await context.close();
 });
 
-test("Stamps with no stamp yet: no 0-of-N count over the empty book, and its button is a pill like Today's", async () => {
+test("Stamps with no stamp yet: no 0-of-N count over the empty book, and its button is a pill like Home's", async () => {
   const { page, context, errors } = await openApp(app, { viewport: { width: 1280, height: 800 } });
   await page.evaluate(() => localStorage.setItem("ob", "1"));
   await page.reload();
@@ -240,7 +216,7 @@ test("Stamps with no stamp yet: no 0-of-N count over the empty book, and its but
   await page.waitForSelector("#bkgo");
   assert.equal(await page.isVisible("#bkn"), false, "no count");
   const [go, choose] = await page.evaluate(() => ["#bkgo", "#emptt"].map((s) => document.querySelector(s).getBoundingClientRect().width));
-  assert.ok(go < 260, `the button hugs its label (${go}px, Today's is ${choose}px)`);
+  assert.ok(go < 260, `the button hugs its label (${go}px, Home's is ${choose}px)`);
   assert.deepEqual(errors, []);
   await context.close();
 });

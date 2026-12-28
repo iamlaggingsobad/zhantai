@@ -49,7 +49,7 @@ test("this line's numbers: the board, the words by stage; no week or calendar on
   assert.equal(await page.locator("#lbd .ws").count(), 4);
   assert.match(await page.innerText("#lbd"), /待複習[\s\S]*正確[\s\S]*已學[\s\S]*熟練/);
   assert.match(await page.innerText("#lsg"), /New\s*\d+/);
-  assert.equal(await page.locator("#dk #hm, #dk .dep, #dk #stt").count(), 0, "the week and the calendar stay on Today");
+  assert.equal(await page.locator("#dk #hm, #dk .dep, #dk #stt").count(), 0, "the calendar stays on Home");
   assert.ok(await page.isHidden("#ltw"), "no trickiest words before any are missed");
   assert.deepEqual(errors, []);
   await context.close();
@@ -203,17 +203,6 @@ test("Change ride holds every ride option; Escape and back close it; Depart star
   await page.waitForTimeout(500);
   assert.equal(await page.evaluate(() => cur_()), "quiz");
   assert.ok(await page.isHidden("#ride"));
-  assert.deepEqual(errors, []);
-  await context.close();
-});
-
-test("Today's Change ride opens the line page with the sheet", async () => {
-  const { page, context, errors } = await openApp(app, { device: "desktop" });
-  await seed(page, { cards, local: { si: "0", ob: "1" } });
-  await page.click("#tkbk");
-  await page.waitForTimeout(500);
-  assert.equal(await page.evaluate(() => cur_()), "dk");
-  assert.ok(await page.isVisible("#ride"));
   assert.deepEqual(errors, []);
   await context.close();
 });

@@ -6,93 +6,22 @@ const WD = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const ZM = ["一月", "二月", "三月", "四月", "五月", "六月", "七月", "八月", "九月", "十月", "十一月", "十二月"];
 const pad2 = (n: number) => String(n).padStart(2, "0");
 const dkey = (y: number, mo: number, d: number) => y + "-" + pad2(mo + 1) + "-" + pad2(d);
-/** the calendar's state: year, month, v the view ("m" month, "y" year), sel the day tapped, exp opened out to the
-    whole month; L and g the log and goal it was last painted with */
+/** the calendar's state: year, month, v the view ("m" month, "y" year), sel the day tapped */
 interface CalState {
   y: number;
   m: number;
   v: "m" | "y";
   sel: string | null;
-  exp?: boolean;
-  L?: Record<string, LogDay>;
-  g?: number;
 }
 let cal: CalState = { y: new Date().getFullYear(), m: new Date().getMonth(), v: "m", sel: null };
 
-function calLabel() {
-  const x = !!cal.exp;
-  $("calh").innerHTML = x ? '<span class="zh" lang="zh-TW">時刻表</span> Timetable' : '<span class="zh" lang="zh-TW">本週</span> This week';
-  const t = $("calt");
-  t.setAttribute("aria-expanded", x);
-  t.setAttribute("aria-label", x ? "Back to this week" : "Show the whole month");
-  /* one button that names where it goes, character first: 月 Month on the week, 週 Week on the month */
-  t.innerHTML = x ? '<span class="zh" lang="zh-TW">週</span><small>Week</small>' : '<span class="zh" lang="zh-TW">月</span><small>Month</small>';
-  $("hm").classList.toggle("collapsed", !x);
-  $("tdwk").classList.toggle("x", x);
-  paintBoard();
-}
+/** a day against the goal: today, still to come, goal met, some answers, none */
+const dayRun = (k: string, tk: string, n: number, g: number) => k === tk ? "now" : k > tk ? "fut" : n >= g ? "met" : n ? "lo" : "off";
 
-/* due tomorrow and words learned, from the last paintWeek (they don't change with the month shown) */
-const wkN = { tom: 0, lrn: 0 };
-/* a day's run against the goal, as a departures board says it: today waits, later days are coming, a day that met
-   the goal ran on time, one with some answers ran short, a day with none had no service */
-function dayRun(k: string, tk: string, n: number, g: number): [string, string, string] {
-  return k === tk ? ["候車", "Today", "now"] : k > tk ? ["待發", "Upcoming", "fut"] : n >= g ? ["準點", "On time", "met"] : n ? ["區間", "Short run", "lo"] : ["停駛", "No service", "off"];
-}
-
-/* the board on top of the card: four numbers (this week's, or the month's in All stats), then this week's days */
-function paintBoard() {
-  const el = $("tdws");
-  const L = cal.L || {};
-  const g = Math.max(1, cal.g || 20);
-  const now = new Date();
-  const tk = dkey(now.getFullYear(), now.getMonth(), now.getDate());
-  const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() + 6) % 7, 12);
-  const days = [...Array(7)].map((_, i) => new Date(mon.getTime() + i * DAY)).map(d => dkey(d.getFullYear(), d.getMonth(), d.getDate()));
-  let keys = days;
-  let z = "本週";
-  let lab = "this week";
-  if (cal.exp) {
-    const yr = cal.v === "y";
-    keys = [];
-    for (let q = yr ? 0 : cal.m; q <= (yr ? 11 : cal.m); q++) {
-      for (let d = 1; d <= new Date(cal.y, q + 1, 0).getDate(); d++) {
-        keys.push(dkey(cal.y, q, d));
-      }
-    }
-    z = yr ? "本年" : "本月";
-    lab = yr ? "in " + cal.y : "this month";
-  }
-  let n = 0;
-  let ok = 0;
-  keys.forEach(k => {
-    n += (L[k] && L[k].n) || 0;
-    ok += (L[k] && L[k].ok) || 0;
-  });
-  if (!el.firstElementChild) {
-    el.innerHTML = '<div class="bst"></div><div class="dep-x"><div><table class="dep"></table></div></div>';
-  }
-  /* short board labels; the whole meaning is the title (a tooltip on a computer) */
-  const st = [[n, z, "Answers", (n === 1 ? "answer " : "answers ") + lab], [pct(ok, n), "正確", "Right", "right"], [wkN.tom, "明日", "Due", "due tomorrow"], [wkN.lrn, "已學", "Learned", "words learned"]];
-  el.firstElementChild!.innerHTML = st.map(([v, zh, l, t]) => `<div class="ws" title="${v} ${t}"><span class="zh" lang="zh-TW">${zh}</span><b>${v}</b><small>${l}</small></div>`).join("");
-  el.querySelector("table")!.innerHTML = '<thead><tr><th><span class="zh" lang="zh-TW">日期</span> Day</th><th class="n"><span class="zh" lang="zh-TW">答題</span> Answers</th><th class="n"><span class="zh" lang="zh-TW">正確</span> Right</th><th class="s"><span class="zh" lang="zh-TW">狀態</span> Status</th></tr></thead><tbody>' + days.map((k, i) => {
-    const r = L[k] || { n: 0, ok: 0 };
-    const [zh, en, c] = dayRun(k, tk, r.n, g);
-    const d = +k.slice(8);
-    return `<tr class="${c}"><td>${WD[i]} ${d}</td><td class="n">${r.n || c === "now" ? r.n : "—"}</td><td class="n">${r.n ? pct(r.ok || 0, r.n) : "—"}</td><td class="s"><span class="zh" lang="zh-TW">${zh}</span> <small>${en}</small></td></tr>`;
-  }).join("") + "</tbody>";
-}
-
+/* the month behind the streak flame: which days you studied */
 function paintCal(L: Record<string, LogDay>, goal: number, dir?: number) {
-  cal.L = L;
-  cal.g = goal;
-  calLabel();
-  const hm = $("hm");
-  hm.textContent = "";
-  /* one box inside, so the card can fold the whole calendar away (grid rows 1fr to 0fr) */
-  const el = document.createElement("div");
-  el.className = "hm-in";
-  hm.append(el);
+  const el = $("hm");
+  el.textContent = "";
   const now = new Date();
   const tk = dkey(now.getFullYear(), now.getMonth(), now.getDate());
   const g = Math.max(1, goal);
@@ -253,7 +182,7 @@ function paintCal(L: Record<string, LogDay>, goal: number, dir?: number) {
     const b = document.createElement("button");
     b.type = "button";
     const d = dt.getDate();
-    const run = dayRun(k, tk, r.n, g)[2];
+    const run = dayRun(k, tk, r.n, g);
     b.className = "cd " + run + (r.n ? " on" : "") + (adj ? " adj" : "") + (k === cal.sel ? " sel" : "");
     /* a timetable entry: the date small, the answers under it (gold with a gold dot when the goal was met, as the
        goal flame fills gold; plain under it) */
@@ -263,7 +192,7 @@ function paintCal(L: Record<string, LogDay>, goal: number, dir?: number) {
       b.tabIndex = -1;
     }
     b.onclick = () => {
-      if (adj || !cal.exp) {
+      if (adj) {
         return;
       }
       cal.sel = cal.sel === k ? null : k;
@@ -283,8 +212,7 @@ function paintCal(L: Record<string, LogDay>, goal: number, dir?: number) {
   el.append(bot);
 }
 
-/* ---------- Today: the ticket for the next station, the line's route with its stamps, the word of the day and
-   this week. ---------- */
+/* ---------- Home: your card, the ride (ride.ts) and the word of the day ---------- */
 /* about how long a ride takes: a review is quick, a new word takes about a minute */
 const rideMin = (rev: number, nw: number) => Math.max(1, Math.round(rev / 4 + nw));
 const lessonNum = (g: string | undefined) => +((/L(\d+)/i.exec(g || "") || ["", "0"])[1]);
@@ -305,163 +233,26 @@ function rideLine(li: number) {
   LS.set("rideln", String(li));
 }
 
-/* Today's ride ticket (canvas Today C): the line and where it's headed on top; from the station before to the next one;
-   the lesson and its words; a stub with the code and the ride's minutes. Reviews have no From: they go back to a lesson */
-/* a review of one line's lessons rides as a round trip: from the first station due to the last one and back */
-let tkRev: { stops: MetroStop[]; span: string } | null = null;
-function paintSign(li: number, d: Deck, g: string, mins: number) {
-  const l = OB_LINES[li];
-  const s = deckStop(d, g);
-  const review = /複習/.test($("tkk").textContent || "");
-  const sg = $("tksg");
-  /* the line's name is on the row above, so the ticket says only the line's badge and where it's headed: 紅 往 Guangci */
-  sg.innerHTML = '<span class="td-sq" role="img"></span><span class="tk-to2"></span>';
-  ziSet(sg.querySelector(".td-sq")!, li);
-  sg.querySelector(".td-sq")!.setAttribute("aria-label", l.zh);
-  const to = sg.querySelector<HTMLElement>(".tk-to2")!;
-  if (s) {
-    to.innerHTML = '<span lang="zh-TW"></span> ';
-    to.firstElementChild!.textContent = "往";
-    to.append(s.to.en.split("/")[0]);
-  } else {
-    to.textContent = prettyDeck(d.name);
-  }
-  /* the stub's top: what kind of ticket, the Chinese over the English */
-  $("tkkd").innerHTML = review ? '<span lang="zh-TW">複習</span> Review' : '<span lang="zh-TW">單程票</span> Single';
-  const st = s && !review;
-  /* From: the lesson before this one, when there is one */
-  const gs = deckGroups(d);
-  const k = gs.indexOf(g);
-  const rt = review ? tkRev : null;
-  const two = !!rt && rt.stops.length > 1;
-  const pv = two ? rt!.stops[0] : st && k > 0 ? deckStop(d, gs[k - 1]) : null;
-  const fr = $("tkfr");
-  fr.textContent = "";
-  if (pv) {
-    fr.innerHTML = '<span class="tk-k"><span lang="zh-TW">起</span> From</span><b lang="zh-TW"></b><span class="tk-e">' + stopTag(pv) + "<span></span></span>";
-    fr.querySelector("b")!.textContent = pv.zh;
-    fr.querySelector("b")!.style.setProperty("--sz", stopSize(pv.zh));
-    fr.querySelector("b")!.style.setProperty("--n", nameW(pv.zh));
-    fr.querySelector(".tk-e>span:last-child")!.textContent = pv.en;
-  }
-  $("ticket").classList.toggle("no-from", !pv);
-  $("ticket").classList.toggle("tk-rt", two);
-  $("tkkt").classList.toggle("hid", !two);
-  $("tkau").setAttribute("href", two ? "#i-rt" : "#i-arrow");
-  /* the station the ride goes to: the next one, or on a review the last station due */
-  const z = rt ? rt.stops[rt.stops.length - 1] : st ? s : null;
-  if (rt) {
-    $("tkk").innerHTML = two ? '<span lang="zh-TW">迄</span> To' : '<span lang="zh-TW">複習</span> Review';
-    $("tkt").textContent = z!.zh;
-  }
-  const en = $("tken");
-  en.innerHTML = z ? stopTag(z, "") + "<span></span>" : "";
-  if (z) {
-    en.lastElementChild!.textContent = z.en;
-  }
-  $("tkt").style.setProperty("--sz", z ? stopSize(z.zh) : "1");
-  $("tkt").style.setProperty("--n", z ? nameW(z.zh) : "4");
-  $("tkt").lang = z ? "zh-TW" : "";
-  /* the lesson: its number on the label, its title under it; a review counts its stations and names its lessons */
-  $("tklk").replaceChildren(...(rt ? [rt.stops.length === 1 ? "Station" : "Stations"] : st && s!.no ? ["Lesson ", zhSpan(s!.no)] : ["Lesson"]));
-  $("tkl").textContent = rt ? rt.stops.length + (rt.span ? " · " + rt.span : "") : st ? s!.title || "" : "";
-  $("tkl").lang = rt ? "" : "zh-TW";
-  $("tklw").classList.toggle("hid", !$("tkl").textContent);
-  $("tkm").innerHTML = mins ? "<b></b><small>min</small>" : "";
-  if (mins) {
-    $("tkm").querySelector("b")!.textContent = String(mins);
-  }
-}
-
 /** a station name's width in characters for a phone ticket's side: a Chinese character counts 1, a letter, digit or
     sign about half that (台北101/世貿 is about 6) */
 function nameW(zh: string): string {
   return String(Math.max(3, [...zh].reduce((n, c) => n + (c.charCodeAt(0) > 0x2e80 ? 1 : .6), 0)));
 }
 
-/* Where you are (a computer's Today): its link opens Trip; the map itself moves and zooms (trip.ts). trip.js, loaded after this, redraws it when its box changes size */
-$("tdmpo").onclick = () => trip();
-
-/* the stations of a book as a route: done ones carry their stamp, the next one waits for it */
-function paintRoute(d: Deck, p: Prog, g: string, li: number) {
-  const box = $("tdrt");
-  const ls = lineStamps(d, p);
-  const got = stampsGot();
-  const l = OB_LINES[li];
-  const done = (o: { ok: boolean; id: string }) => stamped(o, got);
-  /* the line you ride, under Today's header (canvas MT5-Today-B): its square, name, book and stamps; a tap opens it */
-  const ln = $("tkln");
-  /* the book and its stamps sit right: the count in a chip of the line's colour, filled once every station is stamped,
-     and an arrow, as the row opens the book (picked 2026-12-15, B) */
-  const nd = ls.filter(done).length;
-  ln.innerHTML = '<span class="td-sq" aria-hidden="true" lang="zh-TW"></span><b lang="zh-TW"></b><small></small>'
-    + (ls.length ? '<span class="td-ct" aria-hidden="true">' + ic("stamp") + "<span></span></span>" : "") + ic("chev");
-  ln.querySelector(".td-sq")!.textContent = l.zi;
-  ln.querySelector("b")!.textContent = l.zh;
-  ln.querySelector("small")!.textContent = prettyDeck(d.name);
-  if (ls.length) {
-    ln.querySelector(".td-ct span")!.textContent = nd + "/" + ls.length;
-    ln.querySelector(".td-ct")!.classList.toggle("full", nd === ls.length);
-  }
-  ln.setAttribute("aria-label", l.zh + ", " + prettyDeck(d.name) + (ls.length ? ", " + nd + " of " + ls.length + " stamped" : ""));
-  ln.title = "Open " + prettyDeck(d.name);
-  ln.onclick = () => openDeck(d.id);
-  ln.classList.remove("hid");
-  $("tdall").onclick = () => openDeck(d.id);
-  const rl = $("tdrl");
-  rl.textContent = "";
-  box.classList.remove("hid");
-  if (!ls.length) {
-    rl.classList.add("hid");
-    return;
-  }
-  rl.classList.remove("hid");
-  let ci = g ? ls.findIndex(o => o.g === g && !done(o)) : -1;
-  if (ci < 0 && g) {
-    ci = ls.findIndex(o => o.g === g);
-  }
-  if (ci < 0) {
-    const nx = nextStop(ls, done);
-    ci = nx ? ls.indexOf(nx) : -1;
-  }
-  if (ci < 0) {
-    ci = ls.length - 1;
-  }
-  /* coming up: the last station stamped, the next one and two more (canvas MT5-Today-B) */
-  const st = Math.max(0, Math.min(ci - 1, ls.length - 4));
-  ls.slice(st, st + 4).forEach((o, j) => {
-    const i = st + j;
-    const ok = done(o);
-    const s = stampStop(d, o);
-    const li_ = document.createElement("li");
-    /* the station you ride is marked whether or not it has its stamp yet (a redo), so a computer and a phone match */
-    li_.className = "rs " + (ok ? "rs-ok" : i === ci ? "" : "rs-fut") + (i === ci ? " rs-cur" : "");
-    /* the station's code sits on the line; its stamp, or an empty slot for it, on the right (the next one says Next) */
-    li_.innerHTML = (s ? stopTag(s, ok ? "ok" : "") : '<span class="rs-n"></span>') + '<span class="rs-t"><span class="st-nm"></span><small></small></span>'
-      + (ok ? stampSVG({ shape: "circle", ink: "var(--ln-tx)", rot: hashRot(o.id), big: o.num ? zhNum(o.num) : "到" }) : '<span class="rs-r" aria-hidden="true">' + (i === ci ? '<em class="rs-nx">Next</em>' : "") + "</span>");
-    if (!s) {
-      li_.querySelector(".rs-n")!.textContent = pad2(o.num || i + 1);
-    }
-    stopName(li_.querySelector(".st-nm")!, s, "Lesson " + (o.num || i + 1));
-    /* short, so the lesson's title still fits on a phone: how many words, and how many learned once you've started */
-    const sub = ok ? "Stamped" : o.prog ? (o.prog.l ? o.prog.l + " of " + o.prog.n + " words" : o.prog.n + " words") : "";
-    li_.querySelector("small")!.replaceChildren(...(s ? [zhSpan([s.no, s.title].filter(Boolean).join(" · ")), sub ? " · " + sub : ""] : [sub]));
-    if (o.plan && o.plan.k !== "les" && !ok) {
-      // a review, or the side trip: its own page, open any time
-      li_.querySelector("small")!.append(" · " + stopSpan(o.plan));
-      const go = document.createElement("button");
-      go.type = "button";
-      go.className = "btn2 rs-go";
-      go.textContent = "Open";
-      go.setAttribute("aria-label", "Open " + o.hint);
-      go.onclick = () => void openStop(o.code!, d.id);
-      li_.querySelector(".rs-r")!.replaceWith(go);
-    }
-    if (i === ci) {
-      li_.setAttribute("aria-current", "step");
-    }
-    rl.appendChild(li_);
-  });
+/** your card: your name, the line you ride, how far you are */
+function paintCard(li: number, d: Deck, days: number, got: number, all: number) {
+  const u = clUser();
+  const nm = (u && (u.name || u.nickname)) || "";
+  $("idn").replaceChildren(...(nm ? zhRuns(nm) : [zhSpan("乘客"), " Passenger"]));
+  $("idl").textContent = OB_LINES[li].zh;
+  $("idf").replaceChildren(...([[acicc(d) >= 0 ? "Book " + (acicc(d) + 1) : prettyDeck(d.name), "Level"], [plural(days, "day"), "Streak"], [got + " / " + all, "Stamps"]]).map(([v, l]) => {
+    const x = document.createElement("div");
+    x.innerHTML = "<dt></dt><dd></dd>";
+    x.firstElementChild!.textContent = l;
+    x.lastElementChild!.textContent = v;
+    return x;
+  }));
+  $("idc").classList.remove("hid");
 }
 
 /* one word a day from the book: one already met when there are a few, otherwise one from its first lesson */
@@ -501,33 +292,16 @@ function paintWord(d: Deck, p: Prog) {
   }
 }
 
-/* due tomorrow and words learned for the board (paintBoard counts the answers) */
-function paintWeek(m: Record<string, LogDay>, ds: Deck[], P: Map<string, Prog>, mk: string) {
-  let tom = 0;
-  let lrn = 0;
-  for (const d of ds) {
-    const p = P.get(d.id)!;
-    const mkd = LS.get("mode@" + d.id, mk);
-    const R = (p.m || {})[/^[hpe]{1,3}$/.test(mkd) ? mkd : "h"] || {};
-    for (const i in R) {
-      if (dueTomorrow(R[i].d)) {
-        tom++;
-      }
-    }
-    lrn += learnedSet(p).size;
-  }
-  wkN.tom = tom;
-  wkN.lrn = lrn;
-  cal.L = m;
-  paintBoard();
-  return tom;
-}
+/** the words that come back tomorrow, over every book */
+const dueTom = (ds: Deck[], P: Map<string, Prog>) => ds.reduce((a, d) => a + Object.values((P.get(d.id)!.m || {})[rideMode(d)] || {}).filter(r => dueTomorrow(r.d)).length, 0);
 
-/* Today, or with to "trip" the Trip tab: both are drawn together, they share the list of books */
+let homeRun = 0;
+/* Home, or with to "trip" the Trip tab: both are drawn together, they share the list of books */
 async function home(to?: "trip") {
   show_(to === "trip" ? "trip" : "home");
   updSync();
   lr = null;
+  const run = ++homeRun;
   let ds;
   try {
     ds = await dbAll("decks");
@@ -542,8 +316,8 @@ async function home(to?: "trip") {
   const t = m[today()] || { n: 0, ok: 0 };
   const mk = LS.get("mode", "h");
   const goal = Math.max(1, +LS.get("goal", "20") || 20);
+  const sk = streak(m);
   {
-    const sk = streak(m);
     const pc = Math.min(100, 100 * t.n / goal);
     const g = $("gset"), pop = $("gpop");
     /* the streak's days by a flame that fills with today's share of the goal; a tap shows the goal under it */
@@ -590,6 +364,9 @@ async function home(to?: "trip") {
   $("decks").innerHTML = "";
   const dueList: { id: string; due: number }[] = [];
   const newN: Record<string, number> = {};
+  /* stamps, over every station of the six books and of your own decks, as the Stamps tab counts them */
+  let nSt = 0;
+  let nAll = METRO_BOOKS.reduce((a, _, i) => a + lineStops(i).length, 0);
   setTimeout(() => {
     if (!ghInst) {
       void ghNewDecks();
@@ -619,6 +396,9 @@ async function home(to?: "trip") {
     // a book moved to another line's colour keeps only its lessons there
     const ls: (Stamp & { g: string })[] = acicc(d) === li ? lineStamps(d, p) : lessonStamps(d, p);
     const dn = ls.filter(o => stamped(o, gotS)).length;
+    const mine = lineStamps(d, p);
+    nSt += mine.filter(o => stamped(o, gotS)).length;
+    nAll += acicc(d) < 0 ? mine.length : 0;
     const n0 = ls.length ? dn : s.m;
     const n1 = ls.length ? ls.length : s.tot || 0;
     const el = document.createElement("div");
@@ -711,94 +491,17 @@ async function home(to?: "trip") {
     paintTripMap([...mapL.values()], lastD.id === lastId && nextLine >= 0 ? nextLine : deckLines.get(lastD.id) ?? 0);
   }
   const stampsReady = LS.get("stampsInit", "0") === "1" ? Promise.resolve() : checkStamps(pre).then(() => LS.set("stampsInit", "1"));
-  /* the ticket: reviews first, then the next station's new words; else all done for today */
   const N = dueList.reduce((a, x) => a + x.due, 0);
-  const b = $("allbtn");
   const cap = newCap();
   const leftNew = cap ? Math.max(0, cap - newCount()) : 1e9;
-  const byDeck = new Map(ds.map(d => [d.id, d]));
-  const last = ds.find(d => d.id === LS.get("lastDeck", "") && newN[d.id] > 0) || ds.find(d => newN[d.id] > 0);
-  let rideD = ds.find(d => d.id === LS.get("lastDeck", "")) || ds[0];
-  let rideG = "";
-  let mins = 0;
+  const last = ds.find(d => d.id === lastId && newN[d.id] > 0) || ds.find(d => newN[d.id] > 0);
   chain = [];
-  tkRev = null;
-  $("tkn").classList.remove("tk-xf");
+  ride = null;
   $("today").textContent = "";
-  $("tkn").textContent = "";
-  $("ticket").classList.toggle("hid", !ds.length);
-  if (N > 0) {
-    const first = byDeck.get(dueList[0].id)!;
-    const gs = dueGroups(first, P.get(first.id)!, mk);
-    rideD = first;
-    rideG = gs[0] || "";
-    /* name the books and lessons the reviews come from, so it's clear why an old lesson comes back */
-    const where = dueList.map(x => {
-      const d = byDeck.get(x.id)!;
-      const lsn = lessonSpan(dueGroups(d, P.get(d.id)!, mk), d);
-      return prettyDeck(d.name) + (lsn ? ", " + lsn : "");
-    });
-    $("tkk").innerHTML = '<span lang="zh-TW">複習</span> Review';
-    $("tkt").textContent = dueList.length > 1 ? "Reviews" : lessonSpan(gs, first) || prettyDeck(first.name);
-    mins = rideMin(N, 0);
-    $("tks").textContent = N + " to review";
-    /* one line's reviews: the stations due, in the line's order */
-    if (dueList.length === 1) {
-      const order = deckGroups(first);
-      const stops = [...new Set(gs)].sort((a, b) => order.indexOf(a) - order.indexOf(b)).map(g => deckStop(first, g)).filter((s): s is MetroStop => !!s);
-      tkRev = stops.length ? { stops, span: lessonSpan(gs, first) } : null;
-    }
-    const thenNew = last && leftNew > 0 ? (last.id === first.id ? "" : prettyDeck(last.name) + ", ") + (lessonName(nextNew(last, P.get(last.id)!, mk)?.g, last) || "next lesson") : "";
-    if (tkRev && thenNew) {
-      /* where the new words go after: a change of trains, with the line's square */
-      const nl = lineOf(last!, ds);
-      $("tkn").innerHTML = '<span class="td-sq" aria-hidden="true"></span><span><span lang="zh-TW">轉乘</span> Then new words · <span></span></span>';
-      const sq = $("tkn").firstElementChild as HTMLElement;
-      ziSet(sq, nl);
-      sq.style.setProperty("--ln", OB_LINES[nl].c);
-      sq.style.setProperty("--on-ln", OB_LINES[nl].on);
-      $("tkn").querySelector("span>span:last-child")!.textContent = thenNew;
-    } else {
-      $("tkn").textContent = (dueList.length > 1 ? "From " + where.join("; ") + ". " : "") + (thenNew ? "Then new words: " + thenNew : "");
-    }
-    $("tkn").classList.toggle("tk-xf", !!tkRev && !!thenNew);
-    $("tks").title = where.join("; ");
-    b.onclick = () => {
-      chain = dueList.map(x => x.id);
-      void runChain();
-    };
-  } else if (last && leftNew > 0) {
-    const nx = nextNew(last, P.get(last.id)!, mk);
-    rideD = last;
-    rideG = (nx && nx.g) || "";
-    const k = Math.min(+LS.get("nn@" + last.id, LS.get("nn", "10")) || 10, leftNew, newInRide(last, P.get(last.id)!, mk));
-    // a phone's two-sided ticket has room for "Next" only (.tk-kx hides " station")
-    $("tkk").innerHTML = '<span lang="zh-TW">下一站</span> Next<span class="tk-kx"> station</span>';
-    $("tkt").textContent = deckStop(last, rideG)?.zh || lessonName(rideG, last) || prettyDeck(last.name);
-    mins = rideMin(0, k);
-    $("tks").textContent = k + " new word" + (k === 1 ? "" : "s");
-    $("tks").title = prettyDeck(last.name);
-    b.onclick = async () => {
-      const n = nextNew(last, P.get(last.id)!, mk);
-      if (n && n.moved && n.g) {
-        LS.set("lr_" + last.id, (n.a === n.b ? n.g : n.a) + "|" + n.g);
-        toast(lessonName(n.a, last) + " has no new words left. On to " + lessonName(n.g, last) + ".", 2600);
-      }
-      await openDeck(last.id);
-      fromHome = true;
-      start();
-    };
-  } else {
-    $("ticket").classList.add("hid");
-  }
-  $("tkn").classList.toggle("hid", !$("tkn").textContent);
-  if (!$("ticket").classList.contains("hid")) {
-    guideTicket();
-  }
   /* no book yet: one column, so the welcome sits in the middle of a computer's screen */
   $("td").classList.toggle("td-0", !ds.length);
   if (!ds.length) {
-    (["tkln", "tdrt", "tdwd", "tdwk", "tdmp"] as const).forEach(id => $(id).classList.add("hid"));
+    (["idc", "tkln", "tdl", "allbtn", "tdwd"] as const).forEach(id => $(id).classList.add("hid"));
     $("home").removeAttribute("style");
     ["--ln", "--ln-tx", "--on-ln", "--ln-soft", "--bt", "--on-bt"].forEach(k => document.documentElement.style.removeProperty(k));
     LS.set("rideln", "");
@@ -808,46 +511,56 @@ async function home(to?: "trip") {
     $("emptt")!.onclick = () => trip();
     return;
   }
-  const li = lineOf(rideD, ds);
-  setLine($("home"), li);
-  rideLine(li);
-  {
-    paintSign(li, rideD, rideG, mins);
-    /* the button names the station the ride goes to (canvas MT5 Today): one span, so it stays one line in the flex button */
-    const sp = deckStop(rideD, rideG);
-    departText(b, sp ? sp.zh : "");
-    /* Change ride: the line's page with its Change ride sheet open */
-    $("tkbk").onclick = async () => {
-      await openDeck(rideD.id);
-      openRide();
-    };
+  /* the book ridden last, while it has new words or lessons left; else the next one with new words */
+  const mine = ds.find(d => d.id === lastId);
+  const go = async (d: Deck) => planRide(dueList, d, P.get(d.id)!, leftNew);
+  let rideD = mine || last || ds[0];
+  const paint = () => {
+    const li = lineOf(rideD, ds);
+    setLine($("home"), li);
+    rideLine(li);
+    paintCard(li, rideD, sk, nSt, nAll);
+    paintWord(rideD, P.get(rideD.id)!);
+    return li;
+  };
+  paint();
+  /* a lesson's text may still have to come from the server: the rest of the screen is there meanwhile */
+  let r = await go(rideD);
+  if (last && last !== rideD && !r.stops.some(x => x.k !== "warm")) {
+    rideD = last;
+    r = await go(last);
   }
-  const tom = paintWeek(m, ds, P, mk);
-  $("tdwk").classList.remove("hid");
-  paintWord(rideD, P.get(rideD.id)!);
   await stampsReady;
-  paintRoute(rideD, P.get(rideD.id)!, rideG, li);
-  $("tdmp").classList.remove("hid");
-  /* trip.js may not have run yet on the first paint: its size watcher draws the map then */
-  if (typeof paintWhere === "function") {
-    paintWhere();
+  if (run !== homeRun) {
+    // drawn again meanwhile
+    return;
   }
-  if ($("ticket").classList.contains("hid")) {
-    /* all done: the last stamp earned, when the next train is, and (when only today's limit stops it) a few more words */
-    const got = stampsGot();
-    const lst = lessonStamps(rideD, P.get(rideD.id)!).filter(o => stamped(o, got)).pop();
-    const more = !!last && N === 0;
-    $("today").innerHTML = '<div class="td-done"><span class="td-ds"></span><b>All done for today</b><p></p>' + (more ? '<button class="btn2" id="tdx" type="button">Ride 5 extra new words</button>' : "") + "</div>";
-    $("today").querySelector(".td-ds")!.innerHTML = lst ? stampSVG({ shape: "circle", ink: "var(--ln-tx)", rot: hashRot(lst.id), big: zhNum(lst.num || 0) }) : stampSVG({ shape: "circle", ink: "var(--ln)", rot: -6, big: "到" });
-    $("today").querySelector("p")!.textContent = (tom ? "Next train tomorrow: " + tom + " word" + (tom === 1 ? "" : "s") + " to review." : "Next train tomorrow.") + (more ? " Want more now?" : "");
-    if (more) {
-      $("tdx")!.onclick = async () => {
+  ride = r;
+  const li = paint();
+  const over = !r.stops.length || (N === 0 && !!r.en && LS.get("rideD", "") === today());
+  drawRide(rideD, li, over);
+  if (!over) {
+    guideTicket();
+    return;
+  }
+  /* all done: the last stamp earned, when the next train is, and the way on for anyone who wants more */
+  const got = stampsGot();
+  const lst = lessonStamps(rideD, P.get(rideD.id)!).filter(o => stamped(o, got)).pop();
+  const tom = dueTom(ds, P);
+  const more = r.stops.length ? "Ride on: " + r.stops[0].en : last ? "Ride 5 extra new words" : "";
+  $("today").innerHTML = '<div class="td-done"><span class="td-ds"></span><b>All done for today</b><p></p>' + (more ? '<button class="btn2" id="tdx" type="button"></button>' : "") + "</div>";
+  $("today").querySelector(".td-ds")!.innerHTML = lst ? stampSVG({ shape: "circle", ink: "var(--ln-tx)", rot: hashRot(lst.id), big: zhNum(lst.num || 0) }) : stampSVG({ shape: "circle", ink: "var(--ln)", rot: -6, big: "到" });
+  $("today").querySelector("p")!.textContent = (tom ? "Next train tomorrow: " + plural(tom, "word") + " to review." : "Next train tomorrow.") + (more ? " Want more now?" : "");
+  if (more) {
+    $("tdx")!.textContent = more;
+    $("tdx")!.onclick = async () => {
+      if (!r.stops.length) {
         const [d, x] = LS.get("nwx", "").split("|");
         LS.set("nwx", today() + "|" + ((d === today() ? +x || 0 : 0) + 5));
         await home();
-        $("allbtn").click();
-      };
-    }
+      }
+      await depart();
+    };
   }
 }
 
@@ -907,7 +620,7 @@ function renderDeck() {
   paintLessonStrip();
   bpRow();
   {
-    /* this line's numbers (S1): due now, right, learned and mastered on Today's board, then its words by stage */
+    /* this line's numbers (S1): due now, right, learned and mastered on a board, then its words by stage */
     let tom = 0;
     viewOf(deck!, sent).forEach((k, i) => {
       const c = usable(k, m, false) && inL(k, deck) ? getRec(prog!, key, i) : null;
@@ -1189,7 +902,7 @@ function paintLineHead() {
   }, lineChoices(deck));
 }
 
-/* the ticket for this line (2026-12-15): Today's two-sided ticket A. The next station (or the one picked) from the
+/* the ticket for this line (2026-12-15): the two-sided ticket A. The next station (or the one picked) from the
    station before it; a picked run of stations from its first to its last; the lesson, the words and the minutes */
 function paintDkTicket() {
   if (!deck || !prog) {
@@ -1265,13 +978,6 @@ function paintDkTicket() {
   ws.title = rev || nw ? "" : "Nothing due here: ride ahead to review early";
   const mins = rev || nw ? rideMin(rev, nw) : 0;
   $("dkm").innerHTML = mins ? "<b>" + mins + "</b><small>min</small>" : "";
-  /* the code on the stub is Today's */
-  if (!$("dkst").querySelector(".tk-qr")) {
-    const qr = $("ticket").querySelector(".tk-qr");
-    if (qr) {
-      $("dkst").prepend(qr.cloneNode(true));
-    }
-  }
   /* Depart names the station the ride goes to */
   departText($("start"), z ? z.zh : "");
 }

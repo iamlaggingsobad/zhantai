@@ -24,6 +24,8 @@ const answer = async (page, v) => {
   await page.click("#go");
   await page.waitForTimeout(350);
 };
+/** the stops of Home's ride, but its end */
+const stops = (page) => page.$$eval("#tdl button", (bs) => bs.map((b) => b.innerText.replace(/\s+/g, " ").trim()));
 const rec = (page) => page.evaluate(() => JSON.stringify(getRec(prog, sess.mk, cur.i)));
 const daysUntilDue = (page) => page.evaluate(() => Math.round((getRec(prog, sess.mk, cur.i).d - sod()) / DAY));
 
@@ -136,78 +138,15 @@ test("flashcards: flip, rate, and Again brings the card back", async () => {
   assert.deepEqual(errors, []);
 });
 
-test("a finished lesson moves the Today ticket on to the next lesson", async () => {
+test("a finished lesson moves Home's ride on to the next lesson", async () => {
   const done = Object.fromEntries([...Array(7).keys()].map((i) => [i, { b: 2, d: 9e12, s: 2, r: 2, w: 0, t: 1 }]));
   const { page, errors } = await fresh({ "lr_d1": "B1L01|B1L01", "mode@d1": "h" }, { m: { h: done } });
-  assert.match(await page.innerText("#tkt"), /^紅樹林$/);
-  assert.match(await page.innerText("#tks"), /^7 new words$/);
-  assert.equal(await page.textContent("#tkm"), "7min", "the minutes on the stub");
-  /* the ticket runs from the station before (淡水, lesson 1) to the next (紅樹林); its stub carries the QR code */
-  assert.match(await page.innerText("#tkfr"), /淡水/);
-  assert.match(await page.innerText("#tklk"), /紅02/i);
-  assert.equal(await page.locator("#ticket .tk-qr").count(), 1);
+  assert.deepEqual(await stops(page), ["生詞 New words 7 new words to type 7 min"]);
+  assert.match(await page.innerText("#tkln"), /R\s*27[\s\S]*Lesson 2 · 紅樹林 Hongshulin[\s\S]*7 min/);
   await page.click("#allbtn");
   await page.waitForTimeout(600);
   assert.equal(await page.evaluate(() => localStorage.getItem("lr_d1")), "B1L02|B1L02");
   assert.equal(await page.evaluate(() => cur.c.g), "B1L02");
-  assert.deepEqual(errors, []);
-});
-
-/* the longest names (台北101/世貿, Chiang Kai-shek Memorial Hall) stay on their own side of the ticket and clear of the stub:
-   both keep From on the left and the next station on the right, like the review ticket, with the English wrapping */
-test("the ticket holds the longest station names on a phone and a computer", async () => {
-  const done = Object.fromEntries([...Array(7).keys()].map((i) => [i, { b: 2, d: 9e12, s: 2, r: 2, w: 0, t: 1 }]));
-  const { page, errors } = await fresh({ "lr_d1": "B1L01|B1L01", "mode@d1": "h" }, { m: { h: done } });
-  await page.evaluate(() => {
-    $("tkfr").querySelector("b").textContent = "台北101/世貿";
-    $("tkfr").querySelector(".tk-e>span:last-child").textContent = "Taipei 101/World Trade Center";
-    $("tkt").textContent = "新北產業園區";
-    $("tken").lastElementChild.textContent = "Chiang Kai-shek Memorial Hall";
-    // sized as the app sizes a name (home.ts sets these when it fills the ticket)
-    for (const b of [$("tkfr").querySelector("b"), $("tkt")]) {
-      b.style.setProperty("--sz", stopSize(b.textContent));
-      b.style.setProperty("--n", nameW(b.textContent));
-    }
-  });
-  const clash = () =>
-    page.evaluate(() => {
-      /* where an element's text is drawn: a box that cuts its text (…) ends at its edge, any other text where it ends */
-      const box = (el) => {
-        const leaves = (el.children.length ? [...el.querySelectorAll("*")].filter((e) => !e.children.length) : [el]).filter((e) => e.getClientRects().length);
-        const rs = leaves.map((e) => {
-          if (getComputedStyle(e).overflow === "hidden") return e.getBoundingClientRect();
-          const r = document.createRange();
-          r.selectNodeContents(e);
-          return r.getBoundingClientRect();
-        });
-        return { left: Math.min(...rs.map((r) => r.left)), right: Math.max(...rs.map((r) => r.right)), top: Math.min(...rs.map((r) => r.top)), bottom: Math.max(...rs.map((r) => r.bottom)) };
-      };
-      const fr = box($("tkfr"));
-      const to = box(document.querySelector("#ticket .tk-to"));
-      const stub = document.querySelector("#ticket .tk-s").getBoundingClientRect().left;
-      const a = document.querySelector("#ticket .tk-a").getBoundingClientRect().left;
-      const out = [];
-      if (fr.right > to.left + 0.5 && fr.bottom > to.top + 0.5 && to.bottom > fr.top + 0.5) out.push("From runs into the next station");
-      for (const el of [$("tkfr"), $("tkk"), $("tkt"), $("tken")]) {
-        const r = box(el);
-        if (r.right > stub + 0.5 || r.left < a - 0.5) out.push("#" + el.id + " leaves its side of the ticket");
-      }
-      return out;
-    });
-  assert.deepEqual(await clash(), [], "phone");
-  const sides = () => page.evaluate(() => {
-    const f = document.querySelector("#tkfr>b").getBoundingClientRect();
-    const t = $("tkt").getBoundingClientRect();
-    return Math.abs(f.top - t.top) < 12 && f.right < t.left;
-  });
-  assert.equal(await sides(), true, "a phone keeps From on the left and the next station on the right");
-  await page.setViewportSize({ width: 360, height: 800 });
-  await page.waitForTimeout(100);
-  assert.deepEqual(await clash(), [], "small phone");
-  assert.equal(await sides(), true, "a small phone too");
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await page.waitForTimeout(100);
-  assert.deepEqual(await clash(), [], "computer");
   assert.deepEqual(errors, []);
 });
 
@@ -220,62 +159,40 @@ const lessonOneDone = ({ dueL1 = false, dueL2 = false } = {}) => {
   return { m: { h: m } };
 };
 
-test("the Today ticket names the station and lesson its reviews come from, and what comes next", async () => {
+test("Home's ride: the reviews as a warm-up, then the next lesson's new words; each stop leads to the next", async () => {
   const { page, errors } = await fresh({ "lr_d1": "B1L01|B1L01", "mode@d1": "h" }, lessonOneDone({ dueL1: true }));
-  assert.equal(await page.innerText("#tkt"), "淡水", "one lesson due: its station");
-  assert.match(await page.textContent("#tkk"), /Review/);
-  assert.equal(await page.textContent("#tklk"), "Station");
-  assert.equal(await page.innerText("#tkl"), "1 · Lesson 1");
-  assert.equal(await page.innerText("#tks"), "7 to review");
-  assert.equal(await page.textContent("#tkm"), "2min");
-  assert.ok(await page.locator("#ticket.no-from").count(), "a review has no From");
-  assert.equal(await page.getAttribute("#tks", "title"), "ACICC Book 1, Lesson 1");
-  assert.match(await page.innerText("#tkn"), /轉乘\s*Then new words · Lesson 2/);
-  assert.ok(await page.locator("#tkn.tk-xf .td-sq").count(), "the next line's square");
+  assert.deepEqual(await stops(page), ["暖身 Warm-up 7 words to review 2 min", "生詞 New words 7 new words to type 7 min"]);
+  await page.click("#allbtn");
+  await page.waitForTimeout(600);
+  assert.deepEqual(await page.evaluate(() => [...new Set(queue.map((x) => x.c.g))]), ["B1L01"], "reviews only");
+  await page.evaluate(() => finishSession({ right: 7, total: 7 }));
+  await page.waitForTimeout(300);
+  assert.equal(await page.innerText("#dgo"), "Next: New words");
+  await page.click("#dgo");
+  await page.waitForTimeout(600);
+  assert.equal(await page.evaluate(() => cur.c.g), "B1L02");
   assert.deepEqual(errors, []);
 });
 
-/* review ticket A (kleo 2026-12-15): reviews of two or more stations ride as a round trip, From on the left and To on the
-   right, on a phone as well as a computer */
-test("the Today ticket shows reviews of two stations as a round trip, two-sided on a phone too", async () => {
-  const { page, errors } = await fresh({ "lr_d1": "B1L01|B1L01", "mode@d1": "h" }, lessonOneDone({ dueL1: true, dueL2: true }));
-  assert.ok(await page.locator("#ticket.tk-rt").count(), "a round trip");
-  assert.equal(await page.locator("#ticket.no-from").count(), 0, "with a From");
-  assert.equal(await page.isVisible("#tkkt"), true);
-  assert.match(await page.innerText("#tkfr"), /淡水/);
-  assert.equal(await page.innerText("#tkt"), "紅樹林");
-  assert.equal(await page.textContent("#tklk"), "Stations");
-  assert.equal(await page.innerText("#tkl"), "2 · Lessons 1–2");
-  assert.equal(await page.getAttribute("#tkau", "href"), "#i-rt");
-  for (const width of [390, 1280]) {
-    await page.setViewportSize({ width, height: 800 });
-    await page.waitForTimeout(100);
-    const r = await page.evaluate(() => {
-      const f = document.querySelector("#tkfr>b").getBoundingClientRect();
-      const t = $("tkt").getBoundingClientRect();
-      const a = document.querySelector("#ticket .tk-a").getBoundingClientRect();
-      return { side: Math.abs(f.top - t.top) < 12 && f.right < t.left, left: f.left - a.left < 30, right: a.right - t.right < 30 };
-    });
-    assert.deepEqual(r, { side: true, left: true, right: true }, "From on the left and To on the right at " + width + "px");
-  }
+test("Home's ride: a tap on a later stop starts there, so the warm-up can be skipped", async () => {
+  const { page, errors } = await fresh({ "lr_d1": "B1L01|B1L01", "mode@d1": "h" }, lessonOneDone({ dueL1: true }));
+  await page.click("#tdl li:nth-child(2) button");
+  await page.waitForTimeout(600);
+  assert.equal(await page.evaluate(() => cur.c.g), "B1L02");
   assert.deepEqual(errors, []);
 });
 
-test("Today: the line's route with its stamps, the word of the day, and all done with a few extra words", async () => {
+test("Home: your card, the word of the day, and all done with a few extra words", async () => {
   const stamps = JSON.stringify({ "L:ACICC_Book1:B1L01": "2026-12-01" });
   const { page, errors } = await fresh({ "lr_d1": "B1L01|B1L01", "mode@d1": "h", stamps, stampsInit: "1", nwcap: "5" }, lessonOneDone());
   await page.evaluate(() => {
     localStorage.setItem("nwd", JSON.stringify({ d: today(), n: 5 }));
     return home();
   });
-  assert.equal(await page.isVisible("#ticket"), false, "today's limit is reached and nothing is due: no ticket");
+  assert.equal(await page.isVisible("#allbtn"), false, "today's limit is reached and nothing is due: no ride");
   assert.match(await page.innerText("#today"), /All done for today/);
-  assert.match(await page.innerText("#tkln"), /淡水信義線/);
-  assert.match(await page.innerText("#tkln"), /1\/11/);
-  assert.match(await page.getAttribute("#tkln", "aria-label"), /1 of 11 stamped/);
-  assert.equal(await page.locator("#tdrl .rs.rs-ok").count(), 1, "Lesson 1 is stamped");
-  assert.equal(await page.getAttribute("#tdrl .rs.rs-cur", "aria-current"), "step");
-  assert.match(await page.innerText("#tdrl .rs-cur"), /紅樹林/);
+  assert.match(await page.innerText("#idc"), /乘客 Passenger\s+淡水信義線/);
+  assert.match(await page.innerText("#idf"), /Level\s+Book 1\s+Streak\s+0 days\s+Stamps\s+1 \/ 136/);
   assert.ok((await page.innerText("#tdwd .wd-h")).length > 0, "a word of the day");
   await page.click("#tdx");
   await page.waitForTimeout(600);
@@ -284,11 +201,10 @@ test("Today: the line's route with its stamps, the word of the day, and all done
   assert.deepEqual(errors, []);
 });
 
-test("reviews from the Today ticket ignore the book's lesson filter", async () => {
+test("reviews from Home ignore the book's lesson filter", async () => {
   // only a Lesson 2 card is due, but the book is set to "Just Lesson 1": the old code re-drilled Lesson 1 instead
   const { page, errors } = await fresh({ "lr_d1": "B1L01|B1L01", "mode@d1": "h" }, lessonOneDone({ dueL2: true }));
-  assert.equal(await page.innerText("#tkt"), "紅樹林");
-  assert.match(await page.innerText("#tks"), /^1 to review/);
+  assert.match((await stops(page))[0], /^暖身 Warm-up 1 word to review/);
   await page.click("#allbtn");
   await page.waitForTimeout(600);
   assert.equal(await page.evaluate(() => cur.c.g), "B1L02");
@@ -297,7 +213,7 @@ test("reviews from the Today ticket ignore the book's lesson filter", async () =
   assert.deepEqual(errors, []);
 });
 
-test("B15: a session from the Today ticket ends back on Home", async () => {
+test("B15: a session from Home's ride ends back on Home", async () => {
   const { page, errors } = await fresh({ "lr_d1": "B1L01|B1L01", "mode@d1": "h" }, lessonOneDone({ dueL2: true }));
   const screen = () => page.evaluate(() => ["home", "dk", "quiz", "done"].find((x) => !$(x).classList.contains("hid")));
   await page.click("#allbtn");
@@ -308,7 +224,7 @@ test("B15: a session from the Today ticket ends back on Home", async () => {
   assert.equal(await page.innerText("#again"), "Home");
   await page.click("#again");
   await page.waitForTimeout(400);
-  assert.equal(await screen(), "home", "Back from a Today session goes Home");
+  assert.equal(await screen(), "home", "Back from its session goes Home");
   await page.click("#allbtn");
   await page.waitForTimeout(600);
   await page.click("#quit");

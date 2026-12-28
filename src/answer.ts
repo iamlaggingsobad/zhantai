@@ -99,7 +99,7 @@ function newCount(add?: number) {
   }
   return o.n;
 }
-/* today's limit on new words: the one set in Settings plus any extra asked for on Today (0: no limit) */
+/* today's limit on new words: the one set in Settings plus any extra asked for on Home (0: no limit) */
 function newCap() {
   const c = +LS.get("nwcap", "0") || 0;
   if (!c) {

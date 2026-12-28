@@ -189,21 +189,21 @@ async function guideRight() {
   await tipShow({ k: "next", at, kick: "First ride, tip 4 of 4", title: t ? "Why " + t + "?" : "Why words come back", body: "Words you get right come back later each time: 1 day, 4 days, 2 weeks, and so on. Words you miss come back sooner." });
 }
 
-/* ---------- one-time tips: the ticket's counts on Today, and what 字 / 拼 / A mean in Change ride ---------- */
+/* ---------- one-time tips: what Home's ride holds, and what 字 / 拼 / A mean in Change ride ---------- */
 function guideTicket() {
   if (!tipWant("ticket")) {
     return;
   }
   setTimeout(() => {
-    const t = $("ticket");
+    const t = $("tdl");
     const shown = !$("home").classList.contains("hid") && !t.classList.contains("hid") && $("set").classList.contains("hid") && $("ride").classList.contains("hid") && $("dlg").classList.contains("hid");
-    if (!shown || !tipWant("ticket") || !$("tks").textContent) {
+    if (!shown || !tipWant("ticket") || !ride?.stops.length) {
       return;
     }
-    const rev = /to review/.test($("tks").textContent || "");
-    const body = rev ? tipText(["b", "To review"], ": words you've met that are due today. Reviews always come first, then new words from the next station.")
-      : tipText(["b", "New"], ": words you haven't seen yet, from the next station. Words you've met come back as reviews on later days.");
-    void tipShow({ k: "ticket", at: t, kick: "What's on the ticket", title: ($("tks").textContent || "").split(" · ")[0], body });
+    const rev = ride.stops[0].k === "warm";
+    const body = rev ? tipText(["b", "To review"], ": words you've met that are due today. They come first, as a warm-up. Then the next part of your lesson and its new words.")
+      : tipText(["b", "New"], ": words you haven't seen yet, from your lesson. Words you've met come back as reviews on later days.");
+    void tipShow({ k: "ticket", at: t, kick: "What's on the ride", title: ride.stops[0].zh + " " + ride.stops[0].en, body });
   }, 700);
 }
 

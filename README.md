@@ -108,7 +108,7 @@ wrangler.toml     the site on Cloudflare: a Worker with only static assets, serv
 css/              styles, loaded in this order
   base.css          colour tokens (light/dark), base elements, animations
   controls.css      buttons, inputs, collapsible sections
-  home.css          header, Today ticket, book list, calendar, stamp-book row, What's new and the iPhone tip
+  home.css          header, Home (your card, the ride), the line page's ticket, book list, calendar, stamp-book row, What's new and the iPhone tip
   forms.css         switches, steppers, chips
   deck.css          deck screen, statistics panels, import screen
   quiz.css          question card, answers, pinyin over hanzi, tone drill
@@ -135,7 +135,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   metro.ts          the metro data: the six Taipei Metro lines the books ride (stations, codes, colours, the
                     station of each lesson), the free lines other decks ride with their city maps, Taiwan's outline
   landmarks.ts      landmark stamps: our own drawing for each lesson station
-  home.ts           Today and Trip (the books), calendar, deck screen
+  home.ts           Home (your card, the word of the day, the calendar behind the flame) and Trip (the books), deck screen
   dialog.ts         in-app dialogs (instead of alert / confirm / prompt)
   stamps.ts         stamps and the Stamps tab
   trip.ts           the Trip tab's map: the Taipei Metro (pan, zoom, a line's card, a station's card, Depart), each
@@ -157,6 +157,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   cloud.ts          accounts (Sign in with Google, or a sync code with its QR link) and syncing progress with the server
   lesson.ts         Lesson: a book lesson one part at a time, with checked answers, the book's recordings and recording yourself; same access as Book pages
   stop.ts           Stop: a review, the side trip or the book review, as a test that stamps the station
+  ride.ts           Home's ride: what Depart does, stop by stop (warm-up, the next lesson part, its new words)
   book-pages.ts     Book pages: a lesson's book pages, for accounts the admin allowed or invited; kept offline once opened; two pages on a wide screen, fit width, go to page, magnifier, highlights (on this device only)
   feedback.ts       Settings › Send feedback: message, screenshot, app details; waits offline, sent to the server's /feedback
   (changelog.js     every version's changes, for What's new: made by the build from CHANGELOG.md)
@@ -165,8 +166,8 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
                     the version and build. Same build as live, so it checks its own address
   ios-tip.ts        on an iPhone's browser, a one-time tip to add the app to the Home Screen (Safari can delete
                     a site's data after about a week without a visit)
-  shell.ts          tabs (Today, Trip, Stamps, Settings), banners, loading and error screens, first run
-  guide.ts          beginner's guide: first-ride tips with a spotlight, one-time tips (ticket, Change ride), Settings › Beginner's guide chapters
+  shell.ts          tabs (Home, Trip, Stamps, Settings), banners, loading and error screens, first run
+  guide.ts          beginner's guide: first-ride tips with a spotlight, one-time tips (Home's ride, Change ride), Settings › Beginner's guide chapters
   main.ts           start-up
   types.d.ts        the types the scripts share (cards, progress, the review log…); the account API's come from
                     shared/api.ts
@@ -254,12 +255,13 @@ run's `screenshots-chromium-N` / `screenshots-webkit-N` artifacts (one per test 
 | `tests/grading.test.mjs` | Every meaning, pinyin and zhuyin in the six books: right answers in any normal form are accepted, wrong ones aren't |
 | `tests/shell.test.mjs` | Tabs and the PC sidebar, back from a tab, the first run (pick a line, pace, Depart), banners, the error screen |
 | `tests/study.test.mjs` | Sessions, FSRS and Simple scheduling, undo, Back, lesson tags, the daily limit, flashcards, moving on to the next lesson |
+| `tests/ride.test.mjs` | Home's ride through a lesson: warm-up, the next part, its new words, done for today, leaving midway, the stamp once every part is done |
 | `tests/review-log.test.mjs` | Every answer is logged with grade, timing and FSRS state; Undo, Mark correct, flashcards, backup and restore |
 | `tests/measure-words.test.mjs` | Measure word drill: the noun list matches the books, only lessons so far are used, no wrong choice that also fits |
 | `tests/settings-and-backup.test.mjs` | Settings redraws, tone colours and zhuyin, saving and restoring a backup file |
 | `tests/feedback.test.mjs` | Send feedback: message, kind, screenshot and the app details shown reach the server; empty refused; offline it waits and goes out once online |
 | `tests/settings-pages.test.mjs` | Settings as pages: every setting one or two taps away, back and Esc step back a page, the use-a-sync-code page checks the code as you type, centred and dark on PC |
-| `tests/guide.test.mjs` | Beginner's guide: the 4 first-ride tips show once, Skip tips turns them all off, the ticket and Change ride tips, the guide's chapters two taps from Settings, read ones marked, tips shown again |
+| `tests/guide.test.mjs` | Beginner's guide: the 4 first-ride tips show once, Skip tips turns them all off, the ride and Change ride tips, the guide's chapters two taps from Settings, read ones marked, tips shown again |
 | `tests/sync.test.mjs` | Two devices and a second person syncing through the real server code, the review log included |
 | `tests/pwa.test.mjs` | The site as CI publishes it, service worker on: installs with no missing file, works offline, an installed copy updates (Update ready, old cache removed, What's new), a deploy missing a file keeps the old version working, sign-in and sync |
 | `tests/errors.test.mjs` | Error reports: sent once and counted, personal data removed (same rules as the server), at most five a visit, other sites' errors ignored |

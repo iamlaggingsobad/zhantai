@@ -1,5 +1,5 @@
 /* Speed check: on a phone-sized Chromium with its CPU slowed to a low-end phone's (4×), dragging and zooming the metro
-   map keeps its frames short, and Settings opens soon after the tap, from Today and from Trip (the map behind it).
+   map keeps its frames short, and Settings opens soon after the tap, from Home and from Trip (the map behind it).
    Fails when a change makes one of them slower than its limit, so new features can't quietly add lag. Each run prints
    its numbers (look for "speed:" in the log). Chromium only: the CPU slow-down is Chromium's (DevTools protocol).
    SKIP_SPEED=1 leaves it out (the pre-push hook: the limits are CI's, and a PC's own speed would refuse the push). */
@@ -128,7 +128,7 @@ async function settingsTime(page) {
   return ms;
 }
 
-test("speed: Settings opens on the first tap, soon, from Today and from Trip", { skip }, async () => {
+test("speed: Settings opens on the first tap, soon, from Home and from Trip", { skip }, async () => {
   const { page, context, errors } = await phone();
   await page.waitForSelector("#home:not(.hid)");
   const today = [];
@@ -142,8 +142,8 @@ test("speed: Settings opens on the first tap, soon, from Today and from Trip", {
   }
   const mt = pct(today, .5);
   const mr = pct(tripT, .5);
-  console.log(`speed: Settings at ${RATE}× slower CPU: from Today ${round(mt)} ms, from Trip ${round(mr)} ms (median of 5; all ${[...today, ...tripT].map(round).join(", ")})`);
-  assert.ok(mt <= LIMIT.settings, `Settings from Today within ${LIMIT.settings} ms (was ${round(mt)})`);
+  console.log(`speed: Settings at ${RATE}× slower CPU: from Home ${round(mt)} ms, from Trip ${round(mr)} ms (median of 5; all ${[...today, ...tripT].map(round).join(", ")})`);
+  assert.ok(mt <= LIMIT.settings, `Settings from Home within ${LIMIT.settings} ms (was ${round(mt)})`);
   assert.ok(mr <= LIMIT.settings, `Settings from Trip within ${LIMIT.settings} ms (was ${round(mr)})`);
   assert.deepEqual(errors, []);
   await context.close();

@@ -47,8 +47,8 @@ async function appBack() {
     closePeek();
     return true;
   }
-  if (cal && cal.exp) {
-    $("calt").click();
+  if (!$("gpop").classList.contains("hid")) {
+    $("gset").click();
     return true;
   }
   switch (cur_()) {
@@ -117,7 +117,7 @@ catch (e) {
 }
 $("ib").onclick = () => trip();
 $("db").onclick = () => trip();
-/* back to where the session started: Home for the Today ticket, else the book */
+/* back to where the session started: Home for Home's ride, else the book */
 const backFromSession = () => {
   chain = [];
   if (fromHome) {

@@ -321,8 +321,8 @@ test("B17/B19: the phone's bars follow the theme from the first paint, and the m
   assert.equal(m.color_scheme_dark.theme_color, "#131412");
 });
 
-/* the streak in Today's header: a flame filled by today's share of the goal, the goal itself in a small card on a tap */
-test("Today's streak flame opens the daily goal in a small card", async () => {
+/* the streak in Home's header: a flame filled by today's share of the goal, the goal itself in a small card on a tap */
+test("Home's streak flame opens the daily goal in a small card", async () => {
   const { page, errors } = await openApp(app, { viewport: { width: 360, height: 760 } });
   await seed(page, { cards });
   await page.waitForSelector("#gset:not(.hid)");
@@ -348,8 +348,8 @@ test("Today's streak flame opens the daily goal in a small card", async () => {
   assert.deepEqual(errors, []);
 });
 
-/* sync at a glance: a cloud in Today's header, clear of the streak and goal, its words on hover, a tap opens Settings */
-test("Today's header shows a sync cloud that opens Settings", async () => {
+/* sync at a glance: a cloud in Home's header, clear of the streak and goal, its words on hover, a tap opens Settings */
+test("Home's header shows a sync cloud that opens Settings", async () => {
   const { page, errors } = await openApp(app, { viewport: { width: 360, height: 760 } });
   await seed(page, { cards });
   await page.waitForSelector("#syc:not(.hid)");

@@ -1,5 +1,5 @@
 /* The beginner's guide (UI revamp phase 9): first-ride tips with a spotlight (the card, typing, Hint, then why the word
-   comes back), one-time tips on the ticket and on Change ride, Skip tips, and the guide's 5 chapters in Settings. */
+   comes back), one-time tips on Home's ride and on Change ride, Skip tips, and the guide's 5 chapters in Settings. */
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { serveApp, openApp, closeBrowser, fixture, seed, startSession } from "./helpers/app.mjs";
@@ -69,7 +69,7 @@ test("Skip tips turns every tip off", async () => {
   await context.close();
 });
 
-test("one-time tips: what the ticket's count means, and what 字 / 拼 / A mean in Change ride", async () => {
+test("one-time tips: what the ride holds, and what 字 / 拼 / A mean in Change ride", async () => {
   const { page, context, errors } = await fresh({ colorScheme: "dark" }, {});
   assert.equal(await tip(page, "ticket"), "ticket");
   assert.match(await page.innerText("#tipl"), /New: words you haven't seen yet/);

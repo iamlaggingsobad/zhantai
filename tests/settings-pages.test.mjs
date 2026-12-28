@@ -29,7 +29,7 @@ const PAGES = {
 test("the first page, then every group's page one tap away, each setting visible there; back and Esc step back", async () => {
   const { page, context, errors } = await openApp(app, { device: "android" });
   await seed(page, { cards, local: { ob: "1", nwcap: "10" } });
-  assert.match(await page.innerText(".tdh-t"), /^Today\s*今日$/, "Today 今日 heads Today on a phone, like the other tabs");
+  assert.match(await page.innerText(".tdh-t"), /^Home\s*首頁$/, "Home 首頁 heads Home on a phone, like the other tabs");
   await page.tap("#tbset");
   await page.waitForTimeout(400);
   assert.equal(await page.textContent("#sett"), "Settings");

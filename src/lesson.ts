@@ -108,6 +108,11 @@ function lsHalf(l: Lesson, half: 1 | 2): Lesson {
   const parts = l.parts.map(p => /\.g$/.test(p.id) ? { ...p, sets: p.sets!.filter(s => (s.half === 1) === (half === 1)) } : p);
   return { ...l, parts: parts.filter(p => p.sets ? p.sets.length && (half === 2 || /\.g$/.test(p.id)) : p.id.endsWith("1") === (half === 1)) };
 }
+/** a lesson as it opens here: one stop's half of it, without the listening exercises when there are no recordings */
+function lsFit(l: Lesson, half?: 1 | 2): Lesson {
+  const x = half ? lsHalf(l, half) : l;
+  return bpVols()[`b${l.book}a`] ? x : { ...x, parts: x.parts.filter(p => !p.id.endsWith(".h")) };
+}
 const lsPy = () => LS.get("lsPy", "1") === "1";
 const lsEn = () => LS.get("lsEn", "0") === "1";
 const lsSlow = () => LS.get("lsSlow", "0") === "1";
@@ -190,11 +195,7 @@ async function openLesson(g: string, did: string, half?: 1 | 2) {
         ls.cards.set(c.h, c);
       }
     }
-    ls.l = half ? lsHalf(l, half) : l;
-    if (!lsRec()) {
-      // listening exercises are nothing without the recordings
-      ls.l = { ...ls.l, parts: ls.l.parts.filter(p => !p.id.endsWith(".h")) };
-    }
+    ls.l = lsFit(l, half);
     $("lst2").textContent = `Lesson ${l.n}${half ? ", part " + half : ""} · ${l.en}`;
     lsGo(Math.min(lsMap("lsAt")[g + (half || "")] || 0, ls.l.parts.length - 1));
     void lsAhead(run);
@@ -211,7 +212,8 @@ async function openLesson(g: string, did: string, half?: 1 | 2) {
   }
 }
 
-function closeLesson() {
+/** stops its sounds and empties it */
+function lsLeave() {
   ls.run++;
   lsHush();
   lsVoiceOff();
@@ -219,6 +221,15 @@ function closeLesson() {
   lsTracks.clear();
   $("lsm").replaceChildren();
   ls.test = null;
+}
+function closeLesson() {
+  lsLeave();
+  if (ride?.on) {
+    // left midway: Home plans the ride again from what is done
+    stNew = false;
+    void home();
+    return;
+  }
   if (stNew) {
     // a stamp was earned: the screen behind shows it
     stNew = false;
@@ -663,7 +674,8 @@ function lsNav() {
   }));
   const next = l.parts[ls.at + 1];
   $("lsnx").classList.remove("hid", "ls-skip");
-  $("lsnx").textContent = next ? "Next: " + next.en : "Finish lesson";
+  const then = rideThen();
+  $("lsnx").textContent = rideHere() ? (then ? "Next: " + then.en : "Arrive") : next ? "Next: " + next.en : "Finish lesson";
 }
 
 function lsGo(i: number) {
@@ -1262,6 +1274,11 @@ $("lsnx").onclick = () => {
   // read and words are done by moving on; exercises only by their answers
   if (p.type !== "sets") {
     lsMark(p.id);
+  }
+  if (rideHere()) {
+    lsLeave();
+    void rideNext();
+    return;
   }
   if (ls.at < ls.l!.parts.length - 1) {
     lsGo(ls.at + 1);

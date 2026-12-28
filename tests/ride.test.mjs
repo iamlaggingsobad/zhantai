@@ -1,0 +1,132 @@
+/* Home's ride through a lesson (src/ride.ts): the warm-up, the next lesson part, its new words, and what is done after.
+   The lesson here is made up, never the book's own; the server's side of lessons is in lesson.test.mjs. */
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { serveApp, openApp, closeBrowser, fixture, seed } from "./helpers/app.mjs";
+
+const LESSON = {
+  v: 1, book: 1, n: 1, zh: "測試", en: "Test lesson",
+  words: { 你: ["nǐ", "you", "N"], 來: ["lái", "to come", "V"], 是: ["shì", "to be", "Vst"] },
+  parts: [
+    { id: "b1.l01.t1", type: "text", zh: "對話一", en: "Dialogue 1", lines: [{ who: "甲", zh: "你 來 。", en: "Come." }] },
+    { id: "b1.l01.v1", type: "vocab", zh: "生詞一", en: "Words 1", words: ["你", "來"] },
+    { id: "b1.l01.t2", type: "text", zh: "對話二", en: "Dialogue 2", lines: [{ who: "甲", zh: "是 你 。", en: "It’s you." }] },
+    { id: "b1.l01.v2", type: "vocab", zh: "生詞二", en: "Words 2", words: ["是", "陳月美", "李明華", "王開文", "小姐"] },
+    { id: "b1.l01.w", type: "sets", zh: "練習", en: "Practice", sets: [{ en: "Pick", items: [{ id: "w.1", k: "pick", q: "你 來 。", o: ["來", "不 來"] }] }] },
+  ],
+};
+const DUE = { b: 2, d: 1, s: 2, r: 2, w: 0, t: 1 };
+const OK = { ...DUE, d: 9e12 };
+
+let app, cards;
+before(async () => {
+  app = await serveApp();
+  cards = await fixture("cards.json");
+});
+after(async () => {
+  await closeBrowser();
+  await app.close();
+});
+
+/** Home with lesson 1 open to this account. h: the hanzi records, by card */
+async function open(h = {}, local = {}) {
+  const o = await openApp(app);
+  await seed(o.page, { cards, prog: { m: { h } }, local: { si: "0", aa: "0", "mode@d1": "h", ...local } });
+  await o.page.evaluate((l) => {
+    window.bpVols = () => ({ b1m: { rev: "a", pages: 1, sections: [{ n: 1, from: 1, to: 1 }] } });
+    window.lsPage = async () => new Blob([JSON.stringify(l)]);
+    return home();
+  }, LESSON);
+  return o;
+}
+const stops = (page) => page.$$eval("#tdl button b", (bs) => bs.map((b) => b.innerText.trim()));
+const screen = (page) => page.evaluate(() => cur_());
+/** every word in the session answered, and its end */
+const finish = (page) => page.evaluate(async (ok) => {
+  const n = queue.length + (cur ? 1 : 0);
+  prog.m = prog.m || {};
+  prog.m.h = { ...prog.m.h };
+  for (const x of [cur, ...queue]) {
+    prog.m.h[x.i] = ok;
+  }
+  await dbPut("prog", prog);
+  await finishSession({ right: n, total: n });
+}, OK);
+
+test("Depart rides the warm-up, the lesson part and its words; then today is done, and Ride on goes on", async () => {
+  const { page, errors } = await open({ 3: DUE });
+  assert.deepEqual(await stops(page), ["暖身 Warm-up", "對話一 Dialogue 1", "生詞一 New words 1"]);
+  assert.match(await page.innerText("#tkln"), /歡迎你來臺灣！\s+Lesson 1 · Test lesson/);
+  await page.click("#allbtn");
+  await page.waitForFunction(() => cur_() === "quiz");
+  await finish(page);
+  assert.equal(await page.innerText("#dgo"), "Next: Dialogue 1");
+  await page.click("#dgo");
+  await page.waitForSelector("#lsm h2");
+  assert.equal(await page.innerText("#lsn [aria-current]"), "對話一");
+  assert.equal(await page.innerText("#lsnx"), "Next: New words 1");
+  await page.click("#lsnx");
+  await page.waitForFunction(() => cur_() === "quiz" && cur);
+  assert.deepEqual(await page.evaluate(() => [cur, ...queue].filter((x, i, a) => a.indexOf(x) === i).map((x) => x.c.h)), ["來"], "only that part's new words");
+  await finish(page);
+  assert.equal(await page.innerText("#dgo"), "Next station");
+  await page.click("#again");
+  await page.waitForSelector("#tdx");
+  assert.match(await page.innerText("#today"), /All done for today/);
+  assert.equal(await page.isVisible("#allbtn"), false);
+  assert.equal(await page.innerText("#tdx"), "Ride on: Dialogue 2");
+  await page.click("#tdx");
+  await page.waitForSelector("#lsm h2");
+  assert.equal(await page.innerText("#lsn [aria-current]"), "對話二");
+  assert.deepEqual(errors, []);
+});
+
+test("leaving midway: back Home, with the ride at the part not done yet", async () => {
+  const { page, errors } = await open();
+  assert.deepEqual(await stops(page), ["對話一 Dialogue 1", "生詞一 New words 1"], "nothing due: no warm-up");
+  await page.click("#allbtn");
+  await page.waitForSelector("#lsm h2");
+  await page.click("#lsb");
+  await page.waitForFunction(() => cur_() === "home");
+  await page.waitForFunction(() => !ride?.on);
+  assert.deepEqual(await stops(page), ["對話一 Dialogue 1", "生詞一 New words 1"]);
+  /* another part, picked by hand in the lesson, isn't the ride's: its button is the lesson's own */
+  await page.click("#allbtn");
+  await page.waitForSelector("#lsm h2");
+  await page.click("#lsn button:nth-child(3)");
+  assert.equal(await page.innerText("#lsnx"), "Next: Words 2");
+  assert.deepEqual(errors, []);
+});
+
+test("words already known count: the ride skips their stop; the last part done stamps the station", async () => {
+  const all = Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((i) => [i, { ...OK, s: 1, b: 1 }]));
+  const { page, errors } = await open(all, { lsOk: JSON.stringify({ "b1.l01.t1": 1, "b1.l01.t2": 1 }), stampsInit: "1", stamps: "{}" });
+  assert.deepEqual(await stops(page), ["練習 Practice"]);
+  await page.click("#allbtn");
+  await page.waitForSelector("#lsm h2");
+  assert.equal(await page.innerText("#lsnx"), "Arrive");
+  await page.evaluate(() => lsMark("w.1"));
+  await page.click("#lsnx");
+  await page.waitForFunction(() => cur_() === "home" && !ride?.on);
+  assert.ok(await page.evaluate(() => stampsGot()["L:ACICC_Book1:B1L01"]), "stamped");
+  assert.equal(await screen(page), "home");
+  assert.deepEqual(errors, []);
+});
+
+test("today's limit on new words reached: the next part to read, without typing", async () => {
+  const { page, errors } = await open({}, { nwcap: "5", nwd: JSON.stringify({ d: new Date().toLocaleDateString("sv"), n: 5 }), lsOk: JSON.stringify({ "b1.l01.t1": 1 }) });
+  assert.deepEqual(await stops(page), ["對話二 Dialogue 2"]);
+  assert.deepEqual(errors, []);
+});
+
+test("a lesson that can't be loaded: the ride keeps to words", async () => {
+  const { page, errors } = await open();
+  await page.evaluate(() => {
+    window.lsPage = async () => {
+      throw new Error("offline");
+    };
+    return home();
+  });
+  assert.deepEqual(await stops(page), ["生詞 New words"]);
+  assert.deepEqual(errors, []);
+});

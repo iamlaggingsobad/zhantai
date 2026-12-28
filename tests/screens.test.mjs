@@ -58,35 +58,27 @@ test("home: the book, its counts and Start", async () => {
   await context.close();
 });
 
-test("This week: a board with a departure row per day; All stats turns its numbers to the month and opens the timetable", async () => {
+test("the streak flame opens the month: each day's answers, today ringed, a day's details on a tap, back closes it", async () => {
   const o = await openApp(app, { device: PHONE, clock: NOW, init: SEEDED, reducedMotion: "reduce" });
   await seed(o.page, { cards, logs: [{ id: "2026-11-30", n: 25, ok: 20 }, { id: "2026-12-01", n: 12, ok: 9 }], local: { si: "0", aa: "0", rb: "0", seenV: "v999.0.0", iosTip: "1" } });
   const { page, context, errors } = o;
   await settle(page);
-  const rows = () => page.$$eval("#tdws .dep tbody tr", trs => trs.map(t => t.className + "|" + t.innerText.replace(/\s+/g, " ").trim()));
-  const r = await rows();
-  assert.equal(r.length, 7, "Monday to Sunday");
-  assert.match(r[0], /^met\|Mon 30 25 80% 準點 On time$/, "last Monday met the goal");
-  assert.match(r[1], /^now\|Tue 1 12 75% 候車 Today$/, "today waits on the platform");
-  assert.match(r[2], /^fut\|Wed 2 — — 待發 Upcoming$/);
-  const first = () => page.$eval("#tdws .ws", w => w.innerText.replace(/\s+/g, " ").trim());
-  assert.equal(await first(), "本週 37 Answers");
-  await page.click("#calt");
-  await page.waitForTimeout(500);
-  assert.equal(await first(), "本月 12 Answers", "the month's answers, not the week's");
+  assert.equal(await page.isVisible("#hm"), false, "not on Home itself");
+  await page.click("#gset");
+  assert.match(await page.innerText("#gpop"), /12 \/ 20 answers/);
   const m = await page.evaluate(() => {
     const td = document.querySelector("#hm .cd.now");
-    const dep = document.querySelector("#tdws .dep-x").getBoundingClientRect();
-    return { b: td.querySelector("b").textContent, ring: getComputedStyle(td).boxShadow, h: td.getBoundingClientRect().height, dep: dep.height };
+    return { b: td.querySelector("b").textContent, ring: getComputedStyle(td).boxShadow };
   });
-  assert.equal(m.b, "12", "today's answers in the timetable");
+  assert.equal(m.b, "12", "today's answers");
   assert.match(m.ring, /inset/, "today is ringed");
-  assert.ok(m.h > 30, `the timetable is open (${m.h})`);
-  assert.ok(m.dep < 1, `the week's rows fold away (${m.dep})`);
-  await page.click("#calt");
-  await page.waitForTimeout(500);
-  assert.equal(await first(), "本週 37 Answers");
-  assert.ok(await page.$eval("#hm", h => h.getBoundingClientRect().height) < 1, "the timetable folds away again");
+  await page.click("#hm .cd.now");
+  assert.match(await page.innerText("#hm .cal-s"), /12 answered · 75% correct/);
+  await page.click('#hm [aria-label="Previous month"]');
+  assert.match(await page.innerText("#hm .cal-t"), /十一月 November 2026/);
+  assert.equal(await page.isVisible("#gpop"), true, "still open");
+  await page.evaluate(() => appBack());
+  assert.equal(await page.isVisible("#gpop"), false);
   assert.deepEqual(errors, []);
   await context.close();
 });

@@ -56,7 +56,10 @@ async function finishSession(o: SessionResult) {
   if (perfect && d && g) {
     award("M:" + d.name + ":" + g);
   }
-  const nw = await checkStamps();
+  /* the last stop of Home's ride: its lesson part is done, so the lesson may be too */
+  const rode = !!ride?.on && fromHome;
+  const then = rode ? rideThen() : undefined;
+  const nw = rode && !then && !chain.length ? await rideDone() : await checkStamps();
   const lid = d && g ? "L:" + d.name + ":" + g : "";
   /* a long lesson over two stops: its first half has a stamp of its own */
   const half = nw.some(x => x.id === lid) ? undefined : nw.find(x => x.plan?.half === 1 && x.g === g);
@@ -164,7 +167,7 @@ async function finishSession(o: SessionResult) {
   nx.classList.toggle("hid", !arrived || !ng);
   const sn = ng ? deckStop(d, ng) : null;
   if (arrived && ng && sn) {
-    // as on the Today sign: the next station's tag, its name, and its number with the lesson's title
+    // the next station's tag, its name, and its number with the lesson's title
     nx.innerHTML = stopTag(sn) + '<div><small><span lang="zh-TW">下一站</span> Next station</small><span class="st-nm fin-nn"></span><small class="fin-nl"></small></div>';
     stopName(nx.querySelector(".fin-nn")!, sn, "");
     const nl = nx.querySelector(".fin-nl")!;
@@ -267,21 +270,24 @@ async function finishSession(o: SessionResult) {
     const nb = $("nxt");
     nb.classList.toggle("hid", !chain.length);
     nb.innerHTML = ic("arrow") + "<span>Next book (" + chain.length + " left)</span>";
-    /* Next station: Today works out the next ride; ride it when there is one, else stay on Today */
+    /* mid-ride: on to the next stop. Next station: Home works out the next ride; ride it when there is one, else stay */
     const go = $("dgo");
     go.classList.toggle("hid", drill || !!chain.length);
     // one text node: a span would be its own flex item in the button and break the line
-    go.textContent = arrived && sn ? "Ride to " + sn.zh : "Next station";
+    go.textContent = then ? "Next: " + then.en : arrived && sn ? "Ride to " + sn.zh : "Next station";
     go.onclick = async () => {
+      if (then) {
+        fromHome = false;
+        await rideNext();
+        return;
+      }
       if (!fromHome) {
         start();
         return;
       }
       fromHome = false;
       await home();
-      if (!$("ticket").classList.contains("hid")) {
-        $("allbtn").click();
-      }
+      await depart();
     };
   }
   const dn = $("dnew");

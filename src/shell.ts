@@ -1,7 +1,7 @@
 /* LearnTW · The app shell: tabs (a bottom bar on a phone, a sidebar on a computer), banners, the loading screen,
    the first run and the error screen.
 
-   - Four tabs: Today (#home), Trip (#trip: the books, each one a line), Stamps (#book) and Settings (the sheet).
+   - Four tabs: Home (#home), Trip (#trip: the books, each one a line), Stamps (#book) and Settings (the sheet).
      A book's page and Add a deck belong to Trip (TAB_OF in core.ts). Rides (a session, a drill, its end), the first
      run and the error screen hide the tabs.
    - Banners sit above the screen and say what happened and what to do: offline, couldn't sync, a new version, storage
@@ -11,7 +11,7 @@
 function trip() {
   return home("trip");
 }
-/* redraws Today or Trip in place, whichever is open; any other screen is left as it is */
+/* redraws Home or Trip in place, whichever is open; any other screen is left as it is */
 function redraw(): Promise<void> {
   if (!$("trip").classList.contains("hid")) {
     return home("trip");
@@ -140,7 +140,7 @@ addEventListener("unhandledrejection", e => {
   }
 });
 
-/* the first screen: the first run for someone new, else Today */
+/* the first screen: the first run for someone new, else Home */
 async function boot() {
   const slow = setTimeout(ready, 5000);
   try {
@@ -149,7 +149,7 @@ async function boot() {
       n = (await dbAll("decks")).length;
     }
     catch (e) {
-      /* storage refused: Today says so */
+      /* storage refused: Home says so */
     }
     if (obNeed(n)) {
       obShow();
@@ -195,9 +195,9 @@ const acicc = (d: Deck) => {
   const m = /ACICC.*?Book\s*_?(\d)/i.exec(d.src || d.name);
   return m && +m[1] >= 1 && +m[1] <= METRO_BOOKS.length ? +m[1] - 1 : -1;
 };
-/* each book's line, as Today last worked it out from the whole list (the practice screen rides the same line) */
+/* each book's line, as Home last worked it out from the whole list (the practice screen rides the same line) */
 const deckLines = new Map<string, number>();
-/* every deck, as Today last read them: a deck's free line depends on the lines the others ride */
+/* every deck, as Home last read them: a deck's free line depends on the lines the others ride */
 let allDecks: Deck[] = [];
 
 /* ---------- a deck that isn't an ACICC book rides the free lines (MT6-Import, MT12-Overflow): its lessons, in order,
@@ -544,8 +544,5 @@ $("obdep").onclick = async () => {
   $("ob3b").disabled = false;
   st.textContent = "";
   await home();
-  const go = $("allbtn");
-  if (!go.classList.contains("hid")) {
-    go.click();
-  }
+  await depart();
 };

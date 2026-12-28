@@ -38,7 +38,7 @@ const show_ = (id: string) => {
       b.removeAttribute("aria-current");
     }
   });
-  /* the streak, the sync cloud and the theme sit in the header of whichever tab is open (Today, Trip, Stamps) */
+  /* the streak, the sync cloud and the theme sit in the header of whichever tab is open (Home, Trip, Stamps) */
   const hd = TAB_OF[id] === id ? $(id)!.querySelector("header.hd") : null;
   if (hd && $("hdi").parentElement !== hd) {
     hd.append($("hdi"));
@@ -88,7 +88,7 @@ let zipRef: Zip | null = null;
 let media: Record<string, string> = {};
 let groups: NoteGroup[] = [];
 let deck: Deck | null = null;
-/* the session was started from Home's Today ticket: its end goes back Home, not to the book (B15) */
+/* the session was started from Home's ride: its end goes back Home, not to the book (B15) */
 let fromHome = false;
 let prog: Prog | null = null;
 let cur: Item | null = null;

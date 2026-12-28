@@ -465,9 +465,13 @@ async function runChain() {
     return;
   }
   await openDeck(id);
+  if (ride?.on) {
+    // reviewing another book leaves the ride's own as the one to go on with
+    LS.set("lastDeck", ride.did);
+  }
   fromHome = true;
   const sv = { ln: $("ln").checked, sm: $("sm").checked, cl: $("cl").checked, lln: LS.get("ln", "1"), lsm: LS.get("sm", "0"), lr };
-  /* the Today ticket counts every due card in the book, so its reviews ignore the book's lesson filter.
+  /* Home's ride counts every due card in the book, so its reviews ignore the book's lesson filter.
      Otherwise "Just Lesson 1" would hide reviews from other lessons and re-drill Lesson 1 instead. */
   lr = null;
   $("ln").checked = false;
@@ -512,7 +516,7 @@ function offerNextLesson(weak: boolean | undefined, fc: boolean) {
   const to = lessonName(n.g);
   void uiConfirm(from + " is done", "Every word in " + from + " has been started. Learn new words from " + to + " now?", { ok: "Go to " + to.replace(/^Book \d+ · /, ""), cancel: lr[0] === lr[1] ? "Stay on " + from.replace(/^Book \d+ · /, "") : "Stay on these", zi: "課" }).then(go => {
     if (go) {
-      /* a single lesson moves on to the next one; a range grows to take it in (as the Today ticket does) */
+      /* a single lesson moves on to the next one; a range grows to take it in (as Home's ride does) */
       $("lf").value = lr![0] === lr![1] ? n.g : lr![0];
       $("lt").value = n.g;
       calcLR();

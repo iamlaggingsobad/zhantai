@@ -227,6 +227,8 @@ function lineStampsOf(d: Deck, p: Pick<Prog, "c" | "m">): (Stamp & { g: string }
   }
   const L = learnedSet(p);
   const got = stampsGot();
+  // lessons whose every part is done (ride.ts): stamped too, before every word is learned
+  const fin = lsMap("lsFin");
   const out: (Stamp & { g: string })[] = [];
   for (const { code, st, plan } of lineStops(li)) {
     if (!plan) {
@@ -251,9 +253,9 @@ function lineStampsOf(d: Deck, p: Pick<Prog, "c" | "m">): (Stamp & { g: string }
     const part = plan.half === 1 ? mine.slice(0, w) : mine.slice(w);
     const l = part.filter(i => L.has(i)).length;
     if (plan.half === 1) {
-      out.push({ ...o, id, code, plan, ok: o.ok || !!got[o.id] || (part.length > 0 && l >= part.length), prog: { n: part.length, l } });
+      out.push({ ...o, id, code, plan, ok: o.ok || !!got[o.id] || !!fin[o.g + "1"] || (part.length > 0 && l >= part.length), prog: { n: part.length, l } });
     } else {
-      out.push({ ...o, code, plan, prog: plan.half ? { n: part.length, l } : o.prog });
+      out.push({ ...o, ok: o.ok || !!fin[o.g + (plan.half || "")], code, plan, prog: plan.half ? { n: part.length, l } : o.prog });
     }
   }
   return out;
@@ -729,29 +731,9 @@ function paintBookEmpty(ds: Deck[]) {
   b.replaceChildren(bt);
   b.onclick = async () => {
     await home();
-    if (!$("ticket").classList.contains("hid")) {
-      $("allbtn").click();
-    }
+    await depart();
   };
 }
-$("calt").onclick = () => {
-  const el = $("hm");
-  const n = new Date();
-  if (cal.exp) {
-    if (cal.v !== "m" || cal.y !== n.getFullYear() || cal.m !== n.getMonth() || cal.sel) {
-      cal.v = "m";
-      cal.y = n.getFullYear();
-      cal.m = n.getMonth();
-      cal.sel = null;
-      paintCal(cal.L || {}, cal.g || 20);
-      void el.offsetHeight;
-    }
-    cal.exp = false;
-  } else {
-    cal.exp = true;
-  }
-  calLabel();
-};
 $("bb").onclick = () => {
   if (bookFrom === "dk" && deck) {
     void openDeck(deck.id);

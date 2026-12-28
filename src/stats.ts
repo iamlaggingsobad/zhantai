@@ -138,7 +138,7 @@ function streak(m: Record<string, LogDay>): number {
 }
 const pct = (a: number, b: number) => b ? Math.round(100 * a / b) + "%" : "–";
 
-/* sync at a glance (Today's header): a cloud with a tick while your account is in step, amber with ! when changes are
+/* sync at a glance (Home's header): a cloud with a tick while your account is in step, amber with ! when changes are
    stuck offline, still waiting after 10 minutes, or never synced; crossed out when progress lives only in this browser,
    amber once you've studied a while (2+ stamps) with no backup for two weeks. Its words show on hover; a tap opens Settings */
 function updSync(): void {
