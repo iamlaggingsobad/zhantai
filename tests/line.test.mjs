@@ -259,8 +259,11 @@ test("every ticket keeps its text inside, off the other text, with the longest s
               const g = document.createRange();
               g.selectNodeContents(n);
               const fs = parseFloat(getComputedStyle(n.parentElement).fontSize) * s;
+              /* a name cut to two lines keeps its other lines' boxes, though nobody sees them */
+              const box = getComputedStyle(n.parentElement).webkitLineClamp !== "none" ? n.parentElement.getBoundingClientRect() : null;
               for (const c of g.getClientRects()) {
                 const y = (c.top + c.bottom) / 2;
+                if (box && y > box.bottom) continue;
                 ink.push({ n, l: c.left, r: c.right, t: y - fs * .4, b: y + fs * .4 });
               }
             }

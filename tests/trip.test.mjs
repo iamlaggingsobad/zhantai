@@ -109,9 +109,8 @@ test("Trip: the metro map with your stations, and the list of lines", async () =
   assert.equal(await page.evaluate(() => Math.abs(mmScale() - 1) < .01), true, "Where you are goes back close in");
   await page.tap("#trlgr");
   await page.waitForTimeout(400);
-  // the book you ride is the row open: a tap on it opens its card, whose Line page goes to its page
+  // the book you ride is the row open: a tap on it opens its line page
   await row.locator(".nm").tap();
-  await page.tap("#tpan .tp-ln");
   await page.waitForTimeout(300);
   assert.equal(await page.evaluate(() => document.querySelector("#tabs [aria-current]")?.dataset.tab), "trip", "a line's page sits under Trip");
   assert.equal(await page.isVisible("#dk"), true);
