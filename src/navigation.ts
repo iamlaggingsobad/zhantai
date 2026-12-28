@@ -24,7 +24,7 @@ function guard() {
 
 async function appBack() {
   if (!$("dlg").classList.contains("hid")) {
-    $("dlgc").click();
+    dlgShut?.();
     return true;
   }
   if (!$("set").classList.contains("hid")) {

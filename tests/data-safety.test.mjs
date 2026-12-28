@@ -92,3 +92,25 @@ test("days restored from a backup are marked as possible copies, so sync sends t
   assert.deepEqual([l.n, l.ok, l.mn, l.h], [5, 4, 5, 1]);
   assert.deepEqual(errors, []);
 });
+
+test("“Update it” or “Save a copy” closed without choosing saves nothing", async () => {
+  const { page, errors } = await openApp(app);
+  await seed(page, { cards });
+  await page.evaluate(() => $("new").click());
+  for (const how of ["Escape", "beside", "back"]) {
+    await page.evaluate(async ([text]) => {
+      await $("file").onchange({ target: { files: [new File([text], "ACICC_Book1.txt")] } });
+      void $("save").onclick();
+    }, [tsv(cards)]);
+    await page.waitForSelector("#dlg:not(.hid)");
+    await page.waitForTimeout(80);
+    if (how === "Escape") await page.keyboard.press("Escape");
+    else if (how === "beside") await page.evaluate(() => $("dlg").click());
+    else await page.evaluate(() => appBack());
+    await page.waitForSelector("#dlg.hid", { state: "attached" });
+    await page.waitForTimeout(200);
+    assert.deepEqual((await page.evaluate(() => dbAll("decks"))).map((d) => d.name), ["ACICC_Book1"], how);
+    assert.ok(await page.isVisible("#map"), how + ": the form is still there");
+  }
+  assert.deepEqual(errors, []);
+});

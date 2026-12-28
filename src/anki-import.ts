@@ -267,7 +267,12 @@ $("save").onclick = async () => {
   const all = await dbAll("decks");
   /* the same book, even if it was renamed since it was installed */
   const old = all.find(d => d.name.toLowerCase() === name.toLowerCase()) || all.find(d => String(d.src || "").toLowerCase() === name.toLowerCase());
-  const upd = !!old && await uiConfirm("Update “" + old.name + "”?", "A deck with this name already exists. Update it with this file and keep your progress, or save this as a separate copy.", { ok: "Update it", cancel: "Save a copy", zi: "冊" });
+  const ans = !!old && await uiConfirm("Update “" + old.name + "”?", "A deck with this name already exists. Update it with this file and keep your progress, or save this as a separate copy.", { ok: "Update it", cancel: "Save a copy", zi: "冊" });
+  if (ans === null) {
+    // closed without choosing: nothing is saved, the form stays as it was
+    return;
+  }
+  const upd = ans;
   const id = upd ? old!.id : "d" + Date.now();
   /* a separate copy gets its own name ("Book (2)"): two decks with one name would share their progress in sync */
   let nm = name;

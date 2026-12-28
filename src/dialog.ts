@@ -3,6 +3,8 @@
 /* ================= in-app dialog: replaces the browser's alert / confirm / prompt ================= */
 let dlgQ: Promise<unknown> = Promise.resolve();
 let autoYes = false;
+/** closes the open dialog without choosing either button (Escape, a click beside it, a phone's back) */
+let dlgShut: (() => void) | null = null;
 
 /** a dialog's text and buttons. input: show a text box holding this (the answer is then its text, or null) */
 interface DlgOpts {
@@ -19,7 +21,8 @@ interface DlgOpts {
 }
 
 function uiDialog(o: DlgOpts & { input: string }): Promise<string | null>;
-function uiDialog(o: DlgOpts & { input?: undefined }): Promise<boolean>;
+/** true: the main button; false: the other one; null: closed without choosing */
+function uiDialog(o: DlgOpts & { input?: undefined }): Promise<boolean | null>;
 function uiDialog(o: DlgOpts): Promise<string | boolean | null> {
   const run = () => new Promise<string | boolean | null>(res => {
     const d = $("dlg");
@@ -41,6 +44,7 @@ function uiDialog(o: DlgOpts): Promise<string | boolean | null> {
       i.inputMode = o.type === "number" ? "numeric" : "";
     }
     const done = (v: string | boolean | null) => {
+      dlgShut = null;
       d.classList.add("out");
       document.removeEventListener("keydown", key, true);
       setTimeout(() => {
@@ -59,7 +63,7 @@ function uiDialog(o: DlgOpts): Promise<string | boolean | null> {
       if (e.key === "Escape") {
         e.preventDefault();
         e.stopPropagation();
-        done(o.input != null ? null : false);
+        done(null);
       } else if (e.key === "Enter" && !e.isComposing) {
         e.preventDefault();
         e.stopPropagation();
@@ -71,9 +75,10 @@ function uiDialog(o: DlgOpts): Promise<string | boolean | null> {
     cc.onclick = () => done(o.input != null ? null : false);
     d.onclick = e => {
       if (e.target === d) {
-        done(o.input != null ? null : false);
+        done(null);
       }
     };
+    dlgShut = () => done(null);
     document.addEventListener("keydown", key, true);
     setTimeout(() => {
       if (o.input != null) {
