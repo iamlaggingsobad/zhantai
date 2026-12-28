@@ -72,11 +72,26 @@ test("Home's timetable: a departure board, a row a day with what was answered, w
   assert.deepEqual(await rows(), ["六 28 –休息 Rest", "日 29 3 cards 短程 Short", "一 30 25 cards 到站 Arrived", "二 1 12/20 cards 候車 Boarding", "三 2 2 cards 預定 Planned", "四 3 ––", "五 4 ––"]);
   /* today's row is red, a day ridden bright, a day to come turned low; real text (never drawn as dots), none cut off */
   const lit = (q) => page.$eval(q, (e) => getComputedStyle(e).color);
-  assert.deepEqual([await lit(".tt-r.now"), await lit(".tt-r.met"), await lit(".tt-r.fut")], ["rgb(255, 106, 92)", "rgb(255, 181, 46)", "rgb(201, 143, 46)"]);
+  assert.deepEqual([await lit(".tt-f.now"), await lit(".tt-f.met"), await lit(".tt-f.fut")], ["rgb(255, 106, 92)", "rgb(255, 181, 46)", "rgb(201, 143, 46)"]);
   assert.equal(await page.locator("#hm canvas").count(), 0);
-  assert.deepEqual(await page.$$eval("#hm .tt-h > span, #hm .tt-r > span", (l) => l.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent)), []);
+  assert.deepEqual(await page.$$eval("#hm .tt-h > span, #hm .tt-f > span", (l) => l.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent)), []);
+  /* the month stands between the arrows: both months when a week has two, the year only when it isn't this one; no month
+     moves the arrows or makes the board wider or taller */
+  const month = () => page.innerText("#hm .tt-m");
+  const boxes = () => page.$$eval("#hm, #hm .tt-n", (l) => l.map((e) => JSON.stringify(e.getBoundingClientRect())));
+  const at = await boxes();
+  assert.equal(await month(), "11月–12月 Nov–Dec");
+  assert.equal(await page.isVisible("#hm .tt-now"), false, "no Today on this week");
   await page.click('#hm [aria-label="A week back"]');
   assert.match((await rows())[6], /^五 27/);
+  assert.equal(await month(), "11月 Nov");
+  assert.deepEqual(await boxes(), at);
+  for (let i = 0; i < 6; i++) {
+    await page.click('#hm [aria-label="A week on"]');
+  }
+  assert.equal(await month(), "2027年1月 Jan");
+  assert.deepEqual(await boxes(), at);
+  assert.equal(await page.locator("#hm .tt-f").count(), 7, "Reduce motion: nothing turns");
   await page.click("#hm .tt-now");
   assert.match((await rows())[3], /^二 1 /);
   await page.evaluate(() => appBack());
@@ -87,6 +102,49 @@ test("Home's timetable: a departure board, a row a day with what was answered, w
   await page.click("#gset");
   assert.equal(await page.isVisible("#gpop"), true);
   assert.equal(await page.locator("#gpop #hm").count(), 0, "and only the goal in the flame");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("Home's timetable: a new week turns its rows like blocks, a press while they turn goes straight to the newest week, and a sideways swipe changes the week", async () => {
+  const o = await openApp(app, { device: PHONE, clock: NOW, init: SEEDED });
+  await seed(o.page, { cards, local: { si: "0", aa: "0", rb: "0", seenV: "v999.0.0", iosTip: "1" } });
+  const { page, context, errors } = o;
+  await settle(page);
+  await page.click("#gset");
+  await page.waitForSelector("#gpop .tt-r");
+  /* the presses land in one task, so they come while the rows turn; now: what the sides coming round say */
+  const press = (...labels) => page.evaluate((ls) => {
+    const hm = document.getElementById("hm");
+    ls.forEach((l) => hm.querySelector(`[aria-label="${l}"]`).click());
+    const a = hm.getAnimations({ subtree: true });
+    return { turning: a.length, back: a.filter((x) => x.playbackRate < 0).length, ends: [...new Set(a.map((x) => x.effect.getComputedTiming().endTime))], tall: [...new Set([...hm.querySelectorAll(".tt-r")].map((r) => r.offsetHeight))], now: hm.querySelector(".tt-f:not([aria-hidden])").textContent.trim().slice(0, 4) };
+  }, labels);
+  const rest = async () => {
+    await page.waitForFunction(() => document.querySelectorAll("#hm .tt-f").length === 7);
+    return page.$eval("#hm .tt-r", (r) => r.textContent.trim().slice(0, 4));
+  };
+  const on = "A week on", back = "A week back";
+  assert.deepEqual(await press(on), { turning: 14, back: 0, ends: [500], tall: [36], now: "六 5 " });
+  assert.equal(await rest(), "六 5 ");
+  assert.deepEqual(await press(on, on, on), { turning: 14, back: 0, ends: [500], tall: [36], now: "六 26" }, "no queue");
+  assert.equal(await rest(), "六 26");
+  /* back while it turns on: the same turn runs the other way */
+  const r = await press(on, back);
+  assert.deepEqual([r.turning, r.back, r.now], [14, 14, "六 26"]);
+  assert.equal(await rest(), "六 26");
+  assert.equal(await page.$$eval("#hm .tt-f", (l) => l.filter((e) => getComputedStyle(e).transform !== "none").length), 0, "at rest nothing is transformed");
+  const swipe = (dx, dy) => page.$eval("#hm .tt-g", (el, [x, y]) => {
+    const b = el.getBoundingClientRect();
+    [["pointerdown", 0], ["pointermove", .5], ["pointermove", 1], ["pointerup", 1]].forEach(([t, k]) => el.dispatchEvent(new PointerEvent(t, { pointerId: 9, isPrimary: true, pointerType: "touch", bubbles: true, clientX: b.x + b.width / 2 + x * k, clientY: b.y + 80 + y * k })));
+  }, [dx, dy]);
+  await swipe(-90, 10);
+  assert.equal(await rest(), "六 2 ", "left: a week on, once a swipe");
+  await swipe(90, 10);
+  assert.equal(await rest(), "六 26", "right: a week back");
+  await swipe(50, 120);
+  assert.equal(await rest(), "六 26", "a scroll changes nothing");
+  assert.equal(await page.$eval("#hm", (e) => getComputedStyle(e).touchAction), "pan-y pinch-zoom");
   assert.deepEqual(errors, []);
   await context.close();
 });

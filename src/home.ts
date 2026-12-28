@@ -44,28 +44,126 @@ function ttDays(L: Record<string, LogDay>, goal: number, due: Record<string, num
   place();
 }
 
-/** the timetable, with ‹ › a week at a time; dir: which way it just moved */
-function paintTimetable(L: Record<string, LogDay>, goal: number, due: Record<string, number>, dir = 0) {
-  const el = $("hm");
-  ttRows = ttDays(L, goal, due);
-  const zh = (t: string) => t ? '<span lang="zh-TW">' + t + "</span> " : "";
+/** the month between ‹ and ›: "12月 Dec", or both when the week crosses into the next ("12月–1月 Dec–Jan"). The year is the
+    one the week starts in, and only shows when that isn't this year */
+function ttMonth(): [zh: string, en: string] {
+  const [a, b] = [-3, 3].map(i => new Date(addDays(sod(), ttAt * 7 + i)));
+  const y = a.getFullYear() === new Date().getFullYear() ? "" : a.getFullYear() + "年";
+  const ms = a.getMonth() === b.getMonth() ? [a] : [a, b];
+  return [y + ms.map(d => d.getMonth() + 1 + "月").join("–"), ms.map(d => WN_MON[d.getMonth()]).join("–")];
+}
+
+const ttZh = (t: string) => t ? '<span lang="zh-TW">' + t + "</span> " : "";
+/** one day's words on a side of its row (a row is a block: .tt-r, its sides: .tt-f) */
+function ttSide(f: Element, r: TtRow) {
   const none = '<i aria-hidden="true">–</i>';
-  el.innerHTML = '<div class="tt-b"><h2 class="tt-t"><span lang="zh-TW">時刻表</span> Timetable</h2>'
-    + (ttAt ? '<button class="tt-now" type="button">Today</button>' : "")
-    + '<button class="tt-n" type="button" aria-label="A week back">‹</button><button class="tt-n" type="button" aria-label="A week on">›</button></div>'
-    + '<div class="tt-h" aria-hidden="true">' + [["日期", "Day"], ["卡片", "Cards"], ["狀態", "Status"]].map(([z, en]) => "<span>" + zh(z) + en + "</span>").join("") + "</div>"
-    + '<ul class="tt-g' + (dir ? " slide" + (dir > 0 ? "r" : "l") : "") + '">'
-    + ttRows.map(r => '<li class="tt-r ' + r.run + '"><span>' + zh(r.wd) + "<b>" + r.d + "</b> </span><span>"
-      + (r.n ? r.n + '<i class="tt-k">' + (r.n === "1" ? " card " : " cards ") + "</i>" : none) + "</span><span>" + (r.st[1] ? zh(r.st[0]) + r.st[1] : none) + "</span></li>").join("") + "</ul>";
+  f.className = "tt-f " + r.run;
+  f.innerHTML = "<span>" + ttZh(r.wd) + "<b>" + r.d + "</b> </span><span>"
+    + (r.n ? r.n + '<i class="tt-k">' + (r.n === "1" ? " card " : " cards ") + "</i>" : none) + "</span><span>" + (r.st[1] ? ttZh(r.st[0]) + r.st[1] : none) + "</span>";
+}
+
+/* another week: every row turns a quarter on its long axis, like a block with a week on each side; the next week turns up,
+   the week before turns down. 30 ms apart from the top, half a second in all. Only transforms move, off the main thread, and
+   at rest nothing is transformed, so the words stay sharp. A press while it turns puts the newest week straight on the side
+   that is coming round (on: the new side, else the old one, turned back by a press the other way): nothing queues */
+const TT_STEP = 30, TT_MS = 320;
+let ttMove: { a: Animation[]; dir: number; on: boolean } | null = null;
+const ttSides = () => [...$("hm").querySelectorAll(".tt-r")].map(r => (ttMove && !ttMove.on ? r.firstElementChild : r.lastElementChild)!);
+function ttRest() {
+  if (ttMove) {
+    ttSides().forEach(f => f.parentElement!.replaceChildren(f));
+    ttMove.a.forEach(a => a.cancel());
+    ttMove = null;
+  }
+}
+function ttTurn(dir: number) {
+  if (ttMove) {
+    if ((dir === ttMove.dir) !== ttMove.on) {
+      ttMove.on = !ttMove.on;
+      ttMove.a.forEach(a => a.reverse());
+    }
+    return;
+  }
+  /* a side stands 18px, half the row's height, off the block's middle */
+  const at = (deg: number) => "perspective(400px) translateZ(-18px) rotateX(" + deg + "deg) translateZ(18px)";
+  const rows = [...$("hm").querySelectorAll(".tt-r")];
+  const a = rows.flatMap((row, i) => {
+    const old = row.firstElementChild!;
+    const side = row.appendChild(document.createElement("div"));
+    const t = { duration: TT_MS, delay: i * TT_STEP, endDelay: (rows.length - 1 - i) * TT_STEP, easing: "cubic-bezier(.35,.1,.2,1)", fill: "both" as const };
+    return [old.animate([{ transform: at(0) }, { transform: at(dir * 90) }], t), side.animate([{ transform: at(dir * -90) }, { transform: at(0) }], t)];
+  });
+  ttMove = { a, dir, on: true };
+  a[0].onfinish = ttRest;
+}
+
+/** the timetable, with ‹ › a week at a time; dir: which way it just moved (1 on, -1 back, 0 drawn afresh) */
+let ttDraw = (_dir: number) => {
+};
+function paintTimetable(L: Record<string, LogDay>, goal: number, due: Record<string, number>) {
+  ttDraw = dir => {
+    const el = $("hm");
+    const still = !dir || lessMotion() || !el.offsetWidth;
+    ttRows = ttDays(L, goal, due);
+    const [zh, en] = ttMonth();
+    const m = ttZh(zh) + en;
+    const mo = el.querySelector(".tt-m")!;
+    if (mo.innerHTML !== m) {
+      mo.innerHTML = m;
+    }
+    el.querySelector(".tt-now")!.classList.toggle("tt-off", !ttAt);
+    if (!still) {
+      ttTurn(dir);
+    }
+    else if (dir) {
+      ttRest();
+    }
+    ttSides().forEach((f, i) => {
+      ttSide(f, ttRows[i]);
+      f.removeAttribute("aria-hidden");
+      (f.previousElementSibling || f.nextElementSibling)?.setAttribute("aria-hidden", "true");
+    });
+  };
+  ttDraw(0);
+}
+
+{
+  const el = $("hm");
+  el.innerHTML = '<div class="tt-b"><h2 class="tt-t"><span lang="zh-TW">時刻表</span> Timetable</h2><button class="tt-now tt-off" type="button">Today</button></div>'
+    + '<div class="tt-w"><button class="tt-n" type="button" aria-label="A week back">‹</button><div class="tt-m" aria-live="polite"></div><button class="tt-n" type="button" aria-label="A week on">›</button></div>'
+    + '<div class="tt-h" aria-hidden="true">' + [["日期", "Day"], ["卡片", "Cards"], ["狀態", "Status"]].map(([z, en]) => "<span>" + ttZh(z) + en + "</span>").join("") + "</div>"
+    + '<ul class="tt-g">' + '<li class="tt-r"><div class="tt-f"></div></li>'.repeat(7) + "</ul>";
   const go = (to: number) => {
     const d = Math.sign(to - ttAt);
     ttAt = to;
-    paintTimetable(L, goal, due, d);
+    ttDraw(d);
   };
   const [back, on] = el.querySelectorAll<HTMLButtonElement>(".tt-n");
-  back.onclick = () => go(ttAt - 1);
-  on.onclick = () => go(ttAt + 1);
-  el.querySelector<HTMLButtonElement>(".tt-now")?.addEventListener("click", () => go(0));
+  [back, on].forEach((b, i) => b.onclick = () => {
+    sfx("pick");
+    go(ttAt + (i ? 1 : -1));
+  });
+  el.querySelector<HTMLButtonElement>(".tt-now")!.onclick = () => {
+    go(0);
+    on.focus({ preventScroll: true }); /* Today hides itself: the keyboard goes on from the arrows */
+  };
+  /* a finger swiped sideways changes the week too, once a swipe; up and down still scrolls (touch-action, home.css) */
+  let from: PointerEvent | null = null;
+  el.addEventListener("pointerdown", e => {
+    from = e.isPrimary && e.pointerType !== "mouse" && !(e.target as Element).closest("button") ? e : null;
+  });
+  el.addEventListener("pointermove", e => {
+    const x = from ? e.clientX - from.clientX : 0;
+    if (from && Math.abs(x) >= 32 && Math.abs(x) > 1.5 * Math.abs(e.clientY - from.clientY)) {
+      from = null;
+      go(ttAt - Math.sign(x));
+    }
+  });
+  for (const t of ["pointerup", "pointercancel"] as const) {
+    el.addEventListener(t, () => {
+      from = null;
+    });
+  }
 }
 
 /* ---------- Home: your card, the ride (ride.ts) and the word of the day ---------- */

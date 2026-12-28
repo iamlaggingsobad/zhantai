@@ -509,34 +509,34 @@ html.rm .idc>.cd-f,html.rm .idc>.cd-b{transition:none}
 #ghnew.tiles .gh-bar{width:100%}
 #ghnew.tiles .gh-in{align-self:flex-start;margin-top:10px}
 
-/* ---------- the calendar behind the streak flame ---------- */
-.slider{animation:slr .3s var(--ease)}
-.slidel{animation:sll .3s var(--ease)}
-@keyframes slr{
-  from{opacity:0;transform:translateX(18px)}}
-@keyframes sll{
-  from{opacity:0;transform:translateX(-18px)}}
+/* ---------- the timetable behind the streak flame ---------- */
 /* an LED board, as in a metro car: the same black in light and dark, its lights that are off a faint grid. The words are
    real text with a glow, so they stay sharp on any screen and zoom: drawn as dots they were a blur on a PC (2026-12-28) */
 .led-b{--led:#ffb52e;--led-red:#ff6a5c;--led-low:#c98f2e;color:var(--led);text-shadow:0 0 6px color-mix(in srgb,currentColor 45%,transparent);
-  background:radial-gradient(circle at 2px 2px,rgba(255,255,255,.07) 1px,transparent 1.5px) 0 0/4px 4px #0a0b0b}
+  --led-bg:radial-gradient(circle at 2px 2px,rgba(255,255,255,.07) 1px,transparent 1.5px) 0 0/4px 4px #0a0b0b;background:var(--led-bg)}
 .led-b,.led-b :lang(zh-TW){font-family:"Source Sans 3","Noto Sans TC","Han",sans-serif;font-weight:700}
-/* Home's timetable: a departure board */
-#hm{padding:8px 16px 12px;border-radius:14px;box-shadow:inset 0 0 0 1px #34363a}
+/* Home's timetable: a departure board. The month stands between the arrows, in a row of its own: it takes what width is
+   left, so no month moves them. A finger scrolls up and down; sideways is a week (home.ts) */
+#hm{padding:8px 16px 12px;border-radius:14px;box-shadow:inset 0 0 0 1px #34363a;touch-action:pan-y pinch-zoom}
 .gpop #hm{margin:12px -4px 0;padding:4px 12px 8px}
-.tt-b{display:flex;align-items:center;gap:4px}
-.tt-t{flex:1;min-width:0;margin:0;font-size:18px;line-height:44px;white-space:nowrap}
-.tt-n{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:0;background:none;color:inherit;font-size:22px;line-height:1}
-.tt-n:last-child{margin-right:-12px}
+.tt-b,.tt-w{display:flex;align-items:center}
+.tt-t{flex:1;min-width:0;margin:0;font-size:18px;line-height:36px;white-space:nowrap}
 .tt-now{flex:none;min-height:36px;padding:4px 12px;border-color:currentColor;background:none;color:inherit;font-size:14px}
-.tt-h,.tt-r{display:grid;grid-template-columns:72px 1fr 116px;column-gap:8px;align-items:center;white-space:nowrap}
+.tt-off{visibility:hidden}
+.tt-w{margin:0 -12px}
+.tt-n{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:0;background:none;color:inherit;font-size:22px;line-height:1}
+.tt-m{flex:1;min-width:0;font-size:16px;line-height:24px;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tt-h,.tt-f{display:grid;grid-template-columns:72px 1fr 116px;column-gap:8px;align-items:center;white-space:nowrap}
 .tt-h{height:28px;font-size:14px;color:var(--led-low)}
 .tt-g{list-style:none;margin:0;padding:0}
-.tt-r{height:36px;margin:0;font-size:16px;font-variant-numeric:tabular-nums}
-.tt-r b{display:inline-block;min-width:24px;font-weight:inherit;text-align:right}
-.tt-r i{font-style:normal}
-.tt-r.now{color:var(--led-red)}
-.tt-r.fut,.tt-r.off{color:var(--led-low);opacity:1}
+/* a row is the slot a block turns in, 8px wider than its words so their glow isn't cut; every side of the block is the
+   board itself (36px high and 8px out: whole steps of the 4px grid, so its dots line up) */
+.tt-r{position:relative;height:36px;margin:0 -8px;overflow:hidden;font-size:16px;font-variant-numeric:tabular-nums}
+.tt-f{position:absolute;inset:0;padding:0 8px;background:var(--led-bg);backface-visibility:hidden}
+.tt-f b{display:inline-block;min-width:24px;font-weight:inherit;text-align:right}
+.tt-f i{font-style:normal}
+.tt-f.now{color:var(--led-red)}
+.tt-f.fut,.tt-f.off{color:var(--led-low);opacity:1}
 .tt-k{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
 .form{margin-top:6px}
