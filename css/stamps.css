@@ -43,6 +43,8 @@
 /* a stamp pressed on the cloth */
 .bk-cv .ink{fill:none;stroke:#10231d;stroke-width:3;stroke-linejoin:round;opacity:.75}
 .bk-cv .inkt{font-size:17px;opacity:.75}
+/* a hairline round the cloth, so a white cover shows on a white page */
+.bk-cv::before{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(0,0,0,.16);pointer-events:none}
 /* the white slip down the forest railway's edge */
 .bk-cv.flap::after{content:"";position:absolute;inset:0 0 0 auto;width:8.5%;background:#f3f0e8;box-shadow:-1px 0 2px rgba(0,0,0,.5)}
 .bk-cv.bk.flap::after{inset:0 auto 0 0;box-shadow:1px 0 2px rgba(0,0,0,.5)}

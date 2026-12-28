@@ -37,6 +37,11 @@ const cvRails = (y: number, h: number) => {
 /** the round stamp pressed on the 1940 cover, 164 wide, its middle at x, y */
 const cvInk = (x: number, y: number, k: number, pic: string, t: string) => `<g transform="translate(${x} ${y}) scale(${k})"><g class="ink"><circle r="82"/><circle r="66"/>${pic}</g>${t}</g>`;
 
+/** the island in the cloth's gold (the outline is metro.ts's), its middle at x, y and h tall */
+const cvIsle = (x: number, y: number, h: number) => `<path class="f" stroke="var(--foil)" stroke-width="3" stroke-linejoin="round" d="M${TW_ISLAND.map(([lo, la]) => (x + (lo - 121) * h / 3.7).toFixed(1) + " " + (y + (23.6 - la) * h / 3.4).toFixed(1)).join("L")}z"/>`;
+/** the red and white book's lower part: red, white stripes that stop at the words */
+const cvStripes = (words: string) => '<rect x="-400" y="326" width="1100" height="400" fill="#d63f1c"/><path d="' + [340, 364, 388, 412].map(y => `M-400 ${y}H40M260 ${y}H700`).join("") + `" stroke="#f7f4ee" stroke-width="10"/><g style="--foil:#f7f4ee">${words}</g>`;
+
 const COVERS: Record<string, BookCover> = {
   tie: {
     zh: "鐵印帳", en: "Rail stamp book", of: "Taiwan Railways’ 鐵印帳, 2025", cloth: "#702a8a", foil: "#e0bd62",
@@ -49,6 +54,14 @@ const COVERS: Record<string, BookCover> = {
       + cvText("站臺", 150, 138, 38, 'fill="#22344f" class="sp"') + cvCrest(150, 232, .82)
       + cvText("TAIWAN MANDARIN", 150, 334, 19, 'class="l"') + cvText("STAMP BOOK", 150, 368, 32, 'class="l"') + cvText("車站集章冊", 150, 404, 26) + cvName(n, 150, 470),
     b: '<rect x="-400" y="38" width="1100" height="34" fill="#f4f1e8"/>' + cvCrest(150, 232, .82) + '<rect x="98" y="424" width="104" height="36" fill="#f4f1e8"/>' + cvText("站臺", 150, 451, 24, 'fill="#22344f" class="sp"'),
+  },
+  red: {
+    zh: "紅白", en: "Red and white", of: "the railway stamp book by TR鐵道故事館 with a strap, Keelung to Changhua", cloth: "#f7f4ee", foil: "#d63f1c", need: ["st", 10],
+    s: n => '<rect x="75" y="52" width="150" height="50" fill="#d63f1c"/>' + cvText("站臺", 150, 90, 34, 'fill="#f7f4ee" class="sp"') + cvCrest(150, 172, .8)
+      // the strap that holds it shut, from the back over the edge
+      + '<path d="M700 238H250a25 25 0 0 0 0 50H700z" fill="#d63f1c"/><circle cx="254" cy="263" r="7" fill="#b02f12"/>'
+      + cvStripes(cvText("TAIWAN MANDARIN", 150, 354, 17, 'class="l"') + cvText("STAMP BOOK", 150, 386, 28, 'class="l"') + cvText("車站集章冊", 150, 421, 26) + cvName(n, 150, 478)),
+    b: cvCrest(150, 172, .8) + '<path d="M-400 238H60v50H-400z" fill="#d63f1c"/><path d="M52 246v34" stroke="#f7f4ee" stroke-width="2" stroke-dasharray="4 4"/>' + cvStripes(cvText("站臺", 150, 392, 34, 'class="sp"')),
   },
   orange: {
     zh: "鳴日", en: "Black and orange", of: "the same book by TR鐵道故事館, 鳴日 edition", cloth: "#221c1a", foil: "#ff7a24", need: ["st", 20],
@@ -66,6 +79,14 @@ const COVERS: Record<string, BookCover> = {
     // the same stamp smaller with a train in it, and the title's box down to the shop's mark
     b: cvInk(150, 196, .8, '<path d="M-36 30V-26q0-12 12-12h48q12 0 12 12V30q0 8-8 8h-56q-8 0-8-8zM-26-24h52v26h-52zM0-24v26M-22 38l-14 18M22 38l14 18M-32 52h64"/><circle cx="-20" cy="20" r="5"/><circle cx="20" cy="20" r="5"/>', "")
       + '<rect class="o1" x="129" y="400" width="42" height="72"/>' + cvCol("站臺", 150, 430, 30, 'style="font-size:26px"'),
+  },
+  metro: {
+    zh: "捷運篇", en: "Metro edition", of: "TR鐵道故事館’s travel passport for metro station stamps", cloth: "#1c5c34", foil: "#e8cf6a", need: ["line", 2],
+    s: n => cvText("站臺", 150, 62, 34, 'class="sp"') + cvText("TAIWAN MANDARIN", 150, 90, 17, 'class="l b"') + cvIsle(150, 208, 196) + `<g style="--foil:#1c5c34">${cvCrest(152, 196, .42)}</g>`
+      + cvText("車站集章冊", 150, 360, 36) + cvText("STAMP BOOK", 150, 390, 22, 'class="l b"') + cvText("捷運篇", 150, 432, 26, 'class="sp"') + cvText("METRO EDITION", 150, 456, 16, 'class="l b"') + cvName(n, 150, 500),
+    b: cvIsle(150, 190, 120) + cvText("站臺", 150, 330, 34, 'class="sp"') + cvText("TAIWAN MANDARIN", 150, 358, 17, 'class="l b"')
+      // six stops on a line, one for each metro line in the book
+      + '<g class="o"><path d="M75 440H225"/>' + [0, 1, 2, 3, 4, 5].map(i => `<circle cx="${75 + i * 30}" cy="440" r="5"/>`).join("") + "</g>",
   },
   forest: {
     zh: "林鐵", en: "Forest railway", of: "the Alishan Forest Railway’s stamp passport, 2022", cloth: "#1d1a18", foil: "#cf9f4a", need: ["line", 3],
