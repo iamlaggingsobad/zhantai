@@ -498,8 +498,12 @@ html.rm .idc>.cd-f,html.rm .idc>.cd-b{transition:none}
 .fh small{font-size:13px;line-height:1.45}
 .fh code{font-size:12px}
 .brow{display:flex;gap:8px;flex-wrap:wrap}
+/* a row that can wrap on a phone: the buttons fill it, so stacked ones are as wide as each other */
+.brow.fill>.ob{flex:1 0 auto;justify-content:center}
 .ob{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 14px;font-size:14.5px;font-weight:600;background:var(--page)}
 .ob .i{width:17px;height:17px;color:var(--ln-tx)}
+/* stacked with a full-width main button: the same size, only quieter (filbert, 2026-12-30) */
+.ob.wide{justify-content:center;width:100%;height:48px;border-radius:10px;font-size:16px;font-weight:700}
 .form .sw{margin-top:8px}
 .form .dact{margin-top:4px}
 #bm:empty{display:none}
