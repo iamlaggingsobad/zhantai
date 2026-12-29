@@ -656,8 +656,11 @@ interface DomIds {
   "baw": HTMLElementTagNameMap["small"];
   "bav": HTMLElementTagNameMap["select"];
   "bao": HTMLElementTagNameMap["button"];
+  "bavl": HTMLElementTagNameMap["label"];
+  "bavo": HTMLElementTagNameMap["input"];
   "bax": HTMLElementTagNameMap["button"];
   "bpzo": HTMLElementTagNameMap["button"];
+  "bpzv": HTMLElementTagNameMap["input"];
   "bpzi": HTMLElementTagNameMap["button"];
   "bpfw": HTMLElementTagNameMap["button"];
   "bplb": HTMLElementTagNameMap["button"];

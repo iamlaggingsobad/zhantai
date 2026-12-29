@@ -15,6 +15,8 @@ interface TurnView {
   cover?: boolean;
   /** how far through the book, 0 to 1: the page edges at the sides follow it */
   at?: number;
+  /** how far these pages stand off their place, in percent of the book: a lone page is brought to the middle */
+  slide?: number;
 }
 interface TurnOpts {
   two: () => boolean;
@@ -85,7 +87,8 @@ function pageTurn(box: HTMLElement, opts: TurnOpts) {
   const end = () => two() ? 1 : .5;
   /** the back cover: the book shut, lying on the left of its spine */
   const isBack = (v: TurnView) => !!v.cover && !v.right;
-  const slideOf = (v: TurnView) => v.cover && two() ? isBack(v) ? 25 : -25 : 0;
+  const slideOf = (v: TurnView) => v.slide ?? (v.cover && two() ? isBack(v) ? 25 : -25 : 0);
+  const shift = (x: number) => x ? `translateX(${x.toFixed(3)}%)` : "";
 
   /** the page edges at the sides: more on the right at the start of the book, on the left at its end */
   const paintEdges = (at: number) => {
@@ -104,7 +107,7 @@ function pageTurn(box: HTMLElement, opts: TurnOpts) {
     put(slots[0], two() ? v.left : null);
     put(slots[1], two() ? v.right : v.right || v.left);
     paintEdges(v.at || 0);
-    opts.slide.style.transform = slideOf(v) ? `translateX(${slideOf(v)}%)` : "";
+    opts.slide.style.transform = shift(slideOf(v));
   };
   const drop = () => {
     if (bend) {
@@ -118,16 +121,19 @@ function pageTurn(box: HTMLElement, opts: TurnOpts) {
       run = null;
     }
   };
-  /** end the turn at once, where it was heading */
-  const settle = () => {
+  /** end the turn at once, where it was heading; more: another turn follows at once, so this is not the end */
+  const land = (more: boolean) => {
     const r = run || bend;
     if (r) {
       const v = r.on ? r.to : r.from;
       drop();
       place(v);
-      opts.done?.();
+      if (!more) {
+        opts.done?.();
+      }
     }
   };
+  const settle = () => land(false);
   const show = (v: TurnView) => {
     drop();
     place(v);
@@ -187,7 +193,7 @@ function pageTurn(box: HTMLElement, opts: TurnOpts) {
   };
   /** lay the leaf over the book, at the end it starts from */
   const lift = (to: TurnView, dir: number) => {
-    settle();
+    land(true);
     const from = now!;
     const early = dir > 0 ? from : to, late = dir > 0 ? to : from;
     const hard = !!(early.cover || late.cover);
@@ -265,6 +271,11 @@ function pageTurn(box: HTMLElement, opts: TurnOpts) {
       }
     }
     b.f = [x, y];
+    // flat it is `from`, all the way over it is `to`: a lone page slides to its place on the way
+    const a = slideOf(b.from), z = slideOf(b.to);
+    if (a || z) {
+      opts.slide.style.transform = shift(a + (z - a) * Math.min(1, Math.max(0, (w - x) / (2 * w))));
+    }
     const len = Math.hypot(x - c[0], y - c[1]);
     const n: Pt = len > .5 ? [(x - c[0]) / len, (y - c[1]) / len] : [-1, 0];
     const m: Pt = [(x + c[0]) / 2, (y + c[1]) / 2];
@@ -328,7 +339,7 @@ function pageTurn(box: HTMLElement, opts: TurnOpts) {
     if (!opts.fold || !now || lessMotion()) {
       return false;
     }
-    settle();
+    land(true);
     const to = next || opts.near(way);
     if (!to || to.cover || now.cover) {
       return false;

@@ -480,3 +480,50 @@ test("not allowed: the server gives neither the pages' list nor a recording", as
   assert.equal(await page.evaluate(() => baVol(1)), null);
   await context.close();
 });
+
+test("the play buttons keep their size on the turning page, which folds from its corner as the stamp book's does", async () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    const { page, context, errors } = await reader("turner" + viewport.width, { device: null, viewport });
+    await page.click("#bpgo");
+    await ready(page);
+    for (const to of ["#bpx", "#bpp"]) {
+      await page.click(to);
+      await page.waitForSelector(".bp-tn:not([hidden]) .pt-fo", { state: "attached" });
+      const size = await page.evaluate(() => [".bp-tn", "#bps"].map((s) => [...new Set([...document.querySelectorAll(s + " .ba-b span")].map((e) => e.offsetWidth))].join()));
+      assert.equal(size[0], size[1], `${viewport.width}px, ${to}`);
+      await page.waitForSelector(".bp-tn", { state: "hidden" });
+    }
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+});
+
+test("the volume is kept on this device and leaves the words at full; on a computer play sits mid screen", async () => {
+  const { page, context, errors } = await reader("louder", { device: null, viewport: { width: 1280, height: 800 } });
+  await page.click("#bpgo");
+  await ready(page);
+  await page.click("#bpx");
+  await page.waitForSelector(".bp-tn", { state: "hidden" });
+  await page.click(btn(1));
+  await playing(page, 1);
+  await page.fill("#bavo", "0.4");
+  assert.deepEqual(await page.evaluate(() => [aud.volume, LS.get("baVol", "")]), [0.4, "0.4"]);
+  const mid = await page.evaluate(() => {
+    const r = document.querySelector(".ba-c").getBoundingClientRect();
+    return Math.abs((r.left + r.right) / 2 - innerWidth / 2);
+  });
+  assert.ok(mid < 2, String(mid));
+  await page.click("#bax");
+  assert.equal(await page.evaluate(() => aud.volume), 1);
+  await page.click(btn(1));
+  await playing(page, 1);
+  assert.equal(await page.evaluate(() => aud.volume), 0.4);
+  await page.setViewportSize({ width: 360, height: 740 });
+  const play = await page.evaluate(() => {
+    const r = $("bat").getBoundingClientRect();
+    return Math.abs((r.left + r.right) / 2 - innerWidth / 2);
+  });
+  assert.ok(play < 2, "on a phone too: " + play);
+  assert.deepEqual(errors, []);
+  await context.close();
+});

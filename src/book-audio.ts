@@ -126,6 +126,7 @@ async function baPlay(i: number) {
     ba.url = aud.src = url;
     baKeys(true);
     baRate();
+    baLoud();
   }
   catch (e) {
     if (run === ba.run) {
@@ -189,6 +190,7 @@ function baDrop() {
   }
   URL.revokeObjectURL(ba.url);
   ba.url = "";
+  baLoud();
 }
 
 /** stops it and closes the bar */
@@ -214,6 +216,8 @@ function baRoom(on: boolean) {
   bpTnEnd();
   $("bp").classList.toggle("aud", on);
   $("bab").classList.toggle("hid", !on);
+  $("bavl").classList.toggle("hid", iosDevice());
+  $("bavo").value = String(baVolume());
   if (bp.fit) {
     bpFit();
   }
@@ -277,6 +281,15 @@ function baSeek(t: number) {
 }
 const baSkip = (by: number) => baSeek(aud.currentTime + by);
 
+/* the volume picked, kept on this device, for these recordings only: the words and lessons share the player and stay at
+   full. An iPhone or iPad leaves the volume to its own buttons, so there is no slider there */
+const baVolume = () => {
+  const v = parseFloat(LS.get("baVol", "1"));
+  return v >= 0 && v <= 1 ? v : 1;
+};
+function baLoud() {
+  aud.volume = baMine() ? baVolume() : 1;
+}
 /** the speed picked, kept on this device; a lesson may have left another */
 function baRate() {
   const r = +LS.get("baRate", "1") || 1;
@@ -328,6 +341,8 @@ function baKeys(on: boolean) {
     baBar();
   }
 }));
+// another sound in the same player
+aud.addEventListener("loadstart", baLoud);
 aud.addEventListener("timeupdate", () => {
   if (baMine()) {
     baTick();
@@ -343,6 +358,10 @@ $("bav").onchange = () => {
   if (baMine()) {
     baRate();
   }
+};
+$("bavo").oninput = () => {
+  LS.set("baVol", $("bavo").value);
+  baLoud();
 };
 $("bao").onclick = baRepeat;
 $("bax").onclick = baStop;

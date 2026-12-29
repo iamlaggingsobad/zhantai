@@ -474,11 +474,11 @@ test("the page turn: a page turns like paper over the pages and gets out of the 
   await shown(page);
   const tap = (id) => page.evaluate((id) => {
     $(id).click();
-    return [!bpTnBox.hidden, bpTnBox.querySelectorAll(".pt-lf").length];
+    return [!bpTnBox.hidden, bpTnBox.querySelectorAll(".pt-fo").length];
   }, id);
-  const gone = () => page.waitForFunction(() => bpTnBox.hidden && !bpTnBox.querySelector(".pt-lf"));
+  const gone = () => page.waitForFunction(() => bpTnBox.hidden && !bpTnBox.querySelector(".pt-fo"));
   assert.equal(await page.isVisible(".bp-tn"), false);
-  assert.deepEqual(await tap("bpx"), [true, 1], "a leaf turns over the pages");
+  assert.deepEqual(await tap("bpx"), [true, 1], "the paper folds over the pages");
   assert.equal(await count(page), "2 / 8", "the number changes at once");
   await gone();
   assert.equal(await page.evaluate(() => $("bps").scrollLeft), await page.evaluate(() => $("bps").clientWidth), "the page under it is already there");
@@ -529,6 +529,56 @@ test("the page turn: a page turns like paper over the pages and gets out of the 
     paintMotion();
   });
   assert.deepEqual(await tap("bpp"), [false, 0], "Reduce motion: the page just changes");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("the zoom in percent: shown, typed, and kept between 100 and 300; its keys don't turn pages", async () => {
+  const { page, context, errors } = await signedIn("zoomer", true, { device: PHONE });
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.click("#bpgo");
+  await shown(page);
+  assert.equal(await page.inputValue("#bpzv"), "100%");
+  await page.click("#bpzi");
+  assert.equal(await page.inputValue("#bpzv"), "150%");
+  const type = async (t) => {
+    await page.fill("#bpzv", t);
+    await page.press("#bpzv", "Enter");
+    return [await page.evaluate(() => bp.zoom), await page.inputValue("#bpzv")];
+  };
+  assert.deepEqual(await type("175"), [1.75, "175%"]);
+  assert.deepEqual(await type("900"), [3, "300%"]);
+  assert.deepEqual(await type("20"), [1, "100%"]);
+  assert.deepEqual(await type("abc"), [1, "100%"]);
+  await page.fill("#bpzv", "220");
+  await page.locator("#bpzv").blur();
+  assert.equal(await page.evaluate(() => bp.zoom), 2.2, "leaving the box applies it too");
+  await page.focus("#bpzv");
+  await page.keyboard.press("2");
+  await page.keyboard.press("Escape");
+  assert.equal(await page.isVisible("#bp"), true, "Escape leaves the box, not the book");
+  assert.equal(await count(page), "1 / 8");
+  const fits = await page.evaluate(() => [...document.querySelector(".bp-f").children].every((e) => e.getBoundingClientRect().right <= innerWidth));
+  assert.ok(fits, "the whole footer fits a narrow phone");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("a page on its own, two pages wide, stands in the middle, also after turning there and back", async () => {
+  const { page, context, errors } = await signedIn("centred", true, { viewport: { width: 1440, height: 900 } });
+  await page.click("#bpgo");
+  await shown(page);
+  const off = () => page.evaluate(() => {
+    const r = [...$("bps").children[bpSl()].querySelectorAll("[data-k]")].map((c) => c.getBoundingClientRect());
+    return r.length === 1 ? Math.abs((r[0].left + r[0].right) / 2 - innerWidth / 2) : -1;
+  });
+  assert.ok(await off() >= 0 && await off() < 2);
+  await page.click("#bpx");
+  await page.waitForSelector(".bp-tn", { state: "hidden" });
+  await page.click("#bpp");
+  await page.waitForSelector(".bp-tn", { state: "hidden" });
+  assert.ok(await off() >= 0 && await off() < 2);
+  assert.equal(await page.evaluate(() => $("bps").classList.contains("slides")), false);
   assert.deepEqual(errors, []);
   await context.close();
 });

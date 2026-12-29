@@ -311,7 +311,10 @@ function bpLay() {
     d.append(...ks.map(k => {
       const c = document.createElement("div");
       c.className = "bp-c wait";
-      if (k >= 0) {
+      if (k < 0) {
+        // no page on this side of the spread: the one there is stands in the middle
+        c.classList.add("none");
+      } else {
         c.dataset.k = String(k);
         c.setAttribute("role", "group");
         c.setAttribute("aria-label", `Page ${k + 1} of ${len}`);
@@ -505,6 +508,10 @@ function bpZoom(z: number, x?: number, y?: number, fit = false) {
   const py = y ?? box.clientHeight / 2;
   const to = d ? [(d.scrollLeft + px) * k - px, (d.scrollTop + py) * k - py] : [0, 0];
   box.style.setProperty("--z", String(bp.zoom));
+  // what is being typed there stays until the zoom really changes
+  if (document.activeElement !== $("bpzv") || bp.zoom !== was) {
+    bpZoomShow();
+  }
   box.classList.toggle("zoomed", bp.zoom > 1);
   if (d) {
     d.scrollTo(to[0], to[1]);
@@ -512,13 +519,26 @@ function bpZoom(z: number, x?: number, y?: number, fit = false) {
   $("bpzo").disabled = bp.zoom <= 1;
   $("bpzi").disabled = bp.zoom >= BP_ZOOM[BP_ZOOM.length - 1];
 }
+/* the box between − and +: the zoom in percent, or one typed there, kept within the buttons' own limits */
+function bpZoomShow() {
+  $("bpzv").value = Math.round(bp.zoom * 100) + "%";
+  delete $("bpzv").dataset.typed;
+}
+function bpZoomTyped() {
+  const box = $("bpzv");
+  const n = parseFloat(box.value);
+  if (box.dataset.typed && n > 0) {
+    bpZoom(n / 100);
+  }
+  bpZoomShow();
+}
 const bpStep = (d: number) => bpZoom(d > 0 ? BP_ZOOM.find(z => z > bp.zoom + .01) ?? 3 : [...BP_ZOOM].reverse().find(z => z < bp.zoom - .01) ?? 1);
 
 /** the page, or the two, as wide as the screen (less a scroll bar), from the top */
 function bpFit() {
   const box = $("bps");
   const d = box.children[bpSl()] as HTMLElement;
-  const w = d.children[0].getBoundingClientRect().width / bp.zoom;
+  const w = d.querySelector("[data-k]")!.getBoundingClientRect().width / bp.zoom;
   bpZoom((box.clientWidth - 18) / (w * (bp.two ? 2 : 1)), undefined, undefined, true);
   d.scrollTop = 0;
 }
@@ -671,7 +691,7 @@ function bpMarkAt(m: HTMLElement, b: BpBox) {
 }
 
 /* ---- the page turn (2026-12-28): the next page or the one before turns like paper, as in the stamp book (page-turn.ts,
-   the quick turn: no fold). It plays on a layer over the pages, with copies of them, so zoom, the highlighter, the
+   the paper folding from its corner). It plays on a layer over the pages, with copies of them, so zoom, the highlighter, the
    magnifier and two pages work on the real pages as before. Only at zoom 1 (a zoomed page slides, as it is panned).
    Off in Settings › Page turn, or with Reduce motion: the pages slide or change as before ---- */
 const bpFlip = () => LS.get("bpFlip", "") !== "0";
@@ -687,14 +707,17 @@ const bpTn = pageTurn(bpTnBox, {
   near: () => null,
   moved: () => undefined,
   slide: bpTnBox,
-  done: () => {
-    bpTnBox.hidden = true;
-  },
+  fold: true,
+  done: () => bpTnHide(),
 });
+function bpTnHide() {
+  bpTnBox.hidden = true;
+  $("bps").classList.remove("slides");
+}
 /** the turn ends at once, where it was heading */
 const bpTnEnd = () => {
   bpTn.settle();
-  bpTnBox.hidden = true;
+  bpTnHide();
 };
 /** a view's pages, copied for the turning layer */
 function bpTnView(i: number): TurnView {
@@ -709,7 +732,12 @@ function bpTnView(i: number): TurnView {
   };
   const [a, b] = [...$("bps").children[i].children];
   const key = `${bp.kind}${bp.sec}:${i}`;
-  return bp.two ? { key, left: cell(a), right: cell(b) ?? undefined } : { key, right: cell(a) ?? undefined };
+  if (!bp.two) {
+    return { key, right: cell(a) ?? undefined };
+  }
+  const left = cell(a), right = cell(b) ?? undefined;
+  // a lone page is half a book off the middle
+  return { key, left, right, slide: left ? right ? 0 : 25 : -25 };
 }
 /** turn from the view in sight to view i, next to it */
 function bpTurn(i: number) {
@@ -717,18 +745,29 @@ function bpTurn(i: number) {
   if (bpTnBox.hidden) {
     // the layer lies exactly over the pages in sight
     const d = $("bps").children[was] as HTMLElement;
-    const rs = [...d.children].map(c => c.getBoundingClientRect());
+    const rs = [...d.querySelectorAll("[data-k]")].map(c => c.getBoundingClientRect());
     const o = $("bp").getBoundingClientRect();
-    const l = Math.min(...rs.map(r => r.left)), t = Math.min(...rs.map(r => r.top));
-    const w = Math.max(...rs.map(r => r.right)) - l, h = Math.max(...rs.map(r => r.bottom)) - t;
-    if (w < 1 || h < 1) {
+    let l = Math.min(...rs.map(r => r.left));
+    const t = Math.min(...rs.map(r => r.top));
+    let w = Math.max(...rs.map(r => r.right)) - l;
+    const h = Math.max(...rs.map(r => r.bottom)) - t;
+    if (bp.two && rs.length < 2) {
+      // a lone page: the book is still two wide, around the same middle
+      l -= w / 2 + 1;
+      w = w * 2 + 2;
+    }
+    if (!(w >= 1 && h >= 1)) {
       return;
     }
     Object.assign(bpTnBox.style, { left: l - o.left + "px", top: t - o.top + "px", width: w + "px", height: h + "px" });
     bpTnBox.hidden = false;
     bpTn.show(bpTnView(was));
   }
-  bpTn.turn(bpTnView(i), i > was ? 1 : -1);
+  const to = bpTnView(i);
+  if (bpTnView(was).slide || to.slide) {
+    $("bps").classList.add("slides");
+  }
+  bpTn.turn(to, i > was ? 1 : -1);
 }
 /* with the page turn on, a swipe at zoom 1 turns the page instead of sliding it; a trackpad's sideways scroll too */
 {
@@ -794,6 +833,21 @@ $("bpp").onclick = () => bpGo(bpSl() - 1);
 $("bpx").onclick = () => bpGo(bpSl() + 1);
 $("bpzo").onclick = () => bpStep(-1);
 $("bpzi").onclick = () => bpStep(1);
+$("bpzv").onfocus = () => $("bpzv").select();
+$("bpzv").oninput = () => {
+  $("bpzv").dataset.typed = "1";
+};
+$("bpzv").onblur = bpZoomTyped;
+$("bpzv").onkeydown = e => {
+  if (e.key === "Enter") {
+    $("bpzv").blur();
+  } else if (e.key === "Escape") {
+    bpZoomShow();
+    $("bpzv").blur();
+    // the book stays open
+    e.stopPropagation();
+  }
+};
 const bpFitGo = () => bp.fit ? bpZoom(1) : bpFit();
 const bpTwoGo = () => {
   LS.set("bpOne", bp.two ? "1" : "");
@@ -883,7 +937,7 @@ document.addEventListener("keydown", e => {
   const el = (e.target as HTMLElement).tagName;
   // a list keeps its keys, but once it is shut Esc closes the book from there too
   const list = el === "SELECT" && (e.key !== "Escape" || bpDrops(e.target as HTMLElement));
-  if ($("bp").classList.contains("hid") || !$("dlg").classList.contains("hid") || e.ctrlKey || e.metaKey || e.altKey || list || (el === "INPUT" && /^(Arrow|Page|Home|End)/.test(e.key)) || (el === "BUTTON" && e.key === " ")) {
+  if ($("bp").classList.contains("hid") || !$("dlg").classList.contains("hid") || e.ctrlKey || e.metaKey || e.altKey || list || (e.target as Element).id === "bpzv" || (el === "INPUT" && /^(Arrow|Page|Home|End)/.test(e.key)) || (el === "BUTTON" && e.key === " ")) {
     return;
   }
   const wide = innerWidth >= 1024;
