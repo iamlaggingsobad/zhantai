@@ -143,6 +143,52 @@ test("Sounds off dims the Sound page's rows and offers Turn on there", async () 
   await context.close();
 });
 
+test("Tap and menu sounds clicks both ways; the volume's test sound waits for the drag or the arrow keys to end", async () => {
+  const { page, context, errors } = await openApp(app, { device: "desktop" });
+  await seed(page, { cards, local: { ob: "1" } });
+  await page.evaluate(() => openSettings("snd"));
+  await page.waitForTimeout(450);
+  /* every sound made of notes starts oscillators: count the bursts of them */
+  await page.evaluate(() => {
+    window.heard = 0;
+    let at = -1000;
+    const start = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (...a) {
+      if (performance.now() - at > 30) {
+        window.heard++;
+      }
+      at = performance.now();
+      return start.apply(this, a);
+    };
+  });
+  const heard = async () => {
+    await page.waitForTimeout(600);
+    return page.evaluate(() => { const n = window.heard; window.heard = 0; return n; });
+  };
+  await page.click("#sfxt");
+  assert.equal(await heard(), 1, "switched off: one last click");
+  await page.click("#sfxt");
+  assert.equal(await heard(), 1, "switched on");
+  const box = await page.locator("#sfxv").boundingBox();
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + box.width * 0.7, y);
+  await page.mouse.down();
+  for (const at of [0.6, 0.5, 0.4, 0.3]) {
+    await page.mouse.move(box.x + box.width * at, y);
+    await page.waitForTimeout(200);
+  }
+  assert.equal(await heard(), 0, "silent while dragging");
+  await page.mouse.up();
+  assert.equal(await heard(), 1, "once on letting go");
+  for (let i = 0; i < 4; i++) {
+    await page.keyboard.press("ArrowRight");
+    await page.waitForTimeout(100);
+  }
+  assert.equal(await heard(), 1, "once after the arrow keys pause");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("a phone comes back to the first page where it was left; opened again it starts at the top", async () => {
   const { page, context, errors } = await openApp(app, { viewport: { width: 390, height: 600 } });
   await seed(page, { cards, local: { ob: "1" } });

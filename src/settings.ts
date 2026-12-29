@@ -40,13 +40,31 @@ $("sfx").onchange = () => {
 };
 /* on the Sound page, whose rows are dimmed while the Sounds switch on the first page is off */
 $("sfxon").onclick = () => $("sfx").click();
-$("sfxt").onchange = () => LS.set("sfxt", $("sfxt").checked ? "1" : "0");
+/* turning these off plays the off sound first: once "0" is saved, tap sounds are silent */
+$("sfxt").onchange = () => {
+  if (!$("sfxt").checked) {
+    sfx("off");
+  }
+  LS.set("sfxt", $("sfxt").checked ? "1" : "0");
+};
+/* the volume's test sound plays once, at the new volume, when the finger or mouse lets go (that is "change"). Arrow
+   keys change on every press, so those wait for a short pause */
 let volT = 0;
+let volKeys = false;
+$("sfxv").onkeydown = () => {
+  volKeys = true;
+};
+$("sfxv").onpointerdown = () => {
+  volKeys = false;
+};
 $("sfxv").oninput = () => {
+  clearTimeout(volT);
   LS.set("sfxv", String(+$("sfxv").value / 100));
   paintVol();
+};
+$("sfxv").onchange = () => {
   clearTimeout(volT);
-  volT = setTimeout(() => sfx("right"), 120);
+  volT = setTimeout(() => sfx("right"), volKeys ? 400 : 0);
 };
 
 /* switches pop up when turned on and down when off; chips and the mode buttons tick */
