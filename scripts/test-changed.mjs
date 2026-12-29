@@ -19,6 +19,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 /* each src/ file and the tests that exercise it; tests/test-changed.test.mjs fails when a file is missing here */
 export const SRC = {
   "accent": ["accent", "settings-pages", "sync"],
+  "accounts": ["accounts"],
   "anki-import": ["data-safety", "word-info"],
   "answer-help": ["help", "practice"],
   "answer": ["practice", "study", "review-log"],
@@ -28,10 +29,10 @@ export const SRC = {
   "stop": ["stop"],
   "reset": ["reset"],
   "ride": ["ride", "study"],
-  "cloud": ["sync", "sync-code", "reset", "failures"],
+  "cloud": ["sync", "sync-code", "reset", "accounts", "failures"],
   "config": ["sync", "failures"],
-  "core": ["shell", "study", "settings-and-backup", "lang", "failures", "whats-new"],
-  "db": ["storage", "data-safety", "review-log", "failures"],
+  "core": ["shell", "accounts", "study", "settings-and-backup", "lang", "failures", "whats-new"],
+  "db": ["storage", "accounts", "data-safety", "review-log", "failures"],
   "deck-install": ["deck-list", "data-safety", "failures"],
   "dialog": ["shell", "data-safety"],
   "draw": ["draw"],
@@ -94,7 +95,7 @@ const OTHER = [
   [/^scripts\/preview-phone\.mjs$/, ["preview-phone"]],
   [/^scripts\/docs\.mjs$|^package\.json$/, ["docs"]],
   [/^scripts\/(test-|in-browsers)|^\.github\//, ["test-shards", "release", "docs"]],
-  [/^shared\/|^server\/(src|migrations|migrations-help)\//, ["sync", "sync-code", "reset", "errors", "feedback"]],
+  [/^shared\/|^server\/(src|migrations|migrations-help)\//, ["sync", "sync-code", "reset", "accounts", "errors", "feedback"]],
   [/^server\//, []],
 ];
 

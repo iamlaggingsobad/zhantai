@@ -357,12 +357,14 @@ async function ghNewDecks() {
     const fs = await ghMissing();
     const ds = await dbAll("decks");
     const need: { f: GhFile; why: string }[] = [];
+    const here = await acBooksHere();
     for (const f of fs) {
       const base = f.name.replace(/\.[^.]+$/, "");
       const d = ds.find(x => nk(x.name) === nk(base) || nk(x.src || "") === nk(base)); /* also a book renamed since */
       const pk = /\.(apkg|colpkg)$/i.test(f.name);
       if (!d) {
-        need.push({ f, why: "new" });
+        const had = here.some(x => nk(x.src || x.name) === nk(base) && x.cards.some(c => c.a));
+        need.push({ f: had ? { ...f, size: 0 } : f, why: "new" });
       } else if (pk && !d.cards.some(c => c.a)) {
         need.push({ f, why: "audio" });
       } else if (pk && d.cards.some(c => c.x) && !d.cards.some(c => c.xp || c.xe)) {
@@ -375,7 +377,8 @@ async function ghNewDecks() {
       box.innerHTML = "";
       return;
     }
-    const mb = (f: GhFile) => Math.max(1, Math.round(f.size / 1048576)) + " MB";
+    /* size 0: another account on this device downloaded it (accounts.ts) */
+    const mb = (f: GhFile) => !f.size ? "already on this device" : Math.max(1, Math.round(f.size / 1048576)) + " MB";
     /* the board goes on with the books not here yet (C, 2026-12-28): the line each one opens (即將通車, coming soon), its
        square a dashed outline in the line's colour, the stop it starts at and its size. A dotted track shows while it downloads,
        and the square fills in when it's in. An update for a book you have is its line as it is */
@@ -500,7 +503,13 @@ async function ghInstall(names: string[], opt: { on?: (t: string, f: number | nu
   autoYes = true;
   /* every book's download starts now, so they all carry on with the app in the background (Background Fetch) */
   const fs = onSite() ? await ghMissing().catch(() => [] as GhFile[]) : [];
+  /* another account on this device has the book: nothing to download (accounts.ts) */
+  const here = new Set<string>();
   for (const n of names) {
+    if (await acTake(n)) {
+      here.add(n);
+      continue;
+    }
     const f = fs.find(x => x.name === n);
     if (f) {
       await bgStart(f);
@@ -508,6 +517,11 @@ async function ghInstall(names: string[], opt: { on?: (t: string, f: number | nu
   }
   try {
     for (const n of names) {
+      if (here.has(n)) {
+        say(n, "Installed", 1, "done");
+        ghDrop(row(n));
+        continue;
+      }
       say(n, "Downloading…", 0);
       /* once every byte is in, the parts are read back and put together before unpacking: that pause gets its own words,
          not a full bar still saying Downloading (2026-12-15) */

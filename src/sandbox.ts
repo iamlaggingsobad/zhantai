@@ -161,9 +161,9 @@ function sbxWatchSync() {
   const g = globalThis as unknown as { cloudSync: typeof cloudSync };
   const real = g.cloudSync;
   g.cloudSync = async (quiet?: boolean) => {
-    const before = sbxLs("clLast");
+    const before = LS.get("clLast", null);
     const r = await real(quiet);
-    sbxEv("sync", r ? "done: " + r.pushed + " sent, " + r.pulled + " received" : sbxLs("clLast") !== before ? "done" : typeof clSignedIn === "function" && clSignedIn() ? "didn’t finish (offline, busy or failed: see the banner)" : "skipped: not signed in");
+    sbxEv("sync", r ? "done: " + r.pushed + " sent, " + r.pulled + " received" : LS.get("clLast", null) !== before ? "done" : typeof clSignedIn === "function" && clSignedIn() ? "didn’t finish (offline, busy or failed: see the banner)" : "skipped: not signed in");
     return r;
   };
 }
@@ -239,22 +239,12 @@ interface Seed {
    sandbox itself, the preview strip,
    this device's id, the theme and sounds, the books list cache, and your card's photo: it is only on this device (no
    account brings it back), so a preset must not wipe it and a seed must not carry it */
-const SBX_KEEP = /^(cl|sbx|rs|own$|pv|devId$|errSent$|theme$|sfx|gh|idPhoto$)/;
+const SBX_KEEP = /^(cl|sbx|rs|acct|bookOn$|bookNm$|own$|pv|devId$|errSent$|theme$|sfx|gh|idPhoto$)/;
 const SBX_CODE = "LTW1.";
 
 function sbxKeys() {
-  const out: string[] = [];
-  try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i)!;
-      if (!SBX_KEEP.test(k)) {
-        out.push(k);
-      }
-    }
-  } catch {
-    /* no storage: nothing to list */
-  }
-  return out;
+  // the open account's and the device's: another account on this device is left alone (core.ts)
+  return lsOwnKeys().filter(k => !SBX_KEEP.test(k));
 }
 
 /* ---------- the stamps tester ---------- */
@@ -345,7 +335,7 @@ async function sbxWipe() {
     });
   }
   for (const k of [...sbxKeys(), "sbxStOff", "sbxStWas"]) {
-    localStorage.removeItem(k);
+    LS.del(k);
   }
   [lsHeld, dbHeld.prog, dbHeld.log, dbHeld.revs].forEach(h => h.clear());
 }
@@ -367,7 +357,7 @@ function sbxReload() {
    account's session waits aside in sbxAcct, so nothing can reach it. */
 const SBX_NICK = "sandbox-test";
 let sbxAllow = false;
-const sbxTestIn = () => sbxOn() && !!sbxLs("sbxTest") && sbxLs("clTok") === sbxLs("sbxTest");
+const sbxTestIn = () => sbxOn() && !!sbxLs("sbxTest") && LS.get("clTok", "") === sbxLs("sbxTest");
 const sbxApiOk = () => !sbxOn() || sbxAllow || sbxTestIn();
 async function sbxApi<T>(f: () => Promise<T>): Promise<T> {
   sbxAllow = true;
@@ -444,7 +434,7 @@ async function sbxLeave() {
     clForget();
     for (const k of ["clTok", "clUser", "clCode", ...SBX_RESET]) {
       if (acct[k]) {
-        localStorage.setItem(k, acct[k]);
+        LS.set(k, acct[k]);
       }
     }
   }
@@ -689,10 +679,10 @@ const sbxPreset = (id: string) => Object.values(SBX_PRESETS).map(g => g[id]).fin
 /* tutorials and one-time notes, each shown again after the reload */
 const SBX_TUTOR: Record<string, { label: string; run: () => void }> = {
   tips: { label: "Welcome tour and first-ride tips again", run: () => {
-    localStorage.removeItem("tips");
-    localStorage.removeItem("tipx");
+    LS.del("tips");
+    LS.del("tipx");
   } },
-  guide: { label: "Guide unread", run: () => localStorage.removeItem("gread2") },
+  guide: { label: "Guide unread", run: () => LS.del("gread2") },
   wn: { label: "What's new again", run: () => localStorage.setItem("seenV", "v1.0.0") },
   ios: { label: "Home Screen tip again", run: () => localStorage.removeItem("iosTip") },
   kb: { label: "Keyboard tip again", run: () => localStorage.removeItem("kbTip") },
@@ -795,7 +785,7 @@ async function sbxMake(): Promise<Seed> {
   const ls: Record<string, string> = {};
   for (const k of sbxKeys()) {
     const at = /^(.*)@(.+)$/.exec(k);
-    const v = localStorage.getItem(k) || "";
+    const v = LS.get(k, "");
     if (at && ids.has(at[2])) {
       ls[at[1] + "@@" + ids.get(at[2])] = v;
     } else if (k === "lastDeck" && ids.has(v)) {
@@ -858,14 +848,14 @@ async function sbxLoad(s: Seed) {
     }
     if (at) {
       if (byKey.has(at[2])) {
-        localStorage.setItem(at[1] + "@" + byKey.get(at[2])!.id, v);
+        LS.set(at[1] + "@" + byKey.get(at[2])!.id, v);
       }
     } else if (k === "lastDeck@") {
       if (byKey.has(v)) {
-        localStorage.setItem("lastDeck", byKey.get(v)!.id);
+        LS.set("lastDeck", byKey.get(v)!.id);
       }
     } else {
-      localStorage.setItem(k, v);
+      LS.set(k, v);
     }
   }
 }

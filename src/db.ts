@@ -43,9 +43,36 @@ const dbp = new Promise<IDBDatabase>((res, rej) => {
     rej(e);
   }
 });
+/* the answers of an account in another place than the first (core.ts, accounts.ts): a database each, with the same three
+   stores. The books and their audio are there once, for all of them */
+const OWN_STORES = ["prog", "log", "revs"] as const;
+const dbAcct = (n: number) => new Promise<IDBDatabase>((res, rej) => {
+  try {
+    const r = indexedDB.open("zhantai-acct-" + n, 1);
+    r.onupgradeneeded = () => {
+      for (const s of OWN_STORES) {
+        const o = r.result.createObjectStore(s, { keyPath: "id" });
+        if (s === "revs") {
+          INDEXES.revs.forEach(ix => o.createIndex(ix, ix));
+        }
+      }
+    };
+    r.onsuccess = () => {
+      const d = r.result;
+      /* removed in another tab, or a newer version wants to upgrade it */
+      d.onversionchange = () => d.close();
+      res(d);
+    };
+    r.onerror = () => rej(r.error);
+  }
+  catch (e) {
+    rej(e);
+  }
+});
+const dbOwn = ACCT ? dbAcct(ACCT) : dbp;
 /* runs f on store s in one transaction; the result is f's request's result, once the transaction has finished */
 const tx = async <T,>(s: StoreName, m: IDBTransactionMode, f: (o: IDBObjectStore) => IDBRequest<T> | void): Promise<T> => {
-  const d = await dbp;
+  const d = await ((OWN_STORES as readonly string[]).includes(s) ? dbOwn : dbp);
   return new Promise<T>((res, rej) => {
     const t = d.transaction(s, m);
     const q = f(t.objectStore(s));
@@ -80,15 +107,25 @@ const anyHeld = () => fullBusy || lsHeld.size + dbHeld.prog.size + dbHeld.log.si
 
 const dbGet = async <S extends StoreName>(s: S, k: IDBValidKey): Promise<Stores[S] | undefined> => {
   const v = await tx(s, "readonly", o => o.get(k) as IDBRequest<Stores[S] | undefined>);
+  if (s === "decks") {
+    return v && bookAs(v as Deck) as Stores[S];
+  }
   const h = heldIn(s)?.get(k);
   return h ? structuredClone(h) : v;
 };
 const dbAll = async <S extends StoreName>(s: S): Promise<Stores[S][]> => {
   const a = await tx(s, "readonly", o => o.getAll() as IDBRequest<Stores[S][]>);
+  if (s === "decks") {
+    const on = booksOn();
+    return (a as Deck[]).filter(d => !on || on.includes(d.id)).map(bookAs) as Stores[S][];
+  }
   const h = heldIn(s);
   return h?.size ? [...a.filter(x => !h.has(x.id)), ...[...h.values()].map(x => structuredClone(x))] : a;
 };
 const dbPut = async <S extends StoreName>(s: S, v: Stores[S]) => {
+  if (s === "decks") {
+    v = await bookPut(v as Deck) as Stores[S];
+  }
   /* v was read from here (dbGet) and changed, so it has what is held. That goes now, not once v is saved: a retry
      (saveAgain) in between would put it over v */
   const h = heldIn(s);
@@ -119,6 +156,55 @@ async function dbKeep<S extends Kept>(s: S, v: Stores[S]): Promise<boolean> {
     fullSay(isFull(e));
     return false;
   }
+}
+
+/* ---------- whose books ----------
+   A book is on the device once, whoever installed it. With more than one account, each keeps the list of those it has
+   (bookOn, by deck id); without a list, as with one account, it has every book here. */
+const lsList = (v: string | null): string[] | null => {
+  try {
+    const l = JSON.parse(v || "null") as unknown;
+    return Array.isArray(l) ? l.map(String) : null;
+  }
+  catch (e) {
+    return null;
+  }
+};
+const booksOn = () => lsList(LS.get("bookOn", null));
+function bookList(id: string, on: boolean) {
+  const l = booksOn();
+  if (l && l.includes(id) !== on) {
+    LS.set("bookOn", JSON.stringify(on ? [...l, id] : l.filter(x => x !== id)));
+  }
+}
+/* a rename is the account's own: the first place's is in the book itself, as it always was; the others keep theirs here */
+const bookNames = (): Record<string, string> => {
+  try {
+    return JSON.parse(LS.get("bookNm", "{}")) as Record<string, string> || {};
+  }
+  catch (e) {
+    return {};
+  }
+};
+const bookAs = (d: Deck): Deck => ACCT ? { ...d, name: bookNames()[d.id] || d.src || d.name, src: d.src || d.name } : d;
+/** a book to save, as this account knows it: put on its list, its name kept apart from the first place's */
+async function bookPut(d: Deck): Promise<Deck> {
+  bookList(d.id, true);
+  if (!ACCT) {
+    return d;
+  }
+  const was = await tx("decks", "readonly", o => o.get(d.id) as IDBRequest<Deck | undefined>);
+  if (!was) {
+    return d;
+  }
+  const nm = bookNames();
+  if (d.name === (was.src || was.name)) {
+    delete nm[d.id];
+  } else {
+    nm[d.id] = d.name;
+  }
+  LS.set("bookNm", JSON.stringify(nm));
+  return { ...d, name: was.name, src: was.src || was.name };
 }
 
 let fullT = 0;
@@ -171,7 +257,7 @@ async function saveAgain() {
   }
   const again = (ks: string[]) => ks.forEach(k => {
     try {
-      localStorage.setItem(k, lsHeld.get(k)!);
+      localStorage.setItem(lsKey(k), lsHeld.get(k)!);
       lsHeld.delete(k);
     }
     catch (e) {
@@ -418,12 +504,17 @@ function resolveName(n: string): { name: string; del: boolean } {
 }
 
 async function removeDeck(d: Deck): Promise<void> {
+  bookList(d.id, false);
+  await dbDel("prog", d.id);
+  /* someone else here has it too: only this account's list and progress lose it */
+  if (acHave(d.id)) {
+    return;
+  }
   const ms = (await dbKeys("media")).filter(k => String(k).startsWith(d.id + "|"));
   for (const k of ms) {
     await dbDel("media", k);
   }
   await dbDel("decks", d.id);
-  await dbDel("prog", d.id);
 }
 
 /* apply deletes/renames learned from another device to the decks on this one (decks made after the change are left alone) */

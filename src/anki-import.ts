@@ -394,8 +394,12 @@ async function importSave() {
     if (meta) {
       deckMetaApply(nd, meta);
     }
+    if (upd) {
+      await acMoveNote(id, old!.cards.map(kk), nd.cards.map(kk));
+    }
     await dbPut("decks", nd);
     await dbPut("prog", np);
+    await acMove();
     /* the open book's copies in memory are from before the update (old card order): replace them, or the next save
        or sync would write the old progress back over the new one */
     if (prog && prog.id === id) {

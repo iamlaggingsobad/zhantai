@@ -54,6 +54,9 @@ hashed, deleted the next day).
   from your Google account.
 - **Who can see it**: only you, through your own sign-in (and the app's maker, for a request for full access you sent). It isn't sold, shared or used for ads, and there are no
   analytics or tracking scripts.
+- **More than one account on a device**: each one's progress, notes and settings are kept apart in your browser. There is no
+  lock between them: anyone using the device can open every account signed in on it. **Remove from this device** signs that
+  account out and deletes its progress from the device; what was synced stays in the account.
 - **Starting over**: Settings › Sync and backup › **Reset all progress** hides your old progress on the server and keeps it
   for 30 days, so you can put it back; within a few days after that it is deleted. Each of your devices also keeps its own copy for those 30 days.
 - **Deleting it**: Settings › Sync and save files › **Delete account** removes your account and everything stored

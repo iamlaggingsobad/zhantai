@@ -391,9 +391,14 @@ test("review log: an older server without it is skipped quietly, and the answers
 
 test("review log: signing in to an account sends the whole log once", async () => {
   const A = await device("revs-first", {}, []);
-  /* answers that were synced to another account before (sy set, nothing queued) */
+  /* answers that were synced to another account before (sy set, nothing queued). That one was deleted: somebody else's
+     would stay apart (tests/accounts.test.mjs) */
   await putRevs(A.page, [{ ...rev("rev-first-01", T0), q: undefined, sy: 0 }]);
-  await A.page.evaluate(() => clForget());
+  await A.page.evaluate(() => {
+    clForget();
+    LS.del("own");
+    acNote();
+  });
   await A.page.evaluate((c) => onGoogle({ credential: c }), await api.googleToken("revs-first-2"));
   const owner = api.rows("users").find((u) => u.google_sub === "revs-first-2").id;
   assert.ok(api.rows("reviews").some((x) => x.id === "rev-first-01" && x.user_id === owner));

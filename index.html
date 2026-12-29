@@ -54,6 +54,7 @@
   <p id="dlgb"></p><input id="dlgi" type="text" autocomplete="off" spellcheck="false">
   <div class="dlg-a"><button type="button" class="ob" id="dlgc">Cancel</button><button type="button" class="btn" id="dlgo">OK</button></div></div></div>
 <div id="toast" class="toast hid" role="status"></div>
+<div id="swo" class="swo hid" role="status"></div>
 <div id="ride" class="sheet ride hid" role="dialog" aria-modal="true" aria-labelledby="rdt"><div class="sh-p">
     <header class="sh-h"><h2 id="rdt">Change ride</h2><button class="lnk" id="rdrst" type="button">Reset</button><button class="ib" id="rdx" type="button" data-i="x" aria-label="Close"></button></header>
     <div class="sh-b">
@@ -176,12 +177,14 @@
       <div class="sg-r"><span>Reduce motion<small>On helps a slow phone</small></span><div class="seg seg-s" id="mtseg"><label><input type="radio" name="mt" value="auto"><small>Auto</small></label><label><input type="radio" name="mt" value="less"><small>On</small></label><label><input type="radio" name="mt" value="full"><small>Off</small></label></div></div></section>
     </div>
     <div class="spg hid" id="sp-sync" data-t="Sync and backup">
+    <div class="hid" id="acwrap"><h3 class="sp-gh">Accounts on this device</h3>
+    <section class="sg" id="acls"></section></div>
     <div class="acct hid" id="acct">
       <div class="acct-out"><section class="sg sgp"><h3 class="sy-h">Keep your progress safe</h3><p>Sign in to keep your progress on every device, and safe if this one is lost.</p><div id="gbtn" class="gbtn"></div>
         <div class="acct-code"><p id="acnog"><b>No Google account?</b> Use a sync code: one code links all your devices.</p>
           <div class="brow fill"><button class="ob" id="acnew" type="button" data-i="plus">Make a sync code</button><button class="ob" id="achave" type="button" data-i="link">I have a code</button></div></div>
         <button class="lnk hm-q" type="button" id="hmin">Can’t get back in? Get help</button></section></div>
-      <div class="acct-in"><section class="sg sgp"><div class="acct-who"><span class="sav" id="acav" aria-hidden="true">帳</span><span><b id="acn"></b><small id="ace"></small></span></div>
+      <div class="acct-in"><h3 class="sp-gh" id="acmy"></h3><section class="sg sgp"><div class="acct-who"><span class="sav" id="acav" aria-hidden="true">帳</span><span><b id="acn"></b><small id="ace"></small></span></div>
         <button class="snr" id="accode" type="button"><span class="zi" lang="zh-TW" aria-hidden="true">碼</span><span class="snr-t"><b>Sync code</b><small>Show, copy or share it to link another phone or computer</small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button>
         <button class="snr" id="acsync" type="button"><span class="zi" lang="zh-TW" aria-hidden="true">同</span><span class="snr-t"><b>Sync now</b><small id="acs2"></small></span></button>
         <div class="acct-link hid" id="aclink"><p>Link Google too, so either one opens your progress.</p><div id="gbtn2" class="gbtn"></div></div>
@@ -215,12 +218,19 @@
     <section class="sg sgp rs-w hid" id="rsw" aria-live="polite"><h3 class="sy-h" id="rswt">Resetting</h3><ol id="rswl"></ol></section>
     <section class="sg sgp hm-o hid" id="rsok"><span class="hm-ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><h3 id="rsokt" tabindex="-1"></h3><p id="rsokp"></p><button class="btn" id="rshome" type="button">Go to Home</button><button class="btn alt" id="rsundo" type="button">Put it back</button></section>
     </div>
+    <div class="spg hid" id="sp-add" data-t="Add an account">
+    <section class="sg sgp"><h3 class="sy-h" id="adt">Sign in with the other account</h3><p id="adp"></p>
+      <div id="gbtn3" class="gbtn"></div>
+      <p class="ad-o" id="ado">No Google account?</p>
+      <div class="brow fill"><button class="ob" id="adnew" type="button" data-i="plus">Make a sync code</button><button class="ob" id="adhave" type="button" data-i="link">I have a code</button></div></section>
+    <p class="hm-n hm-x hid" id="adx" role="alert"><svg class="i" aria-hidden="true"><use href="#i-wifi-off"/></svg><span><b>You’re offline</b>Signing in needs the internet. Accounts already on this device still open.</span></p>
+    </div>
     <div class="spg hid" id="sp-code" data-t="Use a sync code">
     <form class="syc" id="scf" autocomplete="off"><span class="syc-z" aria-hidden="true">碼</span><h3 class="sy-h">Enter your code</h3>
       <p>Find it on your other device in Settings, Sync and backup, Sync code.</p>
       <input id="sci" class="syc-i" type="text" inputmode="text" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" aria-label="Sync code" aria-describedby="scs">
       <small class="syc-s" id="scs" aria-live="polite">20 characters. Small letters, spaces and dashes are fine.</small>
-      <div class="syc-w"><b>Your progress here is kept.</b> It joins the progress of the account this code belongs to.</div>
+      <div class="syc-w"><b id="scwb">Your progress here is kept.</b><span id="scwt"> It joins the progress of the account this code belongs to.</span></div>
       <button class="btn" id="scgo" type="submit">Bring my progress here</button>
       <button class="lnk hm-q" type="button" id="hmcode">Lost your code? Get help</button></form>
     </div>
@@ -703,6 +713,7 @@
 <script src="js/deck-install.js"></script>
 <script src="js/cloud.js"></script>
 <script src="js/reset.js"></script>
+<script src="js/accounts.js"></script>
 <script src="js/book-pages.js"></script>
 <script src="js/lesson.js"></script>
 <script src="js/book-audio.js"></script>

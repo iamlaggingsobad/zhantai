@@ -25,7 +25,7 @@ const rsFresh = (t: number) => t > 0 && Date.now() - t < RS_DAYS * DAY;
 
 /* localStorage that is progress. Not here: stampsInit (stamps from before the stamp book were handed out once already) */
 const RS_KEYS = ["lsOk", "lsFin", "lsAt", "stAt", "stamps", "idStamp", "rideD", "toneConf", "mwMiss", "nwd", "nwx"];
-const rsKeys = () => [...RS_KEYS, ...Object.keys(localStorage).filter(k => k.startsWith("lr_"))];
+const rsKeys = () => [...RS_KEYS, ...lsOwnKeys().filter(k => k.startsWith("lr_"))];
 /** a pick (cloud.ts) that is progress, not a choice */
 const rsPick = (k: string) => k.startsWith("at:") || k === "rideD" || k === "idStamp";
 
@@ -42,8 +42,8 @@ interface RsCopy {
   /** what a backup file leaves out */
   ls: Record<string, string>;
 }
-/* the sandbox keeps its own, so testing never replaces a real one */
-const rsCopyId = () => typeof sbxOn === "function" && sbxOn() ? "sbx" : "me";
+/* the sandbox keeps its own, so testing never replaces a real one; and each account on this device has one */
+const rsCopyId = () => typeof sbxOn === "function" && sbxOn() ? "sbx" : "me" + (ACCT || "");
 function rsDb<T>(m: IDBTransactionMode, f: (o: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   return new Promise((res, rej) => {
     const r = indexedDB.open("zhantai-copy", 1);
@@ -129,7 +129,7 @@ function rsStale() {
 /* another tab started over, or this one wakes up after one did: its screens still hold the old progress, and the next
    answer would save it again */
 addEventListener("storage", e => {
-  if (e.key === "rsN") {
+  if (e.key === lsKey("rsN")) {
     rsStale();
   }
 });
@@ -165,7 +165,7 @@ function rsResume(): Promise<void> {
   /* one tab at a time */
   const one = async () => {
     try {
-      await (navigator.locks ? navigator.locks.request("zhantai-reset", go) : go());
+      await (navigator.locks ? navigator.locks.request("zhantai-reset" + (ACCT || ""), go) : go());
     }
     finally {
       rsRun = null;
@@ -176,9 +176,9 @@ function rsResume(): Promise<void> {
 async function rsWipe() {
   deck = null;
   prog = null;
-  const d = await dbp;
+  const d = await dbOwn;
   await new Promise<void>((res, rej) => {
-    const t = d.transaction(["prog", "log", "revs"], "readwrite");
+    const t = d.transaction(OWN_STORES, "readwrite");
     t.objectStore("log").clear();
     t.objectStore("revs").clear();
     const o = t.objectStore("prog");

@@ -134,15 +134,7 @@ async function bpSync() {
     }
     const had = LS.get("books", "");
     LS.set("books", JSON.stringify(vols));
-    if (await caches.has(BP_CACHE)) {
-      const c = await caches.open(BP_CACHE);
-      for (const r of await c.keys()) {
-        const m = /\/books\/(\w+)\/\d+\?r=(\w+)$/.exec(r.url);
-        if (!m || !vols[m[1]] || vols[m[1]].rev !== m[2]) {
-          await c.delete(r);
-        }
-      }
-    }
+    await acPages(vols);
     if (had !== JSON.stringify(vols)) {
       bpRow();
       if (!$("home").classList.contains("hid")) {
@@ -157,20 +149,14 @@ async function bpSync() {
   }
 }
 
-/** signed out: the pages leave this device too */
+/** signed out: the pages leave this device too, unless another account here may read them */
 async function bpClear() {
   bpTried = "";
   baStop();
   bdCancel();
   void bdRow(0);
   LS.del("books");
-  try {
-    if ("caches" in window) {
-      await caches.delete(BP_CACHE);
-    }
-  }
-  catch (e) {
-  }
+  await acPages();
 }
 
 /** the book's recordings to download, in the line page's menu */
@@ -1000,7 +986,7 @@ async function reqCheck() {
     return;
   }
   if (LS.get("reqGo", "")) {
-    localStorage.removeItem("reqGo");
+    LS.del("reqGo");
     if (!$("set").classList.contains("hid")) {
       setPage("req");
     }

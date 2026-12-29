@@ -478,6 +478,37 @@ ol.gd-tn li:first-child{border-top:0}
 .rs-w li.did .i{color:var(--logo)}
 #rsok .btn{width:100%}
 @media (min-width:1024px){.rs-h{max-width:600px}}
+/* accounts on this device (accounts.ts): a row each, the open one tinted, with its bin beside it */
+.ac-r{display:flex;align-items:center;gap:var(--sp-2);padding-right:var(--sp-2)}
+.ac-r.me{background:var(--ln-soft)}
+#set .sg>.ac-r+:is(.ac-r,.snr){border-top:1px solid var(--rule)}
+#set .ac-r>.snr{flex:1;min-width:0;min-height:64px;padding:var(--sp-2) 0 var(--sp-2) var(--sp-3);gap:var(--sp-3);border:0;border-radius:0}
+#set .ac-r.me>.snr{background:none}
+#set .ac-r.me .snr-t b{color:var(--ink)}
+.ac-r .sav{width:40px;height:40px;font-size:var(--fs-lg)}
+.ac-r .sav[data-c="1"]{background:var(--l2);color:var(--on-dk)}
+.ac-r .sav[data-c="2"]{background:var(--rule);color:var(--ink)}
+.ac-r>.ac-ok{flex:none;display:flex;align-items:center;gap:var(--sp-1);min-height:44px;padding:0 var(--sp-1);font:700 var(--fs-sm)/1 var(--sans);color:var(--ln-tx);white-space:nowrap}
+.ac-r>.ib{flex:none;width:44px;height:44px;border:0;background:none;color:var(--mut)}
+#set .snr small.wait{color:var(--gold);font-weight:700}
+#set .snr small.bad{color:var(--seal);font-weight:700}
+#set .ac-add .zi .i{width:16px;height:16px}
+/* the list says who is open, so the box under it doesn't again */
+.acct.many .acct-who{display:none}
+#set .acct.many .acct-who+.snr{border-top:0}
+.acct:not(.many) #acmy{display:none}
+#set .ad-o{margin:var(--sp-4) 0 var(--sp-2)}
+#sp-add .hm-n{margin-top:var(--sp-3)}
+/* going from one account to another: two stations and the piece of line between them, over everything */
+.swo{position:fixed;inset:0;z-index:45;display:grid;place-items:center;padding:var(--sp-5);background:var(--paper)}
+.swo-b{display:flex;flex-direction:column;align-items:center;gap:var(--sp-5);width:100%;max-width:320px;text-align:center}
+.swo-l{display:flex;align-items:flex-start;width:100%}
+.swo-s{flex:none;display:flex;flex-direction:column;align-items:center;gap:var(--sp-2);width:80px;font:700 var(--fs-md)/1.2 var(--sans);overflow-wrap:anywhere}
+.swo-s .sav{width:56px;height:56px;font-size:var(--fs-xl)}
+.swo-s:last-child .sav{background:var(--l2);color:var(--on-dk)}
+.swo-r{flex:1;height:8px;margin:24px -12px 0;border-radius:var(--r-pill);background:var(--rule);overflow:hidden}
+.swo-r i{display:block;height:100%;background:var(--ln);transform:scaleX(var(--p,0));transform-origin:0 50%;transition:transform .4s var(--ease)}
+.swo p{margin:0;font:400 var(--fs-md)/1.45 var(--sans);font-size-adjust:.52;color:var(--mut)}
 /* the guide's install chapter: one card per device, this device's first; Show me rings the real buttons */
 .gd-ins{display:flex;flex-direction:column;gap:12px}
 .gd-dv h3{display:flex;align-items:center;gap:8px;margin:0;padding:12px 14px 0;font-size:14px;color:var(--mut)}

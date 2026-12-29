@@ -176,6 +176,38 @@ function loadJS(src: string): Promise<unknown> {
   }));
 }
 const need = (k: keyof typeof LIBS) => LIBS[k].reduce((p: Promise<unknown>, src) => p.then(() => loadJS(src)), Promise.resolve());
+/* ---- more than one account on this device (accounts.ts) ----
+   Each has a place of its own, a number. Place 0 is the storage the app always had, as it always was; another account's
+   settings and progress marks have its number in front ("@1:stamps"), and its answers a database of their own (db.ts).
+   LS adds the number by itself, so the rest of the app knows one account: the open one, fixed until the page reloads. */
+const ACCT = (() => {
+  try {
+    const n = +(localStorage.getItem("acctAt") || 0);
+    return Number.isInteger(n) && n > 0 && n < 100 ? n : 0;
+  }
+  catch (e) {
+    return 0;
+  }
+})();
+/* kept once for the device, whoever is open: how it looks and sounds, what is downloaded, app updates and tips, messages
+   waiting to be sent, the sandbox. Everything else belongs to an account, a new key too unless it's named here */
+const LS_DEVICE = /^(#.*|acct\w*|acBook|theme|motion|sfx[tv]?|rideln|accV|baRate|baVol|lsSlow|bpFlip|bpOne|seenV|iosTip|kbTip|errSent|fbQ|pv|pvHide|sbx\w*|gh\w*|artTags)$/;
+/** where place n keeps k in localStorage */
+const lsKey = (k: string, n = ACCT) => n && !LS_DEVICE.test(k) ? "@" + n + ":" + k : k;
+/** the other way round: what the open account calls this key, null if it isn't one of its own or the device's */
+const lsName = (k: string) => {
+  const pre = "@" + ACCT + ":";
+  return ACCT && k.startsWith(pre) ? k.slice(pre.length) : /^[@#]/.test(k) || (ACCT && !LS_DEVICE.test(k)) ? null : k;
+};
+/** every key of the open account, and the device's */
+const lsOwnKeys = (): string[] => {
+  try {
+    return Object.keys(localStorage).map(lsName).filter(k => k != null);
+  }
+  catch (e) {
+    return [];
+  }
+};
 /* what a full phone refused to keep: held here while the app is open, read back like the rest, and saved again once there
    is room (saveAgain in db.ts, which also says so) */
 const lsHeld = new Map<string, string>();
@@ -185,7 +217,7 @@ const LS = { get<T extends string | null>(k: string, d: T): string | T {
       return h;
     }
     try {
-      const v = localStorage.getItem(k);
+      const v = localStorage.getItem(lsKey(k));
       return v == null ? d : v;
     }
     catch (e) {
@@ -193,7 +225,7 @@ const LS = { get<T extends string | null>(k: string, d: T): string | T {
     }
   }, set(k: string, v: string) {
     try {
-      localStorage.setItem(k, v);
+      localStorage.setItem(lsKey(k), v);
       lsHeld.delete(k);
     }
     catch (e) {
@@ -208,7 +240,7 @@ const LS = { get<T extends string | null>(k: string, d: T): string | T {
   }, del(k: string) {
     lsHeld.delete(k);
     try {
-      localStorage.removeItem(k);
+      localStorage.removeItem(lsKey(k));
     }
     catch (e) {
     }
@@ -221,17 +253,18 @@ addEventListener("storage", e => {
     lsHeld.clear();
     return;
   }
-  const h = lsHeld.get(e.key);
-  if (h == null) {
+  const k = lsName(e.key);
+  const h = k == null ? undefined : lsHeld.get(k);
+  if (k == null || h == null) {
     return;
   }
-  lsHeld.delete(e.key);
-  if (e.newValue && ["lsOk", "lsFin", "stamps"].includes(e.key)) {
+  lsHeld.delete(k);
+  if (e.newValue && ["lsOk", "lsFin", "stamps"].includes(k)) {
     try {
-      lsHeld.set(e.key, JSON.stringify({ ...JSON.parse(e.newValue), ...JSON.parse(h) }));
+      lsHeld.set(k, JSON.stringify({ ...JSON.parse(e.newValue), ...JSON.parse(h) }));
     }
     catch (x) {
-      lsHeld.set(e.key, h);
+      lsHeld.set(k, h);
     }
   }
 });

@@ -463,10 +463,21 @@ function clMark(k: "clSince" | "clRevSince", v: string) {
     nothing was merged */
 async function clPull(): Promise<number | { reset: number }> {
   const ds = await dbAll("decks");
+  /* books another account here installed: progress for one puts it on this account's list, unless it was deleted here */
+  const here = await acBooksHere();
+  const byName = (k: string): Deck | undefined => {
+    const d = here.find(x => (x.src || x.name) === k);
+    if (d && !byKey[k] && !resolveName(k).del) {
+      bookList(d.id, true);
+      ds.push(d);
+      byKey[k] = bookAs(d);
+    }
+    return byKey[k];
+  };
   /* a book installed since the last sync may already have progress on the server, and an update may know picks, or
      pictures for the card, that the version before it skipped: fetch everything once */
-  const keys = [...ds.map(deckKey).sort(), PICKS.join(), "pics" + Object.keys(CARD_PICS).length].join("\n");
-  if (LS.get("clDecks", "") !== keys) {
+  const keys = () => [...ds.map(deckKey).sort(), PICKS.join(), "pics" + Object.keys(CARD_PICS).length].join("\n");
+  if (LS.get("clDecks", "") !== keys()) {
     LS.set("clSince", "0");
   }
   const since = +LS.get("clSince", "0") || 0;
@@ -495,7 +506,7 @@ async function clPull(): Promise<number | { reset: number }> {
           pulled += clTakeOwn(n, sent) ? 1 : 0;
           continue;
         }
-        const d = byKey[n.deck];
+        const d = byName(n.deck);
         const i = d && cardIx(d).get(n.card);
         if (i != null) {
           into(d!).notes.push({ i, text: n.text, at: num(n.t) });
@@ -537,7 +548,7 @@ async function clPull(): Promise<number | { reset: number }> {
       }
     }
     for (const c of r.cards || []) {
-      const d = byKey[c.deck];
+      const d = byName(c.deck);
       const i = d && cardIx(d).get(c.card);
       const v = cleanRec(c.rec);
       if (i != null) {
@@ -582,7 +593,7 @@ async function clPull(): Promise<number | { reset: number }> {
   /* the next pull starts 5 minutes early: a push that started before this pull may still be writing rows stamped
      with its start time. Pulling a row twice is harmless (the merge above keeps the newer record). */
   clMark("clSince", String(Math.max(0, now - 5 * 60000)));
-  LS.set("clDecks", keys);
+  LS.set("clDecks", keys());
   return pulled;
 }
 
@@ -752,7 +763,7 @@ async function clSyncNext(): Promise<SyncDone> {
 }
 
 async function clSyncOnce(quiet?: boolean): Promise<SyncDone> {
-  if (!clSignedIn() || clBusy || (typeof sbxApiOk === "function" && !sbxApiOk())) {
+  if (!clSignedIn() || clBusy || acRm().includes(ACCT) || (typeof sbxApiOk === "function" && !sbxApiOk())) {
     return;
   }
   if (!navigator.onLine) {
@@ -786,6 +797,7 @@ async function clSyncOnce(quiet?: boolean): Promise<SyncDone> {
     await rsOwn();
     LS.set("clInit", "1");
     LS.set("clLast", String(at));
+    acNote(0);
     void artSync();
     void bpSync();
     paintAcct();
@@ -818,16 +830,16 @@ function clForget() {
   bpTried = "";
   unbanner("sync");
   ["clTok", "clUser", "clCode", "clSince", "clSent", "clInit", "clLast", "clDecks", "clSkew", "clRevSince", "clRevFull", "books", "reqSt", "reqAt", "reqGo"].forEach(k => {
-    try {
-      localStorage.removeItem(k);
-    }
-    catch (e) {
-    }
+    LS.del(k);
   });
 }
 
 /* signed in, by Google or a sync code: keep the session (and the code, so Settings can show it again), then sync */
 async function clSignedInAs(r: SignInResult, code?: string) {
+  /* somebody else than this place's account: they get one of their own, and the page reloads there (accounts.ts) */
+  if (await acSignedIn(r, code)) {
+    return;
+  }
   await rsSignIn(r.user);
   LS.set("clTok", r.token);
   LS.set("clUser", JSON.stringify(r.user || {}));
@@ -840,8 +852,9 @@ async function clSignedInAs(r: SignInResult, code?: string) {
 }
 
 async function onGoogle(resp: { credential: string }) {
-  /* already signed in (with a sync code): the button under "Link Google too" links this Google account */
-  if (clSignedIn()) {
+  /* already signed in (with a sync code): the button under "Link Google too" links this Google account. The one on Add an
+     account signs someone else in */
+  if (clSignedIn() && !acAdding) {
     try {
       paintAcct("Linking Google…");
       const r = await api<MeResult>("POST", "/me/google", { credential: resp.credential } satisfies LinkGoogleBody);
@@ -860,6 +873,9 @@ async function onGoogle(resp: { credential: string }) {
   }
   catch (e: any) {
     paintAcct("Couldn’t sign in: " + e.message);
+    if (acAdding) {
+      toast("Couldn’t sign in: " + e.message, 4000);
+    }
   }
 }
 
@@ -956,6 +972,7 @@ function paintAcct(msg?: string) {
     $("acnog").innerHTML = CL.gid ? "<b>No Google account?</b> Use a sync code: one code links all your devices." : "Use a sync code: one code links all your devices.";
     void gButton();
   }
+  paintAccts();
 }
 
 /* ---- sync codes (server/src/code.ts): 20 characters of Crockford's base 32, the last one a check character ---- */
@@ -1009,7 +1026,7 @@ async function codeSignIn(raw: string) {
 }
 
 /* "I have a code": its own page in Settings, which checks the code as you type, then shows what came over */
-$("achave").onclick = () => {
+$("achave").onclick = $("adhave").onclick = () => {
   $("sci").value = "";
   paintCodeState();
   openSettings("code");
@@ -1065,7 +1082,7 @@ $("sydgo").onclick = () => {
   void home();
 };
 
-$("acnew").onclick = async () => {
+$("acnew").onclick = $("adnew").onclick = async () => {
   const name = await uiPrompt("Make a sync code", "A name for this account, so you can tell it apart (optional).", "", { ok: "Make code", zi: "碼", placeholder: "e.g. Mei" });
   if (name == null) {
     return;
@@ -1073,6 +1090,10 @@ $("acnew").onclick = async () => {
   try {
     paintAcct("Making your code…");
     const r = await api<NewCodeResult>("POST", "/auth/code/new", { device: devId(), nickname: name.trim().slice(0, 40) || undefined } satisfies NewCodeBody);
+    acNewCode = true;
+    if (await acSignedIn(r, r.code)) {
+      return;
+    }
     await rsSignIn(r.user);
     LS.set("clTok", r.token);
     LS.set("clUser", JSON.stringify(r.user || {}));
@@ -1083,6 +1104,12 @@ $("acnew").onclick = async () => {
   }
   catch (e: any) {
     paintAcct("Couldn’t make a code: " + e.message);
+    if (acAdding) {
+      toast("Couldn’t make a code: " + e.message, 4000);
+    }
+  }
+  finally {
+    acNewCode = false;
   }
 };
 
@@ -1226,7 +1253,11 @@ async function clFromLink() {
   }
   const code = decodeURIComponent(m[1]);
   if (clSignedIn()) {
-    toast(normCode(LS.get("clCode", "")) === normCode(code) ? "This device is already linked." : "Already signed in. To use this code, sign out in Settings first.", 3500);
+    if (normCode(LS.get("clCode", "")) === normCode(code)) {
+      toast("This device is already linked.", 3500);
+    } else if (await uiConfirm("Add this account?", "This device is signed in to another one. The account of this sync code opens its own progress, and the two are kept apart. Switch any time in Settings, Sync and backup.", { ok: "Add it", zi: "碼" })) {
+      await codeSignIn(code);
+    }
     return;
   }
   if (await uiConfirm("Link this device?", "Your progress here is kept and synced with the account of this sync code.", { ok: "Link", zi: "碼" })) {
@@ -1235,6 +1266,11 @@ async function clFromLink() {
 }
 $("acsync").onclick = () => cloudSync();
 $("acout").onclick = async () => {
+  /* the sandbox signs its test account out, as before; otherwise the account leaves this device (accounts.ts) */
+  if (!sbxOn()) {
+    void acOnce(() => acDrop(ACCT));
+    return;
+  }
   if (!await uiConfirm("Sign out?", "Your progress stays on this device and in your account. This device stops syncing until you sign in again.", { ok: "Sign out", zi: "出" })) {
     return;
   }
@@ -1267,6 +1303,7 @@ $("acdel").onclick = async () => {
     /* the progress here is nobody's again: it joins the next account signed in to */
     LS.del("own");
     LS.del("rsAt");
+    acNote();
     void bpClear();
     paintAcct("Account deleted.");
   }

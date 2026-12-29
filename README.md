@@ -173,6 +173,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   deck-install.ts   installing the books: the list from decks/index.json, the files from the site
   cloud.ts          accounts (Sign in with Google, or a sync code with its QR link) and syncing progress with the server
   reset.ts          Settings › Reset all progress: starts over on every device, and puts it back within 30 days
+  accounts.ts       more than one account on a device: switch, add, remove, each with its own progress
   lesson.ts         Lesson: a book lesson one part at a time, with checked answers, the book's recordings and recording yourself; same access as Book pages
   stop.ts           Stop: a review, the side trip or the book review, as a test that stamps the station
   ride.ts           Home's ride: what Depart does, stop by stop (warm-up, the next lesson part, its new words)
@@ -289,6 +290,7 @@ run's `screenshots-chromium-N` / `screenshots-webkit-N` artifacts (one per test 
 | `tests/accent.test.mjs` | The accent colour: Auto, a ready colour, My own (sliders, code), every colour readable in light and dark, painted before the scripts run, the line's own pieces and green right answers left alone |
 | `tests/settings-pages.test.mjs` | Settings as pages: every setting one or two taps away, back and Esc step back a page, the use-a-sync-code page checks the code as you type, centred and dark on PC |
 | `tests/guide.test.mjs` | Beginner's guide: the welcome tour rings the real tabs once and can be taken again, the 4 first-ride tips show once, Skip tips turns them all off, the ride and Change ride tips, the guide's chapters two taps from Settings, read ones marked, tips shown again |
+| `tests/accounts.test.mjs` | More than one account on a device: progress, notes and settings never mix, here or on the server, whatever happens (offline, a sync cut off, closed halfway, two tabs, a book update, removing one, a reset, the sandbox) |
 | `tests/reset.test.mjs` | Reset all progress: what goes and what stays, on every device, offline ones and old versions too, and putting it back |
 | `tests/sync.test.mjs` | Two devices and a second person syncing through the real server code, the review log included |
 | `tests/pwa.test.mjs` | The site as CI publishes it, service worker on: installs with no missing file, works offline, an installed copy updates (Update ready, old cache removed, What's new), a deploy missing a file keeps the old version working, sign-in and sync |
