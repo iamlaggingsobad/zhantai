@@ -311,8 +311,8 @@ installing them. A test file that fails runs once more (`scripts/test-ci.mjs`); 
 with a "Flaky test" warning naming it. A draft pull request runs the app tests in Chromium only; marking it ready
 runs WebKit (iPhone) too, and it merges only after both pass. A change to READMEs only starts no run.
 A newer push to `main` stops the older commit's app tests. Before a push, `scripts/hooks/pre-push` runs lint,
-typecheck and only the affected tests (`npm run test:changed`; turn it on once per clone:
-`git config core.hooksPath scripts/hooks`). `npm run ci:why` shows why CI is red.
+typecheck and only the affected tests (`npm run test:changed`, which skips those already passed on the same code;
+turn it on once per clone: `git config core.hooksPath scripts/hooks`). `npm run ci:why` shows why CI is red.
 When the tests pass on `main`, CI deploys the admin panel and the Next API, uploads the site as a preview
 (https://next.zhantai-app.pages.dev) and smoke-tests it on phones (`tests/preview.smoke.mjs`). A new
 `app-version` also releases (`release.yml`): after the owner's Approve the API and that same site version go live,

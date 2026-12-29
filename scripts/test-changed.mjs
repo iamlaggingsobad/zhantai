@@ -1,12 +1,15 @@
 /* Runs only the tests that the changes since origin/main can break, with a quiet reporter. CI still runs them all.
    The pre-push hook runs it too (scripts/hooks/pre-push). An app test file that fails runs once more on its own, as
-   in CI, so a flaky test doesn't hold up a push.
+   in CI, so a flaky test doesn't hold up a push. A test file that passed is skipped while the code is still exactly as
+   it was then (test-results/passed.json): a change to any file but another test runs it again.
 
    npm run test:changed              build, then run them
    npm run test:changed -- --list    only say which
-   npm run test:changed -- <ref>     compare with another commit */
+   npm run test:changed -- <ref>     compare with another commit
+   npm run test:changed -- --again   run them all, passed before or not */
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { next } from "./test-ci.mjs";
@@ -118,31 +121,66 @@ export function pick(changed) {
 
 const git = (...args) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8" }).split("\n").filter(Boolean);
 
-/* the app's test files; false only when they fail twice, or too many fail for it to be a flake */
-function runApp(files, run, node) {
-  const list = join("test-results", "failed.json");
-  mkdirSync(join(ROOT, "test-results"), { recursive: true });
-  rmSync(join(ROOT, list), { force: true });
-  const passed = run([...node, "--test-reporter-destination=stdout", "--test-reporter=./scripts/test-failed.mjs",
-    "--test-reporter-destination=" + list, "--test-concurrency=1", ...files], ROOT);
-  if (passed) {
-    return true;
+/** what a pass of one test file stands for: every file it could read (all but the other tests), and how it was run */
+export function stamp(file, hashes, env) {
+  const h = createHash("sha256").update(JSON.stringify([process.version, env.BROWSER, env.SKIP_SCREENSHOTS, env.SKIP_SPEED]));
+  for (const [path, hash] of hashes) {
+    if (path === file || !/^tests\/[\w-]+\.test\.mjs$/.test(path)) {
+      h.update("\n" + path + " " + hash);
+    }
   }
-  let bad = [];
+  return h.digest("hex");
+}
+
+/* every file as it is on disk now, not as committed: path and content hash */
+function onDisk() {
+  const paths = git("ls-files", "--cached", "--others", "--exclude-standard").sort()
+    .filter((f) => existsSync(join(ROOT, f)) && statSync(join(ROOT, f)).isFile());
+  const hashes = execFileSync("git", ["hash-object", "--stdin-paths"], { cwd: ROOT, input: paths.join("\n"), encoding: "utf8" }).split("\n");
+  return paths.map((p, i) => [p, hashes[i]]);
+}
+
+/* the app's test files, one at a time, so each pass is kept even if the run is stopped; false only when one fails
+   twice, or too many fail for it to be a flake */
+function runApp(files, run, node, again) {
+  const kept = join(ROOT, "test-results", "passed.json");
+  mkdirSync(dirname(kept), { recursive: true });
+  let passed = {};
   try {
-    bad = JSON.parse(readFileSync(join(ROOT, list), "utf8"));
+    passed = JSON.parse(readFileSync(kept, "utf8"));
   } catch {
-    // no list: the run itself broke
+    // none yet
+  }
+  const one = (file) => {
+    const before = stamp(file, onDisk(), process.env);
+    const ok = run([...node, file], ROOT);
+    // changed while it ran: the pass says nothing about either version
+    if (ok && stamp(file, onDisk(), process.env) === before) {
+      passed[file] = before;
+    } else {
+      delete passed[file];
+    }
+    writeFileSync(kept, JSON.stringify(passed, null, 2) + "\n");
+    return ok;
+  };
+  const now = onDisk();
+  const skip = again ? [] : files.filter((f) => passed[f] === stamp(f, now, process.env));
+  if (skip.length) {
+    console.log("passed on this code already: " + skip.map((f) => f.slice(6, -9)).join(" "));
+  }
+  const bad = files.filter((f) => !skip.includes(f) && !one(f));
+  if (!bad.length) {
+    return true;
   }
   if (next(1, bad) !== "retry") {
     return false;
   }
   console.log("\nonce more: " + bad.join(" "));
-  const again = run([...node, "--test-concurrency=1", ...bad], ROOT);
-  if (again) {
+  const ok = bad.filter((f) => !one(f)).length === 0;
+  if (ok) {
     console.log("\nflaky (failed, then passed on its own): " + bad.join(" "));
   }
-  return again;
+  return ok;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -168,7 +206,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     ok = run([...node, "test/*.test.ts"], join(ROOT, "server"));
   }
   if (files.length) {
-    ok = run(["scripts/build.mjs"], ROOT) && runApp(files, run, node) && ok;
+    ok = run(["scripts/build.mjs"], ROOT) && runApp(files, run, node, args.includes("--again")) && ok;
   }
   process.exit(ok ? 0 : 1);
 }
