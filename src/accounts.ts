@@ -52,6 +52,10 @@ const acHave = (id: string) => acOthers().some(n => {
 
 /** writes down who has this place, for the list. wait: how much of it isn't in the account yet */
 function acNote(wait?: number) {
+  /* removed, and only waiting to be emptied: a sync that ends now must not list it again */
+  if (acRm().includes(ACCT)) {
+    return;
+  }
   const all = acInfo();
   const u = clUser();
   const was = all[ACCT] as AcInfo | undefined;
@@ -69,10 +73,28 @@ function acNote(wait?: number) {
   acSave(all);
 }
 
-/** what this account has here that its account doesn't: answers, or else other changes. Signed out, only the answers are
-    known (cloud.ts forgets the rest) */
+/** what this account has here that its account doesn't: answers, or else other changes. Signed out, what was sent is
+    forgotten (cloud.ts), so a change since the last sync (a lesson, a stamp, a note) counts as one */
 async function acWaiting() {
-  return (await revsQueued()).length || (clSignedIn() ? (await clChanges()).length : 0);
+  return (await revsQueued()).length || (clSignedIn() ? (await clChanges()).length : +(+LS.get("lastEdit", "0") > (acInfo()[ACCT]?.last || 0)));
+}
+/** the same for another place: what was noted when it was left, or more if a tab is still open on it */
+async function acWaitingIn(n: number) {
+  const noted = acInfo()[n]?.wait || 0;
+  const db = n ? await dbAcct(n) : await dbp;
+  try {
+    const q = await new Promise<number>((res, rej) => {
+      const r = db.transaction("revs", "readonly").objectStore("revs").index("q").count();
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+    return Math.max(noted, q);
+  }
+  finally {
+    if (n) {
+      db.close();
+    }
+  }
 }
 
 /* ---------- going from one to another ---------- */
@@ -131,6 +153,12 @@ async function acOnce(f: () => Promise<unknown>) {
     acBusy = false;
   }
 }
+
+/** the same person: the same account, or the same Google address with a new one (the old one was deleted). Else what is
+    here for the deleted account could never be opened again */
+const acSame = (i: { id: string; mail: string } | undefined, u: AccountUser) => !!i && !!u.id && !!i.id && (i.id === u.id || (!!i.mail && i.mail === u.email));
+/* what was sent and fetched is only true of the account it was sent to */
+const AC_SENT = ["clSent", "clSince", "clInit", "clLast", "clDecks", "clRevSince", "clRevFull", "rsAt"];
 
 const acAnswers = (n: number, name: string) => n === 1 ? "1 of " + name + "’s answers isn’t" : n + " of " + name + "’s answers aren’t";
 
@@ -198,7 +226,12 @@ async function acSignedIn(r: SignInResult, code?: string): Promise<boolean> {
     await rsOwn();
   }
   const own = LS.get("own", "") || (all[ACCT] as AcInfo | undefined)?.id || (clSignedIn() && clUser()?.id) || "";
-  if (u.id ? u.id === own : !clSignedIn()) {
+  const again = acSame({ id: own, mail: (clSignedIn() && clUser()?.email) || all[ACCT]?.mail || "" }, u);
+  if (u.id ? again : !clSignedIn()) {
+    if (u.id && u.id !== own) {
+      clForget();
+      return false;
+    }
     if (clSignedIn()) {
       /* already open: the new session isn't needed */
       acLogout(r.token);
@@ -208,7 +241,7 @@ async function acSignedIn(r: SignInResult, code?: string): Promise<boolean> {
     }
     return false;
   }
-  const there = acOthers().find(n => u.id && all[n].id === u.id);
+  const there = acOthers().find(n => all[n].id === u.id) ?? acOthers().find(n => acSame(all[n], u));
   if (there == null && !clSignedIn() && !own) {
     return false;
   }
@@ -219,7 +252,8 @@ async function acSignedIn(r: SignInResult, code?: string): Promise<boolean> {
   acNote(await acWaiting());
   let to = there ?? 0;
   if (there == null) {
-    while (acPlaces().includes(to)) {
+    /* not on the list, but somebody's (the list couldn't be saved): never emptied for someone else */
+    while (acPlaces().includes(to) || (!acRm().includes(to) && (acRaw(to, "own") || acRaw(to, "clTok") || acRaw(to, "lastEdit")))) {
       to++;
     }
     await acWipe(to);
@@ -229,12 +263,19 @@ async function acSignedIn(r: SignInResult, code?: string): Promise<boolean> {
     }
   } else {
     acLogout(acRaw(to, "clTok"));
+    if (all[there].id !== u.id) {
+      AC_SENT.forEach(k => localStorage.removeItem(lsKey(k, to)));
+    }
   }
+  const name = u.name || u.nickname || "Sync code account";
+  const list = { ...acInfo(), [to]: { id: u.id || "", name, mail: u.email || "", last: 0, wait: 0 } };
   const put: Record<string, string> = { clTok: r.token, clUser: JSON.stringify(u), own: u.id || "", ...(code ? { clCode: code } : {}), ...(there == null ? { bookOn: "[]", acNew: "1", stamps: "{}", ...(u.reset ? { rsAt: String(u.reset) } : {}) } : {}) };
   try {
     for (const k in put) {
       localStorage.setItem(lsKey(k, to), put[k]);
     }
+    localStorage.setItem("accts", JSON.stringify(list));
+    lsHeld.delete("accts");
   }
   catch (e) {
     if (there == null) {
@@ -243,8 +284,6 @@ async function acSignedIn(r: SignInResult, code?: string): Promise<boolean> {
     acLogout(r.token);
     throw new Error("there’s no room on this device for another account", { cause: e });
   }
-  const name = u.name || u.nickname || "Sync code account";
-  acSave({ ...acInfo(), [to]: { id: u.id || "", name, mail: u.email || "", last: 0, wait: 0 } });
   acOver(acInfo()[ACCT].name, name, there == null ? "Getting " + name + "’s progress" : name + " is already on this device", 1);
   await acGo(to, code && acNewCode ? "code" : "open");
   return true;
@@ -353,7 +392,7 @@ async function acDrop(n: number) {
   }
   const i = acInfo()[n] as AcInfo | undefined;
   const name = i?.name || "This device";
-  let left = i?.wait || 0;
+  let left = me ? 0 : await acWaitingIn(n);
   if (me) {
     if (clSignedIn() && navigator.onLine) {
       toast("Syncing first…");
@@ -365,10 +404,14 @@ async function acDrop(n: number) {
   /* the account can't bring these back */
   const only = [acRaw(n, "idPhoto") ? "The photo on the ID card" : "", /\[\[/.test(acRaw(n, "bpHl") || "") ? "highlights in the book pages" : ""].filter(Boolean).join(" and ");
   const too = only ? "\n\n" + only[0].toUpperCase() + only.slice(1) + (/ and |s in /.test(only) ? " are" : " is") + " only on this device, so " + (/ and |s in /.test(only) ? "they go" : "it goes") + " too." : "";
+  /* decks of their own that nobody else here has: no account keeps the cards */
+  const on = lsList(acRaw(n, "bookOn"));
+  const own = acOthers().length || !me ? (await tx("decks", "readonly", o => o.getAll() as IDBRequest<Deck[]>)).filter(d => d.pre === false && on?.includes(d.id) && !acPlaces().some(x => x !== n && (lsList(acRaw(x, "bookOn")) || [d.id]).includes(d.id))) : [];
+  const decks = own.length ? "\n\n" + (own.length === 1 ? "The deck “" + own[0].name + "” is" : own.length + " decks they imported are") + " only on this device, so " + (own.length === 1 ? "it goes" : "they go") + " too." : "";
   const nobody = !i?.id;
-  const body = nobody ? "This progress is in no account, only on this device: removing it deletes it for good. Save a backup first if you want to keep it."
-    : left ? acAnswers(left, name) + " in the account yet. If you remove " + name + " now, they’re lost. " + (!acRaw(n, "clTok") ? "Sign in as " + name + " again first to keep them." : me ? "Go online first to keep them." : "Open " + name + " online first to keep them.") + too
-      : name + "’s progress on this device is deleted. It stays in the account, so signing in again brings it back." + too;
+  const body = nobody ? "This progress is in no account, only on this device: removing it deletes it for good. Save a backup first if you want to keep it." + decks
+    : left ? acAnswers(left, name) + " in the account yet. If you remove " + name + " now, they’re lost. " + (!acRaw(n, "clTok") ? "Sign in as " + name + " again first to keep them." : me ? "Go online first to keep them." : "Open " + name + " online first to keep them.") + too + decks
+      : name + "’s progress on this device is deleted. It stays in the account, so signing in again brings it back." + too + decks;
   const ok = await uiConfirm("Remove " + name + " from this device?", body, { ok: left && !nobody ? "Remove, lose " + left : "Remove", cancel: left || nobody ? "Keep" : "Cancel", danger: true, zi: "移" });
   if (!ok) {
     return;
@@ -416,9 +459,7 @@ async function acWipe(n: number) {
   for (const d of all) {
     /* the last account to go leaves the books: they are the device's again */
     if (others.length && l && l.includes(d.id) && !others.some(x => (lsList(acRaw(x, "bookOn")) || [d.id]).includes(d.id))) {
-      for (const k of (await dbKeys("media")).filter(k => String(k).startsWith(d.id + "|"))) {
-        await tx("media", "readwrite", o => o.delete(k));
-      }
+      await tx("media", "readwrite", o => o.delete(IDBKeyRange.bound(d.id + "|", d.id + "|\uffff")));
       await tx("decks", "readwrite", o => o.delete(d.id));
     } else if (!n && d.src && d.src !== d.name) {
       /* the first place's renames are in the books themselves */
@@ -516,6 +557,11 @@ interface AcMove {
   left: number[];
 }
 async function acMoveNote(deck: string, was: string[], now: string[]) {
+  /* there is one note: what it still says is done first */
+  await acMove();
+  if (LS.get("acctMv", "")) {
+    throw new Error("another account’s progress couldn’t be saved, so the book wasn’t updated. Free some space, then try again");
+  }
   const left = acOthers();
   if (!left.length || was.join("\n") === now.join("\n")) {
     return;
@@ -529,23 +575,28 @@ async function acMove() {
   }
   const m = await rsDb("readonly", o => o.get("move") as IDBRequest<AcMove | undefined>);
   const d = m && await tx("decks", "readonly", o => o.get(m.deck) as IDBRequest<Deck | undefined>);
-  /* closed before the new book was saved: the old order still holds */
+  const failed: number[] = [];
+  let why: unknown;
+  /* else closed before the new book was saved: the old order still holds */
   if (m && d && d.cards.map(kk).join("\n") === m.now.join("\n")) {
-    const to = new Map(m.now.map((k, i) => [k, i]));
     const move = <T,>(R: Record<string, T> | undefined) => {
-      const o: Record<string, T> = {};
-      for (const i in R || {}) {
-        const j = to.get(m.was[+i]);
-        if (j != null) {
-          o[j] = R![i];
+      /* as the import does it, also for two cards with the same key */
+      const by = new Map<string, T>();
+      m.was.forEach((k, i) => {
+        if (R?.[i]) {
+          by.set(k, R[i]);
         }
-      }
+      });
+      const o: Record<string, T> = {};
+      m.now.forEach((k, i) => {
+        const r = by.get(k);
+        if (r) {
+          o[i] = r;
+        }
+      });
       return o;
     };
-    for (const n of m.left) {
-      if (!acInfo()[n]) {
-        continue;
-      }
+    const one = async (n: number) => {
       const db = n ? await dbAcct(n) : await dbp;
       await new Promise<void>((res, rej) => {
         const t = db.transaction("prog", "readwrite");
@@ -564,9 +615,29 @@ async function acMove() {
       if (n) {
         db.close();
       }
+    };
+    for (const n of m.left) {
+      if (!acInfo()[n]) {
+        continue;
+      }
+      try {
+        await one(n);
+      }
+      catch (e) {
+        failed.push(n);
+        why = e;
+      }
     }
     /* a tab open on one of them has the old order in memory */
     LS.set("acBook", String(m.t));
+  }
+  if (m && failed.length) {
+    /* the rest waits for the next start. The open account's can't: its words would show another word's progress */
+    await rsDb("readwrite", o => o.put({ ...m, left: failed }));
+    if (failed.includes(ACCT)) {
+      throw why;
+    }
+    return;
   }
   await rsDb("readwrite", o => o.delete("move"));
   LS.del("acctMv");

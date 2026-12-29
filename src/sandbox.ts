@@ -27,7 +27,10 @@ function sbxLs(k: string): string | null {
     return null;
   }
 }
-const sbxOn = () => SBX && sbxLs("sbxOn") === "1";
+/* sbxAt: the account it was started on. A tab left open on another one isn't in the sandbox. This file loads before core.ts,
+   so it reads which account that is (ACCT there) by itself */
+const sbxHere = sbxLs("acctAt") || "0";
+const sbxOn = () => SBX && sbxLs("sbxOn") === "1" && (sbxLs("sbxAt") || "0") === sbxHere;
 
 /* the fake date: Date.now() and new Date() run ahead by sbxDt ms. Set before a reload, so every screen agrees. Only
    while the sandbox is on, when sync is paused: a fake time never reaches an account. */
@@ -372,6 +375,10 @@ async function sbxEnter(): Promise<boolean> {
   if (sbxOn()) {
     return true;
   }
+  if (sbxLs("sbxOn") === "1") {
+    await uiConfirm("The sandbox is already on", "It was started on another account on this device. Leave it there first.", { note: true });
+    return false;
+  }
   const signed = typeof clSignedIn === "function" && clSignedIn();
   const ok = await uiConfirm("Start the sandbox?", signed ? "This device syncs once, then signs out of your account while you test, so no test data reaches it.\n\nLeave the sandbox to wipe the test data and sign back in: your real progress comes back from your account." : "Test data replaces the progress on this device. You’re not signed in: save a backup first (Settings › Sync and backup) if you want to keep it.", { ok: "Start", zi: "試" });
   if (!ok) {
@@ -388,6 +395,7 @@ async function sbxEnter(): Promise<boolean> {
     clForget();
   }
   SBX_RESET.forEach(k => LS.del(k));
+  localStorage.setItem("sbxAt", sbxHere);
   localStorage.setItem("sbxOn", "1");
   return true;
 }

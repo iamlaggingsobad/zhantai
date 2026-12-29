@@ -248,15 +248,15 @@ interface DomIds {
   "acout": HTMLElementTagNameMap["button"];
   "acdel": HTMLElementTagNameMap["button"];
   "acs": HTMLElementTagNameMap["div"];
+  "rsback": HTMLElementTagNameMap["button"];
+  "rsbs": HTMLElementTagNameMap["small"];
+  "rsrow": HTMLElementTagNameMap["button"];
   "bkh": HTMLElementTagNameMap["small"];
   "exp": HTMLElementTagNameMap["button"];
   "imb": HTMLElementTagNameMap["button"];
   "bks": HTMLElementTagNameMap["div"];
   "imf": HTMLElementTagNameMap["input"];
   "mrg": HTMLElementTagNameMap["button"];
-  "rsback": HTMLElementTagNameMap["button"];
-  "rsbs": HTMLElementTagNameMap["small"];
-  "rsrow": HTMLElementTagNameMap["button"];
   "sp-reset": HTMLElementTagNameMap["div"];
   "rsa": HTMLElementTagNameMap["div"];
   "rsgo": HTMLElementTagNameMap["section"];

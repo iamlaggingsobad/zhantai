@@ -2,87 +2,10 @@
    between: offline, a sync cut off, the app closed halfway, two tabs, the sandbox. Runs the real Worker code locally. */
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { serveApp, openApp, closeBrowser, fixture, seed } from "./helpers/app.mjs";
-import { startApi } from "./helpers/api.mjs";
+import { start, stop, add, answer, api, cards, device, elsewhere, google, offline, reloads, rows, server, state, sync, tapRow, to, up } from "./helpers/accounts.mjs";
 
-let app, api, cards;
-before(async () => {
-  app = await serveApp();
-  api = await startApi(app.url);
-  cards = await fixture("cards.json");
-});
-after(async () => {
-  await closeBrowser();
-  await api.close();
-  await app.close();
-});
-
-const DAY = 864e5;
-const T0 = Date.now() - 5 * DAY;
-const R = (t, s = 3) => ({ b: 3, d: t + DAY, s, r: s, w: 0, t });
-const dayId = (ago) => new Date(Date.now() - ago * DAY).toLocaleDateString("sv");
-const BASE = { ob: "1", tipx: "1", stampsInit: "1", stamps: "{}" };
-const up = (page) => page.waitForFunction(() => !window.__old && typeof appReady !== "undefined" && appReady && !clBusy && document.getElementById("swo").classList.contains("hid"));
-/** f ends with the page reloading: waits until the app is up again */
-async function reloads(page, f) {
-  await page.evaluate(() => { window.__old = 1; });
-  await f();
-  await up(page);
-}
-const google = async (page, sub) => page.evaluate((c) => { void onGoogle({ credential: c }); }, await api.googleToken(sub));
-/** a device where `sub` studied words 0..n-1 and is signed in */
-async function device(sub, n = 2, local = {}, o = {}) {
-  const x = await openApp(app, { cloud: { api: api.url, googleClientId: api.clientId }, ...o });
-  await seed(x.page, { cards, prog: { m: { h: Object.fromEntries(Array.from({ length: n }, (_, i) => [i, R(T0 + i)])) }, u: { 0: { t: sub + "'s note", at: T0 } } }, logs: [{ id: dayId(1), n: n * 5, ok: n * 5 }], local: { ...BASE, ...local } });
-  if (sub) {
-    await google(x.page, sub);
-    await x.page.waitForFunction(() => clSignedIn() && localStorage.getItem("clLast") && !clBusy);
-  }
-  return x;
-}
-/** Settings › Add an account, and somebody else signs in there */
-const add = (page, sub) => reloads(page, async () => {
-  await page.evaluate(() => openSettings("add"));
-  await google(page, sub);
-});
-/** a tap on their row in Settings */
-async function tapRow(page, name) {
-  await page.evaluate(() => openSettings("sync"));
-  await page.evaluate((name) => [...document.querySelectorAll("#acls .ac-r")].find((r) => r.querySelector("b").textContent === name).querySelector(".snr").click(), name);
-}
-const to = (page, name) => reloads(page, () => tapRow(page, name));
-const rows = (page) => page.evaluate(() => { openSettings("sync"); paintAcct(); return [...document.querySelectorAll("#acls .ac-r")].map((r) => r.querySelector("b").textContent + " | " + r.querySelector("small").textContent + (r.classList.contains("me") ? " | open" : "")); });
-const sync = (page) => page.evaluate(() => cloudSync(true).then((r) => !!r));
-const state = (page) => page.evaluate(async () => {
-  const p = (await dbGet("prog", "d1")) || {};
-  const log = await dbAll("log");
-  return { who: (clUser() || {}).name || "", at: ACCT, words: Object.keys((p.m || {}).h || {}).map(Number), note: ((p.u || {})[0] || {}).t || "", answers: log.reduce((n, l) => n + l.n, 0), revs: (await dbAll("revs")).length, books: (await dbAll("decks")).map((d) => d.name) };
-});
-const answer = (page, i) => page.evaluate(async (i) => {
-  const p = (await dbGet("prog", "d1")) || { id: "d1", c: {} };
-  const t = Date.now();
-  p.m ||= {};
-  (p.m.h ||= {})[i] = { b: 1, d: t + 864e5, s: 1, r: 1, w: 0, t };
-  await dbPut("prog", p);
-  await logBump(today(), 1, 1);
-  const d = await dbGet("decks", "d1");
-  await revPut({ id: newId(), deck: deckKey(d), card: kk(d.cards[i]), mode: "h", t, g: 3, v: 0, el: 0, iv: 1, q: 1 });
-  LS.set("lastEdit", String(Date.now()));
-}, i);
-/** what the server holds of an account: its words, and its answers by day */
-function server(sub) {
-  const id = api.rows("users").find((u) => u.google_sub === sub)?.id;
-  const mine = (t) => api.rows(t).filter((r) => r.user_id === id);
-  return { words: mine("cards").map((r) => cards.findIndex((c) => c.h + "|" + c.p + "|" + c.e === r.card)).sort((a, b) => a - b), answers: mine("days").reduce((n, d) => n + d.n, 0), sessions: mine("sessions").length };
-}
-/** the account exists already, with word i studied on another device */
-async function elsewhere(sub, i) {
-  const x = await device(sub, 0);
-  await x.page.evaluate(() => dbPut("prog", { id: "d1", c: {} }));
-  await answer(x.page, i);
-  assert.equal(await sync(x.page), true);
-  await x.context.close();
-}
+before(start);
+after(stop);
 
 test("add someone, switch back and forth: progress, notes and settings never mix, here or on the server", async () => {
   await elsewhere("a-tom", 9);
@@ -113,7 +36,7 @@ test("offline: it says what isn't sent, switches anyway or stays, and sends it w
   const A = await device("b-mei", 1);
   await add(A.page, "b-tom");
   await to(A.page, "b-mei");
-  await A.context.setOffline(true);
+  await offline(A, true);
   // nothing waiting: straight there and back, with no internet
   await to(A.page, "b-tom");
   await to(A.page, "b-mei");
@@ -130,7 +53,7 @@ test("offline: it says what isn't sent, switches anyway or stays, and sends it w
     await A.page.click("#dlgo");
   });
   assert.deepEqual((await rows(A.page))[0], "b-mei | 2 answers waiting to sync");
-  await A.context.setOffline(false);
+  await offline(A, false);
   await sync(A.page);
   assert.deepEqual([server("b-mei").words, server("b-tom").words], [[0], []], "Tom's sync takes nothing of Mei's along");
   await to(A.page, "b-mei");
@@ -310,7 +233,7 @@ test("removing: the session ends, the progress goes from the device and stays in
 
 test("removing with answers that never reached the account: it says how many are lost, and Keep keeps them", async () => {
   const A = await device("h-mei", 1);
-  await A.context.setOffline(true);
+  await offline(A, true);
   await answer(A.page, 3);
   await A.page.evaluate(() => { openSettings("sync"); document.getElementById("acout").click(); });
   await A.page.waitForSelector("#dlg:not(.hid)");
@@ -376,123 +299,24 @@ test("scans and lessons: kept once, shown only to an account that may read them,
   const vols = { b1t: { rev: "r1", pages: 2, sections: [{ n: 1, from: 1, to: 2 }] } };
   await add(A.page, "j-tom");
   await to(A.page, "j-mei");
+  // Playwright's WebKit empties a page's caches at every reload, on any page: there only who sees them is tested
+  const lost = process.env.BROWSER === "webkit";
   const kept = () => A.page.evaluate(async () => (await caches.has("zt-books")) ? (await (await caches.open("zt-books")).keys()).length : 0);
-  await A.page.evaluate(async (vols) => {
-    LS.set("books", JSON.stringify(vols));
-    await (await caches.open("zt-books")).put(CL.api + "/books/b1t/001?r=r1", new Response("x"));
-  }, vols);
+  const put = () => A.page.evaluate(async () => (await caches.open("zt-books")).put(CL.api + "/books/b1t/001?r=r1", new Response("x")));
   // the test server gives nobody books: hold its answer back, as if offline, so only the switch is tested
-  await A.context.setOffline(true);
+  await A.page.waitForLoadState("networkidle");
+  await offline(A, true);
+  await A.page.evaluate((vols) => LS.set("books", JSON.stringify(vols)), vols);
+  await put();
   await to(A.page, "j-tom");
-  assert.deepEqual([await A.page.evaluate(() => Object.keys(bpVols()).length), await kept()], [0, 1], "Tom doesn't see them, and they aren't thrown away");
+  assert.deepEqual([await A.page.evaluate(() => Object.keys(bpVols()).length), await kept()], [0, lost ? 0 : 1], "Tom doesn't see them, and they aren't thrown away");
   await A.page.evaluate(() => acPages({}));
-  assert.equal(await kept(), 1, "nor by his own sync");
+  assert.equal(await kept(), lost ? 0 : 1, "nor by his own sync");
   await to(A.page, "j-mei");
   assert.equal(await A.page.evaluate(() => Object.keys(bpVols()).length), 1);
   await A.page.evaluate(() => { openSettings("sync"); document.getElementById("acout").click(); });
   await A.page.waitForSelector("#dlg:not(.hid)");
   await reloads(A.page, () => A.page.click("#dlgo"));
   assert.equal(await kept(), 0);
-  await A.context.close();
-});
-
-test("two tabs: one left open stays with its account, and what is answered there goes to that account", async () => {
-  const A = await device("k-mei", 1);
-  await add(A.page, "k-tom");
-  await to(A.page, "k-mei");
-  const two = await A.context.newPage();
-  await two.goto(app.url);
-  await two.waitForFunction(() => typeof appReady !== "undefined" && appReady && !clBusy);
-  await to(A.page, "k-tom");
-  await answer(two, 5);
-  await answer(A.page, 6);
-  assert.equal(await sync(two), true);
-  assert.equal(await sync(A.page), true);
-  assert.deepEqual([server("k-mei").words, server("k-tom").words], [[0, 5], [6]]);
-  // Mei is removed in one tab: the other can't go on writing in a place that is free for somebody else
-  await two.evaluate(() => { window.__old = 1; });
-  await A.page.evaluate(() => { openSettings("sync"); [...document.querySelectorAll("#acls .ac-r")].find((r) => r.querySelector("b").textContent === "k-mei").querySelector(".ib").click(); });
-  await A.page.waitForSelector("#dlg:not(.hid)");
-  await A.page.click("#dlgo");
-  await up(two);
-  assert.deepEqual([(await state(two)).who, (await rows(two)).length], ["k-tom", 1]);
-  await A.context.close();
-});
-
-test("Delete account: its progress stays on the device as nobody's, and the other account is left alone", async () => {
-  const A = await device("o-mei", 2);
-  await add(A.page, "o-tom");
-  await answer(A.page, 6);
-  await sync(A.page);
-  await A.page.evaluate(() => { openSettings("sync"); document.getElementById("acdel").click(); });
-  await A.page.waitForSelector("#dlg:not(.hid)");
-  await A.page.click("#dlgo");
-  await A.page.waitForFunction(() => !clSignedIn());
-  assert.deepEqual((await state(A.page)).words, [6]);
-  assert.match((await rows(A.page))[1], /Only on this device \| open/);
-  await to(A.page, "o-mei");
-  await sync(A.page);
-  assert.deepEqual([(await state(A.page)).words, server("o-mei").words], [[0, 1], [0, 1]]);
-  await A.context.close();
-});
-
-test("Reset all progress in one account leaves the other alone", async () => {
-  const A = await device("l-mei", 2);
-  await add(A.page, "l-tom");
-  await answer(A.page, 6);
-  await reloads(A.page, () => A.page.evaluate(() => { void rsDoIt(); }));
-  assert.deepEqual((await state(A.page)).words, []);
-  await to(A.page, "l-mei");
-  assert.deepEqual([(await state(A.page)).words, await A.page.evaluate(() => rsAt())], [[0, 1], 0]);
-  await to(A.page, "l-tom");
-  await reloads(A.page, async () => { await A.page.evaluate(() => { void rsUndo(); }); await A.page.click("#dlgo"); });
-  assert.deepEqual((await state(A.page)).words, [6]);
-  await A.context.close();
-});
-
-test("the sandbox works on the open account, and wiping there never touches another one", async () => {
-  const ALL = { sbxT: "1", sbxSecs: "pre" };
-  const A = await device("m-mei", 2, ALL);
-  await add(A.page, "m-tom");
-  await answer(A.page, 8);
-  await sync(A.page);
-  for (const [who, words, other, others] of [["m-tom", [8], "m-mei", [0, 1]], ["m-mei", [0, 1], "m-tom", [8]]]) {
-    await reloads(A.page, async () => {
-      await A.page.evaluate(() => sbxOpen());
-      await A.page.click("#sbx [data-p=done]");
-      await A.page.click("#dlgo");
-    });
-    assert.equal(await A.page.evaluate(() => sbxOn() && !clSignedIn()), true, who + " is signed out while testing");
-    assert.ok((await state(A.page)).words.length > 3);
-    await A.page.evaluate(() => { document.getElementById("sbx")?.remove(); openSettings("sync"); });
-    assert.equal(await A.page.evaluate(() => $("acwrap").classList.contains("hid")), true, "no switching in the sandbox");
-    await reloads(A.page, async () => { await A.page.evaluate(() => { closeSettings(); void sbxLeave(); }); await A.page.click("#dlgo"); });
-    await A.page.waitForFunction(() => clSignedIn() && LS.get("clLast", "") && !clBusy);
-    assert.deepEqual([(await state(A.page)).who, (await state(A.page)).words], [who, words]);
-    await to(A.page, other);
-    assert.deepEqual((await state(A.page)).words, others, "and " + other + " never noticed");
-  }
-  assert.deepEqual([server("m-mei").words, server("m-tom").words], [[0, 1], [8]]);
-  assert.deepEqual(A.errors, []);
-  await A.context.close();
-});
-
-test("a sync code: a link adds that account beside the open one, and a new code is shown once its account is open", async () => {
-  const A = await device("n-mei", 1);
-  const code = await A.page.evaluate(() => fetch(CL.api + "/auth/code/new", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ device: "device-zzzz", nickname: "Lina" }) }).then((r) => r.json()).then((r) => r.code));
-  await A.page.evaluate((c) => { location.hash = "code=" + c; }, code);
-  await A.page.reload();
-  await A.page.waitForSelector("#dlg:not(.hid)");
-  assert.match(await A.page.innerText("#dlg"), /Add this account/);
-  await reloads(A.page, () => A.page.click("#dlgo"));
-  assert.deepEqual([(await rows(A.page)).map((r) => r.split(" |")[0]), await A.page.evaluate(() => normCode(LS.get("clCode", "")))], [["n-mei", "Lina"], code.replace(/-/g, "")]);
-  await reloads(A.page, async () => {
-    await A.page.evaluate(() => { openSettings("add"); document.getElementById("adnew").click(); });
-    await A.page.fill("#dlgi", "Kai");
-    await A.page.click("#dlgo");
-  });
-  await A.page.waitForSelector("#cdlg:not(.hid)");
-  assert.equal(await A.page.evaluate(() => acInfo()[ACCT].name), "Kai");
-  assert.equal(await A.page.textContent("#cdlgc"), await A.page.evaluate(() => LS.get("clCode", "")));
   await A.context.close();
 });

@@ -425,6 +425,9 @@ async function clDropSkipped(days: string[]) {
 }
 
 async function clPush() {
+  /* taken before the progress is read: if another tab starts over meanwhile (reset.ts), what was read is still sent as from
+     before that */
+  const from = { device: devId(), reset: rsAt() };
   const ch = await clChanges();
   if (!ch.length) {
     return 0;
@@ -432,7 +435,7 @@ async function clPush() {
   const sent = sentGet();
   for (let i = 0; i < ch.length; i += 1500) {
     const part = ch.slice(i, i + 1500);
-    const body: PushBody & Required<Pick<PushBody, ClChange["kind"]>> = { device: devId(), clock: Date.now(), app: APP_V, build: APP_FULL, reset: rsAt(), cards: [], notes: [], days: [], stamps: [] };
+    const body: PushBody & Required<Pick<PushBody, ClChange["kind"]>> = { ...from, clock: Date.now(), app: APP_V, build: APP_FULL, cards: [], notes: [], days: [], stamps: [] };
     part.forEach(c => (body[c.kind] as ClChange["item"][]).push(c.item));
     const r = await api<PushResult>("POST", "/sync/push", body);
     const fixed = await clFixTimes(part, r);
@@ -638,6 +641,8 @@ async function clPushRevs() {
   if (Date.now() - num(LS.get("clRevFull", "0")) < DAY) {
     return 0;
   }
+  /* before they are read, as in clPush */
+  const from = { device: devId(), reset: rsAt() };
   /* after signing in, everything is sent once (the server ignores answers it already has) */
   const all = LS.get("clInit", "") !== "1";
   const rows = all ? await dbAll("revs") : await revsQueued();
@@ -653,7 +658,7 @@ async function clPushRevs() {
     /* while these are on their way, Undo marks them undone instead of deleting them (revUndo in db.js) */
     part.forEach(x => revSending.add(x.id));
     try {
-      const r = await api<PushResult>("POST", "/sync/push", { device: devId(), clock: Date.now(), app: APP_V, build: APP_FULL, reset: rsAt(), reviews: part } satisfies PushBody);
+      const r = await api<PushResult>("POST", "/sync/push", { ...from, clock: Date.now(), app: APP_V, build: APP_FULL, reviews: part } satisfies PushBody);
       /* an older server ignores the log: keep the answers for when it is updated */
       if (!r || typeof r.reviews !== "number") {
         return pushed;
@@ -776,6 +781,8 @@ async function clSyncOnce(quiet?: boolean): Promise<SyncDone> {
   }
   try {
     await rsResume();
+    /* a book update that waits for this account: until then its progress is in the old order of cards, the book in the new */
+    await acMove();
     /* synced as of now, not of the end: a change made while this runs still counts as waiting (clDirty) */
     const at = Date.now();
     const pushed = await clPush();

@@ -132,6 +132,8 @@ interface LogDay {
   xn?: number;
   xok?: number;
   h?: number;
+  /** the copies from a reset this day already has (reset.ts), so putting one back twice counts it once */
+  rb?: number[];
 }
 
 /** One answer in the review log (see db.ts): as synced, plus q (still to sync) and sy (the edit count last synced). */

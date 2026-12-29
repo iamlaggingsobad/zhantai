@@ -19,7 +19,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 /* each src/ file and the tests that exercise it; tests/test-changed.test.mjs fails when a file is missing here */
 export const SRC = {
   "accent": ["accent", "settings-pages", "sync"],
-  "accounts": ["accounts"],
+  "accounts": ["accounts", "accounts-safe"],
   "anki-import": ["data-safety", "word-info"],
   "answer-help": ["help", "practice"],
   "answer": ["practice", "study", "review-log"],
@@ -29,10 +29,10 @@ export const SRC = {
   "stop": ["stop"],
   "reset": ["reset"],
   "ride": ["ride", "study"],
-  "cloud": ["sync", "sync-code", "reset", "accounts", "failures"],
+  "cloud": ["sync", "sync-code", "reset", "accounts", "accounts-safe", "failures"],
   "config": ["sync", "failures"],
-  "core": ["shell", "accounts", "study", "settings-and-backup", "lang", "failures", "whats-new"],
-  "db": ["storage", "accounts", "data-safety", "review-log", "failures"],
+  "core": ["shell", "accounts", "accounts-safe", "study", "settings-and-backup", "lang", "failures", "whats-new"],
+  "db": ["storage", "accounts", "accounts-safe", "data-safety", "review-log", "failures"],
   "deck-install": ["deck-list", "data-safety", "failures"],
   "dialog": ["shell", "data-safety"],
   "draw": ["draw"],
@@ -63,7 +63,7 @@ export const SRC = {
   "navigation": ["shell", "study"],
   "preview": ["preview-mark"],
   "quiz": ["practice", "help", "study"],
-  "sandbox": ["sandbox"],
+  "sandbox": ["sandbox", "accounts-safe"],
   "save-file": ["settings-and-backup", "data-safety", "review-log"],
   "session-end": ["finish"],
   "session": ["study", "practice", "line"],
@@ -95,7 +95,7 @@ const OTHER = [
   [/^scripts\/preview-phone\.mjs$/, ["preview-phone"]],
   [/^scripts\/docs\.mjs$|^package\.json$/, ["docs"]],
   [/^scripts\/(test-|in-browsers)|^\.github\//, ["test-shards", "release", "docs"]],
-  [/^shared\/|^server\/(src|migrations|migrations-help)\//, ["sync", "sync-code", "reset", "accounts", "errors", "feedback"]],
+  [/^shared\/|^server\/(src|migrations|migrations-help)\//, ["sync", "sync-code", "reset", "accounts", "accounts-safe", "errors", "feedback"]],
   [/^server\//, []],
 ];
 

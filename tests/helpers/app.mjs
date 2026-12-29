@@ -127,7 +127,9 @@ export async function openApp(app, { cloud = { api: "", googleClientId: "" }, co
   if (!tips) {
     await context.addInitScript(() => {
       try {
-        if (localStorage.getItem("tipx") == null) localStorage.setItem("tipx", "1");
+        // each account on the device has its own (src/core.ts)
+        const k = (+localStorage.getItem("acctAt") ? "@" + localStorage.getItem("acctAt") + ":" : "") + "tipx";
+        if (localStorage.getItem(k) == null) localStorage.setItem(k, "1");
       } catch (e) {}
     });
   }

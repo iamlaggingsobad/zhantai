@@ -346,3 +346,57 @@ test("a backup file restored after a reset brings its progress back, to the othe
   await A.context.close();
   await B.context.close();
 });
+
+test("signed out and reset twice: putting it back brings back both, and each day once", async () => {
+  const A = await device(null);
+  await reset(A.page);
+  await answer(A.page, 6);
+  await reset(A.page);
+  await answer(A.page, 7);
+  assert.deepEqual([(await state(A.page)).words, await A.page.evaluate(() => rsCopyGet().then((c) => !!c.prev))], [1, true]);
+  // closed halfway through putting it back, then done again
+  await A.page.evaluate(() => rsCopyGet().then((c) => rsFromCopy(c)));
+  await putBack(A.page);
+  const s = await state(A.page);
+  assert.deepEqual([s.words, s.answers], [4, 19]);
+  await A.context.close();
+});
+
+test("a copy no account has stays when the account's own reset is put back, and comes back on its own", async () => {
+  const A = await device(null);
+  await reset(A.page);
+  await signIn(A.page, "reset-both");
+  await answer(A.page, 6);
+  assert.equal(await sync(A.page), true);
+  await reset(A.page);
+  await putBack(A.page);
+  assert.equal((await state(A.page)).words, 1, "what the account had");
+  await A.page.evaluate(() => rsPaintRows());
+  assert.equal(await A.page.evaluate(() => $("rsback").classList.contains("hid")), false, "the first reset can still be put back");
+  await putBack(A.page);
+  assert.equal((await state(A.page)).words, 3);
+  assert.equal(await sync(A.page), true);
+  const B = await device("reset-both", false);
+  assert.equal((await state(B.page)).words, 3);
+  await A.context.close();
+  await B.context.close();
+});
+
+test("a reset in another tab while a sync reads the old progress: it still counts as old", async () => {
+  const A = await device("reset-race");
+  await answer(A.page, 6);
+  await A.page.evaluate(async () => {
+    const real = clChanges;
+    globalThis.clChanges = async () => {
+      const ch = await real();
+      globalThis.clChanges = real;
+      LS.set("rsAt", String((await api("POST", "/me/reset", { from: 0 })).reset));
+      return ch;
+    };
+    await clPush();
+  });
+  const B = await device("reset-race", false);
+  assert.equal((await state(B.page)).words, 0);
+  await A.context.close();
+  await B.context.close();
+});

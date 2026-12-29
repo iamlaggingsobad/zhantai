@@ -41,7 +41,11 @@ interface RsCopy {
   data: BackupFile;
   /** what a backup file leaves out */
   ls: Record<string, string>;
+  /** the copy before it, when that was still the only one of its progress: reset twice, signed out */
+  prev?: RsCopy;
 }
+/** the account has all of this copy */
+const rsInAcct = (c: RsCopy) => clSignedIn() && !!c.own && c.own === (clUser()?.id || LS.get("own", ""));
 /* the sandbox keeps its own, so testing never replaces a real one; and each account on this device has one */
 const rsCopyId = () => typeof sbxOn === "function" && sbxOn() ? "sbx" : "me" + (ACCT || "");
 function rsDb<T>(m: IDBTransactionMode, f: (o: IDBObjectStore) => IDBRequest<T>): Promise<T> {
@@ -86,6 +90,14 @@ async function rsCopyMake() {
     }
   }
   const c: RsCopy = { id: rsCopyId(), t: Date.now(), own: LS.get("own", ""), dev: devId(), data: await buildExport(), ls };
+  /* an earlier copy that no account has isn't thrown away for this one */
+  const was = await rsCopyGet();
+  if (was) {
+    const keep = rsInAcct(was) ? was.prev : was;
+    if (keep) {
+      c.prev = keep;
+    }
+  }
   await rsDb("readwrite", o => o.put(c));
   /* read back: some browsers refuse without saying so */
   if ((await rsCopyGet())?.t !== c.t) {
@@ -107,6 +119,16 @@ async function rsCopyGet(): Promise<RsCopy | undefined> {
   }
 }
 const rsCopyDrop = () => rsDb("readwrite", o => o.delete(rsCopyId())).catch(() => undefined);
+/** after the account put its own back: a copy it doesn't have stays, to be put back on its own */
+async function rsCopyKeep() {
+  const c = await rsCopyGet();
+  const keep = c && (rsInAcct(c) ? c.prev : c);
+  if (keep) {
+    await rsDb("readwrite", o => o.put({ ...keep, id: rsCopyId() })).catch(() => undefined);
+  } else {
+    await rsCopyDrop();
+  }
+}
 
 /** what is only in the copy: tone mix-ups, where the last ride stopped, and such. Newer ones made since stay */
 function rsExtras(c: RsCopy) {
@@ -307,7 +329,7 @@ async function rsHas() {
 let rsCan = 0;
 async function rsPaintRows() {
   const c = await rsCopyGet();
-  rsCan = clSignedIn() && rsFresh(rsAt()) ? rsAt() : c && !(clSignedIn() && c.own === (clUser()?.id || "-")) ? c.t : 0;
+  rsCan = clSignedIn() && rsFresh(rsAt()) ? rsAt() : c && !rsInAcct(c) ? c.t : 0;
   $("rsback").classList.toggle("hid", !rsCan);
   $("rsbs").textContent = rsCan ? "Reset on " + rsDay(rsCan) + ". Possible until " + rsUntil(rsCan) : "";
 }
@@ -536,11 +558,14 @@ async function rsUndo() {
       if (c && c.own === LS.get("own", "")) {
         rsExtras(c);
       }
+      await rsCopyKeep();
     } else {
       rsStep("Putting it back", steps, 1);
-      await rsFromCopy(c!);
+      for (let x = c; x; x = x.prev) {
+        await rsFromCopy(x);
+      }
+      await rsCopyDrop();
     }
-    await rsCopyDrop();
     rsReload("back");
   }
   catch (e) {
@@ -556,13 +581,17 @@ async function rsFromCopy(c: RsCopy) {
   const td = today();
   for (const l of log || []) {
     await logEdit(l.id, now => {
-      const was = now || { id: l.id, n: 0, ok: 0 };
+      const was: LogDay = now || { id: l.id, n: 0, ok: 0 };
+      /* closed halfway the last time: this day has them already */
+      if (was.rb?.includes(c.t)) {
+        return was;
+      }
       const mn = ownN(was) + ownN(l);
       const mok = ownOk(was) + ownOk(l);
       const xn = (was.xn || 0) + (l.xn || 0);
       const xok = (was.xok || 0) + (l.xok || 0);
       /* signed in since: another device may have reported that day already (importProgress) */
-      return { ...l, id: l.id, mn, mok, xn, xok, n: mn + xn, ok: mok + xok, ...(!out && l.id < td ? { h: 1 } : {}) };
+      return { ...l, id: l.id, mn, mok, xn, xok, n: mn + xn, ok: mok + xok, rb: [...(was.rb || []), c.t], ...(!out && l.id < td ? { h: 1 } : {}) };
     });
   }
   if (out) {
