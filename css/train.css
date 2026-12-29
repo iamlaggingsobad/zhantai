@@ -12,6 +12,11 @@
 .car-r .ib{border:0;background:none;box-shadow:none}
 .car-r .ib:first-child{margin-left:-10px}
 .car-r .ib:last-child{margin-right:-10px}
+/* the window's own button, with its name */
+.car-hw{min-height:44px;margin-left:var(--sp-2);padding:0;border:0;background:none;color:var(--ink);cursor:pointer}
+.car-hw span{display:block;padding:var(--sp-1) var(--sp-3);border:1px solid var(--car-f);border-radius:var(--r-pill);font:700 var(--fs-sm)/1.2 var(--tc);white-space:nowrap}
+.car-hw small{margin-left:var(--sp-1);font:400 var(--fs-xs)/1.2 var(--sans)}
+.nv .car-hw,#ls .nv .car-hw{color:#d8d5cc}
 .car-r b,#qhd #left{margin-left:auto;font:700 14px/1 var(--sans);color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
 /* the board: one line that leaves on the left now and then and comes back in from the right, as in a real car. A name too
    long for the board is read whole on its way out. */
@@ -130,7 +135,8 @@
 /* switched off: a black wall, and the board holds the progress too */
 .car-h.nv{--car:#17181a;--car-off:rgba(255,181,46,.3)}
 .nv .car-r b,#qhd.nv #left,.nv .car-r .ib,#ls .nv .car-r .ib{color:#d8d5cc}
-.nv .car-b p{padding-bottom:16px}
+/* (#ls: a lesson's own paragraph spacing is stronger) */
+.nv .car-b p,#ls .nv .car-b p{padding-bottom:16px}
 .nv .car-n{margin:-15px 12px 22px;height:3px;gap:2px;z-index:1;position:relative}
 .nv .car-n>.on{background:#ffb52e}
 .nv .car-n>.one{background:linear-gradient(90deg,#ffb52e var(--k),var(--car-off) 0)}
@@ -145,3 +151,6 @@
 .car-mn small{display:block;font-size:14px;color:var(--mut)}
 #ls .car-wn,.car-wn{margin:0}
 .car-wn a{display:block;padding:12px 0 4px;font-size:14px;color:var(--ln-tx)}
+/* the narrowest phones: the Chinese name alone */
+@media (max-width:340px){
+  .car-hw small{display:none}}

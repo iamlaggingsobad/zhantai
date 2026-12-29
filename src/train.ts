@@ -292,6 +292,26 @@ function carPlay() {
 }
 
 /* ---------- what the screens call ---------- */
+/** switches the window on or off: the button in the header, and the switch under ⋯ */
+function carWindow(on: boolean) {
+  LS.set("window", on ? "1" : "0");
+  car.painted = "";
+  carHost()?.classList.toggle("nv", !on);
+  carHwPaint();
+  carPaint().then(() => car.ride && carPlace()).catch(() => undefined);
+  void carWeather();
+}
+function carHwPaint() {
+  const [zh, en] = carOn() ? ["收起車窗", "Hide window"] : ["打開車窗", "Show window"];
+  document.querySelectorAll<HTMLElement>(".car-hw").forEach(b => {
+    b.innerHTML = `<span lang="zh-TW">${zh}<small lang="en">${en}</small></span>`;
+  });
+}
+document.querySelectorAll<HTMLElement>(".car-hw").forEach(b => {
+  // the answer box keeps the focus, so the phone's keyboard stays
+  b.onpointerdown = e => e.preventDefault();
+  b.onclick = () => carWindow(!carOn());
+});
 /** the board and window go to this screen's header */
 function carIn(host: "qcar" | "lscar") {
   if ($("car").parentElement !== $(host)) {
@@ -299,6 +319,7 @@ function carIn(host: "qcar" | "lscar") {
     car.scrolled = false;
   }
   carHost()!.classList.toggle("nv", !carOn());
+  carHwPaint();
   carFold();
   void carWeather();
 }
@@ -473,14 +494,7 @@ function carMenu(b: HTMLElement, more: (Node | null)[]) {
   sw.innerHTML = '<span><span lang="zh-TW">車窗風景</span><small>Window view</small></span><input type="checkbox">';
   const inp = sw.querySelector("input")!;
   inp.checked = carOn();
-  inp.onchange = () => {
-    LS.set("window", inp.checked ? "1" : "0");
-    car.painted = "";
-    const h = carHost();
-    h?.classList.toggle("nv", !carOn());
-    void carPaint();
-    void carWeather();
-  };
+  inp.onchange = () => carWindow(inp.checked);
   m.append(...more.filter(x => !!x), sw);
   if (carOn()) {
     const { h, w } = carNow();

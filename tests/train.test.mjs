@@ -120,3 +120,31 @@ test("every station has its art, in colours the app knows", async () => {
     assert.deepEqual(used.filter((k) => !pal.includes(k) && !a.pal?.[k]), [], f);
   }
 });
+
+test("the header's button hides the window and brings it back; the progress keeps its own room under the words", async () => {
+  const { page, context, errors } = await ride();
+  const btn = "#qhd .car-hw";
+  assert.match(await page.innerText(btn), /收起車窗\s*Hide window/);
+  await page.click(btn);
+  await page.waitForFunction(() => !document.querySelector(".car-w").offsetHeight);
+  assert.match(await page.innerText(btn), /打開車窗\s*Show window/);
+  /* a lesson's header holds the same board */
+  const gap = (lesson) => page.evaluate((lesson) => {
+    if (lesson) {
+      $("quiz").classList.add("hid");
+      $("ls").classList.remove("hid");
+      carIn("lscar");
+      carSegs($("lsn"), 1, 7);
+    }
+    const words = document.querySelector("#carled .z").getBoundingClientRect();
+    const bar = (lesson ? $("lsn") : $("qsg")).firstElementChild.getBoundingClientRect();
+    return bar.top - words.bottom;
+  }, lesson);
+  assert.ok(await gap(false) >= 0, "word practice");
+  assert.ok(await gap(true) >= 0, "a lesson");
+  await page.click("#ls .car-hw");
+  await page.waitForFunction(() => document.querySelector(".car-w").offsetHeight === 112);
+  assert.equal(await page.evaluate(() => LS.get("window", "1")), "1");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
