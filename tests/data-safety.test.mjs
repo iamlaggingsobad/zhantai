@@ -96,7 +96,11 @@ test("days restored from a backup are marked as possible copies, so sync sends t
 test("“Update it” or “Save a copy” closed without choosing saves nothing", async () => {
   const { page, errors } = await openApp(app);
   await seed(page, { cards });
-  await page.evaluate(() => $("new").click());
+  // Add deck is locked for now (OWN_DECKS): unlocked here, as the form is what is tested
+  await page.evaluate(() => {
+    OWN_DECKS = true;
+    $("new").click();
+  });
   for (const how of ["Escape", "beside", "back"]) {
     await page.evaluate(async ([text]) => {
       await $("file").onchange({ target: { files: [new File([text], "ACICC_Book1.txt")] } });
