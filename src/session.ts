@@ -443,6 +443,7 @@ function startCloze() {
   seen = new Set();
   missed = [];
   $("qn").classList.add("hid");
+  lineRidden(deck!.id);
   show_("quiz");
   next();
 }
@@ -456,12 +457,12 @@ async function runChain() {
     return;
   }
   await openDeck(id);
-  if (ride?.on) {
-    // reviewing another book leaves the ride's own as the one to go on with
-    LS.set("lastDeck", ride.did);
-  }
   fromHome = true;
   reviewsOnly();
+  if (ride?.on) {
+    // reviewing another book leaves the ride's own as the one to go on with
+    lineRidden(ride.did);
+  }
 }
 /** starts a ride of the open book's reviews, over the whole line */
 function reviewsOnly() {
@@ -587,6 +588,7 @@ function start(weak?: boolean) {
     missed = [];
     $("qn").textContent = "Weak-spot practice: your most-missed cards, due or not.";
     $("qn").classList.remove("hid");
+    lineRidden(deck!.id);
     show_("quiz");
     return next();
   }
@@ -621,6 +623,7 @@ function start(weak?: boolean) {
   missed = [];
   $("qn").textContent = reviewAhead && only ? "None of these words are due yet, so you’re reviewing ahead." : reviewAhead ? "Nothing is due " + (lr ? "in " + $("lrs").textContent.split(" · ")[0] + " " : "") + "right now, so you’re reviewing ahead." : "Today’s new-word limit (" + cap + ") is reached, so this session is reviews only.";
   $("qn").classList.toggle("hid", !reviewAhead && !(capped && !fresh.length));
+  lineRidden(deck!.id);
   show_("quiz");
   next();
 }

@@ -197,7 +197,7 @@ async function rideStep() {
     return;
   }
   // the reviews may have opened another book: this ride's is the one to go on with
-  LS.set("lastDeck", r.did);
+  lineRidden(r.did);
   if (s.k === "part") {
     pickSet("at:" + r.g + (r.half || ""), String(s.at!));
     await openLesson(r.g, r.did, r.half);

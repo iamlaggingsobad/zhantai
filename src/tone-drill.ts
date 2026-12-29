@@ -138,6 +138,7 @@ function tnStart(o?: { n: number; g: string; then: () => void }) {
     }
     const qs = tshuf(from).sort((a, b) => a.w.length - b.w.length).slice(0, o.n);
     tn = { pool, qs, k: 0, ok: 0, conf: {}, missed: [], answered: true, then: o.then };
+    lineRidden(deck!.id);
     show_("tn");
     tnNext();
     return true;
@@ -153,6 +154,7 @@ function tnStart(o?: { n: number; g: string; then: () => void }) {
   };
   const qs = tshuf(pool).sort((a, b) => +(hard(b) > 0) - +(hard(a) > 0) + (Math.random() - .5) * .6).slice(0, 15);
   tn = { pool, qs, k: 0, ok: 0, conf: {}, missed: [], answered: true };
+  lineRidden(deck!.id);
   show_("tn");
   tnNext();
   return true;

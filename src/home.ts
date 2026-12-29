@@ -614,6 +614,9 @@ async function drawHome(to?: "trip") {
   }
 }
 
+/** the line you ride (first on Your lines, Home's ticket): a ride, practice or lesson on it makes it so, looking doesn't */
+const lineRidden = (id: string) => LS.set("lastDeck", id);
+
 /* back: from what was opened from its page, so it is where it was left */
 async function openDeck(id: string, back?: boolean) {
   fromHome = false;
@@ -640,7 +643,6 @@ async function openDeck(id: string, back?: boolean) {
   closeRide(true);
   const at = cur_() === "dk" ? scrollY : back && scrAt.dk || 0;
   show_("dk", back);
-  LS.set("lastDeck", id);
   $("dt").textContent = prettyDeck(deck!.name);
   setModeChecks(bookGet("mode", "h"));
   $("n").value = bookGet("n", "20");

@@ -312,6 +312,7 @@ async function mwStart() {
     return;
   }
   mw = { pool, qs, k: 0, ok: 0, missed: [], answered: true };
+  lineRidden(deck!.id);
   show_("mw");
   mwNext();
 }

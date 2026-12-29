@@ -1077,6 +1077,7 @@ test("Your lines, rows open in place: a tap opens a closed row, a tap on the ope
       await page.waitForSelector("#dk:not(.hid)");
       assert.equal(await page.isVisible("#tpan"), false, device + ": no card on the way");
       assert.equal(await page.evaluate(() => deck.id), "b3");
+      assert.equal(await last(), "b1", device + ": nor does its line page");
       await (back === "#db" ? page.click("#db") : page.evaluate(() => history.back()));
       await page.waitForSelector("#trip:not(.hid)");
       await page.waitForFunction(() => homeNow.then(() => tm.foc === 2));

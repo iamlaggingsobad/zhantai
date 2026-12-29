@@ -326,6 +326,8 @@ function obFirst(n = 3) {
 }
 async function firstRide(d: Deck) {
   await openDeck(d.id);
+  // the book just picked is yours, also with no words left to ride today
+  lineRidden(d.id);
   rideLine(deckLines.get(d.id) ?? 0);
   const w = obFirst();
   if (!w.length) {

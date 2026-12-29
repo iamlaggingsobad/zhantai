@@ -177,6 +177,7 @@ async function openLesson(g: string, did: string, half?: 1 | 2) {
   if (!m || !lsHas(g)) {
     return;
   }
+  lineRidden(did);
   const run = ++ls.run;
   const from = cur_() || "home";
   if (from !== "ls") {
