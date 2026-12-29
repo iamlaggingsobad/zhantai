@@ -26,7 +26,7 @@ export async function startApi(allowedOrigin) {
   const db = new D1Shim(join(ROOT, "server", "migrations"));
   const books = new D1Shim(join(ROOT, "server", "migrations-books"));
   const audio = new D1Shim(join(ROOT, "server", "migrations-books"));
-  const env = { DB: db, BOOKS: books, AUDIO: audio, GOOGLE_CLIENT_ID: CLIENT_ID, ALLOWED_ORIGINS: allowedOrigin.replace(/\/$/, "") };
+  const env = { DB: db, BOOKS: books, AUDIO_1: audio, GOOGLE_CLIENT_ID: CLIENT_ID, ALLOWED_ORIGINS: allowedOrigin.replace(/\/$/, "") };
 
   const server = createServer(async (req, res) => {
     const chunks = [];

@@ -1,7 +1,7 @@
 /* Book pages: scans of the textbooks and workbooks, only for the accounts the admin allowed (users.books_at). They live
    in a database of their own (binding BOOKS, migrations-books/), filled by scripts/books/upload.mjs. The books' recordings
    are read the same way, from others (bindings AUDIO_1 to AUDIO_5, the same tables), as a database may hold 500 MB: a volume's tracks
-   may be spread over them. AUDIO has the smaller, worse-sounding copies from before 2026-12-28: only for a volume the others don't have.
+   may be spread over them.
    An account gets in from the admin panel, or with an invite link made there: one account per link, for INVITE_DAYS.
    The owner's sandbox on Next reads them without an account, with its unlock token (admin/sandbox.ts).
      POST /books/join         { code } of an invite link: this account may read them from now on (and any open request closes)
@@ -23,8 +23,8 @@ export const PAGE_BATCH = 6;
 /** a piece of a long page: this many parts of 90,000 characters (scripts/books/upload.mjs), 2.2 MB of a recording */
 export const PIECE = 32;
 
-/** the databases with the original recordings */
-const originals = (env: Env) => [env.AUDIO_1, env.AUDIO_2, env.AUDIO_3, env.AUDIO_4, env.AUDIO_5].filter((d) => !!d);
+/** the databases with the recordings */
+const audio = (env: Env) => [env.AUDIO_1, env.AUDIO_2, env.AUDIO_3, env.AUDIO_4, env.AUDIO_5].filter((d) => !!d);
 
 /** an invite link works this long, once */
 export const INVITE_DAYS = 14;
@@ -138,8 +138,7 @@ async function allowed(env: Env, userId: Reader): Promise<boolean> {
 export async function bookList(env: Env, userId: Reader): Promise<Response> {
   const vols: Record<string, BookVolume> = {};
   if (env.BOOKS && (await allowed(env, userId))) {
-    // a volume in two of them: the last one counts, so the originals
-    const dbs = [env.BOOKS, ...(env.AUDIO ? [env.AUDIO] : []), ...originals(env)];
+    const dbs = [env.BOOKS, ...audio(env)];
     const lists = await Promise.all(dbs.map((db) => db.prepare("SELECT vol, rev, info FROM volumes ORDER BY vol").all<{ vol: string; rev: string; info: string }>()));
     for (const v of lists.flatMap((r) => r.results ?? [])) vols[v.vol] = { ...(JSON.parse(v.info) as Omit<BookVolume, "rev">), rev: v.rev };
   }
@@ -155,8 +154,8 @@ export async function bookPages(url: URL, env: Env, userId: Reader): Promise<Res
   const from = Number(at ?? 0);
   const pages: Record<string, string> = {};
   let parts = 0;
-  const read = async (db: D1Database | undefined, ks: string[]) => {
-    if (!db || !ks.length) return;
+  const read = async (db: D1Database, ks: string[]) => {
+    if (!ks.length) return;
     const r = await db
       .prepare(`SELECT key, body FROM page_parts WHERE key IN (${ks.map(() => "?").join(",")})${at === null ? "" : ` AND part >= ${from} AND part < ${from + PIECE}`} ORDER BY key, part`)
       .bind(...ks)
@@ -165,14 +164,9 @@ export async function bookPages(url: URL, env: Env, userId: Reader): Promise<Res
     parts += r.results?.length ?? 0;
   };
   const sounds = keys.filter((k) => k[2] === "a");
-  /* a volume comes whole from the originals or whole from the old copies: their tracks aren't the same */
-  const vols = [...new Set(sounds.map((k) => k.slice(0, 3)))];
-  const lists = vols.length ? await Promise.all(originals(env).map((db) => db.prepare("SELECT vol FROM volumes").all<{ vol: string }>())) : [];
-  const has = new Set(lists.flatMap((r) => r.results ?? []).map((v) => v.vol));
   await Promise.all([
     read(env.BOOKS, keys.filter((k) => k[2] !== "a")),
-    read(env.AUDIO, sounds.filter((k) => !has.has(k.slice(0, 3)))),
-    ...originals(env).map((db) => read(db, sounds.filter((k) => has.has(k.slice(0, 3))))),
+    ...audio(env).map((db) => read(db, sounds)),
   ]);
   if (at !== null && parts === PIECE) return json({ pages, next: from + PIECE } satisfies BookPages);
   return json({ pages } satisfies BookPages);

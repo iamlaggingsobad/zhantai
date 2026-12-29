@@ -27,7 +27,7 @@ You need Node.js 20 or newer, a free Cloudflare account and a Google account.
    npm run db:migrate
    ```
 
-   Optional: the `BOOKS`, `AUDIO` and `AUDIO_1` to `AUDIO_5` databases in `wrangler.toml` (book pages and recordings, `src/books.ts`). Without
+   Optional: the `BOOKS` and `AUDIO_1` to `AUDIO_5` databases in `wrangler.toml` (book pages and recordings, `src/books.ts`). Without
    them, take those blocks out:
    everything else works.
 

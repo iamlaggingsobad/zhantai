@@ -4,8 +4,7 @@ export interface Env {
   DB: D1Database;
   /** the book pages (books.ts), a database of their own; without it nobody has any */
   BOOKS?: D1Database;
-  /** the books' recordings, the same tables: the copies from before 2026-12-28, then the originals in five (one may hold 500 MB) */
-  AUDIO?: D1Database;
+  /** the books' recordings, the same tables in five databases (one may hold 500 MB) */
   AUDIO_1?: D1Database;
   AUDIO_2?: D1Database;
   AUDIO_3?: D1Database;

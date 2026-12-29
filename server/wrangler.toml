@@ -21,14 +21,8 @@ database_name = "zhantai-books"
 database_id = "fef9ba8d-76e3-4bd8-9fb6-282e589b0775"
 migrations_dir = "migrations-books"
 
-# The books' recordings (src/books.ts): the same tables in one more database, as one may hold 500 MB. Filled the same way.
-[[d1_databases]]
-binding = "AUDIO"
-database_name = "zhantai-audio"
-database_id = "b091031a-36ce-4922-b352-ed0caa7aae3a"
-migrations_dir = "migrations-books"
-
-# The original recordings, which replace those: a database for every 460 MB (scripts/books/upload.mjs).
+# The books' recordings (src/books.ts): the same tables in more databases, as one may hold 500 MB. Filled the same way,
+# up to 460 MB each (scripts/books/upload.mjs).
 [[d1_databases]]
 binding = "AUDIO_1"
 database_name = "zhantai-audio-1"
