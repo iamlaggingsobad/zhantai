@@ -14,6 +14,8 @@ export interface Env {
   HELP?: D1Database;
   /** public half of SANDBOX_KEY (a JWK): lets the owner's unlocked sandbox on Next read them without an account */
   SANDBOX_PUB?: string;
+  /** "test": on Next and the phone previews only a Sandbox test account can be reset (reset.ts) */
+  RESET_NEXT?: string;
   GOOGLE_CLIENT_ID: string;
   ALLOWED_ORIGINS: string;
   /* Cloudflare rate limiters (wrangler.toml [[ratelimits]]). Optional so tests and other setups run without them. */

@@ -153,9 +153,10 @@ test("hidden in other tests, on the live site, and on Next without the owner's u
 test("sync guard: the sandbox signs out, sends nothing, and leaving brings the account's progress back", async () => {
   const { page, errors } = await openApp(app, { cloud: { api: api.url, googleClientId: api.clientId } });
   const T = Date.now() - 864e5;
-  await seed(page, { cards, prog: { m: { h: { 0: { b: 3, d: T + 3 * 864e5, s: 3, r: 3, w: 0, t: T } } } }, local: ALL });
+  await seed(page, { cards, prog: { m: { h: { 0: { b: 3, d: T + 3 * 864e5, s: 3, r: 3, w: 0, t: T } } } }, logs: [0, 1].map((ago) => ({ id: new Date(Date.now() - ago * 864e5).toLocaleDateString("sv"), n: 4, ok: 4 })), local: ALL });
   await page.evaluate((c) => onGoogle({ credential: c }), await api.googleToken("me"));
-  assert.equal((await state(page)).learned, 1);
+  const real = await state(page);
+  assert.deepEqual([real.learned, real.streak], [1, 2]);
 
   await openPanel(page);
   await act(page, "[data-p=done]", true);
@@ -177,7 +178,40 @@ test("sync guard: the sandbox signs out, sends nothing, and leaving brings the a
   await page.waitForFunction(() => clSignedIn() && localStorage.getItem("clLast"));
   await page.waitForTimeout(300);
   assert.equal(await page.evaluate(() => localStorage.getItem("sbxOn")), null);
-  assert.equal((await state(page)).learned, 1, "the real progress is back from the account");
+  assert.deepEqual(await state(page), real, "the real progress is back from the account, and the days answered on this device");
+  assert.deepEqual([...errors, ...other.errors], []);
+});
+
+test("Reset all progress on a test account: its other device starts over, and the real account is untouched on leaving", async () => {
+  const o = { cloud: { api: api.url, googleClientId: api.clientId } };
+  const { page, errors } = await openApp(app, o);
+  const T = Date.now() - 864e5;
+  await seed(page, { cards, prog: { m: { h: { 0: { b: 3, d: T + 3 * 864e5, s: 3, r: 3, w: 0, t: T } } } }, local: ALL });
+  await page.evaluate((c) => onGoogle({ credential: c }), await api.googleToken("reset-me"));
+  await openPanel(page);
+  await act(page, "[data-p=mid]", true);
+  await page.evaluate(() => sbxMakeTest());
+  const other = await openApp(app, o);
+  await seed(other.page, { cards, local: ALL });
+  await openPanel(other.page);
+  await act(other.page, "[data-p=newu]", true);
+  await other.page.evaluate((c) => sbxLinkTest(c), await page.evaluate(() => LS.get("clCode", "")));
+  assert.ok((await state(other.page)).learned > 1);
+
+  const again = (p) => p.waitForFunction(() => !window.__old && typeof appReady !== "undefined" && appReady);
+  await page.evaluate(() => { window.__old = 1; rsNow = false; void rsDoIt(); });
+  await again(page);
+  assert.equal((await state(page)).learned, 0);
+  await other.page.evaluate(() => { document.getElementById("sbx")?.remove(); window.__old = 1; void cloudSync(); });
+  await again(other.page);
+  assert.equal((await state(other.page)).learned, 0);
+
+  await page.evaluate(() => { closeSettings(); window.__old = 1; void sbxLeave(); });
+  await page.click("#dlgo");
+  await again(page);
+  await page.waitForFunction(() => clSignedIn() && localStorage.getItem("clLast") && !clBusy);
+  assert.equal((await state(page)).learned, 1);
+  assert.equal(await page.evaluate(() => rsAt()), 0, "the real account was never reset");
   assert.deepEqual([...errors, ...other.errors], []);
 });
 

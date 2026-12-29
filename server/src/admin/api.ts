@@ -7,6 +7,7 @@ import { INVITE_DAYS, inviteHash } from "../books";
 import { codeHash, fmtCode, newCode } from "../code";
 import { HELP_DONE_DAYS, HELP_PIC_DAYS, helpDaily } from "../help";
 import { DAY_MS, Env, HttpError, json, readJson } from "../http";
+import { resetDaily } from "../reset";
 
 /** Accounts the admin deleted are wiped for good this many days later (the daily cron); until then it can be undone. */
 export const DELETE_GRACE_DAYS = 7;
@@ -426,6 +427,7 @@ export async function daily(env: Env, now = Date.now()): Promise<number> {
       }
     }
     await env.DB.prepare("DELETE FROM api_fails WHERE day < ?").bind(dayStr(now - 30 * DAY_MS)).run();
+    await resetDaily(env, now);
     return ids.length;
   } finally {
     /* whatever goes wrong above, pictures are still deleted on time */

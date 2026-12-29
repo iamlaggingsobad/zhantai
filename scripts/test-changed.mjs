@@ -26,8 +26,9 @@ export const SRC = {
   "book-audio": ["book-audio"],
   "lesson": ["lesson", "stop", "book-audio"],
   "stop": ["stop"],
+  "reset": ["reset"],
   "ride": ["ride", "study"],
-  "cloud": ["sync", "sync-code", "failures"],
+  "cloud": ["sync", "sync-code", "reset", "failures"],
   "config": ["sync", "failures"],
   "core": ["shell", "study", "settings-and-backup", "lang", "failures", "whats-new"],
   "db": ["storage", "data-safety", "review-log", "failures"],
@@ -93,7 +94,7 @@ const OTHER = [
   [/^scripts\/preview-phone\.mjs$/, ["preview-phone"]],
   [/^scripts\/docs\.mjs$|^package\.json$/, ["docs"]],
   [/^scripts\/(test-|in-browsers)|^\.github\//, ["test-shards", "release", "docs"]],
-  [/^shared\/|^server\/(src|migrations|migrations-help)\//, ["sync", "sync-code", "errors", "feedback"]],
+  [/^shared\/|^server\/(src|migrations|migrations-help)\//, ["sync", "sync-code", "reset", "errors", "feedback"]],
   [/^server\//, []],
 ];
 

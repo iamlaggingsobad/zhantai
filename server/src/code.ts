@@ -109,7 +109,7 @@ export async function newCodeAccount(req: Request, env: Env): Promise<Response> 
     ).bind(id, "code:" + id, now, await codeHash(code), now, nickname),
   ]);
   const token = await newSession(env, id, dev, "code");
-  const user = userOut({ id, google_sub: "code:" + id, email: null, name: null, nickname, code_hash: "x", blocked_at: null, deleted_at: null });
+  const user = userOut({ id, google_sub: "code:" + id, email: null, name: null, nickname, code_hash: "x", blocked_at: null, deleted_at: null, reset_at: 0 });
   return json({ token, code: fmtCode(code), user } satisfies NewCodeResult);
 }
 

@@ -432,7 +432,7 @@ async function clPush() {
   const sent = sentGet();
   for (let i = 0; i < ch.length; i += 1500) {
     const part = ch.slice(i, i + 1500);
-    const body: PushBody & Required<Pick<PushBody, ClChange["kind"]>> = { device: devId(), clock: Date.now(), app: APP_V, build: APP_FULL, cards: [], notes: [], days: [], stamps: [] };
+    const body: PushBody & Required<Pick<PushBody, ClChange["kind"]>> = { device: devId(), clock: Date.now(), app: APP_V, build: APP_FULL, reset: rsAt(), cards: [], notes: [], days: [], stamps: [] };
     part.forEach(c => (body[c.kind] as ClChange["item"][]).push(c.item));
     const r = await api<PushResult>("POST", "/sync/push", body);
     const fixed = await clFixTimes(part, r);
@@ -459,7 +459,9 @@ function clMark(k: "clSince" | "clRevSince", v: string) {
   }
 }
 
-async function clPull() {
+/** what changed elsewhere, merged in: how much. {reset}: the account's reset isn't the one this device follows (reset.ts),
+    nothing was merged */
+async function clPull(): Promise<number | { reset: number }> {
   const ds = await dbAll("decks");
   /* a book installed since the last sync may already have progress on the server, and an update may know picks, or
      pictures for the card, that the version before it skipped: fetch everything once */
@@ -480,7 +482,10 @@ async function clPull() {
     byKey[deckKey(d)] = d;
   }
   do {
-    const r: PullResult = await api<PullResult>("GET", "/sync/pull?device=" + encodeURIComponent(devId()) + "&since=" + since + "&app=" + encodeURIComponent(APP_V) + (after ? "&after=" + encodeURIComponent(after) : ""));
+    const r: PullResult = await api<PullResult>("GET", "/sync/pull?device=" + encodeURIComponent(devId()) + "&since=" + since + "&reset=" + rsAt() + "&app=" + encodeURIComponent(APP_V) + (after ? "&after=" + encodeURIComponent(after) : ""));
+    if (r.reset != null && r.reset !== rsAt()) {
+      return { reset: r.reset };
+    }
     if (!after) {
       now = r.now;
       /* the account box warns when this device's clock is far off (the server fixes the times either way) */
@@ -637,7 +642,7 @@ async function clPushRevs() {
     /* while these are on their way, Undo marks them undone instead of deleting them (revUndo in db.js) */
     part.forEach(x => revSending.add(x.id));
     try {
-      const r = await api<PushResult>("POST", "/sync/push", { device: devId(), clock: Date.now(), app: APP_V, build: APP_FULL, reviews: part } satisfies PushBody);
+      const r = await api<PushResult>("POST", "/sync/push", { device: devId(), clock: Date.now(), app: APP_V, build: APP_FULL, reset: rsAt(), reviews: part } satisfies PushBody);
       /* an older server ignores the log: keep the answers for when it is updated */
       if (!r || typeof r.reviews !== "number") {
         return pushed;
@@ -688,7 +693,7 @@ async function clPullRevs() {
   do {
     let r: ReviewsResult;
     try {
-      r = await api<ReviewsResult>("GET", "/sync/reviews?device=" + encodeURIComponent(devId()) + "&since=" + since + "&app=" + encodeURIComponent(APP_V) + (after ? "&after=" + encodeURIComponent(after) : ""));
+      r = await api<ReviewsResult>("GET", "/sync/reviews?device=" + encodeURIComponent(devId()) + "&since=" + since + "&reset=" + rsAt() + "&app=" + encodeURIComponent(APP_V) + (after ? "&after=" + encodeURIComponent(after) : ""));
     }
     catch (e: any) {
       /* an older server: nothing to pull yet */
@@ -759,12 +764,26 @@ async function clSyncOnce(quiet?: boolean): Promise<SyncDone> {
     paintAcct("Syncing…");
   }
   try {
+    await rsResume();
     /* synced as of now, not of the end: a change made while this runs still counts as waiting (clDirty) */
     const at = Date.now();
     const pushed = await clPush();
-    const pulled = await clPull();
+    let pulled = await clPull();
+    if (typeof pulled === "object") {
+      /* it was reset on another device (this one starts over, and the page reloads), or that was put back */
+      if (await rsMeet(pulled.reset, quiet)) {
+        paintAcct();
+        return;
+      }
+      pulled = await clPull();
+      if (typeof pulled === "object") {
+        throw new Error("it was reset again meanwhile, sync once more");
+      }
+      await rsDays();
+    }
     await clPushRevs();
     await clPullRevs();
+    await rsOwn();
     LS.set("clInit", "1");
     LS.set("clLast", String(at));
     void artSync();
@@ -809,6 +828,7 @@ function clForget() {
 
 /* signed in, by Google or a sync code: keep the session (and the code, so Settings can show it again), then sync */
 async function clSignedInAs(r: SignInResult, code?: string) {
+  await rsSignIn(r.user);
   LS.set("clTok", r.token);
   LS.set("clUser", JSON.stringify(r.user || {}));
   if (code) {
@@ -1053,6 +1073,7 @@ $("acnew").onclick = async () => {
   try {
     paintAcct("Making your code…");
     const r = await api<NewCodeResult>("POST", "/auth/code/new", { device: devId(), nickname: name.trim().slice(0, 40) || undefined } satisfies NewCodeBody);
+    await rsSignIn(r.user);
     LS.set("clTok", r.token);
     LS.set("clUser", JSON.stringify(r.user || {}));
     LS.set("clCode", r.code);
@@ -1243,6 +1264,9 @@ $("acdel").onclick = async () => {
   try {
     await api<OkResult>("DELETE", "/me");
     clForget();
+    /* the progress here is nobody's again: it joins the next account signed in to */
+    LS.del("own");
+    LS.del("rsAt");
     void bpClear();
     paintAcct("Account deleted.");
   }

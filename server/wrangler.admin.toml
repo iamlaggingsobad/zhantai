@@ -28,7 +28,7 @@ namespace_id = "1005"
 simple = { limit = 60, period = 60 }
 
 [triggers]
-crons = ["17 3 * * *"]  # daily: wipe accounts deleted over 7 days ago (src/admin/api.ts › daily), help messages that are due
+crons = ["17 3 * * *"]  # daily: wipe accounts deleted over 7 days ago (src/admin/api.ts › daily), help messages that are due, progress reset over 30 days ago (src/reset.ts)
 
 [vars]
 # "on" lets the panel change things (reset codes, block, delete...). "off": read-only.

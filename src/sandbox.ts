@@ -235,10 +235,11 @@ interface Seed {
   ls: Record<string, string>;
 }
 
-/* localStorage that stays when the sandbox wipes or loads a state: the account, the sandbox itself, the preview strip,
+/* localStorage that stays when the sandbox wipes or loads a state: the account and the reset it is at (reset.ts), the
+   sandbox itself, the preview strip,
    this device's id, the theme and sounds, the books list cache, and your card's photo: it is only on this device (no
    account brings it back), so a preset must not wipe it and a seed must not carry it */
-const SBX_KEEP = /^(cl|sbx|pv|devId$|errSent$|theme$|sfx|gh|idPhoto$)/;
+const SBX_KEEP = /^(cl|sbx|rs|own$|pv|devId$|errSent$|theme$|sfx|gh|idPhoto$)/;
 const SBX_CODE = "LTW1.";
 
 function sbxKeys() {
@@ -393,12 +394,17 @@ async function sbxEnter(): Promise<boolean> {
       await uiConfirm("Couldn’t sync", "Some progress hasn’t reached your account yet. Go online, sync in Settings, then try again.", { note: true });
       return false;
     }
-    localStorage.setItem("sbxAcct", JSON.stringify({ clTok: LS.get("clTok", ""), clUser: LS.get("clUser", ""), clCode: LS.get("clCode", "") }));
+    localStorage.setItem("sbxAcct", JSON.stringify({ clTok: LS.get("clTok", ""), clUser: LS.get("clUser", ""), clCode: LS.get("clCode", ""), ...sbxReset() }));
     clForget();
   }
+  SBX_RESET.forEach(k => LS.del(k));
   localStorage.setItem("sbxOn", "1");
   return true;
 }
+
+/* which account this device's progress is from, and its reset (reset.ts): put aside with the session */
+const SBX_RESET = ["own", "rsAt"];
+const sbxReset = () => Object.fromEntries(SBX_RESET.map(k => [k, LS.get(k, "")]));
 
 /* the test account goes (deleted on the server, best effort) and this device forgets it */
 async function sbxDropTest() {
@@ -407,6 +413,7 @@ async function sbxDropTest() {
   }
   if (sbxLs("sbxTest")) {
     clForget();
+    SBX_RESET.forEach(k => LS.del(k));
     localStorage.removeItem("sbxTest");
   }
 }
@@ -424,13 +431,18 @@ async function sbxLeave() {
   }
   await sbxDropTest();
   await sbxWipe();
+  await rsCopyDrop();
+  [...SBX_RESET, "rsSay"].forEach(k => LS.del(k));
+  /* the account brings back only what other devices reported for each day: under a new id, that includes this one's own
+     days, which were just wiped */
+  LS.del("devId");
   /* everything the sandbox kept goes, but the unlock, the test flag and which sections were open */
   for (const k of Object.keys(localStorage).filter(x => /^sbx/.test(x) && !/^sbx(Key|T|Secs)$/.test(x))) {
     localStorage.removeItem(k);
   }
   if (acct) {
     clForget();
-    for (const k of ["clTok", "clUser", "clCode"]) {
+    for (const k of ["clTok", "clUser", "clCode", ...SBX_RESET]) {
       if (acct[k]) {
         localStorage.setItem(k, acct[k]);
       }
@@ -465,6 +477,7 @@ async function sbxLinkTest(raw: string) {
     clForget();
     throw new Error("that code is a real account’s, not a test account’s: not linked");
   }
+  await rsSignIn(r.user);
   LS.set("clTok", r.token);
   LS.set("clUser", JSON.stringify(r.user || {}));
   LS.set("clCode", fmtCode(raw));

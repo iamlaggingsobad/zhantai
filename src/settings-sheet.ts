@@ -6,7 +6,7 @@ const setSnap = () => {
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i)!;
-      if (!/^(cl|gh|lastEdit|nwd|devId|stamps|tips|gread)/.test(k)) {
+      if (!/^(cl|gh|rs|own$|lastEdit|nwd|devId|stamps|tips|gread)/.test(k)) {
         o.push(k + "=" + localStorage.getItem(k));
       }
     }
@@ -22,11 +22,11 @@ let setCloseT = 0;
    openSettings("sync") opens straight at a page; "new" is the list of changes on About and updates.
    A phone shows one page at a time. A computer shows the first page as a list with the page picked beside it, so there is
    no first page on its own: it starts on Study plan, and only a page inside a page has a way back. */
-type SetPage = "main" | "plan" | "py" | "card" | "acc" | "snd" | "sync" | "code" | "done" | "new" | "help" | "fb" | "guide" | "g1" | "g2" | "g3" | "g4" | "g5" | "g6" | "g7" | "g8" | "req";
+type SetPage = "main" | "plan" | "py" | "card" | "acc" | "snd" | "sync" | "code" | "done" | "reset" | "new" | "help" | "fb" | "guide" | "g1" | "g2" | "g3" | "g4" | "g5" | "g6" | "g7" | "g8" | "req";
 let setPg: SetPage = "main";
 const setWide = matchMedia("(min-width:1024px)");
 /** where a page's way back goes */
-const setUp = (pg: SetPage): SetPage => /^g\d$/.test(pg) ? "guide" : pg === "code" || pg === "done" ? "sync" : pg === "fb" ? fbFrom() : "main";
+const setUp = (pg: SetPage): SetPage => /^g\d$/.test(pg) ? "guide" : pg === "code" || pg === "done" || pg === "reset" ? "sync" : pg === "fb" ? fbFrom() : "main";
 /** the row on the first page that a page belongs to */
 const setRowOf = (pg: SetPage): string => pg === "fb" ? (fbHelp() ? "hm" : "fb") : setUp(pg) === "main" ? pg : setUp(pg);
 /** how far down the first page was left, on a phone: coming back lands there */
@@ -80,6 +80,10 @@ function setPage(pg: SetPage) {
   }
   if (pg === "sync" && typeof paintAcct === "function") {
     paintAcct();
+    void rsPaintRows();
+  }
+  if (pg === "reset") {
+    paintReset();
   }
   if (pg === "fb" && typeof paintFeedback === "function") {
     void paintFeedback();

@@ -608,7 +608,8 @@ test("codes: 20 characters with a check character that catches typos", () => {
 test("codes: a new account gets a code once; the code signs another device in to the same progress", async () => {
   const a = await newCodeAccount("Mei");
   assert.match(a.code, /^([0-9A-Z]{4}-){4}[0-9A-Z]{4}$/);
-  assert.deepEqual(a.user, { email: null, name: null, nickname: "Mei", code: true, google: false });
+  assert.match(a.user.id, /^[0-9a-f]{8}$/);
+  assert.deepEqual(a.user, { id: a.user.id, reset: 0, email: null, name: null, nickname: "Mei", code: true, google: false });
   const stored = env.DB.db.prepare("SELECT * FROM users WHERE nickname = 'Mei'").get();
   assert.ok(!JSON.stringify(stored).includes(a.code.replace(/-/g, "")), "the code itself is never stored");
 
@@ -618,6 +619,7 @@ test("codes: a new account gets a code once; the code signs another device in to
   const b = await codeIn(typed);
   assert.equal(b.status, 200, JSON.stringify(b.body));
   assert.equal(b.body.user.nickname, "Mei");
+  assert.equal(b.body.user.id, a.user.id, "the device can tell it is the same account");
   assert.equal((await pullAll(b.body.token, "device-bbbb")).cards[0].rec.s, 3, "the second device sees the first one's progress");
 });
 

@@ -83,6 +83,8 @@ export interface PushBody {
   app?: string;
   /** the build as the app shows it, e.g. v1.12.0-next.7+abc1234 (tells Next and previews from live; older apps leave it out) */
   build?: string;
+  /** the reset of the account this device knows, 0: none (apps from before resets leave it out) */
+  reset?: number;
   cards?: SyncCard[];
   notes?: SyncNote[];
   days?: SyncDay[];
@@ -91,6 +93,9 @@ export interface PushBody {
 }
 
 export interface PushResult {
+  /** when the account's progress was last reset, 0: never. Later than the one sent: what was pushed counts as old
+      progress, and this device starts over (older servers leave it out) */
+  reset?: number;
   stored: number;
   /** how far the device clock was behind the server's (negative: ahead), 0 when close enough */
   skew: number;
@@ -111,6 +116,8 @@ export interface PulledDay {
 
 export interface PullResult {
   now: number;
+  /** as in PushResult; earlier than the one sent: the reset was undone */
+  reset?: number;
   cards: SyncCard[];
   /** set when there are more cards: call again with after=next */
   next: string | null;
@@ -195,6 +202,10 @@ export interface SignInBody {
 }
 
 export interface AccountUser {
+  /** the same on every device, so one can tell that it is the same account again (older servers leave it out) */
+  id?: string;
+  /** when its progress was last reset (server time, 0: never), as it was when this was sent */
+  reset?: number;
   email: string | null;
   name: string | null;
   /** chosen when a sync code was made (older servers leave it out) */
@@ -244,6 +255,20 @@ export interface LinkGoogleBody {
 
 export interface MeResult {
   user: AccountUser;
+}
+
+/** POST /me/reset: all progress starts over; back: undoes the last reset */
+export interface ResetBody {
+  /** the reset this device knows (0: none). If the account has another by now, nothing changes */
+  from: number;
+  back?: boolean;
+  /** with back: the day of that reset where this device is, e.g. 2026-12-30 */
+  day?: string;
+}
+
+export interface ResetResult {
+  /** the account's reset now */
+  reset: number;
 }
 
 export interface OkResult {

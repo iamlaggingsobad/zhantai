@@ -447,6 +447,37 @@ ol.gd-tn li:first-child{border-top:0}
 #set .hm-q{align-self:flex-start;min-height:44px;margin-top:var(--sp-2);padding:0;font:700 var(--fs-sm)/1.3 var(--sans);font-size-adjust:.52;text-align:left;text-decoration:underline;text-underline-offset:3px}
 #set .syc .hm-q{align-self:center;margin-top:0}
 @media (max-width:380px){.hm-t label{padding:var(--sp-2)}}
+/* Reset all progress (reset.ts): what goes with its numbers, what stays, and the button held until it fills */
+#sp-reset #rsa{display:flex;flex-direction:column;gap:var(--sp-3)}
+#sp-reset #rsa>.sp-gh{margin-bottom:calc(-1*var(--sp-1))}
+#set .rs-l{padding:0}
+.rs-r{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);min-height:44px;padding:var(--sp-2) var(--sp-3);font:400 var(--fs-md)/1.3 var(--sans);font-size-adjust:.52}
+.rs-r+.rs-r{border-top:1px solid var(--rule)}
+.rs-r b{flex:none;font-weight:700;font-variant-numeric:tabular-nums}
+#set :is(.rs-s,.rs-c) p{margin:0;font:400 var(--fs-md)/1.5 var(--sans);font-size-adjust:.52;color:var(--ink)}
+#set .rs-c .hm-n{padding:0;background:none;font-size:var(--fs-sm);line-height:1.45}
+.rs-c .hm-n b{font-size:var(--fs-md)}
+.rs-c .ob{margin-top:var(--sp-3)}
+.rs-h{position:relative;isolation:isolate;overflow:hidden;width:100%;height:auto;min-height:52px;border-radius:var(--r-pill);background:var(--seal);color:var(--on-dk);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+/* the fill takes as long as the hold (RS_HOLD), and goes back at once when it's let go */
+.rs-h i{position:absolute;inset:0;z-index:-1;background:rgba(0,0,0,.32);transform:scaleX(0);transform-origin:0 50%;transition:transform .2s var(--ease)}
+.rs-h.on i{transform:scaleX(1);transition:transform 1.5s linear}
+:root[data-theme="dark"] .rs-h i{background:rgba(255,255,255,.42)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .rs-h i{background:rgba(255,255,255,.42)}}
+/* less motion: in three steps, so it still shows how long */
+.rm .rs-h.on i{transition:transform 1.5s steps(3)!important}
+.rs-h[disabled]{background:var(--rule);color:var(--mut);filter:none}
+#set .rs-h:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.rs-n{margin:0;text-align:center;font:400 var(--fs-sm)/1.45 var(--sans);font-size-adjust:.52;color:var(--mut);text-wrap:balance}
+.rs-w ol{margin:0;padding:0;list-style:none}
+.rs-w li{display:flex;align-items:center;gap:var(--sp-3);min-height:44px;margin:0;font:400 var(--fs-md)/1.3 var(--sans);font-size-adjust:.52;color:var(--mut)}
+.rs-w li .i{color:var(--empty)}
+.rs-w li.now{color:var(--ink);font-weight:700}
+.rs-w li.now .i{color:var(--ln-tx)}
+.rs-w li.did{color:var(--ink)}
+.rs-w li.did .i{color:var(--logo)}
+#rsok .btn{width:100%}
+@media (min-width:1024px){.rs-h{max-width:600px}}
 /* the guide's install chapter: one card per device, this device's first; Show me rings the real buttons */
 .gd-ins{display:flex;flex-direction:column;gap:12px}
 .gd-dv h3{display:flex;align-items:center;gap:8px;margin:0;padding:12px 14px 0;font-size:14px;color:var(--mut)}

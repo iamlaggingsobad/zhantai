@@ -120,8 +120,9 @@ export interface UserRow {
   code_hash: string | null;
   blocked_at: number | null;
   deleted_at: number | null;
+  reset_at: number;
 }
-export const USER_COLS = "id, google_sub, email, name, nickname, code_hash, blocked_at, deleted_at";
+export const USER_COLS = "id, google_sub, email, name, nickname, code_hash, blocked_at, deleted_at, reset_at";
 
 /** Refuses an account the admin blocked or deleted (src/admin/). */
 export function allowed(u: Pick<UserRow, "blocked_at" | "deleted_at">): void {
@@ -132,8 +133,9 @@ export function allowed(u: Pick<UserRow, "blocked_at" | "deleted_at">): void {
 /** An account made with a sync code has the placeholder google_sub "code:<id>" until Google is linked (0005_sync_codes.sql). */
 export const hasGoogle = (u: Pick<UserRow, "google_sub">): boolean => !u.google_sub.startsWith("code:");
 
-/** What the app is told about the account: never the code's hash, never Google's id. */
-export const userOut = (u: UserRow): AccountUser => ({ email: u.email, name: u.name, nickname: u.nickname, code: !!u.code_hash, google: hasGoogle(u) });
+/** What the app is told about the account: never the code's hash, never Google's id. id: enough of ours for a device to
+    see that it is the same account again; it opens nothing, only a session does. */
+export const userOut = (u: UserRow): AccountUser => ({ id: u.id.slice(0, 8), reset: u.reset_at, email: u.email, name: u.name, nickname: u.nickname, code: !!u.code_hash, google: hasGoogle(u) });
 
 /** A new session for the user: the token goes to the device, only its hash is stored. via: "google" or "code". */
 export async function newSession(env: Env, userId: string, dev: string, via: "google" | "code"): Promise<string> {

@@ -150,6 +150,8 @@ addEventListener("unhandledrejection", e => {
 async function boot() {
   const slow = setTimeout(ready, 5000);
   try {
+    /* a reset the app was closed in the middle of */
+    await rsResume();
     let n = 0;
     try {
       n = (await dbAll("decks")).length;
@@ -170,6 +172,7 @@ async function boot() {
   }
   clearTimeout(slow);
   ready();
+  await rsStart();
 }
 
 /* ---------- first run: the lines it offers (its steps are further down; its questions and first ride in setup.ts) ---------- */

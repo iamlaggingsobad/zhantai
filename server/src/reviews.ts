@@ -14,6 +14,7 @@
 import type { ReviewsResult, SyncReview } from "../../shared/api";
 import { Env, HttpError, device, int, json, obj, str } from "./http";
 import { checkApp } from "./app-version";
+import { knownReset } from "./reset";
 
 const ID_RE = /^[A-Za-z0-9_-]{8,40}$/;
 export const MODE_RE = /^(c|(s:)?[hpe]{1,3})$/;
@@ -28,15 +29,17 @@ const optNum = (v: unknown, what: string, max: number): number | null => {
   return v;
 };
 
-/** The statements that store pushed reviews (checked first: one bad row refuses the whole push, before anything is written). */
-export function reviewStatements(db: D1Database, raw: unknown[], userId: string, dev: string, now: number, fix: (t: number) => number): D1PreparedStatement[] {
+/** The statements that store pushed reviews (checked first: one bad row refuses the whole push, before anything is written).
+    at: the time the rows are stored under, which side of a reset they count on (rowTimes in reset.ts); hidden: rows stored
+    up to then are reset, so an answer sent again (a restored backup) counts again. */
+export function reviewStatements(db: D1Database, raw: unknown[], userId: string, dev: string, now: number, at: number, hidden: number, fix: (t: number) => number): D1PreparedStatement[] {
   const sql = db.prepare(
     `INSERT INTO reviews (user_id, id, device, deck, mode, card, t, g, v, ms, el, s0, d0, s1, d1, iv, x, updated_at)
        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)
      ON CONFLICT (user_id, id) DO UPDATE
        SET g = excluded.g, v = excluded.v, ms = excluded.ms, el = excluded.el, s0 = excluded.s0, d0 = excluded.d0,
            s1 = excluded.s1, d1 = excluded.d1, iv = excluded.iv, x = excluded.x, updated_at = excluded.updated_at
-       WHERE excluded.v > reviews.v`,
+       WHERE excluded.v > reviews.v OR reviews.updated_at <= ?19`,
   );
   return raw.map((x) => {
     const r = obj<SyncReview>(x, "review");
@@ -66,7 +69,8 @@ export function reviewStatements(db: D1Database, raw: unknown[], userId: string,
       optNum(r.D, "difficulty", 10),
       int(r.iv, "interval", 0, 36500),
       xv,
-      now,
+      at,
+      hidden,
     );
   });
 }
@@ -97,7 +101,10 @@ export async function pullReviews(url: URL, env: Env, userId: string): Promise<R
   checkApp(url.searchParams.get("app"), env);
   const now = Date.now();
   const dev = device(url.searchParams.get("device"));
-  const since = int(Number(url.searchParams.get("since") ?? "0"), "since");
+  const asked = int(Number(url.searchParams.get("since") ?? "0"), "since");
+  const at = (await env.DB.prepare("SELECT reset_at FROM users WHERE id = ?").bind(userId).first<{ reset_at: number }>())?.reset_at ?? 0;
+  knownReset(url.searchParams.get("reset"), at);
+  const since = Math.max(asked, at);
   const afterRaw = url.searchParams.get("after");
   let a: [number, string] = [0, ""];
   if (afterRaw) {
@@ -115,7 +122,7 @@ export async function pullReviews(url: URL, env: Env, userId: string): Promise<R
        WHERE user_id = ?1 AND updated_at > ?2 AND (?3 = 0 OR device <> ?4) AND (updated_at, id) > (?5, ?6)
        ORDER BY updated_at, id LIMIT ?7`,
     )
-      .bind(userId, since, since, dev, a[0], a[1], PAGE + 1)
+      .bind(userId, since, asked, dev, a[0], a[1], PAGE + 1)
       .all<ReviewRow>()
   ).results;
   const more = rows.length > PAGE;

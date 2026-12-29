@@ -148,6 +148,13 @@ from the sign-in and sync code pages. No sign-in, same origins as feedback. `src
 - The admin panel's daily cron (`helpDaily`) deletes pictures within 7 days of "done" and 30 days of their coming, and the
   whole message within 90 days. D1 Time Travel can still bring rows back for 7 days.
 
+### Reset all progress
+
+`POST /me/reset` (`src/reset.ts`, `migrations/0013_reset.sql`) writes one row, whatever the account holds: `users.reset_at`.
+Progress stored up to then no longer counts in pushes and pulls; `back` undoes it for 30 days (`RESET_DAYS`), then the admin
+Worker's daily job deletes it, at most 10,000 rows a day. `RESET_NEXT = "test"` in `wrangler.toml` lets only Sandbox test
+accounts reset on Next while the live API doesn't know resets.
+
 ### Storage limit
 
 Each account may store up to 25 million characters (`USAGE_CAP` in `src/sync.ts`; all six books in every mode take

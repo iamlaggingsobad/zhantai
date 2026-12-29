@@ -10,6 +10,7 @@
      DELETE /me              delete my account and all my data
      POST   /me/code         a new sync code (the old one stops working)
      DELETE /me/code         remove the sync code (only with Google linked)
+     POST   /me/reset        reset all progress, or undo that (see reset.ts)
      POST   /me/google       link a Google account to a sync code account
      POST   /sync/push       send this device's changes
      GET    /sync/pull       get changes made elsewhere
@@ -37,6 +38,7 @@ import { sendFeedback } from "./feedback";
 import { helpRoom, sendHelp, sendHelpPic } from "./help";
 import { Env, HttpError, clientIp, corsHeaders, ipNet, json, rateLimit, withHeaders } from "./http";
 import { pullReviews } from "./reviews";
+import { resetProgress } from "./reset";
 import { pull, push } from "./sync";
 import { weather } from "./weather";
 
@@ -91,6 +93,8 @@ async function route(req: Request, env: Env): Promise<Response> {
       return removeCode(env, await signedIn(req, env));
     case "POST /me/google":
       return linkGoogle(req, env, await signedIn(req, env));
+    case "POST /me/reset":
+      return resetProgress(req, env, (await signedIn(req, env)).userId);
     case "POST /auth/logout":
       return signOut(env, await signedIn(req, env));
     case "GET /me":

@@ -54,6 +54,8 @@ hashed, deleted the next day).
   from your Google account.
 - **Who can see it**: only you, through your own sign-in (and the app's maker, for a request for full access you sent). It isn't sold, shared or used for ads, and there are no
   analytics or tracking scripts.
+- **Starting over**: Settings › Sync and backup › **Reset all progress** hides your old progress on the server and keeps it
+  for 30 days, so you can put it back; within a few days after that it is deleted. Each of your devices also keeps its own copy for those 30 days.
 - **Deleting it**: Settings › Sync and save files › **Delete account** removes your account and everything stored
   for it on the server straight away. Progress on your devices is left alone.
 

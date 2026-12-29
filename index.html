@@ -188,6 +188,10 @@
         <div class="dact"><button class="lnk" id="acout" type="button">Sign out</button><button class="lnk dng" id="acdel" type="button">Delete account</button></div></section></div>
       <div class="pv" id="acs" aria-live="polite"></div>
     </div>
+    <h3 class="sp-gh">Start over</h3>
+    <section class="sg">
+      <button class="snr hid" type="button" id="rsback"><span class="zi" lang="zh-TW" aria-hidden="true">回</span><span class="snr-t"><b>Put your progress back</b><small id="rsbs"></small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <button class="snr" type="button" id="rsrow"><span class="zi" lang="zh-TW" aria-hidden="true">零</span><span class="snr-t"><b>Reset all progress</b><small>Every line back to its first station</small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button></section>
     <h3 class="sp-gh">Backup file</h3>
     <section class="sg sgp">
       <p class="fh"><small id="bkh"></small></p>
@@ -195,6 +199,21 @@
       <div class="bk-st" id="bks" aria-live="polite"></div>
       <input type="file" id="imf" accept=".json" class="hid">
       <div class="dact"><button class="lnk" id="mrg" type="button">Merge duplicate books</button></div></section>
+    </div>
+    <div class="spg hid" id="sp-reset" data-t="Reset all progress">
+    <div id="rsa">
+    <h3 class="sp-gh">Goes back to zero</h3>
+    <section class="sg rs-l" id="rsgo"></section>
+    <h3 class="sp-gh">Stays</h3>
+    <section class="sg sgp rs-s"><p>Notes on words, your name, picture and signature, books and downloads, settings, and <span id="rsst">your account and books access</span>.</p></section>
+    <section class="sg sgp rs-c"><p class="hm-n"><svg class="i" aria-hidden="true"><use href="#i-undo"/></svg><span><b>You can change your mind for 30&nbsp;days</b><span id="rscp"></span></span></p>
+      <button class="ob wide" type="button" id="rsfile"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Save a file too</button></section>
+    <p class="hm-n hm-x hid" id="rsx" role="alert"><svg class="i" aria-hidden="true"><use id="rsxi" href="#i-info"/></svg><span><b id="rsxt"></b><span id="rsxp"></span></span></p>
+    <button class="btn rs-h" type="button" id="rshold"><i aria-hidden="true"></i><span id="rshl">Hold to reset</span></button>
+    <p class="rs-n" id="rsn"></p>
+    </div>
+    <section class="sg sgp rs-w hid" id="rsw" aria-live="polite"><h3 class="sy-h" id="rswt">Resetting</h3><ol id="rswl"></ol></section>
+    <section class="sg sgp hm-o hid" id="rsok"><span class="hm-ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><h3 id="rsokt" tabindex="-1"></h3><p id="rsokp"></p><button class="btn" id="rshome" type="button">Go to Home</button><button class="btn alt" id="rsundo" type="button">Put it back</button></section>
     </div>
     <div class="spg hid" id="sp-code" data-t="Use a sync code">
     <form class="syc" id="scf" autocomplete="off"><span class="syc-z" aria-hidden="true">碼</span><h3 class="sy-h">Enter your code</h3>
@@ -683,6 +702,7 @@
 <script src="js/save-file.js"></script>
 <script src="js/deck-install.js"></script>
 <script src="js/cloud.js"></script>
+<script src="js/reset.js"></script>
 <script src="js/book-pages.js"></script>
 <script src="js/lesson.js"></script>
 <script src="js/book-audio.js"></script>
