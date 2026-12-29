@@ -948,9 +948,11 @@ function visH() {
   const bh = box.clientHeight || 400;
   const pan = $("tpan");
   if (trlDock() && (trlO || !pan.classList.contains("hid"))) {
-    // Your lines at the height it opens to, which it may still be sliding to
+    // Your lines at the stop it is at, which it may still be sliding to; pulled right up it only covers more of the whole
+    // map, which stays the size it has at one row (a line picked there still fits above it)
+    const stop = tm.foc >= 0 ? trlO : Math.min(trlO, 1);
     // and a panel still sliding in: where it will stand, not where it is this frame
-    const top = pan.classList.contains("hid") ? innerHeight - trlTabs() - trlTall() : pan.getBoundingClientRect().top - new DOMMatrix(getComputedStyle(pan).transform).m42;
+    const top = pan.classList.contains("hid") ? innerHeight - trlTabs() - trlTall(stop) : pan.getBoundingClientRect().top - new DOMMatrix(getComputedStyle(pan).transform).m42;
     const t = top - box.getBoundingClientRect().top;
     if (t > 120 && t < bh) {
       return t;
@@ -2384,7 +2386,7 @@ function tripBack() {
 let backAt: MMView | null = null;
 {
   const ro = new ResizeObserver(() => requestAnimationFrame(() => {
-    if (!backAt || !trlDock() || !trlO || mvTo || tm.foc >= 0 || tm.selLine >= 0 || !$("tmap").clientWidth || !sameView(tm.view, backAt)) {
+    if (!backAt || !trlDock() || trlO !== 1 || mvTo || tm.foc >= 0 || tm.selLine >= 0 || !$("tmap").clientWidth || !sameView(tm.view, backAt)) {
       return;
     }
     const v = wholeView();
@@ -2716,38 +2718,63 @@ function paintFreeLine() {
   $("imfrs").textContent = "A deck you import rides the " + ALL_LINES[nx].en + " next. The Taipei Metro books keep their own lines.";
 }
 
-/* your lines on a phone with a map (Trip A): a bar docked over the tabs, the map filling the screen above it. Tap it
-   (or pull it up) to open it into a sheet over the map; it stays as you left it while the app is open. On a computer
-   the list sits beside the map, always open */
-let trlO = false;
+/* your lines on a phone with a map (Trip A): a bar docked over the tabs, the map filling the screen above it. Three stops
+   (filbert, 2026-12-30): shut (0), one row (1: what a tap or a short pull opens, so the map keeps most of the screen) and
+   pulled right up (2); it stays as you left it while the app is open. On a computer the list sits beside the map, always
+   open */
+let trlO = 0;
 const trlDock = () => $("trw").classList.contains("dock") && !matchMedia("(min-width:1024px)").matches;
 function trlSync() {
-  const open = !trlDock() || trlO;
+  const open = !trlDock() || trlO > 0;
   $("trl").classList.toggle("open", open);
+  $("trl").classList.toggle("one", trlDock() && trlO === 1);
   $("trltg").setAttribute("aria-expanded", String(open));
-  // the grip: a down arrow while open (pull down to shut), an up arrow while shut
+  // the grip: an up arrow while shut, straight at one row (it goes both ways), a down arrow pulled right up
   $("trlgr").classList.remove("live");
-  $("trlgr").style.setProperty("--b", open ? "1" : "-1");
+  $("trlgr").style.setProperty("--b", String(trlDock() ? trlO - 1 : 1));
   // shut, its rows can't be reached with Tab or a screen reader
   $("trlb").inert = !open;
   trlFit();
+  trlOne();
 }
-function trlSet(open: boolean) {
-  trlO = open;
+function trlSet(stop: number) {
+  const was = trlO;
+  // the whole map, not moved since: it is fitted again to what shows of it now
+  const whole = !!tm.view.w && sameView(mvTo ?? tm.view, wholeView());
+  trlO = stop;
   trlSync();
-  // more of the map shows, or less: the line opened fits in it again
   if (tm.foc >= 0 && tm.auto) {
-    moveTo(fitLine(tm.foc));
-  } else if (!open && tm.view.w && !mvTo) {
+    // the line opened fits what shows; pulled right up, it is left as it was
+    if (stop < 2) {
+      moveTo(fitLine(tm.foc));
+    }
+  } else if (whole) {
+    moveTo(wholeView());
+  } else if (stop < was && tm.view.w && !mvTo) {
     clampView();
     drawMap();
   }
 }
 const trlTabs = () => parseFloat(getComputedStyle($("trip")).getPropertyValue("--tabh")) || 64;
-/** how tall Your lines opens on a phone */
-function trlTall() {
+/** the row that shows at the one-row stop: the open one, else the one you ride */
+const trlRow = () => lineRows().find(r => r.classList.contains("open")) ?? ridden() ?? lineRows()[0];
+/** how tall Your lines is at a stop on a phone: pulled right up (2), or the bar, the column names and one row (1) */
+function trlTall(stop: number) {
   const mt = parseFloat(getComputedStyle($("trip")).getPropertyValue("--mt")) || 180;
-  return Math.max(62, Math.min(62 + $("trlb").scrollHeight, Math.min(innerHeight * .56, innerHeight - mt - trlTabs() - 24)));
+  const all = Math.max(62, Math.min(62 + $("trlb").scrollHeight, Math.min(innerHeight * .56, innerHeight - mt - trlTabs() - 24)));
+  const r = stop === 1 ? trlRow() : undefined;
+  // 4: the borders of the sheet and the board, and a hair under the row
+  return r?.offsetHeight ? Math.min(all, 62 + $("trlb").querySelector<HTMLElement>(".lb-cc")!.offsetHeight + r.offsetHeight + 4) : all;
+}
+/** at one row: the sheet takes that row's height, and the list brings it up under the column names */
+function trlOne() {
+  const box = $("trlb");
+  const r = trlRow();
+  if (!trlDock() || trlO !== 1 || !r?.offsetHeight) {
+    return;
+  }
+  $("trw").style.setProperty("--trl1", trlTall(1) + "px");
+  box.scrollTop += r.getBoundingClientRect().top - box.getBoundingClientRect().top - box.querySelector<HTMLElement>(".lb-cc")!.offsetHeight;
 }
 /* the map's top and the tab bar's height, so the map fills what's between them */
 function trlFit() {
@@ -2767,16 +2794,16 @@ function trlFit() {
     if (pulled) {
       pulled = false;
     } else if (trlDock()) {
-      trlSet(!trlO);
+      trlSet(trlO ? 0 : 1);
     }
   };
   $("trltg").onclick = tap;
   $("trlgr").onclick = tap;
-  /* pull the bar up to open it, down to shut it: like a sheet's top bar, the sheet follows the finger, and letting go
-     past 60px (or after a quick flick) settles it open or shut; a shorter pull springs back */
+  /* pull the bar up or down: like a sheet's top bar, the sheet follows the finger, and letting go settles it on the nearest
+     stop, or the next one that way after a quick flick or a pull past 60px; a shorter pull springs back */
   const h = document.querySelector<HTMLElement>(".trl-h")!;
   const trl = $("trl");
-  let y0 = -1, id = -1, h0 = 0, hi = 0, dy = 0, t0 = 0, moved = false;
+  let y0 = -1, id = -1, h0 = 0, one = 0, hi = 0, dy = 0, t0 = 0, moved = false;
   h.addEventListener("pointerdown", e => {
     if (!trlDock() || e.button > 0) {
       y0 = -1;
@@ -2801,14 +2828,15 @@ function trlFit() {
       moved = true;
       h.setPointerCapture(id);
       h0 = trl.getBoundingClientRect().height;
-      hi = trlTall();
+      one = trlTall(1);
+      hi = trlTall(2);
       trl.style.transition = "none";
       $("trlgr").classList.add("live");
     }
     const ht = Math.max(62, Math.min(hi, h0 - dy));
     trl.style.maxHeight = Math.round(ht) + "px";
-    // up arrow shut, straight halfway, down arrow open
-    $("trlgr").style.setProperty("--b", (2 * (ht - 62) / Math.max(1, hi - 62) - 1).toFixed(3));
+    // up arrow shut, straight at one row, down arrow pulled right up
+    $("trlgr").style.setProperty("--b", (ht < one ? (ht - one) / Math.max(1, one - 62) : (ht - one) / Math.max(1, hi - one)).toFixed(3));
   });
   const end = (e: PointerEvent) => {
     if (y0 < 0 || e.pointerId !== id) {
@@ -2819,13 +2847,23 @@ function trlFit() {
       return;
     }
     const v = dy / Math.max(1, performance.now() - t0);
-    const open = e.type === "pointerup" && (Math.abs(dy) > 60 || (Math.abs(dy) > 24 && Math.abs(v) > .6)) ? dy < 0 : trlO;
+    const at = [62, one, hi];
+    let stop = trlO;
+    if (e.type === "pointerup" && Math.abs(dy) > 24) {
+      const next = Math.max(0, Math.min(2, trlO + (dy < 0 ? 1 : -1)));
+      const near = at.reduce((b, y, i) => Math.abs(y - (h0 - dy)) < Math.abs(at[b] - (h0 - dy)) ? i : b, 0);
+      if (Math.abs(v) > .6) {
+        stop = next;
+      } else {
+        stop = near === trlO && Math.abs(dy) > 60 ? next : near;
+      }
+    }
     pulled = true;
     setTimeout(() => pulled = false, 400);
     /* settle from where the finger left it: the open height is set for the slide, then handed back to the sheet's own */
     trl.style.transition = "max-height .22s var(--ease)";
-    trl.style.maxHeight = (open ? hi : 62) + "px";
-    trlSet(open);
+    trlSet(stop);
+    trl.style.maxHeight = at[stop] + "px";
     setTimeout(() => {
       trl.style.transition = "";
       trl.style.maxHeight = "";
@@ -2833,6 +2871,13 @@ function trlFit() {
   };
   h.addEventListener("pointerup", end);
   h.addEventListener("pointercancel", end);
+  // the list could not scroll that far while the sheet was still taller
+  trl.addEventListener("transitionend", e => {
+    if (e.target === trl && e.propertyName === "max-height") {
+      trlOne();
+    }
+  });
+  new ResizeObserver(() => requestAnimationFrame(trlOne)).observe($("decks"));
   addEventListener("resize", trlSync);
 }
 

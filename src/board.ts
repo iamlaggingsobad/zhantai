@@ -106,7 +106,9 @@ function openRow(to: HTMLElement | null, slide = true) {
      scrolls to it, only when it has to */
   const box = $("trlb");
   const over = to ? to.getBoundingClientRect().bottom - (trlDock() ? box.getBoundingClientRect().bottom : innerHeight) + 8 : 0;
-  if (over > 0 && trlDock()) {
+  if (trlDock() && trlO === 1) {
+    trlOne();
+  } else if (over > 0 && trlDock()) {
     box.scrollTop += over;
   }
   const ease = "cubic-bezier(.2,.75,.2,1)";
@@ -153,7 +155,7 @@ async function lineBack() {
     return;
   }
   if (trlDock() && !trlO) {
-    trlSet(true);
+    trlSet(1);
   }
   r.scrollIntoView({ block: "nearest" });
   focusLine(from.li);

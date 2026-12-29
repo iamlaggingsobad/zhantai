@@ -540,6 +540,12 @@
   .trw.dock .tmap{width:calc(100% + 32px);height:calc(100dvh - var(--mt,180px) - var(--tabh,64px) - 62px);min-height:240px;margin:-12px -16px 0;border:0;border-radius:0}
   .trw.dock .trl{position:fixed;z-index:15;left:0;right:0;bottom:var(--tabh,64px);display:flex;flex-direction:column;max-height:62px;background:var(--paper);border-top:1px solid var(--rule);border-radius:16px 16px 0 0;box-shadow:0 -10px 30px -12px rgba(0,0,0,.35);transition:max-height .28s cubic-bezier(.2,.8,.2,1)}
   .trw.dock .trl.open{max-height:max(62px,min(56dvh,calc(100dvh - var(--mt,180px) - var(--tabh,64px) - 24px)))}
+  /* one row: its height from trip.ts, with the column names kept over the list */
+  .trw.dock .trl.open.one{max-height:var(--trl1,250px)}
+  .trw.dock .lb{overflow:clip}
+  .trw.dock .lb-cc{position:sticky;top:0;z-index:2;box-shadow:0 -8px 0 var(--paper)}
+  /* the zoom buttons stay above it */
+  .trw.dock:has(.trl.one) .mm-ctl{bottom:calc(var(--trl1,250px) - 52px)}
   .trw.dock .trl .grip{display:block;z-index:1}
   .trw.dock .trl-h{flex:none;height:62px;margin:0;padding:8px 10px 0 16px;touch-action:none}
   .trw.dock .trl-tg{cursor:pointer}

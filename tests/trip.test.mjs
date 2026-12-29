@@ -1213,6 +1213,47 @@ test("on a phone, a line opened in Your lines shows whole on the map above the s
   await context.close();
 });
 
+test("Your lines on a phone, three stops: a tap opens one row and the map keeps most of the screen; pulled right up it covers more, pulled down it goes back a stop", async () => {
+  const { page, context, errors } = await threeBooks({ device: "android" });
+  /* threeBooks opens it: one row */
+  const at = () => page.evaluate(() => {
+    const t = $("trl").getBoundingClientRect();
+    const r = trlRow().getBoundingClientRect();
+    return { stop: trlO, h: Math.round(t.height), grip: +$("trlgr").style.getPropertyValue("--b"), rowIn: r.bottom <= $("trlb").getBoundingClientRect().bottom + 1, see: visH(), w: Math.round(tm.view.w) };
+  });
+  const pull = async (dy) => {
+    const b = await page.locator(".trl-h").boundingBox();
+    await page.mouse.move(b.x + 60, b.y + 30);
+    await page.mouse.down();
+    await page.mouse.move(b.x + 60, b.y + 30 + dy, { steps: 40 });
+    await page.waitForTimeout(200);
+    await page.mouse.up();
+    await page.waitForTimeout(450);
+    await mapStill(page);
+  };
+  await page.evaluate(() => moveTo(wholeView()));
+  await mapStill(page);
+  const one = await at();
+  assert.deepEqual([one.stop, one.grip, one.rowIn], [1, 0, true], JSON.stringify(one));
+  await pull(-250);
+  const full = await at();
+  assert.deepEqual([full.stop, full.grip], [2, 1], JSON.stringify(full));
+  assert.ok(full.h > one.h + 100, "pulled right up: " + full.h + " over " + one.h);
+  assert.equal(full.w, one.w, "the whole map keeps its size under it");
+  await pull(150);
+  assert.equal((await at()).stop, 1, "down one stop");
+  /* another row opened: it is the one that shows */
+  await page.tap('#decks .deck[data-id="b3"] .lb-r');
+  await page.waitForTimeout(450);
+  await mapStill(page);
+  const b3 = await at();
+  assert.deepEqual([b3.stop, b3.rowIn, await openRows(page)], [1, true, ["b3"]], JSON.stringify(b3));
+  await pull(150);
+  assert.deepEqual([(await at()).stop, (await at()).h], [0, 62], "shut");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("the map's own moves: one curve of 500 to 800 ms, a new pick carries on from where it is, nothing drawn blurred or past its picture; Reduce motion jumps", async () => {
   for (const device of ["android", "desktop"]) {
     const { page, context, errors } = await threeBooks({ device });
