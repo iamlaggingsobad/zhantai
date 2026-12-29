@@ -221,7 +221,8 @@ scripts/          build.mjs: builds the site into dist/ (`npm run build`)
                   dom-ids.mjs: makes src/dom-ids.d.ts from index.html
                   docs.mjs: before a push, warns which docs the changes probably need
                   deck-index.mjs: makes decks/index.json, the list of books the app shows (`npm run deck-index`)
-                  deck-meta.mjs: makes data/deck-meta.json from the books in decks/
+                  deck-meta.mjs: makes data/deck-meta.json from the books in decks/; deck-readings.json: the example
+                  sentences' wrong readings it corrects
                   fetch-fonts.mjs: downloads the fonts from Google Fonts into fonts/
 tests/            the app's tests (see the table below); helpers/, fixtures/ (a small deck), screenshots/ (CI's)
 .github/          CI: typecheck, tests, Next API, preview of dist/ on Cloudflare smoke-tested on phones; a release goes

@@ -306,6 +306,16 @@ function altForms(t: string | undefined) {
   return [...out].filter(x => x.trim());
 }
 
+/* second readings the book gives and the deck leaves out, by the card's key (那 "then" has only nà) */
+const ALSO_P: Record<string, string> = {
+  "這|zhè|this": "zhèi",
+  "哪|nǎ|which": "něi",
+  "哪國|nǎ guó|Which country?": "něi guó",
+  "那|nà|that": "nèi",
+  "那邊|nà bian|over there, yonder": "nèi biān",
+};
+const readings = (c: Card): string[] => [...altForms(c.p), ...(Object.hasOwn(ALSO_P, kk(c)) ? [ALSO_P[kk(c)]] : [])];
+
 function gradeField(f: string, v: string, c: Card): Res {
   v = String(v || "").normalize("NFC");
   if (f === "h") {
@@ -315,7 +325,7 @@ function gradeField(f: string, v: string, c: Card): Res {
   }
   if (f === "p" && ZYRE.test(v)) {
     let best: Res = "bad";
-    for (const a of altForms(c.p)) {
+    for (const a of readings(c)) {
       const g = zyGrade(v, a);
       if (g === "ok") {
         return g;
@@ -328,7 +338,7 @@ function gradeField(f: string, v: string, c: Card): Res {
   }
   if (f === "p") {
     let best: Res = "bad";
-    for (const a of altForms(c.p)) {
+    for (const a of readings(c)) {
       const g = pyGrade(v, a, c.h);
       if (g === "ok") {
         return g;

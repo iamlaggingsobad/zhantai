@@ -306,7 +306,7 @@ test("numbers are back in the example sentences' pinyin, on a book already corre
   for (const xp of [raw, raw.replace("1 1 shì", "101 shì")]) {
     await seed(page, { cards: [{ ...tower, xp }, ...cards.slice(0, 5)] });
     await upgraded(page);
-    assert.equal((await deckCard(page, "台北101")).xp, "tái běi 101 shì tái wān zuì gāo de jiàn zhù ， cóng 2004 nián dào 2010 nián céng shì shì jiè dì yì gāo lóu 。");
+    assert.equal((await deckCard(page, "台北101")).xp, "tái běi 101 shì tái wān zuì gāo de jiàn zhú ， cóng 2004 nián dào 2010 nián céng shì shì jiè dì yì gāo lóu 。");
   }
   const bad = await page.evaluate((all) => all.flatMap(([, p]) => {
     const c = { h: "", p, e: "" };
@@ -314,5 +314,22 @@ test("numbers are back in the example sentences' pinyin, on a book already corre
     return gradeField("p", p, c) === "ok" && gradeField("p", p.replace(/ /g, " ").replace(/ ，/g, ","), c) === "ok" && gradeField("p", plain, c) !== "ok" ? [] : [p];
   }), long);
   assert.deepEqual(bad, [], "the right pinyin is right, without its tones it isn't");
+  assert.deepEqual(errors, []);
+});
+
+test("wrong readings in the example sentences are corrected, only where they are wrong; the right answer is marked right", async () => {
+  const list = JSON.parse(await readFile(join(ROOT, "scripts", "deck-readings.json"), "utf8"));
+  assert.ok(Object.keys(list).length > 700);
+  assert.ok(Object.values(list).flat().every(([k, was, now]) => Number.isInteger(k) && was !== now), "each one changes something");
+  const garbage = { h: "丟", p: "diū", e: "to throw, to throw away (garbage)", x: "請將垃圾丟入垃圾桶裡。", xe: "Please throw the garbage in the bin.", xp: "qǐng jiāng lā jī diū rù lā jī tǒng lǐ 。", g: "B2L07" };
+  const chase = { h: "追", p: "zhuī", e: "to run after, to chase", x: "小狗追著三隻蝴蝶在花園裡跑。", xe: "", xp: "xiǎo gǒu zhuī zhe sān zhǐ hú dié zài huā yuán lǐ pǎo 。", g: "B2L05" };
+  const { page, errors } = await openApp(app);
+  await seed(page, { cards: [garbage, chase, ...cards.slice(0, 5)] });
+  await upgraded(page);
+  const got = await page.evaluate(async () => {
+    const [a, b] = (await dbGet("decks", "d1")).cards;
+    return [a.xp, b.xp, gradeField("p", "xiǎo gǒu zhuī zhe sān zhī hú dié zài huā yuán lǐ pǎo", sCard(b))];
+  });
+  assert.deepEqual(got, ["qǐng jiāng lè sè diū rù lè sè tǒng lǐ 。", "xiǎo gǒu zhuī zhe sān zhī hú dié zài huā yuán lǐ pǎo 。", "ok"]);
   assert.deepEqual(errors, []);
 });

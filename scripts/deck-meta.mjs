@@ -19,7 +19,7 @@ const JSZip = await lib("jszip.min.js");
 const { decompress } = await lib("fzstd.js");
 
 /* Raise when the output changes in a way installed books should pick up (the app re-applies a newer version). */
-const VERSION = 4;
+const VERSION = 5;
 
 /* People's names, checked by hand: the book's characters and real or famous people (and the pandas). Places,
    countries, languages, brands, festivals and surnames (林, 黃) are everyday words, so they are left out. */
@@ -71,6 +71,8 @@ const FIX = {
   "固態光源（SSL）|gù tài guāng yuán （ S S L ）": { p: "gù tài guāng yuán （ SSL ）" },
   "發光二極體（LED）|fā guāng èr jí tǐ （ L E D ）": { p: "fā guāng èr jí tǐ （ LED ）" },
   "BBC|B B C": { p: "BBC" },
+  "那邊|nà bian": { p: "nà biān" },
+  "朝思暮想|zhāo sī mù xiǎng": { e: "to miss (someone or something) day and night" },
 };
 /* the same in the example sentences' pinyin, in every book */
 const FIX_XP = [["xīng qī", "xīng qí"], ["bèi qiáng zhì", "bèi qiǎng zhì"], ["tái běi 1 1 ", "tái běi 101 "], ["K T V", "KTV"], ["E M B A", "EMBA"], ["S S L", "SSL"], ["L E D", "LED"], ["B B C", "BBC"], ["A y a k o", "Ayako"], ["W I H a r p e r", "WI Harper"]];
@@ -117,6 +119,68 @@ function numbersBack(x, xp) {
   return s === xp ? null : s;
 }
 
+/* Wrong readings in the example sentences (都 "all" as dū, 隻 as zhǐ, Mainland readings where the word cards have Taiwan's),
+   checked one by one: card ID → [which hanzi of the sentence, the reading it has, the right one]. */
+const READINGS = JSON.parse(await readFile(join(ROOT, "scripts", "deck-readings.json"), "utf8"));
+
+/* Where each hanzi's syllable is among the words of the sentence's pinyin (names and letters like KTV skipped). */
+function hanAt(x, words) {
+  const at = [];
+  let i = 0;
+  const next = () => {
+    while (i < words.length && !/\p{Script=Latin}/u.test(words[i])) {
+      i++;
+    }
+    return i++;
+  };
+  for (const w of x.match(/[A-Za-z]+|\p{Script=Han}/gu) || []) {
+    if (/^[A-Za-z]/.test(w)) {
+      for (let got = ""; got.length < w.length && i < words.length;) {
+        got += words[next()] || "";
+      }
+    } else {
+      at.push(next());
+    }
+  }
+  return at;
+}
+
+/* The corrections as short [wrong, right] pieces of the pinyin, each with just enough words around it to be found once.
+   Throws when one doesn't fit, so a changed deck can't be corrected in the wrong place. */
+function readingPairs(id, x, xp) {
+  const words = xp.split(" ");
+  const at = hanAt(x, words);
+  const out = [];
+  for (const [k, was, right] of READINGS[id]) {
+    const i = at[k];
+    if (words[i] !== was) {
+      throw new Error(`${id}: hanzi ${k} is read ${words[i]}, not ${was}`);
+    }
+    const before = words.join(" ");
+    const now = words.with(i, right);
+    let pair = null;
+    for (let n = 1; n <= words.length && !pair; n++) {
+      for (let a = Math.max(0, i - n); a <= i && !pair; a++) {
+        const b = [words, now].map(t => t.slice(a, a + n + 1).join(" "));
+        if (a + n >= i && before.replaceAll(b[0], b[1]) === now.join(" ") && !now.join(" ").includes(b[0])) {
+          pair = b;
+        }
+      }
+    }
+    if (!pair) {
+      throw new Error(`${id}: no piece of the pinyin finds hanzi ${k} alone`);
+    }
+    out.push(pair);
+    words[i] = right;
+  }
+  /* applied a second time (a book that already has them) they must change nothing */
+  const done = words.join(" ");
+  if (out.reduce((t, [a, b]) => t.replaceAll(a, b), done) !== done) {
+    throw new Error(`${id}: the corrections don't settle`);
+  }
+  return out;
+}
+
 async function notes(file) {
   const zip = await JSZip.loadAsync(await readFile(file));
   const name = ["collection.anki21b", "collection.anki21", "collection.anki2"].find(n => zip.file(n));
@@ -139,7 +203,7 @@ async function notes(file) {
         continue;
       }
       const f = k => at(k) < 0 ? "" : strip(parts[at(k)]);
-      out.push({ h: f("Chinese"), p: f("Pinyin"), e: f("Meaning"), pos: f("POS"), x: f("Example sentence chinese"), xe: f("Example sentence translation"), xp: f("Example sentence pinyin"), tags: String(n.tags).trim().split(/\s+/) });
+      out.push({ id: f("ID"), h: f("Chinese"), p: f("Pinyin"), e: f("Meaning"), pos: f("POS"), x: f("Example sentence chinese"), xe: f("Example sentence translation"), xp: f("Example sentence pinyin"), tags: String(n.tags).trim().split(/\s+/) });
     }
     db.close();
     return out;
@@ -158,6 +222,7 @@ const fix = {};
 const fixed = new Set();
 const odd = [];
 let numbers = 0;
+const reread = new Set();
 for (const b of books) {
   for (const n of await notes(join(ROOT, "decks", b))) {
     if (!n.h) {
@@ -180,6 +245,10 @@ for (const b of books) {
         xp.push([was, now].map(t => t.replace(/\s*[。？！]$/, "")));
         numbers++;
       }
+    }
+    if (READINGS[n.id]) {
+      xp.push(...readingPairs(n.id, n.x, xp.reduce((t, [a, b]) => t.replaceAll(a, b), n.xp)));
+      reread.add(n.id);
     }
     if (f || xp.length) {
       fix[n.h + "|" + n.p + "|" + n.e] = { ...f, ...(xp.length ? { xp } : {}) };
@@ -225,6 +294,10 @@ if (unused.length) {
 if (odd.length) {
   throw new Error("Numbers in example sentences that don't line up with their pinyin:\n" + odd.join("\n"));
 }
+const lost = Object.keys(READINGS).filter(id => !reread.has(id));
+if (lost.length) {
+  throw new Error("Readings for cards the decks don't have: " + lost.join(", "));
+}
 const out = { v: VERSION, ps, nm: [...people].sort(), xq: [...asks].sort(), fix };
 await writeFile(join(ROOT, "data", "deck-meta.json"), JSON.stringify(out) + "\n");
-console.log(`data/deck-meta.json: ${Object.keys(ps).length} words with a part of speech (${split} split by meaning), ${people.size} people, ${asks.size} example questions, ${fixed.size} cards and ${Object.keys(fix).length} in all corrected (${numbers} with numbers), from ${books.length} books`);
+console.log(`data/deck-meta.json: ${Object.keys(ps).length} words with a part of speech (${split} split by meaning), ${people.size} people, ${asks.size} example questions, ${fixed.size} cards and ${Object.keys(fix).length} in all corrected (${numbers} with numbers, ${reread.size} with other readings), from ${books.length} books`);

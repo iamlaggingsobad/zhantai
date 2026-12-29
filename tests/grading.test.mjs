@@ -189,8 +189,22 @@ test("Pinyin and hanzi: special cases", async () => {
       ["p", "不是", "bú shì", "bu4 shi4", "ok"],
       ["p", "", "nǐ hǎo", "ㄋㄧˇ ㄏㄠˇ", "ok"],
       ["p", "", "nǐ hǎo", "ㄋㄧ ㄏㄠ", "warn"],
+      // a light tone: the full one is right too, in zhuyin as in pinyin
+      ["p", "", "péng you", "ㄆㄥˊ ㄧㄡˇ", "ok"],
+      ["p", "", "péng you", "ㄆㄥˊ ˙ㄧㄡ", "ok"],
+      ["p", "", "péng you", "ㄆㄥˇ ㄧㄡˇ", "bad"],
+      ["p", "", "péng you", "ㄆㄥˊ ㄧㄠˇ", "bad"],
+      ["p", "", "péng you", "ㄆㄥ ㄧㄡ", "warn"],
+      ["p", "", "péng yǒu", "ㄆㄥˊ ˙ㄧㄡ", "bad"],
+      // the book's second readings; 那 "then" has only one
+      ["p", "這", "zhè", "zhèi", "ok", "this"],
+      ["p", "這", "zhè", "ㄓㄟˋ", "ok", "this"],
+      ["p", "這", "zhè", "zhè", "ok", "this"],
+      ["p", "哪國", "nǎ guó", "nei3 guo2", "ok", "Which country?"],
+      ["p", "那", "nà", "nèi", "ok", "that"],
+      ["p", "那", "nà", "nèi", "bad", "then, in that case"],
     ];
-    return T.map(([f, h, p, v, want]) => [h || p, v, want, gradeField(f, v, { h, p, e: "" })]);
+    return T.map(([f, h, p, v, want, e = ""]) => [h || p, v, want, gradeField(f, v, { h, p, e })]);
   });
   assert.deepEqual(got.filter((x) => x[2] !== x[3]), []);
 });

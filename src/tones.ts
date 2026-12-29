@@ -134,7 +134,8 @@ function toZhuyin(p: string): string {
 }
 const ZYRE = /[\u3105-\u312f\u31a0-\u31bf]/;
 
-/* comparing typed zhuyin with a pinyin answer: full match, or right letters with the tone marks left out */
+/* comparing typed zhuyin with a pinyin answer: full match, or right letters with the tone marks left out.
+   Where the answer has a light tone (朋友 ㄆㄥˊ ˙ㄧㄡ) the full one (ㄧㄡˇ) is right too, as in typed pinyin. */
 
 function zyGrade(v: string, p: string): Res {
   const k = (s: string) => s.replace(/[\s'’\-.,，。]/g, "");
@@ -144,6 +145,10 @@ function zyGrade(v: string, p: string): Res {
     return "bad";
   }
   if (a === b) {
+    return "ok";
+  }
+  const light = pyParts(p).map(x => typeof x === "string" ? k(x).replace(/[^\p{L}\p{N}]/gu, "\\$&") : x.t === 5 ? "˙?" + x.z.replace("˙", "") + "[ˊˇˋ˙]?" : x.z).join("");
+  if (new RegExp("^" + light + "$", "u").test(a)) {
     return "ok";
   }
   const bare = (s: string) => s.replace(/[ˊˇˋ˙]/g, "");
