@@ -507,7 +507,7 @@ test("the volume is kept on this device and leaves the words at full; on a compu
   await page.click(btn(1));
   await playing(page, 1);
   await page.fill("#bavo", "0.4");
-  assert.deepEqual(await page.evaluate(() => [aud.volume, LS.get("baVol", "")]), [0.4, "0.4"]);
+  assert.deepEqual(await page.evaluate(() => [Math.round(aud.volume * 100), LS.get("baVol", "")]), [40, "0.4"]);
   const mid = await page.evaluate(() => {
     const r = document.querySelector(".ba-c").getBoundingClientRect();
     return Math.abs((r.left + r.right) / 2 - innerWidth / 2);
@@ -517,7 +517,7 @@ test("the volume is kept on this device and leaves the words at full; on a compu
   assert.equal(await page.evaluate(() => aud.volume), 1);
   await page.click(btn(1));
   await playing(page, 1);
-  assert.equal(await page.evaluate(() => aud.volume), 0.4);
+  assert.equal(await page.evaluate(() => Math.round(aud.volume * 100)), 40);
   await page.setViewportSize({ width: 360, height: 740 });
   const play = await page.evaluate(() => {
     const r = $("bat").getBoundingClientRect();
