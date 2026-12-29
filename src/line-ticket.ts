@@ -1,20 +1,21 @@
 /* Zhàntái · The line page's ticket, each drawn after a real one (photos and what was taken from them:
-   plan/design/TICKET-SOURCES.md): five are yours from the start, five more are earned (drawn in ticket-art.ts). The choice
+   plan/design/TICKET-SOURCES.md): the three plain ones are yours from the start, the other seven are earned. The choice
    (lineTk) syncs like the ID card's; a ticket earned is kept with the stamps ("ticket:zs"), so it syncs and is never lost.
    A ticket is laid out once, in the real one's shape, and only ever scaled as a whole (css/line.css), so nothing on it
    is squeezed on a small screen. Its sizes are therefore px, not the app's type scale. */
 
 type TicketKind = "hs" | "ho" | "mt" | "tc" | "tr" | EarnedTicket;
-type TicketNeed = "days" | "tests" | "dawn" | "full" | "master";
-/** whose ticket, and which one; need: what earns it (one of them is enough), easiest first */
+type TicketNeed = "days" | "tests" | "day" | "dawn" | "full" | "master";
+/** whose ticket, and which one; need: what earns it (one of them is enough). In the chooser's order: the free ones, then the
+    earned from easy to hard */
 const TICKETS: Record<TicketKind, { zh: string; en: string; of: string; need?: [TicketNeed, number][] }> = {
   hs: { zh: "高鐵", en: "High Speed Rail", of: "white, 2018" },
-  ho: { zh: "高鐵", en: "High Speed Rail", of: "orange, before 2018" },
-  mt: { zh: "台北捷運", en: "Taipei Metro", of: "the first one, 1996" },
   tc: { zh: "台鐵", en: "Taiwan Railway", of: "2008 to 2019" },
-  tr: { zh: "台鐵", en: "Taiwan Railway", of: "small card ticket" },
-  pf: { zh: "月台票", en: "Platform ticket", of: "Hsinchu, 1965", need: [["days", 5]] },
-  fm: { zh: "補價票", en: "Extra-fare form", of: "the old Taitung line", need: [["tests", 3]] },
+  fm: { zh: "補價票", en: "Extra-fare form", of: "the old Taitung line" },
+  pf: { zh: "月台票", en: "Platform ticket", of: "Hsinchu, 1965", need: [["days", 3]] },
+  tr: { zh: "台鐵", en: "Taiwan Railway", of: "small card ticket", need: [["tests", 1]] },
+  ho: { zh: "高鐵", en: "High Speed Rail", of: "orange, before 2018", need: [["day", 50]] },
+  mt: { zh: "台北捷運", en: "Taipei Metro", of: "the first one, 1996", need: [["tests", 5]] },
   zs: { zh: "祝山線", en: "Sunrise train", of: "Alishan, 2012", need: [["dawn", 10], ["full", 3]] },
   al: { zh: "阿里山", en: "Mountain ticket", of: "Alishan, before 1945", need: [["master", 100]] },
   qg: { zh: "清代車票", en: "The oldest one", of: "Taipei to Songshan, Qing dynasty", need: [["days", 100]] },
@@ -32,10 +33,11 @@ const ticketUp = (k: TicketKind) => k === "tr" || k === "zs";
 
 /* ---------- earning ---------- */
 /** how far along each goal is; Home counts them, dawn by itself (ticketDawn) */
-let tkF: Record<TicketNeed, number> = { days: 0, tests: 0, dawn: 0, full: 0, master: 0 };
+let tkF: Record<TicketNeed, number> = { days: 0, tests: 0, day: 0, dawn: 0, full: 0, master: 0 };
 const TICKET_DO: Record<TicketNeed, (n: number) => string> = {
   days: n => `Study on ${n} different days`,
-  tests: n => `Pass ${n} station tests`,
+  tests: n => n === 1 ? "Pass a station test" : `Pass ${n} station tests`,
+  day: n => `${n} answers in one day`,
   dawn: n => `${n} answers in one morning, 4 to 7 AM`,
   full: n => `滿分 at ${n} stations`,
   master: n => `Master ${n} words`,
@@ -52,8 +54,13 @@ function ticketGoal(k: TicketKind): string {
 /** gives the tickets earned by now, and says so. after: ms to wait, so it doesn't talk over a card's news */
 function ticketCheck(f: Partial<typeof tkF>, after = 0) {
   tkF = { ...tkF, ...f };
+  /* these three were free on the Next site until 2026-12-29: one picked then is yours to keep */
+  const was = LS.get("lineTk", "");
   // tickets locked by hand in the sandbox stay locked
   const off = sbxOn() ? sbxOffList() : [];
+  if (["ho", "mt", "tr"].includes(was) && !off.includes("ticket:" + was)) {
+    award("ticket:" + was);
+  }
   const nw = (Object.keys(TICKETS) as TicketKind[]).filter(k => !ticketHas(k) && !off.includes("ticket:" + k) && TICKETS[k].need!.some(([what, n]) => tkF[what] >= n) && award("ticket:" + k));
   if (nw.length) {
     setTimeout(() => $("home").classList.contains("hid") || toast((nw.length > 1 ? nw.length + " new tickets" : "New ticket: " + TICKETS[nw[0]].en) + ". Pick it in Settings, Your ticket.", 5000), after);

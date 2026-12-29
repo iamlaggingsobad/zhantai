@@ -577,7 +577,7 @@ async function drawHome(to?: "trip") {
     streak: sk, best: Math.max(bestStreak(m), sk), ans: lg.reduce((a, x) => a + x.n, 0), ok: lg.reduce((a, x) => a + (x.ok || 0), 0), words, books,
     since: Object.keys(m).filter(k => m[k].n > 0).sort()[0] || "", got: nSt, all: nAll, stops: stops.sort((a, b) => a.day < b.day ? -1 : a.day > b.day ? 1 : 0).map(x => x.s),
   });
-  ticketCheck({ days: lg.length, tests, master, full: Object.keys(gotS).filter(k => k.startsWith("M:")).length }, news ? 5200 : 0);
+  ticketCheck({ days: lg.length, day: Math.max(0, ...lg.map(x => x.n)), tests, master, full: Object.keys(gotS).filter(k => k.startsWith("M:")).length }, news ? 5200 : 0);
   void ticketDawn();
   /* a lesson's text may still have to come from the server: the rest of the screen is there meanwhile */
   let r = await go(rideD);

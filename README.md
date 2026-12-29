@@ -151,8 +151,8 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   map-move.ts       how Trip's map moves by itself: to a line opened in Your lines, and back out
   line-page.ts      the line page: the line to hold and slide, the station's ticket, one main button for what's next, its
                     parts, the words board, All stations
-  line-ticket.ts    its ticket in ten designs after real ones (five are earned), and Your ticket (Settings, ⋯) to pick one
-  ticket-art.ts     the five tickets you earn, drawn here (no photos, no real logos)
+  line-ticket.ts    its ticket in ten designs after real ones (three free, seven earned), and Your ticket (Settings, ⋯) to pick one
+  ticket-art.ts     five of the tickets, drawn here (no photos, no real logos)
   trip.ts           the Trip tab's map: the Taipei Metro (pan, zoom, a line's panel, with the ticket and next step of the
                     station picked), each free line's city map, and 全台 for all of Taiwan
   session-end.ts    end-of-session screen
