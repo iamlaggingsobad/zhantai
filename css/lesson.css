@@ -101,6 +101,11 @@
 .ls-ops .ls-op.bad{background:color-mix(in srgb,var(--seal) 12%,var(--card))}
 .ls-ops [aria-disabled]{cursor:default}
 .ls-op kbd{display:none}
+.ls-ops:is(.two,.pics) .ls-op{position:relative}
+.ls-sg{flex:none;display:grid;place-items:center;width:24px;height:24px;margin-left:auto;border-radius:50%;background:var(--logo);color:var(--paper)}
+.ls-sg .i{width:16px;height:16px;stroke-width:3}
+.bad>.ls-sg{background:var(--seal)}
+.ls-ops:is(.two,.pics) .ls-sg{position:absolute;right:8px;top:8px}
 .ls-ops .ls-zh{font-size:inherit}
 .ls-tiles{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--p2)}
 .ls-tile{display:inline-flex;align-items:flex-end;min-height:52px;padding:var(--p1) 6px;border:1px solid var(--rule);border-bottom-width:3px;border-radius:var(--r);background:var(--card);color:var(--ink);font:700 var(--f5)/1.3 var(--tc);cursor:pointer}

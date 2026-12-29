@@ -740,6 +740,22 @@ test("the accent colour is on the other device at once, Auto too; what isn't a c
   assert.deepEqual([...A.errors, ...B.errors], []);
 });
 
+test("the tone colours are on the other device at once; what isn't five colours or a set is not taken", async () => {
+  const A = await signedIn("tones", {}, [], {});
+  await A.page.evaluate(() => pickSet("tones", "sea"));
+  await sync(A.page);
+  const B = await signedIn("tones", {}, [], {});
+  const seen = () => B.page.evaluate(() => [tonesNow(), document.documentElement.style.getPropertyValue("--vl-1")]);
+  assert.deepEqual(await seen(), ["sea", "#00667a"]);
+  const five = "#3b41c9,#637500,#783400,#a51d8e,#736e64";
+  assert.deepEqual(await B.page.evaluate((f) => ["ink", "acc", f, f + ",#000000", f.slice(8), "red", "#3b41c9;--x:1", 5].map((v) => pickOk("tones", v)), five), [true, true, true, false, false, false, false, false]);
+  await A.page.evaluate(() => pickSet("tones", "ink"));
+  await sync(A.page);
+  await sync(B.page);
+  assert.deepEqual(await seen(), ["ink", ""]);
+  assert.deepEqual([...A.errors, ...B.errors], []);
+});
+
 test("the stamp book's signature syncs, and a cleared one is cleared on the other device too", async () => {
   const A = await signedIn("signature", {}, [], {});
   const sig = "M100,120l20,-40l20,60l20,-50M80,160l300,0";

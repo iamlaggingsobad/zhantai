@@ -273,7 +273,12 @@ const rowLesson = (title: string, says: string) => (title ? `<b class="lb-ti" la
    paints it before the first frame (index.html) */
 function rideLine(li: number) {
   setLine(document.documentElement, li);
+  const was = LS.get("rideln", "");
   LS.set("rideln", String(li));
+  if (was !== String(li) && tonesNow() === "acc") {
+    // made from the accent, which on Auto is the line's
+    tonesPaint();
+  }
 }
 
 /** a station name's width in characters for a phone ticket's side: a Chinese character counts 1, a letter, digit or

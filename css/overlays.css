@@ -360,9 +360,9 @@ ol.gd-tn li:first-child{border-top:0}
 .tipl{position:fixed;inset:0;z-index:60;animation:fade .2s ease-out}
 .tip-o{position:fixed;border-radius:14px;box-shadow:0 0 0 3px var(--paper),0 0 0 9999px rgba(20,19,16,.58);pointer-events:none;transition:all .2s var(--ease)}
 .tip-b{position:fixed;padding:16px 16px 12px;border-radius:14px;background:var(--ink);color:var(--paper);box-shadow:0 18px 40px -12px rgba(0,0,0,.5);animation:rise .22s var(--ease) both;
-  --t1:#f08a7c;--t2:#e3bb63;--t3:#8fb8e6;--t4:#d79ab0}
-:root[data-theme="dark"] .tip-b{--t1:#b23a2c;--t2:#8a6414;--t3:#2a5d8f;--t4:#6b3a4a}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tip-b{--t1:#b23a2c;--t2:#8a6414;--t3:#2a5d8f;--t4:#6b3a4a}}
+  --t1:var(--vd-1,#8f9bff);--t2:var(--vd-2,#d6e65a);--t3:var(--vd-3,#ec9a5e);--t4:var(--vd-4,#ff9ae8)}
+:root[data-theme="dark"] .tip-b{--t1:var(--vl-1,#3b41c9);--t2:var(--vl-2,#637500);--t3:var(--vl-3,#783400);--t4:var(--vl-4,#a51d8e)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tip-b{--t1:var(--vl-1,#3b41c9);--t2:var(--vl-2,#637500);--t3:var(--vl-3,#783400);--t4:var(--vl-4,#a51d8e)}}
 .tip-b::after{content:"";position:absolute;left:var(--ax,50%);top:-8px;margin-left:-9px;border:9px solid transparent;border-top:0;border-bottom-color:var(--ink)}
 .tip-b.up::after{top:auto;bottom:-8px;border-bottom:0;border-top:9px solid var(--ink)}
 .tip-k{display:block;font-size:12.5px;font-weight:700;color:inherit;opacity:.8;margin-bottom:4px}
@@ -562,3 +562,33 @@ ol.gd-tn li:first-child{border-top:0}
 .acc-m input[type=range]:focus-visible{outline:3px solid var(--focus);outline-offset:-3px;border-radius:var(--r-md)}
 #set .acc-m input[type=text]{flex:none;width:104px;height:44px}
 .acc-m small{flex:1;min-width:0;font:400 var(--fs-sm)/1.35 var(--sans);font-size-adjust:.52}
+/* ---------- Settings › Tone colours (src/tone-colours.ts), on the accent page's pieces ---------- */
+.tone-dot{flex:none;width:20px;height:20px;border-radius:50%;background:conic-gradient(var(--t1) 0 25%,var(--t2) 0 50%,var(--t3) 0 75%,var(--t4) 0)}
+.tx-p{display:grid;grid-template-columns:repeat(5,1fr);padding:var(--sp-3) var(--sp-2);text-align:center}
+.tx-p>span{display:block;font:700 18px/1.3 var(--sans)}
+.tx-p b{display:block;font:700 28px/1.25 var(--tc)}
+html:is([data-tc=p],[data-tc=h]) .tx-p span.tn1,html[data-tc=h] .tx-p b.tn1,.tx-t .tn1{color:var(--t1)}
+html:is([data-tc=p],[data-tc=h]) .tx-p span.tn2,html[data-tc=h] .tx-p b.tn2,.tx-t .tn2{color:var(--t2)}
+html:is([data-tc=p],[data-tc=h]) .tx-p span.tn3,html[data-tc=h] .tx-p b.tn3,.tx-t .tn3{color:var(--t3)}
+html:is([data-tc=p],[data-tc=h]) .tx-p span.tn4,html[data-tc=h] .tx-p b.tn4,.tx-t .tn4{color:var(--t4)}
+html:is([data-tc=p],[data-tc=h]) .tx-p span.tn5,html[data-tc=h] .tx-p b.tn5,.tx-t .tn5{color:var(--t5)}
+.acc-g.tx-g{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tx-g i{background:conic-gradient(var(--c1) 0 25%,var(--c2) 0 50%,var(--c3) 0 75%,var(--c4) 0)}
+.tx-t{display:grid;grid-template-columns:repeat(5,1fr);gap:var(--sp-1);margin-bottom:var(--sp-1)}
+.tx-t button{min-height:44px;padding:0;border:2px solid var(--rule);border-radius:var(--r-md);background:none;font:700 18px/1 var(--sans);cursor:pointer}
+.tx-t [aria-pressed=true]{border-color:var(--ink)}
+.tx-a p{display:flex;gap:var(--sp-2);margin:var(--sp-2) 0 0;font:400 var(--fs-sm)/1.4 var(--sans);color:var(--ink)}
+.tx-a p::before{content:"!";flex:none;width:20px;height:20px;border-radius:50%;background:var(--ink);color:var(--paper);text-align:center;font:700 14px/20px var(--sans)}
+.acc-m .lnk{min-height:44px}
+/* the pitch line: under a syllable's pinyin, only while its switch is on */
+.tpl{display:none;width:30px;height:18px;margin:0 auto;fill:none;stroke:currentColor;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+.tpl.tn5{fill:currentColor;stroke:none}
+.tpl-r{display:none}
+html[data-pl] .tpl{display:block}
+html[data-pl] .tpl-r{display:flex;justify-content:center;gap:var(--sp-1)}
+html[data-pl] .tpl-r .tpl{margin:0}
+html:is([data-tc=p],[data-tc=h]) .tpl.tn1{color:var(--t1)}
+html:is([data-tc=p],[data-tc=h]) .tpl.tn2{color:var(--t2)}
+html:is([data-tc=p],[data-tc=h]) .tpl.tn3{color:var(--t3)}
+html:is([data-tc=p],[data-tc=h]) .tpl.tn4{color:var(--t4)}
+html:is([data-tc=p],[data-tc=h]) .tpl.tn5{color:var(--t5)}

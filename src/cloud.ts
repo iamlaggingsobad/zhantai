@@ -117,11 +117,12 @@ const ownOk = (l: LogDay) => l.mok != null ? l.mok : Math.max(0, l.ok - (l.xok |
    needs nothing new from either.
    - LSN_DECK: what is done in the lessons. Each device writes only its own rows ("<device>|b1.l01": "t1 v1 g1.1"), and
      every device adds up all of them, so no tick is lost whatever the order.
-   - PICK_DECK: the card on Home, the stamp book's cover and signature, the line page's ticket, the accent colour, where you were in each lesson, the day's ride done. The latest choice wins. The photo
+   - PICK_DECK: the card on Home, the stamp book's cover and signature, the line page's ticket, the accent and tone colours, where you
+     were in each lesson, the day's ride done. The latest choice wins. The photo
      on the card is not one of them: it never leaves the device. */
 const LSN_DECK = "zhantai:lessons";
 const PICK_DECK = "zhantai:picks";
-const PICKS = ["idCard", "idPic", "idName", "idStamp", "bookCv", "bookSig", "lineTk", "rideD", "accent"];
+const PICKS = ["idCard", "idPic", "idName", "idStamp", "bookCv", "bookSig", "lineTk", "rideD", "accent", "tones"];
 
 /** pick → when it was chosen; one from before picks had times has none, and counts as 1 */
 const pickTimes = (): Record<string, number> => {
@@ -141,8 +142,18 @@ function pickSet(k: string, v: string, t = 0) {
   } else {
     LS.set(k, v);
   }
+  if (k === "tones") {
+    tonesPaint(v);
+    if (t) {
+      tonesPage();
+      $("sum-tone").textContent = tonesName();
+    }
+  }
   if (k === "accent") {
     accentPaint(v);
+    if (tonesNow() === "acc") {
+      tonesPaint();
+    }
     // from another device or a file: Settings may be open on it
     if (t) {
       accentPage();
@@ -165,6 +176,7 @@ function pickOk(k: string, v: unknown): v is string {
     case "bookSig": return sigOk(v);
     case "lineTk": return ticketOk(v);
     case "accent": return accentOk(v);
+    case "tones": return tonesOk(v);
     case "idPic": return v === "seal" || Object.hasOwn(CARD_PICS, v);
     case "idName": return v.length <= 24;
     case "idStamp": return /^(-|\w{0,8})$/.test(v);

@@ -77,6 +77,7 @@ export const SRC = {
   "stamps": ["trip", "finish", "lang"],
   "stats": ["study", "line"],
   "sw": ["pwa", "release"],
+  "tone-colours": ["tones", "settings-pages", "sync"],
   "tone-drill": ["finish", "settings-and-backup", "setup"],
   "train": ["train", "practice", "lesson"],
   "tones": ["settings-and-backup", "practice"],
@@ -88,7 +89,7 @@ export const SRC = {
 /* other files; the first rule that matches wins. An empty list: nothing to run for it. */
 const OTHER = [
   [/^(README|server\/README|CLAUDE)\.md$|^(docs|plan|\.claude)\//, []],
-  [/^(css|fonts)\/|^index\.html$/, ["screens", "shell", "practice", "traditional", "lang", "accent"]],
+  [/^(css|fonts)\/|^index\.html$/, ["screens", "shell", "practice", "traditional", "lang", "accent", "tones"]],
   [/^(icons|sounds|vendor)\/|^manifest.*\.json$|^_headers$|^scripts\/build\.mjs$/, ["release", "pwa"]],
   [/^CHANGELOG\.md$|^scripts\/changelog\.mjs$/, ["release", "whats-new", "lang"]],
   [/^train\/|^scripts\/train-art\.mjs$/, ["train", "pwa"]],

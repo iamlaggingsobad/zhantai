@@ -152,6 +152,7 @@ interface DomIds {
   "sum-py": HTMLElementTagNameMap["small"];
   "thseg": HTMLElementTagNameMap["div"];
   "sum-acc": HTMLElementTagNameMap["small"];
+  "sum-tone": HTMLElementTagNameMap["small"];
   "sfx": HTMLElementTagNameMap["input"];
   "sum-snd": HTMLElementTagNameMap["small"];
   "idrow": HTMLElementTagNameMap["button"];
@@ -192,7 +193,6 @@ interface DomIds {
   "obagain": HTMLElementTagNameMap["button"];
   "sp-py": HTMLElementTagNameMap["div"];
   "pyseg": HTMLElementTagNameMap["div"];
-  "tcseg": HTMLElementTagNameMap["div"];
   "tkey": HTMLElementTagNameMap["div"];
   "rb": HTMLElementTagNameMap["input"];
   "sp-card": HTMLElementTagNameMap["div"];
@@ -218,6 +218,21 @@ interface DomIds {
   "cxl": HTMLElementTagNameMap["input"];
   "cxx": HTMLElementTagNameMap["input"];
   "cxw": HTMLElementTagNameMap["small"];
+  "sp-tone": HTMLElementTagNameMap["div"];
+  "txp": HTMLElementTagNameMap["div"];
+  "tcseg": HTMLElementTagNameMap["div"];
+  "txpl": HTMLElementTagNameMap["input"];
+  "txgh": HTMLElementTagNameMap["h3"];
+  "txg": HTMLElementTagNameMap["div"];
+  "txm": HTMLElementTagNameMap["div"];
+  "txt": HTMLElementTagNameMap["div"];
+  "txh": HTMLElementTagNameMap["input"];
+  "txs": HTMLElementTagNameMap["input"];
+  "txl": HTMLElementTagNameMap["input"];
+  "txx": HTMLElementTagNameMap["input"];
+  "txw": HTMLElementTagNameMap["small"];
+  "txa": HTMLElementTagNameMap["div"];
+  "txb": HTMLElementTagNameMap["button"];
   "sp-snd": HTMLElementTagNameMap["div"];
   "volrow": HTMLElementTagNameMap["label"];
   "sfxv": HTMLElementTagNameMap["input"];

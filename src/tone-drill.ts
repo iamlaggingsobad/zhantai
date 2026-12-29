@@ -191,6 +191,7 @@ function tnNext() {
     b.type = "button";
     b.className = "topt";
     b.textContent = wordText(o.w);
+    b.append(pitchRow(wordText(o.w)));
     b.dataset.i = String(i);
     const hint = document.createElement("small");
     hint.textContent = String(i + 1);
@@ -286,6 +287,7 @@ async function tnAnswer(i: number) {
     hz.textContent = q.c.h + "  " + q.c.p;
   }
   f.appendChild(hz);
+  f.appendChild(pitchRow(q.c.p));
   if (q.c.e) {
     const e = document.createElement("div");
     e.style.cssText = "font-size:16px;color:var(--mut)";

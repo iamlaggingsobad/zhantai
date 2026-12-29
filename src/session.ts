@@ -231,6 +231,9 @@ function paintTheme() {
   if (!$("sp-acc").classList.contains("hid")) {
     accentPage();
   }
+  if (!$("sp-tone").classList.contains("hid")) {
+    tonesPage();
+  }
 }
 $("thm").onclick = () => {
   const n = isDark() ? "light" : "dark";

@@ -205,6 +205,14 @@ function hexHsl(x: Hex): [number | null, number, number] {
 let accentMix = false;
 const accentSliders = () => [$("cxh"), $("cxs"), $("cxl")];
 
+/** what each slider would give, along its bar: hue, strength, lightness */
+function mixBars(h: HTMLInputElement, s: HTMLInputElement, l: HTMLInputElement) {
+  const bar = (el: HTMLElement, a: Hex[]) => el.style.setProperty("--g", a.join(","));
+  bar(h, [0, 60, 120, 180, 240, 300, 360].map(x => hslHex(x, 100, 50)));
+  bar(s, [0, 50, 100].map(x => hslHex(+h.value, x, Math.min(80, Math.max(25, +l.value)))));
+  bar(l, [0, 25, 50, 75, 100].map(x => hslHex(+h.value, +s.value, x)));
+}
+
 /** keeps a choice made here and shows it */
 function accentPick(v: string) {
   pickSet("accent", v);
@@ -247,11 +255,8 @@ function accentPage(v = accentNow(), from?: HTMLInputElement) {
   if (from !== $("cxx")) {
     $("cxx").value = v;
   }
-  const bar = (el: HTMLElement, a: Hex[]) => el.style.setProperty("--g", a.join(","));
   $("cxm").style.setProperty("--c", v);
-  bar(h, [0, 60, 120, 180, 240, 300, 360].map(x => hslHex(x, 100, 50)));
-  bar(s, [0, 50, 100].map(x => hslHex(+h.value, x, Math.min(80, Math.max(25, +l.value)))));
-  bar(l, [0, 25, 50, 75, 100].map(x => hslHex(+h.value, +s.value, x)));
+  mixBars(h, s, l);
   $("cxw").textContent = shadesOf(v, look).edge === "transparent" ? "" : look === "l" ? "Pale: small words use a darker shade" : "Dark: small words use a lighter shade";
 }
 

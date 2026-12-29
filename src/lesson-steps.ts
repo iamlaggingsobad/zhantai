@@ -460,6 +460,12 @@ function lsCard(w: string) {
   const cut = lsEl("div", "ls-hero");
   cut.lang = "zh-TW";
   cut.append(...lsOver(w, py));
+  // the pitch line of each syllable, between it and its character
+  const sy = pySyls(py);
+  const cols = cut.querySelectorAll(".ls-k .ls-py");
+  if (sy.length === cols.length) {
+    cols.forEach((c, i) => c.insertAdjacentHTML("afterend", pitchSvg(sy[i].t)));
+  }
   cut.classList.toggle("long", w.length > 3);
   const snd = lsBtn("ls-rd big", "", () => void lsSay(w));
   snd.innerHTML = ic("volume");
@@ -825,18 +831,21 @@ const lsWhy = (s: LsSet) => s.zh && s.text ? (/^.*?[.!?。](?=\s|$)/.exec(s.text
 /** choices to tap: the first tap is the answer */
 function lsPick(box: HTMLElement, st: LsStep, all: { ok: boolean; also?: boolean; el: Node; big?: boolean; pic?: boolean }[], said: (ok: boolean, also: boolean) => LsSaid) {
   const row = lsEl("div", "ls-ops" + (all.every(o => o.big) ? " two" : all.some(o => o.pic) ? " pics" : ""));
+  const sign = (b: HTMLElement, ok: boolean) => {
+    const s = lsEl("span", "ls-sg");
+    s.innerHTML = ic(ok ? "check" : "x");
+    b.classList.add(ok ? "ok" : "bad");
+    b.querySelector("kbd")!.replaceWith(s);
+  };
   all.forEach((o, i) => {
     const b = lsBtn("ls-op", "", () => {
       if (lsw.told) {
         return;
       }
       const ok = o.ok || !!o.also;
-      b.classList.add(ok ? "ok" : "bad");
-      markOn(b, ok);
+      sign(b, ok);
       if (!ok) {
-        const r = row.children[all.findIndex(x => x.ok)] as HTMLElement;
-        r.classList.add("ok");
-        markOn(r, true);
+        sign(row.children[all.findIndex(x => x.ok)] as HTMLElement, true);
       }
       row.querySelectorAll("button").forEach(x => x.setAttribute("aria-disabled", "true"));
       lsTell(box, st, said(ok, !!o.also));

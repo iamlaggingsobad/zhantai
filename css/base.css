@@ -17,7 +17,8 @@
    --on-bt for its text and --bt-e its thin edge, for a colour that would melt into the page.
    --logo = the app's own green: the logo seal and right answers keep it whatever line you ride or accent you pick.
    --focus = keyboard focus rings, the same blue on every screen.
-   --seal = red, only for New word, mistakes and seals. --t1..--t5 = tones. */
+   --seal = red, only for New word, mistakes and seals. --t1..--t5 = tones: Ink pens,
+   or the set picked in Settings (--vl- in light, --vd- in dark, src/tone-colours.ts). */
 :root{--paper:#f6f4ee;--card:#fff;--ink:#24231f;--mut:#5e5b53;--rule:#e3dfd4;--rule2:#eeebe3;--empty:#8f897d;
   --l1:#e3002c;--l2:#008659;--l3:#0070bd;--l4:#f8b61c;--l5:#ffdb00;--l6:#c48c31;
   --l7:#8246af;--l8:#8ec31f;--l9:#e20b65;--l10:#fabf00;--l11:#e46c15;
@@ -37,7 +38,7 @@
   --l4-st:#e39b00;--l5-st:#d9b100;--lm-t:var(--card);
   --seal:#b23a2c;--gold:#8a6414;--admin:#2e2d2a;--seal-bg:var(--ink);--seal-fg:var(--paper);
   --logo:#3a7765;--ln:#24231f;--ln-soft:#ebe8e0;--on-ln:#fff;--ln-tx:#24231f;
-  --t1:#b23a2c;--t2:#8a6414;--t3:#2a5d8f;--t4:#6b3a4a;--t5:#736e64;
+  --t1:var(--vl-1,#3b41c9);--t2:var(--vl-2,#637500);--t3:var(--vl-3,#783400);--t4:var(--vl-4,#a51d8e);--t5:var(--vl-5,#736e64);
   --sh:0 1px 2px rgba(36,35,31,.06),0 6px 18px -10px rgba(36,35,31,.22);color-scheme:light}
 :root[data-theme="dark"]{--paper:#131412;--card:#1d1f1b;--ink:#ece9e1;--mut:#a6a398;--rule:#33352f;--rule2:#272925;--empty:#6a6c63;
   --l1:#f0324b;--l2:#16a673;--l3:#2f8fdb;--l4:#f8b61c;--l5:#ffdb00;--l6:#d29c45;
@@ -49,7 +50,7 @@
   --l4-st:var(--l4);--l5-st:var(--l5);--lm-t:#a3a097;
   --seal:#e0695a;--gold:#d9ad55;--admin:#c9c4b8;--seal-bg:var(--ink);--seal-fg:var(--paper);
   --logo:#6fb39c;--ln:#ece9e1;--ln-soft:#2a2c27;--on-ln:#131412;--ln-tx:#ece9e1;--ln-bt:#ece9e1;--on-ln-bt:#131412;
-  --t1:#e0695a;--t2:#d9ad55;--t3:#7fa8d6;--t4:#c98aa0;--t5:#8f8a80;
+  --t1:var(--vd-1,#8f9bff);--t2:var(--vd-2,#d6e65a);--t3:var(--vd-3,#ec9a5e);--t4:var(--vd-4,#ff9ae8);--t5:var(--vd-5,#8f8a80);
   --sh:0 1px 1px rgba(0,0,0,.35),0 8px 22px -12px rgba(0,0,0,.7);color-scheme:dark}
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){--paper:#131412;--card:#1d1f1b;--ink:#ece9e1;--mut:#a6a398;--rule:#33352f;--rule2:#272925;--empty:#6a6c63;
@@ -62,7 +63,7 @@
   --l4-st:var(--l4);--l5-st:var(--l5);--lm-t:#a3a097;
   --seal:#e0695a;--gold:#d9ad55;--admin:#c9c4b8;--seal-bg:var(--ink);--seal-fg:var(--paper);
   --logo:#6fb39c;--ln:#ece9e1;--ln-soft:#2a2c27;--on-ln:#131412;--ln-tx:#ece9e1;--ln-bt:#ece9e1;--on-ln-bt:#131412;
-  --t1:#e0695a;--t2:#d9ad55;--t3:#7fa8d6;--t4:#c98aa0;--t5:#8f8a80;
+  --t1:var(--vd-1,#8f9bff);--t2:var(--vd-2,#d6e65a);--t3:var(--vd-3,#ec9a5e);--t4:var(--vd-4,#ff9ae8);--t5:var(--vd-5,#8f8a80);
   --sh:0 1px 1px rgba(0,0,0,.35),0 8px 22px -12px rgba(0,0,0,.7);color-scheme:dark}}
 /* the sign band behind a screen's header (.hd, the practice header): the line colour at 13% on the paper, 24% in dark
    mode, edge to edge (a border image spills sideways without making the page scroll), with a 4px line-colour rule */

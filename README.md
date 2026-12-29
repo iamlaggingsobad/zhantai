@@ -145,6 +145,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   led.ts            the LED boards' sideways slide: a lesson's sign on Next and Back, the month on Home's timetable
   home.ts           Home (your card, the word of the day, the timetable) and Trip (the books), the line page's header
   accent.ts         the accent colour (Settings › Accent colour): Auto takes the line you ride, or any colour, adjusted to stay readable
+  tone-colours.ts   the tone colours (Settings › Tone colours): four ready sets, one from the accent or five of your own, and the pitch line
   dialog.ts         in-app dialogs (instead of alert / confirm / prompt)
   book-covers.ts    the stamp book's covers, after real Taiwanese stamp books, Change cover (also Settings › Your things), the owner's name and signature
   page-turn.ts      a book whose pages turn: the stamp book, ready for the book reader
@@ -290,6 +291,7 @@ run's `screenshots-chromium-N` / `screenshots-webkit-N` artifacts (one per test 
 | `tests/settings-and-backup.test.mjs` | Settings redraws, tone colours and zhuyin, saving and restoring a backup file |
 | `tests/feedback.test.mjs` | Send feedback: message, kind, screenshot and the app details shown reach the server; empty refused; offline it waits and goes out once online. Help with my account: reachable signed out, three pictures, a sync code refused, Send again never sends twice |
 | `tests/accent.test.mjs` | The accent colour: Auto, a ready colour, My own (sliders, code), every colour readable in light and dark, painted before the scripts run, the line's own pieces and green right answers left alone |
+| `tests/tones.test.mjs` | The tone colours: the ready sets, From my accent, My own (one tone at a time, what looks alike), every set readable and told apart, the pitch line |
 | `tests/settings-pages.test.mjs` | Settings as pages: every setting one or two taps away, back and Esc step back a page, the use-a-sync-code page checks the code as you type, centred and dark on PC |
 | `tests/guide.test.mjs` | Beginner's guide: the welcome tour rings the real tabs once and can be taken again, the 4 first-ride tips show once, Skip tips turns them all off, the ride and Change ride tips, the guide's chapters two taps from Settings, read ones marked, tips shown again |
 | `tests/accounts.test.mjs` | More than one account on a device: progress, notes and settings never mix, here or on the server, whatever happens (offline, a sync cut off, closed halfway, two tabs, a book update, removing one, a reset) |

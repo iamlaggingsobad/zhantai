@@ -20,8 +20,9 @@ const PAGES = {
   main: ["sgm", "sgp", "thseg", "sfx", "idrow", "cvrow", "tkrow"],
   plan: ["ln", "nwm", "nwp", "rf", "nmseg", "scseg", "rtm", "rtp", "obagain"],
   card: ["rkseg", "pk", "sx", "sb", "aa", "dr", "si", "fci", "wr"],
-  py: ["pyseg", "tcseg", "rb"],
+  py: ["pyseg", "rb"],
   acc: ["cxauto", "cxg"],
+  tone: ["tcseg", "txg"],
   snd: ["sfxv", "sfxt", "ap", "mtseg"],
   guide: ["gdl", "gdtour", "gdtips"],
   help: ["setv", "setupd", "wnl"],
@@ -42,7 +43,7 @@ test("the first page, then every group's page one tap away, each setting visible
   assert.deepEqual(await page.$$eval("#sp-main > .sp-gh:not(.hid)", (h) => h.map((x) => x.textContent)), ["Learning", "Look and sound", "Your things", "Help"], "no accounts here and not a test build: no Lessons, no Testing");
   assert.equal(await page.isVisible("#sacc"), true, "the account card is on top");
   assert.equal(await page.textContent("#sum-plan"), "10 new words a day · Smart");
-  assert.match(await page.textContent("#sum-py"), /Pinyin · tone colours on/);
+  assert.match(await page.textContent("#sum-py"), /Pinyin · above the hanzi/);
   for (const id of PAGES.main) {
     assert.equal(await page.isVisible("#" + id), true, id + " on the first page");
   }
