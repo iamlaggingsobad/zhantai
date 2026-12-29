@@ -898,6 +898,10 @@ function drawSoon() {
 
 /** keeps the view on the map, between the whole map and close in, and the box's shape */
 function clampView(v: MMView = tm.view) {
+  // a view that is not numbers would freeze WebKit when drawn: the whole map instead
+  if (![v.x, v.y, v.w, v.h].every(Number.isFinite)) {
+    Object.assign(v, { x: 0, y: 0, w: maxW(), h: 1 });
+  }
   const box = $("tmap");
   const bw = box.clientWidth || 360;
   const bh = box.clientHeight || 400;
@@ -2261,7 +2265,8 @@ function showSt(sid: string) {
    48 px its two names need */
 function clearOfSheet(sid: string) {
   const box = $("tmap").getBoundingClientRect();
-  if (!trlDock() || !box.height || !sid) {
+  // a map with no view yet (it has not been given its size) has nothing to move: it clears the station once it has one
+  if (!trlDock() || !box.height || !sid || !tm.view.w) {
     return;
   }
   const top = $("tpan").getBoundingClientRect().top;
@@ -2827,6 +2832,8 @@ function paintTripMap(lines: MapLine[], cur: number) {
       const li = tm.selLine >= 0 ? tm.selLine : tm.foc;
       if (!tm.view.w) {
         mapHome();
+        // a station picked before the map had its size: kept clear of the panel now
+        clearOfSheet(tm.selSt);
         return;
       }
       if (tm.auto && li >= 0 && !tm.selSt) {

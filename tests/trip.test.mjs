@@ -464,6 +464,25 @@ test("Trip on a computer: opening a station keeps the map and header in place", 
   await context.close();
 });
 
+test("Trip map: a station opened before the map has its view doesn't freeze the page, and no view is ever not numbers", async () => {
+  const { page, context, errors } = await app0({ lastDeck: "d1" });
+  await page.evaluate(() => trip());
+  await page.waitForSelector("#tmap[data-mode]");
+  await page.waitForTimeout(400);
+  // the map as it is for a frame or two after Trip first opens
+  const views = await page.evaluate(() => {
+    tm.view = { x: 0, y: 0, w: 0, h: 0 };
+    openStation("xinbeitou", 0);
+    const early = { ...tm.view };
+    const bad = { x: NaN, y: Infinity, w: NaN, h: 0 };
+    clampView(bad);
+    return [early, bad];
+  });
+  for (const v of views) assert.ok(Object.values(v).every(Number.isFinite), JSON.stringify(v));
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("Trip map: picking a line fits all of it, end to end, names and end badges too, in the middle of the map you can see (phone and computer)", async () => {
   for (const [device, viewport] of [["android"], ["desktop"], ["desktop", { width: 1366, height: 850 }]]) {
     const { page, context, errors } = await app0({ lastDeck: "d1" }, null, viewport ? { device, viewport } : { device });

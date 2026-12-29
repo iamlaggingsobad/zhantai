@@ -198,7 +198,7 @@ function placePic() {
 /** moves the map to a view by itself. Reduced motion, or nothing to move: it is there at once */
 function moveTo(to: MMView) {
   const box = $("tmap");
-  if (!box.querySelector("svg")) {
+  if (!box.querySelector("svg") || ![to.x, to.y, to.w, to.h].every(Number.isFinite)) {
     return;
   }
   stopHand();
