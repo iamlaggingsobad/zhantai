@@ -757,8 +757,14 @@ interface DomIds {
   "lsmo": HTMLElementTagNameMap["button"];
   "lscar": HTMLElementTagNameMap["div"];
   "lsn": HTMLElementTagNameMap["nav"];
+  "lsl": HTMLElementTagNameMap["aside"];
   "lsm": HTMLElementTagNameMap["main"];
+  "lsr": HTMLElementTagNameMap["aside"];
+  "lsf": HTMLElementTagNameMap["footer"];
   "lss": HTMLElementTagNameMap["div"];
+  "lsbn": HTMLElementTagNameMap["div"];
+  "lsfr": HTMLElementTagNameMap["div"];
+  "lsq": HTMLElementTagNameMap["button"];
   "lsnx": HTMLElementTagNameMap["button"];
   "done": HTMLElementTagNameMap["section"];
   "dm": HTMLElementTagNameMap["h1"];

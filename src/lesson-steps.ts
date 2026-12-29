@@ -1,0 +1,1210 @@
+/* ---------- Lesson, stop by stop: one thing at a time ----------
+   A lesson is a line of stops, its parts: words, the dialogue that uses them, grammar, listening, practice. Each part is cut
+   into small steps (lsCuts), made from the lesson's own data, the same way for every book: a word, a check of the words
+   just met, a rule, a question. Between two parts its line is shown: the place to stop, or to go on.
+   What is done is kept as before (lesson.ts); the step it was left at (lsSp) and the first tries (lsTry) stay on this device. */
+
+/** one screen of a part. key: its place, for coming back to it; n of of: where it stands in its group or set */
+interface LsStep {
+  k: "text" | "word" | "try" | "rule" | "ask";
+  key: string;
+  n: number;
+  of: number;
+  /** word, try: the word, and the words met with it */
+  w?: string;
+  g?: string[];
+  /** rule, ask: the grammar point or practice set, and the question */
+  s?: LsSet;
+  it?: LsItem;
+  /** missed before: it comes back at the end of its group or set */
+  again?: number;
+}
+/** what an answer came to: the words given and the right ones, to show what was missing */
+interface LsSaid {
+  ok: boolean;
+  t: string;
+  sub?: string;
+  mine?: string[];
+  right?: string[];
+  why?: string;
+  /** to hear */
+  say?: string;
+  /** shows what was said in the recording, once the answer is kept */
+  show?: () => void;
+}
+
+/** words met together, before they are checked */
+const LS_GROUP = 5;
+const lsw = {
+  v: "part" as "hub" | "part" | "end",
+  /** the steps of the open part, and the one shown */
+  steps: [] as LsStep[],
+  s: 0,
+  /** the optional questions of a part are open */
+  opt: false,
+  /** the question shown was answered */
+  told: false,
+  /** the one main button does this */
+  next: null as (() => void) | null,
+  /** questions already counted as tried since the lesson opened */
+  tried: new Set<string>(),
+  /** the line of the dialogue being read, and whether it repeats */
+  ln: 0,
+  rep: false,
+};
+
+/* ---------- the parts, in the order they are met ---------- */
+/** the parts as they are walked through: the words come before the text that uses them. The book has them after it, and so
+    has the lesson's file: what is kept (lsAt) still counts by the file */
+function lsOrder(parts: LsPart[]): number[] {
+  const o = parts.map((_, i) => i);
+  for (let i = 0; i + 1 < o.length; i++) {
+    if (parts[o[i]].type === "text" && parts[o[i + 1]].type === "vocab") {
+      [o[i], o[i + 1]] = [o[i + 1], o[i]];
+      i++;
+    }
+  }
+  return o;
+}
+const lsMain = (p: LsPart) => (p.sets || []).filter(s => !s.opt);
+/** how much of a part is done, of how much: only questions count one by one */
+function lsHave(p: LsPart): [number, number] {
+  const m = lsMain(p);
+  return [m.reduce((a, s) => a + lsOkSet(s), 0), m.reduce((a, s) => a + s.items.length, 0)];
+}
+function lsSize(p: LsPart): string {
+  if (p.words) {
+    return plural(p.words.length, "word");
+  }
+  return p.lines ? plural(p.lines.length, "line") : plural(lsHave(p)[1], "question");
+}
+
+/** a run cut into groups of about LS_GROUP, none left with one word alone */
+function lsGroups(ws: string[]): string[][] {
+  const n = Math.max(1, Math.round(ws.length / LS_GROUP));
+  return Array.from({ length: n }, (_, i) => ws.slice(Math.floor(i * ws.length / n), Math.floor((i + 1) * ws.length / n)));
+}
+/** a part as its steps. opt: its optional questions */
+function lsCuts(p: LsPart, opt = false): LsStep[] {
+  if (p.words) {
+    // people's names come last: the words to use come first
+    const name = (w: string) => ls.l!.words[w][2] === "Name";
+    return lsGroups([...p.words.filter(w => !name(w)), ...p.words.filter(name)]).flatMap(g => [
+      ...g.map((w, n): LsStep => ({ k: "word", key: "w" + w, w, g, n, of: g.length })),
+      ...lsMix(g).map((w, n): LsStep => ({ k: "try", key: "t" + w, w, g, n, of: g.length })),
+    ]);
+  }
+  if (!p.sets) {
+    return [{ k: "text", key: "text", n: 0, of: 1 }];
+  }
+  return p.sets.flatMap((s, i): LsStep[] => !!s.opt !== opt ? [] : [
+    ...(s.text || s.ex || s.vid ? [{ k: "rule", key: "r" + i, s, n: i, of: p.sets!.length } satisfies LsStep] : []),
+    ...s.items.map((it, n): LsStep => ({ k: "ask", key: it.id, s, it, n, of: s.items.length })),
+  ]);
+}
+
+/* ---------- where it was left ---------- */
+const lsSpot = () => ls.g + (ls.half || "");
+/** the step a part opens at: the one it was left at, else its first question not answered yet (with its rule before it) */
+function lsFrom(p: LsPart, steps: LsStep[]): number {
+  if (lsPartDone(p) && !lsw.opt) {
+    return 0;
+  }
+  const [id, key] = (lsMap("lsSp") as unknown as Record<string, string>)[lsSpot()]?.split("|") || [];
+  const was = id === p.id ? steps.findIndex(s => s.key === key) : -1;
+  if (was >= 0) {
+    return was;
+  }
+  const first = steps.findIndex(s => s.it && !lsDone(s.it.id));
+  return first > 0 && steps[first - 1].k === "rule" ? first - 1 : Math.max(0, first);
+}
+function lsKeep() {
+  const p = ls.l!.parts[ls.at];
+  LS.set("lsSp", JSON.stringify({ ...lsMap("lsSp"), [lsSpot()]: p.id + "|" + lsw.steps[lsw.s].key }));
+}
+/** a first try at a question of this lesson, and the words of a missed one: for the end of the lesson */
+interface LsTry { n: number; ok: number; miss: Record<string, number> }
+const lsTryGet = (): LsTry => (lsMap("lsTry") as unknown as Record<string, LsTry>)[lsSpot()] || { n: 0, ok: 0, miss: {} };
+function lsTried(id: string, ok: boolean, words: string[]) {
+  const t = lsTryGet();
+  if (!lsw.tried.has(id)) {
+    lsw.tried.add(id);
+    t.n++;
+    t.ok += +ok;
+  }
+  if (!ok) {
+    words.filter(w => ls.l!.words[w]).forEach(w => t.miss[w] = (t.miss[w] || 0) + 1);
+  }
+  LS.set("lsTry", JSON.stringify({ ...lsMap("lsTry"), [lsSpot()]: t }));
+}
+
+/* ---------- the frame: header, footer, the sides on a computer ---------- */
+/** nothing but the main button in the footer, and nothing at the sides */
+function lsBare() {
+  lsw.next = null;
+  $("lsbn").classList.add("hid");
+  $("lsbn").replaceChildren();
+  $("lsf").className = "ls-f";
+  $("lsq").classList.add("hid");
+  $("lsfr").querySelector(".ls-pb")?.remove();
+  $("lsnx").classList.remove("hid", "ls-skip");
+  $("lsnx").disabled = false;
+  $("lsl").replaceChildren();
+  $("lsr").replaceChildren();
+}
+/** the main button: what it says and does */
+function lsBtnMain(t: string, f: () => void, off = false) {
+  $("lsnx").textContent = t;
+  $("lsnx").disabled = off;
+  lsw.next = f;
+}
+/** the quiet button beside it */
+function lsBtnQuiet(t: string, f: () => void, icon = "") {
+  const b = $("lsq");
+  b.innerHTML = icon ? ic(icon) : "";
+  b.append(t);
+  b.onclick = f;
+  b.classList.remove("hid");
+}
+
+/** the lesson's stops down its line; a tap opens one */
+function lsRoute(now: number): HTMLElement {
+  const parts = ls.l!.parts;
+  const ol = lsEl("ol", "ls-line");
+  for (const i of lsOrder(parts)) {
+    const p = parts[i];
+    const done = lsPartDone(p);
+    const [ok, all] = lsHave(p);
+    const b = lsBtn("", "", () => lsGo(i));
+    const en = lsEl("small", "", p.en);
+    const st = lsEl("em", "", done ? "✓ Done" : ok ? `${ok} of ${all}` : lsSize(p));
+    b.append(lsZhText(p.zh, "b"), en, st);
+    const li = lsEl("li", (done ? "done" : "to") + (i === now ? " now" : ""), b);
+    if (i === now) {
+      b.setAttribute("aria-current", "step");
+    }
+    ol.append(li);
+    const more = (p.sets || []).filter(s => s.opt);
+    if (done && more.length) {
+      const n = more.reduce((a, s) => a + s.items.length, 0);
+      const x = lsBtn("", "", () => lsGo(i, true));
+      x.append(lsEl("span", "", "Extra: " + p.en.toLowerCase()), lsEl("em", "", plural(n, "question")));
+      ol.append(lsEl("li", "ls-xt", x));
+    }
+  }
+  return ol;
+}
+const lsZhText = (t: string, tag = "span") => Object.assign(lsEl(tag, "", t), { lang: "zh-TW" });
+
+/** the header: the parts as segments, the one open filled as far as it is walked */
+function lsNav() {
+  const parts = ls.l!.parts;
+  const o = lsOrder(parts);
+  const at = lsw.v === "end" ? o.length - 1 : o.indexOf(ls.at);
+  const now = parts[ls.at];
+  if (lsw.v === "part") {
+    lsRide(now.zh, now.en, at, o.length);
+  } else {
+    lsRide(ls.zh, ls.en, at, o.length, lsw.v === "end");
+  }
+  $("lsn").replaceChildren(...o.map((i, k) => {
+    const p = parts[i];
+    const here = lsw.v === "part" && i === ls.at;
+    const done = lsPartDone(p);
+    const b = lsBtn(here ? "one" : done || lsw.v === "end" ? "on" : "", "", () => lsGo(i));
+    b.classList.toggle("ls-dn", done);
+    if (here) {
+      b.style.setProperty("--k", Math.round(100 * (lsw.s + +lsw.told) / lsw.steps.length) + "%");
+      b.setAttribute("aria-current", "step");
+    }
+    b.setAttribute("aria-label", `${k + 1}. ${p.zh} ${p.en}${done ? ", done" : ""}`);
+    b.title = p.zh + " " + p.en;
+    return b;
+  }));
+}
+
+/* ---------- moving on ---------- */
+/** the lesson was opened: at the step it was left at, or at its line of stops when it is new or finished */
+function lsOpen() {
+  const g = lsSpot();
+  const parts = ls.l!.parts;
+  lsw.tried.clear();
+  const was = Math.min(lsMap("lsAt")[g] ?? -1, parts.length - 1);
+  ls.at = was < 0 ? lsOrder(parts)[0] : was;
+  if (rideHere()) {
+    lsGo(ls.at);
+    return;
+  }
+  if (was < 0 || parts.every(lsPartDone)) {
+    lsHub(lsOrder(parts)[0]);
+    return;
+  }
+  lsGo(ls.at);
+}
+/** opens part i of the lesson's file, where it was left. opt: its optional questions */
+function lsGo(i: number, opt = false) {
+  const p = ls.l!.parts[i];
+  ls.at = i;
+  lsw.v = "part";
+  lsw.opt = opt;
+  lsw.steps = lsCuts(p, opt);
+  lsw.s = lsFrom(p, lsw.steps);
+  lsw.ln = 0;
+  lsw.rep = false;
+  pickSet("at:" + lsSpot(), String(i));
+  lsDraw();
+}
+/** the lesson's line, part i next */
+function lsHub(i: number) {
+  ls.at = i;
+  lsw.v = "hub";
+  pickSet("at:" + lsSpot(), String(i));
+  lsDraw();
+}
+/** to step s of the open part, or past its end */
+function lsTo(s: number) {
+  if (s < lsw.steps.length) {
+    lsw.s = s;
+    lsDraw();
+    $("lsm").focus({ preventScroll: true });
+    return;
+  }
+  lsPast();
+}
+/** the open part is walked through */
+function lsPast() {
+  const parts = ls.l!.parts;
+  const p = parts[ls.at];
+  // read and words are done by walking through; exercises only by their answers
+  if (p.type !== "sets") {
+    lsMark(p.id);
+  }
+  if (rideHere()) {
+    lsLeave();
+    void rideNext();
+    return;
+  }
+  const o = lsOrder(parts);
+  if (parts.every(lsPartDone)) {
+    if (lsw.opt) {
+      lsHub(ls.at);
+      return;
+    }
+    lsw.v = "end";
+    lsDraw();
+    $("lsm").focus({ preventScroll: true });
+    return;
+  }
+  const left = [...o.slice(o.indexOf(ls.at) + 1), ...o].find(i => !lsPartDone(parts[i]))!;
+  sfx("pick");
+  lsHub(left);
+  $("lsm").focus({ preventScroll: true });
+}
+$("lsnx").onclick = () => {
+  if (ls.test) {
+    stNext();
+    return;
+  }
+  lsw.next?.();
+};
+
+/* ---------- drawing ---------- */
+/** the open screen again, as things stand */
+function lsDraw() {
+  lsHush();
+  lsShut();
+  lsBare();
+  lsw.told = false;
+  const box = lsEl("div", "ls-w ls-in-w");
+  const parts = ls.l!.parts;
+  const p = parts[ls.at];
+  $("ls").dataset.v = lsw.v === "part" ? lsw.steps[lsw.s].k : lsw.v;
+  if (lsw.v === "part") {
+    lsKeep();
+    // the board above says it: here for screen readers
+    const h = lsEl("h2", "tt-k", p.zh + " ", Object.assign(lsEl("small", "", p.en), { lang: "en" }));
+    h.lang = "zh-TW";
+    box.append(h);
+    const st = lsw.steps[lsw.s];
+    ({ text: lsText, word: lsMeet, try: lsTryIt, rule: lsRule, ask: lsAsk })[st.k](box, p, st);
+  } else if (lsw.v === "hub") {
+    lsStart(box);
+  } else {
+    lsEnd(box);
+  }
+  if (lsw.v !== "hub") {
+    $("lsl").append(lsEl("h3", "", ls.en.split(" · ")[0]), lsRoute(ls.at));
+  }
+  $("lsm").replaceChildren(box);
+  $("lsm").scrollTop = 0;
+  lsNav();
+}
+
+/** the lesson's line: where it starts, and where it can be left between two parts */
+function lsStart(box: HTMLElement) {
+  const p = ls.l!.parts[ls.at];
+  const begun = ls.l!.parts.some(x => lsPartDone(x) || lsHave(x)[0]);
+  const all = ls.l!.parts.every(lsPartDone);
+  box.append(lsZhText(ls.l!.zh || ls.zh, "h2"), lsEl("p", "ls-sub", ls.en), lsRoute(all ? -1 : ls.at));
+  lsBtnMain(all ? "Go through it again" : begun ? "Go on: " + p.en : "Start: " + p.en, () => lsGo(ls.at));
+  if (begun) {
+    lsBtnQuiet(all ? "Close" : "Stop for now", closeLesson);
+  }
+}
+
+/** every part is done */
+function lsEnd(box: HTMLElement) {
+  const l = ls.l!;
+  const t = lsTryGet();
+  const words = l.parts.reduce((a, p) => a + (p.words?.length || 0), 0);
+  const no = l.to ? l.en : `Lesson ${l.n}${ls.half ? ", part " + ls.half : ""}`;
+  box.classList.add("ls-end");
+  box.append(lsEl("h2", "", no + " is done"), lsEl("p", "ls-sub", l.en));
+  const fact = (n: string, what: string) => lsEl("div", "", lsEl("b", "", n), lsEl("small", "", what));
+  const facts = lsEl("div", "ls-facts");
+  if (words) {
+    facts.append(fact(String(words), "words met"));
+  }
+  if (t.n) {
+    facts.append(fact(`${t.ok} / ${t.n}`, "right first time"));
+  }
+  box.append(facts);
+  const miss = Object.entries(t.miss).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+  const top = miss.slice(0, 4);
+  if (top.length) {
+    const row = lsEl("div", "ls-tiles");
+    row.append(...top.map(w => {
+      const b = lsTile([w]);
+      b.onclick = () => lsWord(w, b);
+      return b;
+    }));
+    box.append(lsEl("p", "ls-sub", "Missed most"), row);
+    const quiz = miss.filter(w => ls.cards.has(w));
+    if (quiz.length) {
+      box.append(lsBtn("btn2 ls-q", "Practise them now", () => void lsQuiz(quiz)));
+    }
+  }
+  const on = lsAfter();
+  if (on) {
+    lsBtnQuiet("Close", closeLesson);
+    lsBtnMain("Next: " + on.t, () => void openLesson(on.g, ls.did, on.half));
+  } else {
+    lsBtnMain("Done", closeLesson);
+  }
+}
+/** the stop after this one on the line that is a lesson too */
+function lsAfter(): { g: string; half?: 1 | 2; t: string } | null {
+  const { book, n } = ls.l!;
+  if (ls.half === 1) {
+    return { g: ls.g, half: 2, t: `Lesson ${n}, part 2` };
+  }
+  const g = `B${book}L${pad2(n + 1)}`;
+  if (!lsHas(g)) {
+    return null;
+  }
+  return { g, half: lineStops(book - 1).some(s => s.lesson === n + 1 && s.plan?.half) ? 1 : undefined, t: "Lesson " + (n + 1) };
+}
+
+/* ---------- words ---------- */
+/** the first line of the lesson's texts with this word, when it is short enough to read as an example */
+function lsSeen(w: string) {
+  return ls.l!.parts.flatMap(p => p.lines || []).filter(x => x.zh.split(" ").includes(w)).sort((a, b) => a.zh.length - b.zh.length).find(x => x.zh.length < 70);
+}
+/** the big card of a word */
+function lsCard(w: string) {
+  const [py, en, ps] = ls.l!.words[w];
+  const cut = lsEl("div", "ls-hero");
+  cut.lang = "zh-TW";
+  cut.append(...lsOver(w, py));
+  cut.classList.toggle("long", w.length > 3);
+  const snd = lsBtn("ls-rd big", "", () => void lsSay(w));
+  snd.innerHTML = ic("volume");
+  snd.setAttribute("aria-label", "Hear it");
+  const m = lsEl("p", "ls-mean", en);
+  if (ps) {
+    m.prepend(posChip(ps));
+  }
+  return lsEl("div", "ls-card", cut, snd, m);
+}
+/** the words met together, at the side on a computer */
+function lsSide(g: string[], now: string) {
+  $("lsr").append(lsEl("h3", "", "Words in this group"), ...g.map(w => {
+    const [py, en] = ls.l!.words[w];
+    const b = lsZhText(w, "b");
+    const r = lsEl("div", "ls-wd" + (w === now ? " on" : ""), b, lsEl("span", "", pyNode(py), lsEl("small", "", en)), lsSnd(w));
+    return r;
+  }));
+}
+const lsDots = (n: number, of: number, what: string) => {
+  const d = lsEl("div", "ls-dots", ...Array.from({ length: of }, (_, i) => lsEl("i", i <= n ? "on" : "")));
+  d.setAttribute("role", "img");
+  d.setAttribute("aria-label", `${what} ${n + 1} of ${of}`);
+  return d;
+};
+
+function lsMeet(box: HTMLElement, p: LsPart, st: LsStep) {
+  const w = st.w!;
+  box.append(lsDots(st.n, st.of, "Word"), lsCard(w));
+  const x = lsSeen(w);
+  if (x) {
+    const line = lsLine(x.zh, lsEn() ? x.en : "", x.au);
+    line.querySelectorAll<HTMLElement>(".ls-c").forEach(c => c.classList.toggle("hi", c.getAttribute("aria-label") === w));
+    box.append(lsEl("div", "ls-seen", lsEl("p", "ls-sub", "You will meet it here"), line));
+  }
+  lsSide(st.g!, w);
+  lsBtnMain(st.n < st.of - 1 ? "Next word" : `Try the ${["", "word", "two", "three", "four", "five", "six", "seven"][st.of]}${st.of > 1 ? " words" : ""}`, () => lsTo(lsw.s + 1));
+  if ($("ap").checked) {
+    void lsSay(w);
+  }
+}
+
+/** a check of a word just met: which one means this, which one is said, what this one means */
+function lsTryIt(box: HTMLElement, p: LsPart, st: LsStep) {
+  const w = st.w!;
+  const { words } = ls.l!;
+  const en = words[w][1];
+  const far = [...lsMix(st.g!), ...lsMix(p.words!), ...lsMix(Object.keys(words))].filter((x, i, a) => a.indexOf(x) === i && words[x][1] && words[x][1] !== en && words[x][0] !== words[w][0]).slice(0, 3);
+  const said = !!ls.cards.get(w)?.a || stVoice();
+  const kind = LS_HAN.test(en) ? 1 : [0, 1, 2][st.n % 3];
+  const k = kind === 1 && !said ? 0 : kind;
+  const hz = k !== 2;
+  if (k === 1) {
+    box.append(lsEl("p", "ls-ask", "Which one do you hear?"), lsListen("Listen", w));
+    void lsSay(w);
+  } else if (k === 0) {
+    box.append(lsEl("p", "ls-ask", `Which one is “${en}”?`));
+  } else {
+    box.append(lsEl("p", "ls-ask", "What does it mean?"), lsEl("div", "ls-q1", lsZh(w)));
+  }
+  lsPick(box, st, lsMix([w, ...far]).map(o => ({
+    ok: o === w,
+    el: hz ? lsOverBox(o) : document.createTextNode(words[o][1]),
+    big: hz,
+  })), (ok): LsSaid => ({ ok, t: ok ? "" : `It is ${w}, ${en}`, right: ok ? undefined : [w], say: w }));
+  if (!st.again) {
+    lsSide(st.g!, "");
+    $("lsr").querySelectorAll(".ls-wd").forEach(e => e.remove());
+    $("lsr").replaceChildren(lsEl("h3", "", "Keys"), lsEl("p", "", "1 to 4 picks, Enter goes on."));
+  }
+}
+const lsOverBox = (w: string) => {
+  const c = lsEl("span", "ls-c");
+  c.lang = "zh-TW";
+  c.append(...lsOver(w, lsPy() ? ls.l!.words[w][0] : ""));
+  return c;
+};
+
+/* ---------- the dialogue, or a reading ---------- */
+function lsText(box: HTMLElement, p: LsPart) {
+  const lines = p.lines!;
+  const top = lsEl("div", "ls-top", lsZhText(p.zh, "b"), lsEl("span", "ls-sub", p.en));
+  const eye = lsBtn("ls-tx-b", "", () => {
+    LS.set("lsEn", lsEn() ? "0" : "1");
+    const y = $("lsm").scrollTop;
+    const at = lsw.ln;
+    lsDraw();
+    lsMarkLine(at);
+    $("lsm").scrollTop = y;
+    document.querySelector<HTMLElement>("#ls .ls-tx-b")?.focus({ preventScroll: true });
+  });
+  eye.dataset.k = "lsEn";
+  eye.setAttribute("aria-pressed", String(lsEn()));
+  eye.innerHTML = ic("eye") + (lsEn() ? "Hide English" : "Show English");
+  top.append(eye);
+  box.append(top);
+  if (p.pic) {
+    box.append(lsPic(p.pic));
+  }
+  box.append(...lines.map((x, i) => {
+    const d = lsEl("div", "ls-say");
+    if (x.who) {
+      const who = lsZhText(x.who, "span");
+      who.className = "ls-who";
+      who.dataset.a = [...x.who][0];
+      d.append(who);
+    }
+    d.append(lsEl("div", "", lsZh(x.zh), ...(lsEn() && x.en ? [lsEl("p", "ls-en", x.en)] : [])));
+    d.onclick = e => {
+      if (!(e.target as HTMLElement).closest(".ls-c")) {
+        lsMarkLine(i);
+        if (lsNow) {
+          lsPlayOn(i);
+        }
+      }
+    };
+    return d;
+  }));
+  if (p.vol && p.page) {
+    box.append(lsBook(p.vol, p.page));
+  }
+  const mine = ls.l!.parts[ls.l!.parts.indexOf(p) + 1]?.words;
+  $("lsr").append(lsEl("h3", "", "Tap a word"), lsEl("p", "", "Its meaning and sound open below, so the line stays in view."));
+  if (mine) {
+    lsSide(mine, "");
+    $("lsr").querySelectorAll("h3")[1].textContent = "Words of this text";
+  }
+  lsPlayer(lines);
+  requestAnimationFrame(() => lsMarkLine(lsw.ln, false));
+}
+/** the line being read */
+function lsMarkLine(i: number, look = true) {
+  lsw.ln = i;
+  document.querySelectorAll<HTMLElement>("#lsm .ls-say").forEach((d, k) => {
+    d.classList.toggle("on", k === i);
+    d.classList.toggle("past", k < i);
+    if (k === i && look) {
+      d.scrollIntoView({ block: "nearest", behavior: lessMotion() ? "auto" : "smooth" });
+    }
+  });
+}
+/** reads on from line i: in one go while its recording runs on, else line by line */
+function lsPlayOn(i: number) {
+  const lines = ls.l!.parts[ls.at].lines!;
+  const b = document.getElementById("lspl") as HTMLButtonElement | null;
+  if (!b) {
+    return;
+  }
+  lsHush();
+  lsMarkLine(i);
+  const au = lines[i].au;
+  if (!au || !lsRec()) {
+    void lsSay(lsPlain(lines[i].zh));
+    return;
+  }
+  let to = i;
+  while (!lsw.rep && lines[to + 1]?.au?.[0] === au[0] && lines[to + 1].au![1] >= lines[to].au![1]) {
+    to++;
+  }
+  b.innerHTML = ic("pause");
+  b.setAttribute("aria-label", "Pause");
+  lsNow = { b, end: () => {
+    b.innerHTML = ic("play");
+    b.setAttribute("aria-label", "Play");
+  } };
+  const over = () => {
+    const more = lsw.rep ? i : to + 1;
+    lsHush();
+    if (more < lines.length && $("lsm").querySelector(".ls-say")) {
+      lsPlayOn(more);
+    }
+  };
+  void lsPlay([au[0], au[1], lines[to].au![2]], over, t => {
+    const k = lines.findIndex((x, n) => n >= i && n <= to && t >= x.au![1] && t < x.au![2]);
+    if (k >= 0 && k !== lsw.ln) {
+      lsMarkLine(k);
+    }
+  }).then(ok => {
+    if (!ok && lsNow?.b === b) {
+      lsHush();
+      void lsSay(lsPlain(lines[i].zh));
+    }
+  });
+}
+/** play, a line back, again and again, slower: in the footer, beside the way on */
+function lsPlayer(lines: { zh: string; au?: LsAu }[]) {
+  const round = (icon: string, name: string, f: () => void, cls = "") => {
+    const b = lsBtn("ls-rd " + cls, "", f);
+    b.innerHTML = ic(icon);
+    b.setAttribute("aria-label", name);
+    return b;
+  };
+  const back = round("undo", "Line before", () => {
+    const i = Math.max(0, lsw.ln - 1);
+    if (lsNow) {
+      lsPlayOn(i);
+    } else {
+      lsMarkLine(i);
+    }
+  });
+  const play = round("play", "Play", () => {
+    if (lsNow) {
+      lsHush();
+      return;
+    }
+    lsPlayOn(lsw.ln);
+  }, "big");
+  play.id = "lspl";
+  const kids = [back, play];
+  if (lsRec() && lines.some(x => x.au)) {
+    const spd = lsBtn("ls-spd", lsRate() + "×", () => {
+      const r = LS_RATES[(LS_RATES.indexOf(lsRate()) + 1) % LS_RATES.length];
+      LS.set("lsSpd", String(r));
+      spd.textContent = r + "×";
+      spd.setAttribute("aria-label", `Speed ${r}`);
+      aud.defaultPlaybackRate = aud.playbackRate = r;
+    });
+    spd.setAttribute("aria-label", `Speed ${lsRate()}`);
+    const rep = round("repeat", "Repeat this line", () => {
+      lsw.rep = !lsw.rep;
+      rep.setAttribute("aria-pressed", String(lsw.rep));
+      if (lsNow) {
+        lsPlayOn(lsw.ln);
+      }
+    });
+    rep.setAttribute("aria-pressed", "false");
+    kids.unshift(spd);
+    kids.push(rep);
+  }
+  $("lsfr").prepend(lsEl("div", "ls-pb", ...kids));
+  lsBtnMain(lsOnward(), () => lsTo(lsw.s + 1));
+}
+/** what the last step of a part leads to: on a ride from Home its next stop */
+function lsOnward() {
+  if (!rideHere() || lsw.s < lsw.steps.length - 1) {
+    return "Next";
+  }
+  const then = rideThen();
+  return then ? "Next: " + then.en : "Arrive";
+}
+
+/* ---------- a rule ---------- */
+/** a pattern as its pieces: V 不 V, 是 … 的. The characters its English name has too are what to remember, else all of them */
+function lsPattern({ zh, en }: LsSet) {
+  const cs = zh!.split(" ").filter(x => x && !/^[？?。！!，,]$/.test(x));
+  const han = cs.filter(c => LS_HAN.test(c));
+  const key = han.some(c => en.includes(c)) ? han.filter(c => en.includes(c)) : han;
+  const box = lsEl("div", "ls-pat", ...(cs.length > 1 && cs.length < 9 ? cs : [lsPlain(zh!)]).map(c => lsEl("span", key.includes(c) ? "x" : "", c)));
+  box.lang = "zh-TW";
+  return box;
+}
+/** what a rule says and shows; n: this many of its examples */
+function lsRuleIn(s: LsSet, n = 9): HTMLElement[] {
+  const out: HTMLElement[] = [];
+  s.text?.forEach(x => out.push(lsEl("p", "", ...zhRuns(x))));
+  s.ex?.slice(0, n).forEach(x => out.push(lsLine(x[0], x[1], x[2])));
+  if (s.vid) {
+    const a = lsEl("a", "ls-bk", "Watch the animation (YouTube)") as HTMLAnchorElement;
+    a.href = "https://www.youtube.com/watch?v=" + encodeURIComponent(s.vid);
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.addEventListener("click", lsHush);
+    out.push(a);
+  }
+  return out;
+}
+function lsRule(box: HTMLElement, p: LsPart, st: LsStep) {
+  const s = st.s!;
+  const rules = lsw.steps.filter(x => x.k === "rule");
+  box.append(lsEl("p", "ls-sub", `${p.en} ${rules.indexOf(st) + 1} of ${rules.length}`), lsEl("h3", "ls-h3", ...zhRuns(s.en)));
+  if (s.zh) {
+    box.append(lsPattern(s));
+  }
+  box.append(...lsRuleIn(s, 2));
+  const more = (s.ex || []).slice(2);
+  if (more.length) {
+    lsBtnQuiet("More examples", () => {
+      $("lsq").classList.add("hid");
+      const at = box.querySelector(".ls-bk");
+      const add = more.map(x => lsLine(x[0], x[1], x[2]));
+      for (const e of add) {
+        if (at) {
+          at.before(e);
+        } else {
+          box.append(e);
+        }
+      }
+      add[0].scrollIntoView({ block: "nearest", behavior: lessMotion() ? "auto" : "smooth" });
+    });
+  }
+  if (s.vol && s.page) {
+    box.append(lsBook(s.vol, s.page));
+  }
+  lsBtnMain(s.items.length ? "Try it" : lsOnward(), () => lsTo(lsw.s + 1));
+}
+
+/* ---------- a question ---------- */
+function lsAsk(box: HTMLElement, p: LsPart, st: LsStep) {
+  const s = st.s!;
+  const it = st.it!;
+  const top = lsEl("div", "ls-top", lsEl("span", "ls-sub", st.again ? "Once more" : `${st.n + 1} of ${st.of}`));
+  if (lsDone(it.id)) {
+    top.append(lsEl("span", "ls-was", "✓ Done before"));
+  }
+  if (s.text || s.ex) {
+    const peek = lsBtn("ls-tx-b", "", () => {
+      const on = !!box.querySelector(".ls-peek");
+      box.querySelector(".ls-peek")?.remove();
+      peek.setAttribute("aria-expanded", String(!on));
+      if (!on) {
+        top.after(lsEl("div", "ls-peek", ...(s.zh ? [lsPattern(s)] : []), ...lsRuleIn(s, 1)));
+      }
+    });
+    peek.innerHTML = ic("bulb") + "The rule";
+    peek.setAttribute("aria-expanded", "false");
+    top.append(peek);
+    $("lsr").append(lsEl("h3", "", "The rule"), ...(s.zh ? [lsPattern(s)] : []), ...lsRuleIn(s, 1));
+  }
+  top.append(lsBtn("ls-tx-b ls-sk", "Skip", () => lsTo(lsw.s + 1)));
+  box.dataset.id = it.id;
+  box.append(top, lsEl("p", "ls-ask", ...zhRuns(s.ask || s.en)));
+  /* what the whole set is about: read, seen or heard */
+  if (s.pic) {
+    box.append(lsPic(s.pic));
+  }
+  if (s.read) {
+    box.append(lsEl("div", "ls-read", ...[s.read].flat().map(x => lsLine(x, ""))));
+  }
+  const say = s.say || (s.hear ? [s.hear].flat() : undefined);
+  const said = say && lsSaid(say, lsOkSet(s) === s.items.length || (!s.say && !stVoice()));
+  if (s.au || said) {
+    box.append(lsRow(s.au || s.hear ? lsListen("Listen", lsTurns(say || []), s.au) : undefined, said?.box));
+  }
+  const q = lsPrompt(it);
+  box.append(...q.out);
+  const show = () => {
+    q.said?.show();
+    if (lsOkSet(s) === s.items.length) {
+      said?.show();
+    }
+  };
+  if (it.k === "pick") {
+    const all = lsChoices(it).map(o => {
+      const el = it.py ? Object.assign(pyNode(o), { lang: "zh-Latn-pinyin" }) : it.op ? lsPic(it.op[it.o!.indexOf(o)]) : LS_HAN.test(o) ? lsZh(o, false) : document.createTextNode(o);
+      return { ok: o === it.o![0], also: !!it.also?.includes(o), el, big: !it.op && !it.py && LS_HAN.test(o) && lsPlain(o).length < 5, pic: !!it.op };
+    });
+    lsPick(box, st, all, (ok, also) => ({
+      ok, show,
+      t: also ? "Right too. The book has " + lsPlain(it.o![0]) : "",
+      why: ok ? "" : it.tip || lsWhy(s),
+      say: LS_HAN.test(it.o![0]) ? lsPlain(it.o![0]) : "",
+    }));
+  } else if (it.k === "free") {
+    lsFree(box, st, show);
+  } else {
+    lsBuild(box, st, show);
+  }
+}
+/** why it is so, in a sentence: what the grammar point says first */
+const lsWhy = (s: LsSet) => s.zh && s.text ? (/^.*?[.!?。](?=\s|$)/.exec(s.text[0]) || [s.text[0]])[0] : "";
+
+/** choices to tap: the first tap is the answer */
+function lsPick(box: HTMLElement, st: LsStep, all: { ok: boolean; also?: boolean; el: Node; big?: boolean; pic?: boolean }[], said: (ok: boolean, also: boolean) => LsSaid) {
+  const row = lsEl("div", "ls-ops" + (all.every(o => o.big) ? " two" : all.some(o => o.pic) ? " pics" : ""));
+  all.forEach((o, i) => {
+    const b = lsBtn("ls-op", "", () => {
+      if (lsw.told) {
+        return;
+      }
+      const ok = o.ok || !!o.also;
+      b.classList.add(ok ? "ok" : "bad");
+      markOn(b, ok);
+      if (!ok) {
+        const r = row.children[all.findIndex(x => x.ok)] as HTMLElement;
+        r.classList.add("ok");
+        markOn(r, true);
+      }
+      row.querySelectorAll("button").forEach(x => x.setAttribute("aria-disabled", "true"));
+      lsTell(box, st, said(ok, !!o.also));
+    });
+    const key = lsEl("kbd", "", String(i + 1));
+    key.setAttribute("aria-hidden", "true");
+    b.append(o.el, key);
+    row.append(b);
+  });
+  box.append(row);
+  lsBtnMain("Pick one", () => undefined, true);
+}
+
+/** words of an answer without its punctuation */
+const lsToks = (a: string) => a.split(" ").filter(x => /[\p{L}\p{N}]/u.test(x));
+/** what to put together: only the words of a blank when the sentence around it is given */
+function lsGoal(it: LsItem): string[] {
+  const parts = (it.q || "").split("＿＿");
+  const whole = lsToks(it.a![0]);
+  if (it.k !== "type" || it.hz || parts.length < 2) {
+    return whole;
+  }
+  if (parts.length === 2) {
+    const [q, r] = parts.map(lsNorm);
+    for (const a of it.a!) {
+      const t = a.split(" ");
+      if (!lsNorm(a).startsWith(q) || !lsNorm(a).endsWith(r) || lsNorm(a).length <= q.length + r.length) {
+        continue;
+      }
+      let i = 0;
+      let j = t.length;
+      while (i < j && lsNorm(t.slice(0, i).join("")).length < q.length) {
+        i++;
+      }
+      while (j > i && lsNorm(t.slice(j).join("")).length < r.length) {
+        j--;
+      }
+      const mid = lsToks(t.slice(i, j).join(" "));
+      if (mid.length && lsGrade(it, mid.join("")) === "ok") {
+        return mid;
+      }
+    }
+  }
+  const short = [...it.a!].sort((a, b) => a.length - b.length)[0];
+  return short.length < it.a![0].length * .6 ? lsToks(short) : whole;
+}
+/** what fits on the screen as tiles: words that stand together in the question stay together, and at most 12 pieces */
+function lsPieces(goal: string[], q: string): string[][] {
+  const ask = " " + lsToks(q).join(" ") + " ";
+  let out: string[][] = [];
+  for (let i = 0; i < goal.length;) {
+    let n = 1;
+    if (goal.length > 8) {
+      while (i + n < goal.length && n < 5 && ask.includes(" " + goal.slice(i, i + n + 1).join(" ") + " ")) {
+        n++;
+      }
+    }
+    out.push(goal.slice(i, i + n));
+    i += n;
+  }
+  while (out.length > 12) {
+    const two = out;
+    out = [];
+    for (let i = 0; i < two.length; i += 2) {
+      out.push([...two[i], ...(two[i + 1] || [])]);
+    }
+  }
+  return out;
+}
+/** a few pieces too many: words of the set's other answers, then of the lesson */
+function lsExtra(st: LsStep, goal: string[], n: number): string[] {
+  const near = st.s!.items.filter(x => x !== st.it && x.k === "type" && !!x.hz === !!st.it!.hz).flatMap(lsGoal);
+  const all = [...lsMix(near), ...lsMix(Object.keys(ls.l!.words))].flatMap(w => st.it!.hz ? [...w].filter(c => LS_HAN.test(c)) : [w]);
+  return all.filter((w, i) => LS_HAN.test(w) && w.length < 5 && !goal.includes(w) && all.indexOf(w) === i).slice(0, n);
+}
+function lsTile(ws: string[]) {
+  const b = lsBtn("ls-tile", "", () => undefined);
+  const c = lsEl("span", "ls-c");
+  c.lang = "zh-TW";
+  ws.forEach((w, i) => {
+    const cut = ls.l!.words[w] ? [w] : lsCut(w);
+    cut.forEach((x, k) => c.append(...lsOver(x, lsPy() ? lsPin(x, cut[k + 1] || ws[i + 1]) : "")));
+  });
+  b.append(c);
+  return b;
+}
+const lsTypes = () => LS.get("lsType", "0") === "1";
+
+/** an answer put together from tiles, or typed by whoever likes to */
+function lsBuild(box: HTMLElement, st: LsStep, show: () => void) {
+  const it = st.it!;
+  const goal = lsGoal(it);
+  const hz = !!it.hz && goal.join("").length < 11;
+  const typed = it.k === "type" && (!!it.py || !LS_HAN.test(it.a![0]) || lsTypes());
+  /** the words given: whole, and as they are compared */
+  let given = () => [] as string[];
+  let raw = () => "";
+  const check = () => {
+    if (lsw.told || !raw().trim()) {
+      return;
+    }
+    const v = raw();
+    const kind = typed && it.hz && !LS_HAN.test(v) ? "This one needs characters." : it.py && LS_HAN.test(v) ? "This one needs pinyin." : "";
+    if (kind) {
+      toast(kind, 2600);
+      return;
+    }
+    const r: Res = it.k === "order" ? it.a!.some(a => lsNorm(a) === lsNorm(v)) ? "ok" : "bad" : lsGrade(it, v);
+    const ok = r !== "bad";
+    const best = lsNearest(it, given());
+    const listed = it.k === "order" || !LS_HAN.test(v) || lsListed(it, lsNorm(v));
+    lsTell(box, st, {
+      ok,
+      show: ok ? show : undefined,
+      t: !ok ? "" : !listed ? "Right pattern. Compare: " + lsPlain(it.a![0]) : r === "warn" ? "Tones aside: " + lsPlain(it.a![0]) : "",
+      mine: ok ? undefined : given(),
+      right: ok ? undefined : best,
+      why: ok ? "" : it.tip || lsWhy(st.s!),
+      say: LS_HAN.test(it.a![0]) ? lsPlain(it.a![0]) : "",
+    });
+  };
+  const paint = () => {
+    if (!lsw.told) {
+      $("lsnx").disabled = !raw().trim();
+    }
+  };
+  const wrap = lsEl("div", "ls-ans-b");
+  box.append(wrap);
+  if (typed) {
+    const inp = document.createElement("input");
+    inp.className = "ls-in";
+    inp.id = "ls-" + it.id.replace(/\W/g, "-");
+    inp.setAttribute("aria-label", "Your answer");
+    inp.placeholder = it.hz ? "Type Chinese" : it.py ? "Type pinyin" : "Type Chinese or pinyin";
+    inp.autocomplete = "off";
+    inp.spellcheck = false;
+    inp.setAttribute("autocapitalize", "off");
+    inp.oninput = paint;
+    inp.addEventListener("keydown", e => {
+      // Enter while a Chinese keyboard is still composing picks the word, it doesn't send
+      if (e.key === "Enter" && !e.isComposing) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (lsw.told) {
+          lsw.next?.();
+        } else {
+          check();
+        }
+      }
+    });
+    raw = () => inp.value;
+    given = () => LS_HAN.test(inp.value) ? lsCut(inp.value.replace(/[\s\p{P}]/gu, "")) : [inp.value.trim()];
+    wrap.append(inp);
+  } else {
+    const slot = lsEl("div", "ls-slot");
+    slot.setAttribute("aria-label", "Your sentence");
+    const row = lsEl("div", "ls-tiles");
+    slot.lang = row.lang = "zh-TW";
+    const want = hz ? [...goal.join("")].map(c => [c]) : it.k === "order" ? goal.map(w => [w]) : lsPieces(goal, it.q || "");
+    const flat = want.flat();
+    const extra = it.k === "order" ? [] : lsExtra(st, flat, hz ? 4 : flat.length < 3 ? 3 : flat.length < 7 ? 2 : 0);
+    let mix = lsMix([...want, ...extra.map(w => [w])]);
+    if (mix.length === want.length && mix.join() === want.join()) {
+      mix = [...mix.slice(1), mix[0]];
+    }
+    const ws = new Map<Element, string[]>();
+    mix.forEach(p => {
+      const b = lsTile(p);
+      ws.set(b, p);
+      b.dataset.w = p.join("");
+      const gap = lsEl("span", "ls-gap");
+      b.onclick = () => {
+        if (lsw.told) {
+          return;
+        }
+        // its place stays empty, so nothing else moves under the finger
+        if (b.parentNode === row) {
+          gap.style.width = b.offsetWidth + "px";
+          b.replaceWith(gap);
+          slot.append(b);
+        } else {
+          gap.replaceWith(b);
+        }
+        paint();
+      };
+      row.append(b);
+    });
+    given = () => [...slot.children].flatMap(b => ws.get(b)!);
+    raw = () => given().join("");
+    wrap.append(slot, row);
+    if (it.k === "order" && it.end) {
+      slot.dataset.end = it.end;
+    }
+  }
+  if (it.k === "type" && !it.py && LS_HAN.test(it.a![0])) {
+    lsBtnQuiet(typed ? "Use tiles" : "Type instead", () => {
+      LS.set("lsType", typed ? "0" : "1");
+      lsDraw();
+      document.querySelector<HTMLElement>("#lsm .ls-in")?.focus();
+    }, typed ? "" : "keys");
+  }
+  lsBtnMain("Check", check, true);
+}
+/** of the answers taken as right, the one nearest to what was given: what it takes to mend it */
+function lsNearest(it: LsItem, mine: string[]): string[] {
+  const cut = lsGoal(it).join("").length < lsToks(it.a![0]).join("").length;
+  const all = cut ? it.a!.filter(a => a.length < it.a![0].length * .6).map(lsToks) : it.a!.map(lsToks);
+  const goal = lsGoal(it);
+  let best = goal;
+  let top = lsDiff(mine, goal).b.filter(x => !x).length * 2 - goal.length;
+  for (const a of all.slice(0, 60)) {
+    const n = lsDiff(mine, a).b.filter(x => !x).length * 2 - a.length;
+    if (n > top) {
+      [best, top] = [a, n];
+    }
+  }
+  return best;
+}
+/** two sentences word by word: what of a is too much, what of b was missing */
+function lsDiff(a: string[], b: string[]) {
+  const L = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
+  const same = (i: number, j: number) => lsNorm(a[i]) === lsNorm(b[j]);
+  for (let i = a.length - 1; i >= 0; i--) {
+    for (let j = b.length - 1; j >= 0; j--) {
+      L[i][j] = same(i, j) ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    }
+  }
+  const out = { a: a.map(() => true), b: b.map(() => true) };
+  for (let i = 0, j = 0; i < a.length && j < b.length;) {
+    if (same(i, j)) {
+      out.a[i++] = false;
+      out.b[j++] = false;
+    } else if (L[i][j + 1] >= L[i + 1][j]) {
+      j++;
+    } else {
+      i++;
+    }
+  }
+  return out;
+}
+/** words in a row, the marked ones too much or missing */
+function lsMarked(ws: string[], on: boolean[], cls: string) {
+  const box = lsEl("div", "ls-zh");
+  box.lang = "zh-TW";
+  const cut = ws.flatMap((w, i) => (!LS_HAN.test(w) || ls.l!.words[w] ? [w] : lsCut(w)).map(x => ({ x, m: on[i] })));
+  cut.forEach(({ x, m }, i) => {
+    const c = lsEl("span", "ls-c" + (m ? " " + cls : ""));
+    c.append(...lsOver(x, lsPy() && LS_HAN.test(x) ? lsPin(x, cut[i + 1]?.x) : ""));
+    box.append(c);
+  });
+  return box;
+}
+
+/** speaking or writing freely: compared with an example, or only done */
+function lsFree(box: HTMLElement, st: LsStep, show: () => void) {
+  const it = st.it!;
+  if (it.rec) {
+    box.append(lsRecord());
+  } else {
+    const inp = document.createElement("textarea");
+    inp.className = "ls-in";
+    inp.id = "ls-" + it.id.replace(/\W/g, "-");
+    inp.setAttribute("aria-label", "Your answer");
+    inp.placeholder = "Type Chinese, or say it aloud";
+    box.append(inp);
+  }
+  const over = () => {
+    lsMark(it.id);
+    show();
+    lsw.told = true;
+    lsNav();
+    $("lsq").classList.add("hid");
+    lsBtnMain(lsOnward(), () => lsTo(lsw.s + 1));
+  };
+  if (!it.a) {
+    lsBtnMain("Done", () => {
+      over();
+      lsTo(lsw.s + 1);
+    });
+    return;
+  }
+  lsBtnMain(it.rec ? "Show an answer" : "Show an example", () => {
+    const best = lsEl("div", "ls-best", lsEl("p", "ls-sub", "An example"), ...it.a!.map(x => lsLine(x, "")));
+    box.append(best);
+    over();
+    best.scrollIntoView({ block: "nearest", behavior: lessMotion() ? "auto" : "smooth" });
+  });
+}
+
+/* ---------- right or wrong ---------- */
+/** the answer was checked: the footer says how it went, and a missed one comes back at the end of its group or set */
+function lsTell(box: HTMLElement, st: LsStep, r: LsSaid) {
+  const id = st.it?.id || lsw.steps[lsw.s].key;
+  lsw.told = true;
+  lsHush();
+  sfx(r.ok ? "right" : "wrong");
+  lsTried(id, r.ok, r.right && r.mine ? r.right.filter((_, i) => lsDiff(r.mine!, r.right!).b[i]) : r.right || []);
+  if (r.ok && st.it) {
+    lsMark(st.it.id);
+  }
+  r.show?.();
+  if (!r.ok && (st.again || 0) < 2) {
+    let end = lsw.s + 1;
+    while (end < lsw.steps.length && lsw.steps[end].k === st.k && (st.g ? lsw.steps[end].g === st.g : lsw.steps[end].s === st.s)) {
+      end++;
+    }
+    lsw.steps.splice(end, 0, { ...st, again: (st.again || 0) + 1 });
+  }
+  /* what was given, and what it should have been */
+  if (r.mine && r.right) {
+    const d = lsDiff(r.mine, r.right);
+    box.querySelector(".ls-ans-b")?.replaceWith(lsEl("div", "ls-mend",
+      lsEl("p", "ls-sub", "Your answer"), lsMarked(r.mine, d.a, "del"),
+      lsEl("div", "ls-was-r", lsEl("p", "ls-sub", "Right answer"), lsMarked(r.right, d.b, "add"))));
+  } else {
+    box.querySelector(".ls-slot")?.classList.add("ok");
+    const inp = box.querySelector<HTMLInputElement>("input.ls-in");
+    if (inp) {
+      inp.readOnly = true;
+      inp.classList.add("ok");
+    }
+    box.querySelector(".ls-tiles")?.remove();
+  }
+  lsNote(r, !!st.again);
+  lsBtnMain(r.ok ? lsOnward() : "Got it", () => lsTo(lsw.s + 1));
+  $("lsq").classList.add("hid");
+  lsNav();
+  // the footer has grown: the answer stays in view
+  requestAnimationFrame(() => box.querySelector(".ls-was-r,.ls-slot,input.ls-in")?.scrollIntoView({ block: "nearest" }));
+}
+/** the footer turned into the answer's: right or not, what it means, why */
+function lsNote(r: LsSaid, again = false) {
+  const h = r.ok ? lsEl("h3", "", "Right ", lsZhText("對了")) : lsEl("h3", "", "Not yet");
+  const text = lsEl("div", "ls-bt", h);
+  if (r.t || r.sub) {
+    text.append(lsEl("p", "", ...zhRuns(r.t || r.sub!)));
+  }
+  const mark = lsEl("span", "ls-mk " + (r.ok ? "ok" : "bad"));
+  mark.innerHTML = ic(r.ok ? "check" : "x");
+  mark.dataset.again = String(again);
+  const row = lsEl("div", "ls-bh", mark, text);
+  if (r.say) {
+    const b = lsBtn("ls-rd", "", () => void lsSay(r.say!));
+    b.innerHTML = ic("volume");
+    b.setAttribute("aria-label", "Hear the answer");
+    row.append(b);
+  }
+  $("lsbn").replaceChildren(row);
+  if (r.why) {
+    $("lsbn").append(lsEl("p", "ls-why", lsEl("b", "", "Why: "), ...zhRuns(r.why)));
+  }
+  $("lsbn").classList.remove("hid");
+  $("lsf").className = "ls-f told " + (r.ok ? "ok" : "bad");
+}
+
+/* ---------- ⋯: the line, the reading aids, the book page ---------- */
+$("lsmo").onclick = () => {
+  const head = lsEl("p", "car-wn", lsZhText(ls.zh, "b"), lsEl("small", "", ls.en));
+  if (ls.test || !ls.l) {
+    carMenu($("lsmo"), [head]);
+    return;
+  }
+  const item = (icon: string, t: string, f: () => void) => {
+    const b = lsBtn("", "", () => {
+      carMenuShut();
+      f();
+    });
+    b.innerHTML = ic(icon);
+    b.append(lsEl("span", "", t));
+    return b;
+  };
+  const aid = (k: string, t: string, sub: string, on: boolean) => {
+    const l = lsEl("label", "sw", lsEl("span", "", t, lsEl("small", "", sub)));
+    const i = document.createElement("input");
+    i.type = "checkbox";
+    i.checked = on;
+    i.dataset.k = k;
+    i.onchange = () => {
+      LS.set(k, i.checked ? "1" : "0");
+      if (!lsw.told) {
+        const { ln } = lsw;
+        lsDraw();
+        lsw.ln = ln;
+      }
+    };
+    l.append(i);
+    return l;
+  };
+  const p = ls.l.parts[ls.at];
+  const part = lsw.v === "part" ? p : undefined;
+  carMenu($("lsmo"), [head,
+    lsw.v === "hub" ? null : item("map", "All stops of this lesson", () => lsHub(ls.at)),
+    part?.words?.some(w => ls.cards.has(w)) ? item("keys", "Quiz me on these words", () => void lsQuiz(p.words!)) : null,
+    aid("lsPy", ({ p: "Pinyin", z: "Zhuyin", b: "Pinyin and zhuyin" } as Record<string, string>)[pyMode()], "Above the characters", lsPy()),
+    aid("lsEn", "English", "Under the lines", lsEn())]);
+};
+
+/* ---------- keys: a number picks, Enter goes on ---------- */
+document.addEventListener("keydown", e => {
+  if ($("ls").classList.contains("hid") || ls.test || !ls.l || e.metaKey || e.ctrlKey || e.altKey || document.getElementById("carmn")) {
+    return;
+  }
+  const t = e.target as HTMLElement;
+  if (t.closest("input,textarea")) {
+    return;
+  }
+  if (/^[1-9]$/.test(e.key)) {
+    document.querySelectorAll<HTMLElement>("#lsm .ls-ops .ls-op")[+e.key - 1]?.click();
+  } else if (e.key === "Enter" && !t.closest("button,a,label") && !$("lsnx").disabled && !$("lsnx").classList.contains("hid")) {
+    e.preventDefault();
+    lsw.next?.();
+  } else if (e.key === " " && document.getElementById("lspl") && !t.closest("button,a")) {
+    e.preventDefault();
+    $("lspl")!.click();
+  }
+});

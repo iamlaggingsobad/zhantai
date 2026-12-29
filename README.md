@@ -174,7 +174,8 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   cloud.ts          accounts (Sign in with Google, or a sync code with its QR link) and syncing progress with the server
   reset.ts          Settings › Reset all progress: starts over on every device, and puts it back within 30 days
   accounts.ts       more than one account on a device: switch, add, remove, each with its own progress
-  lesson.ts         Lesson: a book lesson one part at a time, with checked answers, the book's recordings and recording yourself; same access as Book pages
+  lesson.ts         Lesson: loads a book lesson, its words, pictures and recordings, and checks answers; same access as Book pages
+  lesson-steps.ts   the lesson on screen, stop by stop: its line, a word, a check, the dialogue, a rule, a question, the end
   stop.ts           Stop: a review, the side trip or the book review, as a test that stamps the station
   ride.ts           Home's ride: what Depart does, stop by stop (warm-up, the next lesson part, its new words)
   book-pages.ts     Book pages: a lesson's book pages, for accounts the admin allowed or invited; kept offline once opened; two pages on a wide screen, fit width, go to page, magnifier, highlights (on this device only)

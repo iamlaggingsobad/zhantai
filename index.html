@@ -654,8 +654,8 @@
 <section id="ls" class="scr hid" aria-label="Lesson">
   <header class="ls-h car-h" id="lshd"><div class="ls-w"><div class="car-r"><button class="ib" id="lsb" type="button" data-i="back" aria-label="Close the lesson"></button><button class="car-hw" type="button"></button><b id="lsct"></b><button class="ib car-mo" id="lsmo" type="button" data-i="more" aria-label="More" title="More" aria-expanded="false"></button></div>
     <div id="lscar"></div><nav class="car-n" id="lsn" aria-label="Parts of the lesson"></nav></div></header>
-  <main class="ls-m" id="lsm" tabindex="-1"></main>
-  <footer class="ls-f"><div class="ls-s hid" id="lss" role="dialog" aria-label="Word"></div><button class="btn" id="lsnx" type="button"></button></footer>
+  <div class="ls-mid"><aside id="lsl" aria-label="Stops of this lesson"></aside><main class="ls-m" id="lsm" tabindex="-1"></main><aside id="lsr" aria-label="Help"></aside></div>
+  <footer class="ls-f" id="lsf"><div class="ls-s hid" id="lss" role="dialog" aria-label="Word"></div><div class="ls-bn hid" id="lsbn" aria-live="polite"></div><div class="ls-fr" id="lsfr"><button class="btn alt hid" id="lsq" type="button"></button><button class="btn" id="lsnx" type="button"></button></div></footer>
 </section>
 <section id="done" class="scr done hid"><header class="fin-h"><h1 id="dm"></h1><p id="dsub" class="dsub"></p></header>
   <div id="dtix" class="tix fin-tix"><div class="fin-ln" id="dln"></div><div class="tix-l" id="dstub"></div><div class="tix-m"><div class="tix-k" id="dtk"></div><div class="fin-t" id="dtt"></div><div class="fin-s" id="dts"></div></div><div id="dstamp" class="dstamp"></div></div>
@@ -716,6 +716,7 @@
 <script src="js/accounts.js"></script>
 <script src="js/book-pages.js"></script>
 <script src="js/lesson.js"></script>
+<script src="js/lesson-steps.js"></script>
 <script src="js/book-audio.js"></script>
 <script src="js/stop.js"></script>
 <script src="js/ride.js"></script>

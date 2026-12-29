@@ -187,8 +187,9 @@ async function openStop(code: string, did: string) {
   ls.en = `${stopKind(p).en} · ${stopSpan(p)}`;
   stRide(0, 0);
   $("lsn").replaceChildren();
+  $("ls").dataset.v = "test";
+  lsBare();
   $("lsnx").classList.add("hid");
-  $("lsnx").classList.remove("ls-skip");
   $("lsm").replaceChildren(lsEl("p", "ls-msg", "Loading…"));
   lsShut();
   show_("ls");
@@ -255,6 +256,7 @@ function stDraw() {
   lsHush();
   lsVoiceOff();
   lsShut();
+  lsBare();
   stRide(at, qs.length);
   const box = lsEl("div", "ls-w ls-one", lsEl("h2", "ls-qh", ...zhRuns(q.ask || "")));
   if (q.hear) {
@@ -288,6 +290,8 @@ function stSaid(ok: boolean) {
   } else {
     stRide(st.at, st.qs.length, true);
   }
+  sfx(ok ? "right" : "wrong");
+  lsNote({ ok, t: "" });
   stKeep();
   document.querySelector("#ls .ls-said")?.classList.remove("hid");
   $("lsnx").classList.remove("ls-skip");
@@ -324,6 +328,7 @@ function stDone() {
   stKeep();
   lsHush();
   lsShut();
+  lsBare();
   if (pass && award(id)) {
     stNew = true;
     sfx("newst", .2);

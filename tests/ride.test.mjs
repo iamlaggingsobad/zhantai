@@ -6,7 +6,10 @@ import { serveApp, openApp, closeBrowser, fixture, seed } from "./helpers/app.mj
 
 const LESSON = {
   v: 1, book: 1, n: 1, zh: "測試", en: "Test lesson",
-  words: { 你: ["nǐ", "you", "N"], 來: ["lái", "to come", "V"], 是: ["shì", "to be", "Vst"] },
+  words: {
+    你: ["nǐ", "you", "N"], 來: ["lái", "to come", "V"], 是: ["shì", "to be", "Vst"], 陳月美: ["Chén Yuèměi", "a woman", "Name"], 李明華: ["Lǐ Mínghuá", "a man", "Name"],
+    王開文: ["Wáng Kāiwén", "a man", "Name"], 小姐: ["xiǎojiě", "Miss", "N"],
+  },
   parts: [
     { id: "b1.l01.t1", type: "text", zh: "對話一", en: "Dialogue 1", lines: [{ who: "甲", zh: "你 來 。", en: "Come." }] },
     { id: "b1.l01.v1", type: "vocab", zh: "生詞一", en: "Words 1", words: ["你", "來"] },
@@ -62,8 +65,8 @@ test("Depart rides the warm-up, the lesson part and its words; then today is don
   await finish(page);
   assert.equal(await page.innerText("#dgo"), "Next: Dialogue 1");
   await page.click("#dgo");
-  await page.waitForSelector("#lsm h2");
-  assert.equal(await page.getAttribute("#lsn [aria-current]", "aria-label"), "對話一 Dialogue 1");
+  await page.waitForSelector("#lsm .ls-say");
+  assert.equal(await page.getAttribute("#lsn [aria-current]", "aria-label"), "2. 對話一 Dialogue 1");
   assert.equal(await page.innerText("#lsnx"), "Next: New words 1");
   await page.click("#lsnx");
   await page.waitForFunction(() => cur_() === "quiz" && cur);
@@ -76,8 +79,8 @@ test("Depart rides the warm-up, the lesson part and its words; then today is don
   assert.equal(await page.isVisible("#allbtn"), false);
   assert.equal(await page.innerText("#tdx"), "Ride on: Dialogue 2");
   await page.click("#tdx");
-  await page.waitForSelector("#lsm h2");
-  assert.equal(await page.getAttribute("#lsn [aria-current]", "aria-label"), "對話二 Dialogue 2");
+  await page.waitForSelector("#lsm .ls-say");
+  assert.equal(await page.getAttribute("#lsn [aria-current]", "aria-label"), "4. 對話二 Dialogue 2");
   assert.deepEqual(errors, []);
 });
 
@@ -93,8 +96,8 @@ test("leaving midway: back Home, with the ride at the part not done yet", async 
   /* another part, picked by hand in the lesson, isn't the ride's: its button is the lesson's own */
   await page.click("#allbtn");
   await page.waitForSelector("#lsm h2");
-  await page.click("#lsn button:nth-child(3)");
-  assert.equal(await page.innerText("#lsnx"), "Next: Words 2");
+  await page.click("#lsn button:nth-child(4)");
+  assert.equal(await page.innerText("#lsnx"), "Next");
   assert.deepEqual(errors, []);
 });
 
@@ -104,8 +107,8 @@ test("words already known count: the ride skips their stop; the last part done s
   assert.deepEqual(await stops(page), ["練習 Practice"]);
   await page.click("#allbtn");
   await page.waitForSelector("#lsm h2");
+  await page.locator("#lsm .ls-op").filter({ hasNotText: "不" }).click();
   assert.equal(await page.innerText("#lsnx"), "Arrive");
-  await page.evaluate(() => lsMark("w.1"));
   await page.click("#lsnx");
   await page.waitForFunction(() => cur_() === "home" && !ride?.on);
   assert.ok(await page.evaluate(() => stampsGot()["L:ACICC_Book1:B1L01"]), "stamped");
