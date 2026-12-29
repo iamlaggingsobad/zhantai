@@ -337,6 +337,8 @@ const tm = {
   cur: -1,
   selLine: -1,
   selSt: "",
+  /** which station the panel last came up on, and when (stationTop) */
+  shown: ["", 0] as [string, number],
   /** the line pointed at in Your lines or on the map (-1: none) */
   lit: -1,
   /** the line opened in Your lines, kept lit (-1: none), and whether the view is one the map moved to by itself for a
@@ -2072,14 +2074,57 @@ function stationPanel(li: number, sid: string, how: "map" | "row" | "line" | "ag
   if (x?.g) {
     void lpLoad(x.g, false).then(got => {
       if (got && tm.selLine === li && tm.at === sid && !pan.classList.contains("hid") && !pan.querySelector(".tps-mn:not(.hid)")) {
-        stationTop(true);
+        whenUp(stationTop);
       }
     });
   }
 }
 
+/* A redraw of the panel replaces its buttons, and a press begun on the old one would never arrive: one that nobody asked
+   for (the lesson's text came, Trip was drawn again) waits until the finger is up and the click is done */
+let tpDown = false;
+const tpLater = new Set<() => void>();
+function whenUp(f: () => void) {
+  if (tpDown) {
+    tpLater.add(f);
+  } else {
+    f();
+  }
+}
+{
+  const down = () => tpDown = true;
+  const up = () => {
+    if (tpDown) {
+      // the click comes right after the finger lifts, in the same turn
+      setTimeout(() => {
+        tpDown = false;
+        const fs = [...tpLater];
+        tpLater.clear();
+        fs.forEach(f => f());
+      }, 0);
+    }
+  };
+  const key = (e: KeyboardEvent) => e.key === " " || e.key === "Enter";
+  $("tpan").addEventListener("pointerdown", down, true);
+  $("tpan").addEventListener("keydown", e => key(e) && down(), true);
+  addEventListener("pointerup", up, true);
+  addEventListener("pointercancel", up, true);
+  addEventListener("keyup", e => key(e) && up(), true);
+  addEventListener("blur", up);
+}
+/** the panel drawn again with what the numbers say now: still on the station picked, else on what is next */
+function panelAgain() {
+  if (tm.selLine >= 0 && !$("tpan").classList.contains("hid")) {
+    if (tm.selSt) {
+      stationPanel(tm.selLine, tm.selSt, "again");
+    } else {
+      openLine(tm.selLine, true);
+    }
+  }
+}
+
 /** draws the top of the panel for the station it is on, and marks its row. Also after another ticket was chosen */
-function stationTop(late = false) {
+function stationTop() {
   const pan = $("tpan");
   const top = pan.querySelector<HTMLElement>(".tps");
   if (!tm.at || !top || pan.classList.contains("hid")) {
@@ -2129,9 +2174,12 @@ function stationTop(late = false) {
     });
   }
   if (look && ml && x) {
-    // drawn again because the lesson's text came: still the panel that was there, so a press on it counts
-    const shown = late ? +top.dataset.at! || 0 : performance.now();
-    top.dataset.at = String(shown);
+    // the same station drawn again (its lesson's text came, or Trip was redrawn) was there already: a press on it counts
+    const key = `${li}/${sid}`;
+    if (tm.shown[0] !== key) {
+      tm.shown = [key, performance.now()];
+    }
+    const shown = tm.shown[1];
     // the second click of a double click on what was just there isn't meant for the button; nor is the end of a pull
     const meant = (e: MouseEvent) => !e.detail || performance.now() - Math.max(shown, tm.pull) > 350;
     top.querySelectorAll<HTMLElement>("[data-do]").forEach(b => b.onclick = e => {
@@ -2443,6 +2491,7 @@ function paintLit() {
 
 /** the card is closed: back to Your lines with no row open, and the map zooms out */
 function closePanel() {
+  tm.shown = ["", 0];
   const li = tm.selLine;
   const kb = $("tpan").contains(document.activeElement);
   lnRowOn("");
@@ -2577,6 +2626,7 @@ function letGo() {
 
 /** hides the panel without drawing (a switch draws next) */
 function dropPanel() {
+  tm.shown = ["", 0];
   lnRowOn("");
   tm.selLine = -1;
   $("tmap").classList.remove("ln-on");
@@ -2867,12 +2917,6 @@ function paintTripMap(lines: MapLine[], cur: number) {
   requestAnimationFrame(() => {
     drawMap(true);
     // the panel says what the new numbers change: still on the station picked, else on what is next now
-    if (tm.selLine >= 0 && !$("tpan").classList.contains("hid")) {
-      if (tm.selSt) {
-        stationPanel(tm.selLine, tm.selSt, "again");
-      } else {
-        openLine(tm.selLine, true);
-      }
-    }
+    whenUp(panelAgain);
   });
 }
