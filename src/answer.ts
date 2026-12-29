@@ -501,6 +501,9 @@ const act = () => {
   reveal(g.r, false, g.res);
 };
 $("new").onclick = () => {
+  if (!OWN_DECKS) {
+    return;
+  }
   $("msg").textContent = "";
   $("map").classList.add("hid");
   $("impk").classList.remove("hid");

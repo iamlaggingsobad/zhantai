@@ -381,6 +381,7 @@ test("import: a file of your own named like a book still rides a free line (the 
   const { page, context, errors } = await openApp(app, { device: "android" });
   await page.evaluate(() => {
     localStorage.setItem("ob", "1");
+    OWN_DECKS = true;
     $("new").click();
   });
   const tsv = cards.slice(0, 12).map((c) => [c.h, c.p, c.e, c.g + "-I-01"].join("\t")).join("\n");
@@ -404,6 +405,7 @@ test("import: fields, a free line picked (lessons shown as its stations), then t
   const { page, context, errors } = await openApp(app, { device: "android" });
   await page.evaluate(() => {
     localStorage.setItem("ob", "1");
+    OWN_DECKS = true;
     $("new").click();
   });
   const tsv = cards.slice(0, 12).map((c) => [c.h, c.p, c.e, c.g + "-I-01"].join("\t")).join("\n");
@@ -479,6 +481,7 @@ test("import: Enter in the line's name imports it, once however often it is pres
   const { page, context, errors } = await openApp(app, { device: "desktop" });
   await page.evaluate(async (text) => {
     localStorage.setItem("ob", "1");
+    OWN_DECKS = true;
     $("new").click();
     await $("file").onchange({ target: { files: [new File([text], "Mine.tsv")] } });
   }, cards.slice(0, 12).map((c) => [c.h, c.p, c.e, c.g + "-I-01"].join("\t")).join("\n"));
@@ -517,6 +520,7 @@ test("a computer: a deck file dropped on Add a deck is read; another kind of fil
   const { page, context, errors } = await openApp(app, { device: "desktop" });
   await page.evaluate(() => {
     localStorage.setItem("ob", "1");
+    OWN_DECKS = true;
     $("new").click();
   });
   /* a drop on the page beside the box; true when the browser is kept from opening the file itself */

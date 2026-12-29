@@ -215,7 +215,10 @@ test("importing a deck reads its part of speech field and fills in people's name
     "書\tshū\tbook\t N ",
     "自己的詞\tzì jǐ\tmy own word\t<b>ABCDEFGHIJKLMNOPQRST</b>",
   ].join("\n");
-  await page.evaluate(() => $("new").click());
+  await page.evaluate(() => {
+    OWN_DECKS = true;
+    $("new").click();
+  });
   await page.setInputFiles("#file", { name: "Mine.tsv", mimeType: "text/tab-separated-values", buffer: Buffer.from(tsv) });
   await page.waitForTimeout(300);
   await page.selectOption("#fps", "3");

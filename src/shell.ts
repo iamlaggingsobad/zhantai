@@ -548,3 +548,14 @@ function obTicket() {
   put(".tk-ws", n + " new");
   t.querySelector(".tk-min")!.innerHTML = "<b>" + n + "</b><small>min</small>";
 }
+
+/* own decks locked (OWN_DECKS, core.ts): the places that offer one say it is coming later */
+if (!OWN_DECKS) {
+  const add = $("new");
+  add.setAttribute("aria-disabled", "true");
+  add.querySelector(".lb-sq")!.innerHTML = ic("lock");
+  add.querySelector("small")!.textContent = "Your own words: coming later";
+  document.querySelector("#trlb .lb-key span")!.lastChild!.textContent = "Coming later";
+  document.querySelector("#ob2 .ob-n")!.textContent = "Lines for your own Anki decks are coming later.";
+  $("obown").textContent = "Skip for now";
+}

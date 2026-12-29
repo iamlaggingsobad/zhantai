@@ -1550,8 +1550,8 @@ function openLine(li: number, again = false) {
     + (has ? `<span class="lb-n${dn ? "" : " z"}" role="img" aria-label="${dn} of ${n} stamped"><span><b>${dn}</b>/${n}</span><span class="lb-bar"><i style="width:${(100 * dn / n).toFixed(1)}%"></i></span></span>` : "")
     + `<button class="ib tp-x" type="button" aria-label="Close" title="Close">${ic("x")}</button></div>`;
   if (!has) {
-    h += `<p class="tp-no">${ml ? "This deck has no lessons to ride as stations." : li >= METRO_LINES.length ? "No deck rides this line yet. A deck you add gets the next free line." : "No book rides this line yet."}</p>`
-      + (ml ? "" : '<button class="btn2 tp-add" type="button">+ Add deck</button>') + "</div>";
+    h += `<p class="tp-no">${ml ? "This deck has no lessons to ride as stations." : li >= METRO_LINES.length ? OWN_DECKS ? "No deck rides this line yet. A deck you add gets the next free line." : "Coming later. Riding your own deck on this line isn’t open yet." : "No book rides this line yet."}</p>`
+      + (ml || !OWN_DECKS ? "" : '<button class="btn2 tp-add" type="button">+ Add deck</button>') + "</div>";
   } else {
     const nx = ml.les[ml.at];
     const over = dn === n;

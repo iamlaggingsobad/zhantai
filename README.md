@@ -42,7 +42,7 @@ Each book rides a real Taipei Metro line in its real colour, and each lesson is 
 | 5 | <img src="docs/readme/line-Y.svg" alt="黃 Y" height="22" align="absmiddle"> **環狀線** | Circular Line |
 | 6 | <img src="docs/readme/line-BR.svg" alt="棕 BR" height="22" align="absmiddle"> **文湖線** | Wenhu Line |
 
-Other decks you import ride free lines with their own city maps.
+The free lines, with their own city maps, are for decks of your own. Importing them is locked for now (coming later); decks already imported still ride.
 
 ## Features
 

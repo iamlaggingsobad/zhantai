@@ -56,6 +56,9 @@ const show_ = (id: string, back?: boolean) => {
   }
 };
 const ic = (n: string) => `<svg class="i"><use href="#i-${n}"/></svg>`;
+/* riding a deck of your own (the free lines, after the six books) is shown locked, coming later (filbert, 2026-12-29).
+   true opens it again. Decks already added ride on either way. */
+let OWN_DECKS: boolean = false;
 document.querySelectorAll<HTMLElement>("[data-i]").forEach(b => b.insertAdjacentHTML("afterbegin", ic(b.dataset.i!)));
 const setGo = (t: string) => {
   $("go").innerHTML = "<span>" + t + "</span>" + ic(t.startsWith("Next") ? "arrow" : "check");

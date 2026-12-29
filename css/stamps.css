@@ -445,6 +445,10 @@
 .lb-add small{min-width:0;color:var(--mut);font:400 var(--fs-sm)/1.25 var(--sans)}
 .lb-add [lang]{font:700 var(--fs-sm)/1.25 var(--tc);white-space:nowrap}
 @media (hover:hover){.lb-add:hover{background:var(--rule2)}}
+/* locked, coming later: it stays in place, greyed, and takes no press */
+.lb-add[aria-disabled=true]{cursor:default}
+.lb-add[aria-disabled=true] b{color:var(--mut)}
+.lb-add[aria-disabled=true]:is(:active,:hover){background:var(--card)}
 /* the key of Taiwan's map, while it is on show */
 .lb-key{display:none;flex-wrap:wrap;gap:var(--sp-1) var(--sp-4);margin:0;padding:var(--sp-2) var(--sp-4);border-top:1px solid var(--rule);background:var(--card);color:var(--mut);font-size:var(--fs-xs)}
 .isl .lb-key{display:flex}

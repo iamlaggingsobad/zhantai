@@ -984,10 +984,11 @@ test("Trip map: a deck that isn't a book rides a free line on its own city map; 
   assert.equal(await page.getAttribute("#tmap", "data-mode"), "tw");
   assert.equal(await page.locator("#tmap .tw-l").count(), 5);
   assert.equal(await page.locator("#tmap .mm-add, #tmap .mm-key").count(), 0, "nothing over the island: Add deck and the key are in Your lines");
-  /* the foot of Your lines: Add deck with the next free line, and the key while Taiwan is on show; Add a deck names it too */
+  /* the foot of Your lines: Add deck, locked (coming later), and the key while Taiwan is on show */
   await openLines(page);
-  assert.match(await page.innerText("#new"), /Add deck[\s\S]*台中捷運綠線/);
-  assert.match(await page.innerText("#trlb .lb-key"), /Free line for a new deck[\s\S]*High speed rail/);
+  assert.match(await page.innerText("#new"), /Add deck[\s\S]*coming later/);
+  assert.equal(await page.getAttribute("#new", "aria-disabled"), "true");
+  assert.match(await page.innerText("#trlb .lb-key"), /Coming later[\s\S]*High speed rail/);
   await page.click("#trltg");
   await page.waitForTimeout(400);
   await page.locator("#tmap .tw-in rect").tap({ force: true });
@@ -997,7 +998,13 @@ test("Trip map: a deck that isn't a book rides a free line on its own city map; 
   assert.notEqual(await page.getAttribute("#tmap", "data-mode"), "tw");
   assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector(".lb-key")).display), "none", "no key on a city's map");
   await openLines(page);
-  await page.tap("#new");
+  await page.tap("#new", { force: true });
+  assert.equal(await page.isVisible("#imp"), false, "locked: Add deck opens nothing");
+  /* unlocked (OWN_DECKS), it opens Add a deck, which names the next free line */
+  await page.evaluate(() => {
+    OWN_DECKS = true;
+  });
+  await page.tap("#new", { force: true });
   assert.equal(await page.isVisible("#imp"), true, "Add deck opens Add a deck");
   assert.match(await page.innerText("#imfr"), /Next free line: 台中捷運綠線\s*A deck you import rides the Taichung Green Line next/);
   assert.deepEqual(errors, []);
