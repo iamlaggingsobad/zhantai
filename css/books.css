@@ -100,5 +100,3 @@
 .bd-a{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-4);margin-top:var(--sp-3)}
 .bd-a .lnk{min-height:44px;padding:0 var(--sp-2)}
 .bd-a :disabled{opacity:.5;cursor:default}
-.tp-bp{width:100%;margin-top:8px;gap:8px}
-.tp-bp [lang]{font-family:var(--tc);color:var(--ln-tx)}

@@ -153,8 +153,8 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
                     parts, the words board, All stations
   line-ticket.ts    its ticket in ten designs after real ones (five are earned), and Your ticket (Settings, ⋯) to pick one
   ticket-art.ts     the five tickets you earn, drawn here (no photos, no real logos)
-  trip.ts           the Trip tab's map: the Taipei Metro (pan, zoom, a line's card, a station's card, Depart), each
-                    free line's city map, and 全台 for all of Taiwan
+  trip.ts           the Trip tab's map: the Taipei Metro (pan, zoom, a line's panel, with the ticket and next step of the
+                    station picked), each free line's city map, and 全台 for all of Taiwan
   session-end.ts    end-of-session screen
   answer-help.ts    answer breakdown, pick-the-hanzi, practice modes, note drawer
   session.ts        starting a session: lessons, pinyin over hanzi, theme, strokes, examples

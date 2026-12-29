@@ -270,7 +270,7 @@
 /* a line in focus: + and − go, so they don't sit on it; Where you are stays */
 .tmap.ln-on .mm-zm .ib:is([data-z="1"],[data-z="-1"]){display:none}
 .tmap.ln-on .mm-zm .ib[data-z="0"]{border-top:0}
-/* a line's panel and a station's card: under the map on a phone, beside it on a PC */
+/* a line's panel: under the map on a phone, beside it on a PC */
 .tpan{margin:0 0 16px;padding:14px 16px;border-radius:14px;background:var(--card);box-shadow:var(--sh)}
 .tp-h{display:flex;align-items:center;gap:12px}
 .tp-h .tp-x{margin-left:auto}
@@ -294,10 +294,10 @@
 .tp-top .tp-x{margin-right:calc(var(--sp-3)*-1);border-color:transparent;background:none;color:var(--ink)}
 /* back to the board: a computer's board has a dark head, and so has the card in its place */
 .tp-bk{display:none;background:var(--brd);color:var(--on-brd)}
-.tp-bk button{display:flex;align-items:center;gap:var(--sp-2);min-height:44px;padding:0 var(--sp-4) 0 var(--sp-3);border:0;background:none;color:inherit;font:700 var(--fs-md)/1 var(--sans);cursor:pointer}
+.tp-bk>button{display:flex;align-items:center;gap:var(--sp-2);min-height:44px;padding:0 var(--sp-4) 0 var(--sp-3);border:0;background:none;color:inherit;font:700 var(--fs-md)/1 var(--sans);cursor:pointer}
 .tp-bk .i{width:20px;height:20px}
-.tp-bk button:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
-@media (hover:hover){.tp-bk button:hover{text-decoration:underline;text-underline-offset:3px}}
+.tp-bk>button:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+@media (hover:hover){.tp-bk>button:hover{text-decoration:underline;text-underline-offset:3px}}
 .tp-st{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--sp-3);margin-top:var(--sp-1)}
 .tp-st>div{min-width:0}
 .tp-st>div b{display:block;font:900 calc(var(--fs-2xl)*var(--sz,1))/1.25 var(--tc);white-space:nowrap}
@@ -340,20 +340,98 @@
 .tp-ok{display:grid;color:var(--ln-tx)}
 .tp-ok .i{width:16px;height:16px;stroke-width:3}
 .tp-nxt{padding:2px var(--sp-2);border-radius:var(--r-sm);background:var(--ln);color:var(--on-ln);font:700 var(--fs-xs)/1.35 var(--sans)}
-.tp-tags{display:flex;gap:6px}
 .tag.ot{border-color:var(--ln);color:var(--ln-tx);border-width:1.5px}
-.tp-sn{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
-.tp-nm{display:flex;flex-direction:column;gap:4px;min-width:0}
-.tp-zh{font:900 calc(40px * var(--sz,1))/1.1 var(--tc);white-space:nowrap}
-.tp-en{font-size:17px;font-weight:600}
-.tp-no2{color:var(--mut);font-size:14px}
-.tp-ring{flex:none;display:grid;place-items:center;width:72px;height:72px;border:3px dashed var(--ln);border-radius:50%;color:var(--ln-tx);font:900 15px/1 var(--tc);transform:rotate(-8deg)}
-.tp-ring.ok{border-style:solid;background:color-mix(in srgb,var(--ln) 14%,var(--card))}
-.tp-dl{display:grid;grid-template-columns:1fr auto;gap:8px 16px;margin:14px 0 0}
-.tp-dl div{display:contents}
-.tp-dl dt{color:var(--mut)}
-.tp-dl dd{margin:0;font-weight:600;text-align:right}
-.tp-dl .w dd{font-weight:400}
+/* a station picked in its line's panel (filbert, 2026-12-29). Its ticket says nearly all of it, drawn and scaled as on the line page
+   (css/line.css); around it only its buttons. The row picked: a stronger tint, and the ring its tag has on the map */
+.tp-r.on button{background:color-mix(in srgb,var(--ln) 16%,var(--card))}
+.tp-r.on .tag{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--ink)}
+.tps *{min-width:0}
+.tp-tk .tp-top{padding-bottom:var(--sp-3)}
+.tps-tk{position:relative;margin-bottom:var(--sp-2)}
+.tps-f{position:relative;display:flex;gap:var(--sp-2)}
+.tpan .tps-f .tp-go{flex:1;width:auto;height:auto;min-height:44px;margin:0;padding:var(--sp-1) var(--sp-2);line-height:1.2;text-wrap:balance}
+.tps-f .btn2{flex:none;width:auto;height:44px;margin:0;padding:0 14px;white-space:nowrap}
+.tps-f .tps-mo{flex:none;border-radius:50%;background:var(--card);color:var(--ink)}
+.tps-mn{position:absolute;right:0;bottom:52px;z-index:3;min-width:160px;padding:var(--sp-1);border:1px solid var(--rule);border-radius:var(--r-lg);background:var(--card);box-shadow:0 8px 24px -8px rgba(0,0,0,.45)}
+.tps-mn button{display:block;width:100%;min-height:44px;padding:0 var(--sp-3);border:0;border-radius:var(--r-md);background:none;color:var(--ink);font:700 var(--fs-md)/1 var(--sans);text-align:left}
+@media (hover:hover){.tps-mn button:hover{background:var(--rule2)}}
+.tps-mn button:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+/* the small ticket stands upright, its lesson and buttons beside it */
+.tps-u{display:flex;gap:var(--sp-3)}
+.tps-tk.up{flex:none;margin:0}
+.tps-r{flex:1;display:flex;flex-direction:column}
+.tps-w small{display:block;color:var(--mut);font:400 var(--fs-sm)/1.35 var(--sans)}
+.tps-u .tps-w{padding-bottom:var(--sp-2)}
+.tps-k{display:flex;align-items:center;gap:var(--sp-2);margin-bottom:var(--sp-2)}
+.tps-c{display:none}
+.tps-u .lb-ti{white-space:normal}
+/* the lesson's English name: two lines at most, or one under a long title, so the column never outgrows the ticket */
+.tps-w small.tps-e{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.tps-w small.tps-e.one{-webkit-line-clamp:1}
+.tps-u dl{margin:var(--sp-2) 0 0;font:400 var(--fs-sm)/1.35 var(--sans);font-variant-numeric:tabular-nums}
+.tps-u dl div{display:flex;justify-content:space-between;gap:var(--sp-2);padding:3px 0;border-top:1px solid color-mix(in srgb,var(--ln) 22%,var(--card))}
+.tps-u dl div:last-child{border-bottom:1px solid color-mix(in srgb,var(--ln) 22%,var(--card))}
+.tps-u dt{color:var(--mut)}
+.tps-u dd{margin:0;font-weight:700}
+.tps-u .tps-f{flex-direction:column;margin-top:auto}
+.tpan .tps-u .tp-go{flex:none}
+.tps-f2{display:flex;justify-content:flex-end;gap:var(--sp-2)}
+.tps-f2 .btn2{flex:1;padding:0 var(--sp-1)}
+/* no lesson there: its name, in words */
+.tps-n>b{display:block;font:900 calc(var(--fs-2xl)*var(--sz,1))/1.25 var(--tc);white-space:nowrap}
+.tps-n>div{display:flex;align-items:center;gap:var(--sp-3);color:var(--mut);font:400 var(--fs-sm)/1.35 var(--sans)}
+.tps-n small{font:inherit}
+.tps-n+.tps-w{margin-top:var(--sp-1)}
+.tps .tp-no{margin:var(--sp-1) 0 0;font-size:var(--fs-sm)}
+.tps-l{display:flex;gap:var(--sp-5);margin-bottom:-12px}
+.tps-l .lnk{min-height:44px;padding:0;font-size:var(--fs-sm);font-weight:700;white-space:nowrap}
+.tps-get{width:100%;height:44px;margin-top:var(--sp-2)}
+/* the next stop, a press away; the other line of a station on two, a finger's room round it */
+.tps-bk .i{flex:none;width:16px;height:16px;vertical-align:-3px}
+.tps-bk [lang]{overflow:hidden;font-family:var(--tc);text-overflow:ellipsis}
+.tps-sw{position:relative;flex:none;height:22px;padding:0 6px;border:1.5px solid var(--ln);border-radius:var(--r-sm);background:var(--card);color:var(--ln-tx);font:700 var(--fs-xs)/1 var(--sans);white-space:nowrap}
+.tps-sw::after{content:"";position:absolute;inset:-12px -8px}
+.tpan :is(.tps,.tps-rl,.tps-b) :is(.btn,.btn2,.lnk,.tps-sw,.tps-mo,.tp-x):focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.tps-ct{flex:none;font:400 var(--fs-sm)/1.3 var(--sans);font-variant-numeric:tabular-nums}
+.tps-b,.tps-rl,.tps-nm,.tps-f .tps-bk{display:none}
+@media (min-width:1024px){
+  /* the dark bar has the way back anyway: the next stop, the other line and how many are stamped go there */
+  .tpan.tp-tk .tp-bk{display:flex;align-items:center;justify-content:space-between;padding-right:var(--sp-4)}
+  .tp-tk .tp-bk>button{flex:none;padding-right:var(--sp-2);white-space:nowrap}
+  .tp-tk .tps-b{display:flex;align-items:center;gap:var(--sp-3);min-width:0}
+  .tps-b .tp-nxt{white-space:nowrap}
+  .tps-b .tps-bk{flex:0 1 auto;display:flex;align-items:center;gap:var(--sp-1);min-width:0;min-height:44px;padding:0;color:inherit;font-size:var(--fs-sm);white-space:nowrap}
+  .tp-tk .tp-h,.tps-mn .tp-ln,.tps-1{display:none}
+  .tp-tk .tp-top{padding-top:var(--sp-3)}}
+@media (max-width:1023.98px){
+  /* a phone: no row over the ticket. Close and the other line are in the line's strip, its page behind ⋯ */
+  .tp-tk .tp-h,.tps-f .tp-ln{display:none}
+  .trw.dock .tpan.tp-tk>.grip+.tp-bk+.tp-top{padding-top:var(--sp-4)}
+  .tps-f .tps-mn .tp-ln,.tps-f .tps-bk{display:block}
+  .tps{touch-action:none}
+  .tp-tk .tps-rl{position:absolute;left:0;bottom:var(--sp-3);display:flex;flex-direction:column;align-items:center;gap:var(--sp-3);width:44px}
+  .tps-rl span{display:flex;flex-direction:column;gap:var(--sp-2)}
+  .tps-rl .tp-x{width:44px;height:44px;margin:0;color:var(--on-ln)}
+  .tps-rl .tps-sw{width:40px;height:40px;padding:0;line-height:1.15;white-space:normal}
+  /* pulled up, the list has the ticket's room: the row picked says the rest */
+  .tp-tk:not(.pk,.tk-all) :is(.tps-tk,.tps-w,.tps-rl .tps-sw){display:none}
+  .tp-tk:not(.pk,.tk-all) .tps-nm{display:flex;align-items:center;gap:var(--sp-2);margin-bottom:var(--sp-2)}
+  .tps-nm b{flex:none;font:900 var(--fs-xl)/1.3 var(--tc);white-space:nowrap}
+  .tps-nm small{overflow:hidden;color:var(--mut);font:400 var(--fs-sm)/1.35 var(--sans);text-overflow:ellipsis;white-space:nowrap}
+  .tps-nm .tps-sw{margin-left:auto}
+  .tp-tk:not(.pk,.tk-all) .tps-u .tps-f{flex-direction:row;margin:0}
+  .tpan.tp-tk:not(.pk,.tk-all) .tps-u .tp-go{flex:1}
+  .tp-tk:not(.pk,.tk-all) :is(.tps-f2,.tps-f2 .btn2){flex:none}
+  .tp-tk:not(.pk,.tk-all) .tps-f2 .btn2{padding:0 14px}
+  .tp-tk:not(.pk,.tk-all) .tps-mn{top:52px;bottom:auto}}
+@media (max-width:380px){
+  /* a small phone: the station's code in words, not as a tag */
+  .tps-k .tag{display:none}
+  .tps-c{display:inline}
+  .tps-w small.tps-e.hf{-webkit-line-clamp:1}
+  .tps-k{margin-bottom:var(--sp-1)}
+  .tps-f .btn2{padding:0 10px;font-size:var(--fs-sm)}
+  .tpan .tps-f .tp-go{padding:var(--sp-1) var(--sp-2);font-size:var(--fs-sm)}}
 .tp-b{display:flex;gap:10px;margin-top:14px}
 .tp-b .tp-go{flex:1;margin:0}
 /* the tpan opens under the map on a phone */
@@ -477,11 +555,14 @@
   /* a phone's board: narrower names */
   .lb{--lb1:132px}
   .lb-go{width:96px}
-  /* a line's panel or a station's card: a sheet over the map in the bar's place */
+  /* a line's panel: a sheet over the map in the bar's place */
   .trw.dock .tpan{position:fixed;z-index:16;left:0;right:0;bottom:var(--tabh,64px);max-height:max(120px,min(60dvh,calc(100dvh - var(--mt,180px) - var(--tabh,64px) - 24px)));margin:0;overflow:auto;overscroll-behavior:contain;border-radius:16px 16px 0 0;box-shadow:0 -10px 30px -12px rgba(0,0,0,.35)}
   .trw.dock.tp-open .trl{display:none}
-  /* a line's card opens short, down to Depart and All stations, so the whole line shows on the map above it */
+  /* it opens short, down to its buttons, so the line shows on the map above it */
   .trw.dock .tpan.pk{max-height:var(--pk,180px);overflow:hidden}
+  /* with a station picked, always 124px of map: visH() counts the map over the panel from 120 on, and any station can move there */
+  .trw.dock .tpan.tp-tk{max-height:min(60dvh,calc(100dvh - var(--mt,180px) - var(--tabh,64px) - 124px))}
+  .trw.dock .tpan.tp-tk.pk{max-height:min(var(--pk,180px),calc(100dvh - var(--mt,180px) - var(--tabh,64px) - 124px));overflow:hidden auto}
   .trw.dock .tpan>.grip{display:block;z-index:1}
   .trw.dock .tpan>.grip+.tp-bk+.tp-top{padding-top:20px}
   .trw.dock .tpan>.grip+.tp-bk+.tp-top>.lb-sq{padding-top:var(--sp-5)}

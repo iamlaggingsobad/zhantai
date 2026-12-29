@@ -398,7 +398,7 @@ function lpPanel() {
     return;
   }
   const k = ticketNow();
-  const tk = `<div class="lp-tkb">${ticketCanvas(k, lpFace(i)!, lpThree.matches)}<button class="lp-chg" type="button" aria-label="Choose your ticket" title="Choose your ticket"></button></div>`;
+  const tk = `<div class="lp-tkb">${ticketCanvas(k, lpFace(i)!, lpThree.matches)}${TICKET_CHG}</div>`;
   /* a ticket that stands upright has the lesson beside it */
   $("lptk").innerHTML = !ticketUp(k) ? tk : `<div class="lp-tra">${tk}<div class="lp-inf"><span class="lp-tn">${lpTag(s)}<small>${escH(lpIsTest(s) ? s.k === "side" ? "Optional" : ticketCap(lpTestName(s)) : lpKind(s))}</small></span>`
     + `<b lang="zh-TW">${escH(lpIsTest(s) ? stopKind(s.plan!).zh : s.title || s.zh)}</b><small>${escH(lpParts(s)?.en || lpKind(s))}</small></div></div>`;
@@ -846,6 +846,57 @@ $("lpmo").onclick = () => {
   lpMore = !lpMore;
   lpFoot();
 };
+
+/* ---------- a station on Trip: its ticket and its main button, without leaving the map ---------- */
+/** the day a stop was stamped, "12 Dec"; an old stamp may have none */
+function lpStampDay(s: LpStop): string {
+  const d = stampsGot()[s.id];
+  return /^\d{4}-\d\d-\d\d$/.test(d || "") ? new Date(d + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "Yes";
+}
+/** what this page would say of one stop of a book that isn't open here (as onWh in trip.ts: the page's own numbers are put
+    in place and back at once, so nothing here may wait). Looking changes nothing */
+function lpLook(d: Deck, p: Prog, is: (s: LpStop) => boolean): { face: TicketFace; main: LpDo; t: string; can: ReturnType<typeof lpAccess>; kind: string; rows: [string, string][] } | null {
+  const was = [deck, prog, lpS, lpSel, lr] as const;
+  const set = [modeKey(), $("n").value, $("nn").value, $("ln").checked, $("rf").checked] as const;
+  [deck, prog, lr] = [d, p, null];
+  try {
+    setModeChecks(bookGet("mode", "h"));
+    $("n").value = bookGet("n", "20");
+    $("nn").value = bookGet("nn", "10");
+    $("ln").checked = LS.get("ln", "1") === "1";
+    $("rf").checked = LS.get("rf", "1") === "1";
+    lpS = lpStops(d, p);
+    const i = lpS.findIndex(is);
+    if (i < 0) {
+      return null;
+    }
+    lpSel = i === lpNext() ? "" : lpS[i].id;
+    const m = lpMain(i);
+    const s = lpS[i];
+    const parts = lpParts(s);
+    // how far you are there: beside a ticket that stands upright
+    const rows: [string, string][] = [lpIsTest(s) ? ["To pass", "80%"] : ["Learned", `${s.l}/${s.cards.length}`],
+      parts && !s.ok ? ["Parts done", `${parts.d}/${parts.n}`] : ["Stamp", s.ok ? lpStampDay(s) : "Not yet"]];
+    return { face: lpFace(i)!, main: m.do, t: m.t, can: lpAccess(s.g), kind: lpIsTest(s) ? lpShort(s) : s.half ? `${s.label} (${s.half}/2)` : s.label, rows };
+  }
+  finally {
+    [deck, prog, lpS, lpSel, lr] = was;
+    setModeChecks(set[0]);
+    [$("n").value, $("nn").value, $("ln").checked, $("rf").checked] = [set[1], set[2], set[3], set[4]];
+  }
+}
+/** opens a book's page at a stop, and with what, starts that there */
+async function lpOpenAt(id: string, is: (s: LpStop) => boolean, what?: LpDo) {
+  await openDeck(id);
+  const i = lpS.findIndex(is);
+  if (i >= 0) {
+    lpSel = i === lpNext() ? "" : lpS[i].id;
+    lpPaint();
+    if (what) {
+      lpGo(what, i);
+    }
+  }
+}
 
 /* ---------- the page's sheets ---------- */
 function sheetOpen(s: HTMLElement, f: HTMLElement) {

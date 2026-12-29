@@ -27,7 +27,7 @@ const ticketNow = (): TicketKind => {
   return ticketOk(k) && ticketHas(k) ? k : "hs";
 };
 const ticketName = (k: TicketKind) => TICKETS[k].en + ", " + TICKETS[k].of;
-/** stands upright, with room beside it */
+/** stands upright, with the lesson or the buttons beside it */
 const ticketUp = (k: TicketKind) => k === "tr" || k === "zs";
 
 /* ---------- earning ---------- */
@@ -103,6 +103,9 @@ interface TicketFace {
   mark: string;
 }
 
+/** the button over a whole ticket: a press chooses another */
+const TICKET_CHG = '<button class="lp-chg" type="button" aria-label="Choose your ticket" title="Choose your ticket"></button>';
+
 /** a class for the length of a name, in hanzi (a Latin letter, a digit or a slash is about half of one): n4 and up step
     it down. Longer than any station's, so an own deck's name (lt-nx): two smaller lines */
 function ticketLen(t: string): string {
@@ -158,7 +161,7 @@ function ticketDraw(k: TicketKind, t: TicketFace): string {
     return `<div class="${cls}"><div class="lt-g3"><span>${day.replaceAll("/", ".")}</span>${ticketZh(t.line)}</div>`
       + `<div class="lt-g3 lt-c"><span>${ticketZh(t.no)} <small>${escH(t.noEn)}</small></span><span>${t.code ? `${escH(t.code)} ${ticketZh("站")}` : ""}</span></div>`
       + `<div class="lt-r2">${fr}<span class="lt-ar" aria-hidden="true">→</span>${to}</div>`
-      + `<div class="lt-g3 lt-e"><span>${two.map(f => `<b>${escH(f[0])}</b> ${ticketZh(f[1])}`).join(" ")}</span><span>${en.map(f => `${escH(ticketCap(f[2]))}. ${escH(f[0])}`).join(" ")}</span></div>${title}${proof(t.zh)}${hole}</div>`;
+      + `<div class="lt-g3 lt-e"><span>${two.map(f => `<b>${escH(f[0])}</b> ${ticketZh(f[1])}`).join(" ")}</span><span>${en.map(f => `${escH(ticketCap(f[2]))}. ${escH(f[0])}`).join(" ")}</span></div>${title}${proof([...t.zh].length > 5 && t.code ? t.code : t.zh)}${hole}</div>`;
   }
   // a deck's own name, or "Lesson 40" past the line's end, is no station
   const end = t.code ? "<i>站</i>" : "";
@@ -178,8 +181,8 @@ function ticketSample(): TicketFace {
   return { zh: s.zh, en: s.en, code: s.code, from: b, line: METRO_LINES[0].zh, no: "第三課", noEn: "Lesson 3", title: s.title, sub: "Lesson 3", facts: [["3", "課", "Lesson"], ["41", "單字", "words"]], fact: "單字 41 個", mark: "" };
 }
 let tkPrev: HTMLElement | null = null;
-/** what the tickets here say: the line page's own, or a stand-in in Settings */
-const ticketShown = () => $("dk").classList.contains("hid") ? ticketSample() : lpFace() || ticketSample();
+/** what the tickets here say: the line page's own, the station's on Trip, or a stand-in in Settings */
+const ticketShown = () => ($("dk").classList.contains("hid") ? cur_() === "trip" && tm.face : lpFace()) || ticketSample();
 function openTickets() {
   dmenu(false);
   tkPrev = document.activeElement as HTMLElement | null;
@@ -211,12 +214,14 @@ function ticketLook(k: TicketKind | "") {
   b.onclick = () => ticketLook("");
   b.focus();
 }
-const closeTickets = () => sheetShut($("tkp"), tkPrev);
+/** back to where it was opened: a new pick drew the ticket, and the button over it, again */
+const closeTickets = () => sheetShut($("tkp"), tkPrev?.isConnected ? tkPrev : [...document.querySelectorAll<HTMLElement>(".lp-chg")].find(b => b.offsetParent));
 function pickTicket(k: string) {
   if (ticketOk(k) && ticketHas(k) && k !== ticketNow()) {
     pickSet("lineTk", k);
     sfx("pick");
     lpPaint();
+    stationTop();
     paintSumm();
   }
 }

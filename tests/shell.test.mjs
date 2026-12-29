@@ -237,7 +237,7 @@ test("Home on a computer: Where you are shows your line alone and moves, zooms a
   await page.click("#tdmpb .wh-c .lnk");
   await page.waitForTimeout(500);
   assert.equal(await page.evaluate(() => document.documentElement.dataset.scr), "trip", "Open in Trip");
-  assert.ok(await page.isVisible("#tpan"), "with the station's card open");
+  assert.ok(await page.isVisible("#tpan"), "with the station open in its line's panel");
   assert.deepEqual(errors, []);
   await context.close();
 });

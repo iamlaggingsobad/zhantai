@@ -44,6 +44,9 @@ interface MapLine {
   les: MapStop[];
   /** the next lesson to stamp (the last one when all are stamped) */
   at: number;
+  /** its deck and progress, as read when Trip was drawn: a station's ticket is made from them */
+  d: Deck;
+  p: Prog;
 }
 
 /* map units → SVG units, as metro_svg.py's P(): a margin round the map, and room for the end squares. Each map (Taipei,
@@ -340,8 +343,13 @@ const tm = {
       line: then leaving it zooms out; after a move by hand it is the user's */
   foc: -1,
   auto: false,
-  /** the stop list's scroll, kept while a station's card is open */
+  /** the stop list's scroll, kept when the panel is drawn again */
   lsTop: -1,
+  /** the station the line's panel is on (selSt: only once it was picked, else it is the next stop), and its ticket */
+  at: "",
+  face: null as TicketFace | null,
+  /** when a phone's panel was last pulled: the press that ends a pull presses nothing */
+  pull: 0,
   view: { x: 0, y: 0, w: 0, h: 0 },
   drawn: "",
   /** the map on show, and whether 全台 is on show instead */
@@ -1449,7 +1457,7 @@ function tapAt(cx: number, cy: number) {
      line and further than 11 px from the station */
   const sid = st ? st.dataset.st! : tm.tw ? "" : nearSt(cx - r.left, cy - r.top, ln ? 11 : 22);
   if (sid) {
-    openStation(sid);
+    openStation(sid, tagLine(sid, cx - r.left, cy - r.top));
   } else if (ln) {
     openLine(+ln.dataset.line!);
   } else if (tm.selLine >= 0 || tm.selSt) {
@@ -1481,13 +1489,32 @@ function nearSt(px: number, py: number, reach: number) {
   return best;
 }
 
-/** a station's tag on line li for the panel and card: done (filled), todo (its line's outline) or other */
-function rowTag(sid: string, li: number, st: string, big = false) {
+/** a station of two lines: the line whose tag is at a point of the map's box (px), where the tags are big enough to aim
+    at; else -1 */
+function tagLine(sid: string, px: number, py: number) {
+  const L = tm.net.layout;
+  const codes = L?.C[sid] ?? tm.net.st[sid].codes;
+  const s = mmScale();
+  if (!L || codes.length < 2 || L.TW * G.k * s < 12) {
+    return -1;
+  }
+  const [x, y] = mmXY(sid);
+  const step = (L.TW + L.GAP) * G.k;
+  const d = codes.map((c, i) => {
+    const own = L.SPLIT[sid]?.[c];
+    const [tx, ty] = own ? mmP(...own) : [x + (i - (codes.length - 1) / 2) * step, y];
+    return Math.hypot((tx - tm.view.x) * s - px, (ty - tm.view.y) * s - py);
+  });
+  return codeLine(codes[d.indexOf(Math.min(...d))]);
+}
+
+/** a station's tag on line li for the panel: done (filled), todo (its line's outline) or other */
+function rowTag(sid: string, li: number, st: string) {
   const codes = tm.net.st[sid].codes;
   const c = codes.find(x => codeLine(x) === li) || codes[0];
   const [head, num] = tagParts(c);
   const cl = codeLine(c);
-  return `<span class="tag${big ? " big" : ""}${head ? "" : " solo"}${st === "done" ? " ok" : ""}${st === "other" ? " ot" : ""}" aria-hidden="true" style="--ln:${lnFill(cl)};--ln-tx:${lnText(cl)};--on-ln:${lnOn(cl)}">${head ? `<i>${head}</i>` : ""}<b>${num}</b></span>`;
+  return `<span class="tag${head ? "" : " solo"}${st === "done" ? " ok" : ""}${st === "other" ? " ot" : ""}" aria-hidden="true" style="--ln:${lnFill(cl)};--ln-tx:${lnText(cl)};--on-ln:${lnOn(cl)}">${head ? `<i>${head}</i>` : ""}<b>${num}</b></span>`;
 }
 
 /** the change to another system at a station on a free line (⇄ 高鐵), if any */
@@ -1515,98 +1542,45 @@ function netFor(li: number) {
   }
 }
 
-/** the card of line li, opened by a tap on it on the map or on its open row in Your lines; it matches Your lines' open row (filbert, 2026-12-29): the row's square runs down beside its
-    next stop, what's due and Depart, and the line itself goes on from it through every station. The list opens at the next stop;
-    ↑ and ↓ walk it. A line with no deck says so. On a free line a station that opened after the deck was added sits between its
-    lessons as "New · no lesson". The map goes to the line; again: the card is drawn afresh, and a view moved by hand meanwhile
-    stays; from: the row of Your lines it was opened from */
-function openLine(li: number, again = false, from?: HTMLElement) {
-  netFor(li);
-  const shut = $("tpan").classList.contains("hid");
-  const rowY = from?.getBoundingClientRect().top ?? 0;
-  const kb = !!from?.contains(document.activeElement);
-  if (!again) {
-    tm.auto = true;
-  }
-  if (shut || tm.selLine !== li) {
-    tm.lsTop = -1;
-  } else if (again) {
-    tm.lsTop = $("tpan").querySelector(".tp-ls")?.scrollTop ?? tm.lsTop;
-  }
-  tm.foc = -1;
-  tm.selLine = li;
-  tm.selSt = "";
-  // a line in focus: no + and − over it (Where you are stays)
-  $("tmap").classList.add("ln-on");
+/** the head of line li's panel, up to its .tp-top: the grip that opens its list on a phone, the way back, the line's square,
+    name and how much of it is stamped */
+function lineHead(li: number, list: boolean) {
   const l = ALL_LINES[li];
   const ml = tm.lines.get(li);
-  const pan = $("tpan");
-  const has = !!ml && ml.les.length > 0;
-  const dn = ml ? ml.les.filter(x => x.ok).length : 0;
   const n = ml ? ml.les.length : 0;
-  // on a phone the card opens short: the grip (as on Your lines) opens its stations and shuts them again
-  let h = (has ? '<span class="grip tp-gr" role="button" tabindex="0" aria-controls="tpls" aria-expanded="false" aria-label="Stations"><i></i><i></i></span>' : "")
-    + `<div class="tp-bk"><button type="button">${ic("back")}Your lines</button></div>`
+  const dn = ml ? ml.les.filter(x => x.ok).length : 0;
+  // on a phone the panel opens short: the grip (as on Your lines) opens its stations and shuts them again
+  return (list ? '<span class="grip tp-gr" role="button" tabindex="0" aria-controls="tpls" aria-expanded="false" aria-label="Stations"><i></i><i></i></span>' : "")
+    + `<div class="tp-bk"><button type="button">${ic("back")}Your lines</button><span class="tps-b"></span></div>`
     + `<div class="tp-top"><span class="lb-sq" aria-hidden="true"><b${l.short.length > 1 ? ' class="z2"' : ""} lang="zh-TW">${l.short}</b>${ml?.bk ? `<i>${ml.bk}</i>` : ""}</span>`
     + `<div class="tp-h"><div class="tp-t"><b lang="zh-TW">${l.zh}</b><small>${l.en}${ml ? " · " + escH(ml.name) : ""}</small></div>`
-    + (has ? `<span class="lb-n${dn ? "" : " z"}" role="img" aria-label="${dn} of ${n} stamped"><span><b>${dn}</b>/${n}</span><span class="lb-bar"><i style="width:${(100 * dn / n).toFixed(1)}%"></i></span></span>` : "")
+    + (n ? `<span class="lb-n${dn ? "" : " z"}" role="img" aria-label="${dn} of ${n} stamped"><span><b>${dn}</b>/${n}</span><span class="lb-bar"><i style="width:${(100 * dn / n).toFixed(1)}%"></i></span></span>` : "")
     + `<button class="ib tp-x" type="button" aria-label="Close" title="Close">${ic("x")}</button></div>`;
-  if (!has) {
-    h += `<p class="tp-no">${ml ? "This deck has no lessons to ride as stations." : li >= METRO_LINES.length ? OWN_DECKS ? "No deck rides this line yet. A deck you add gets the next free line." : "Coming later. Riding your own deck on this line isn’t open yet." : "No book rides this line yet."}</p>`
-      + (ml || !OWN_DECKS ? "" : '<button class="btn2 tp-add" type="button">+ Add deck</button>') + "</div>";
-  } else {
-    const nx = ml.les[ml.at];
-    const over = dn === n;
-    const st = tm.net.st[nx.sid];
-    const sts = lineStations(li);
-    const ids = ml.les.map(x => x.sid);
-    // a free line: every station from your first lesson's to your last's, so new ones show in place
-    const rows = li < METRO_LINES.length ? ids : sts.slice(Math.min(...ids.map(x => sts.indexOf(x))), Math.max(...ids.map(x => sts.indexOf(x))) + 1);
-    const says = over ? ml.due ? "Ride it to review" : "Nothing due: ride ahead to review early" : stopSays(nx) + (nx.words ? " · " + nx.words + " words" : "");
-    h += `<div class="tp-st"><div><b lang="${over ? "en" : "zh-TW"}"${over ? "" : ` style="--sz:${stopSize(st.zh)}"`}>${over ? "All stamped" : st.zh}</b>${over ? "" : `<small>Next stop · ${codeOn(tm.net, nx.sid, li)} ${escH(st.en)}</small>`}</div>`
-      + `<p>${ml.due ? `<span><b>${ml.due}</b> due</span>` : ""}${ml.fresh ? `<span><b>${ml.fresh}</b> new today</span>` : ""}</p></div>`
-      + `<div class="tp-le">${!over && stopTitle(nx) ? `<b class="lb-ti" lang="zh-TW">${escH(stopTitle(nx))}</b>` : ""}<small>${escH(says)}</small></div>`
-      + `<div class="tp-b"><button class="btn tp-go" type="button" aria-label="Depart, ${escH(over ? ml.name : st.en)}">Depart</button><button class="btn2 tp-ln" type="button">Line page</button></div></div>`
-      + '<ol class="tp-ls" id="tpls">' + rows.map(sid => stopRow(li, ml, sid, ids.indexOf(sid))).join("") + "</ol>";
-  }
+}
+/** nothing rides line li: what its panel says */
+const lineEmpty = (li: number, ml?: MapLine) => `<p class="tp-no">${ml ? "This deck has no lessons to ride as stations." : li >= METRO_LINES.length ? OWN_DECKS ? "No deck rides this line yet. A deck you add gets the next free line." : "Coming later. Riding your own deck on this line isn’t open yet." : "No book rides this line yet."}</p>`
+  + (ml || !OWN_DECKS ? "" : '<button class="btn2 tp-add" type="button">+ Add deck</button>');
+
+/** puts line li's panel up: its colours, its name, its ways out, and its list if it has one */
+function linePanel(li: number, h: string) {
+  const pan = $("tpan");
   pan.innerHTML = h;
-  // Depart too in this line's colour, not in that of the line you ride
+  // its button too in this line's colour, not in that of the line you ride
   pan.style.cssText = "";
   setLine(pan, li);
-  pan.classList.remove("pk");
+  pan.classList.remove("pk", "tp-tk");
   pan.classList.add("tp-line");
-  pan.setAttribute("aria-label", l.en);
+  pan.setAttribute("aria-label", ALL_LINES[li].en);
   showPanel();
-  pan.querySelector<HTMLElement>(".tp-x")!.onclick = pan.querySelector<HTMLElement>(".tp-bk button")!.onclick = closePanel;
+  pan.querySelectorAll<HTMLElement>(".tp-x,.tp-bk button").forEach(b => b.onclick = closePanel);
   const add = pan.querySelector<HTMLElement>(".tp-add");
   if (add) {
     add.onclick = () => $("new").click();
   }
-  // the whole line in view, end to end with its branches, in the middle of the map you can see
-  const fit = () => tm.auto ? moveTo(fitLine(li)) : drawMap();
-  if (has) {
-    pan.querySelector<HTMLElement>(".tp-go")!.onclick = e => {
-      // the second click of a double click on the row that was just there isn't meant for Depart
-      if (e.detail && performance.now() - shown < 350) {
-        return;
-      }
-      void (dn === n ? openDeck(ml.id).then(() => start()) : goStop(ml, ml.les[ml.at]));
-    };
-    pan.querySelector<HTMLElement>(".tp-ln")!.onclick = e => {
-      const open = lineRows().find(x => x.classList.contains("open"));
-      const kbd = !e.detail;
-      void openDeck(ml.id);
-      // opened from its row: going back returns to that row
-      if (open?.dataset.id === ml.id) {
-        rowPage = { id: ml.id, li, kb: kbd };
-      }
-    };
-    const ls = pan.querySelector<HTMLElement>(".tp-ls")!;
+  const ls = pan.querySelector<HTMLElement>(".tp-ls");
+  if (ls) {
     const stops = [...ls.querySelectorAll<HTMLElement>("button")];
-    stops.forEach(b => b.onclick = () => {
-      tm.lsTop = ls.scrollTop;
-      openStation(b.dataset.st!, li);
-    });
+    stops.forEach(b => b.onclick = () => stationPanel(li, b.dataset.st!, "row"));
     ls.onkeydown = e => {
       const i = stops.indexOf(document.activeElement as HTMLElement);
       const to = ({ ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: stops.length - 1 } as Record<string, number>)[e.key];
@@ -1615,6 +1589,67 @@ function openLine(li: number, again = false, from?: HTMLElement) {
         stops[Math.max(0, Math.min(stops.length - 1, to))].focus();
       }
     };
+  }
+  return pan;
+}
+
+/** the line page was opened from line li's panel, itself opened from its row in Your lines: going back returns to that row */
+function pageFrom(li: number, id: string, kb: boolean) {
+  if (lineRows().find(x => x.classList.contains("open"))?.dataset.id === id) {
+    rowPage = { id, li, kb };
+  }
+}
+
+/** the panel of line li, opened by a tap on it on the map or on its open row in Your lines (filbert, 2026-12-29): on its next stop, that station's ticket on top
+    (stationPanel) and every station of the line under it. A line with every stop stamped, or with no deck, says so instead.
+    The map goes to the line; again: it is drawn afresh, and a view moved by hand meanwhile stays */
+function openLine(li: number, again = false, from?: HTMLElement) {
+  const ml = tm.lines.get(li);
+  // read before the panel covers the row
+  const rowY = from?.getBoundingClientRect().top ?? 0;
+  const kb = !!from?.contains(document.activeElement);
+  const focusPan = () => {
+    if (kb) {
+      $("tpan").tabIndex = -1;
+      $("tpan").focus({ preventScroll: true });
+    }
+  };
+  if (ml && ml.les.some(x => !x.ok)) {
+    stationPanel(li, ml.les[ml.at].sid, again ? "again" : "line", rowY);
+    focusPan();
+    return;
+  }
+  netFor(li);
+  const shut = $("tpan").classList.contains("hid");
+  if (!again) {
+    tm.auto = true;
+  }
+  tm.lsTop = again && tm.selLine === li ? $("tpan").querySelector(".tp-ls")?.scrollTop ?? -1 : -1;
+  tm.foc = -1;
+  tm.selLine = li;
+  tm.selSt = tm.at = "";
+  tm.face = null;
+  // a line in focus: no + and − over it (Where you are stays)
+  $("tmap").classList.add("ln-on");
+  const has = !!ml && ml.les.length > 0;
+  const pan = linePanel(li, lineHead(li, has) + (!has ? lineEmpty(li, ml) + "</div>"
+    : `<div class="tp-st"><div><b lang="en">All stamped</b></div><p>${ml.due ? `<span><b>${ml.due}</b> due</span>` : ""}${ml.fresh ? `<span><b>${ml.fresh}</b> new today</span>` : ""}</p></div>`
+      + `<div class="tp-le"><small>${ml.due ? "Ride it to review" : "Nothing due: ride ahead to review early"}</small></div>`
+      + `<div class="tp-b"><button class="btn tp-go" type="button" aria-label="Depart, ${escH(ml.name)}">Depart</button><button class="btn2 tp-ln" type="button">Line page</button></div></div>`
+      + lineList(li)));
+  // the whole line in view, end to end with its branches, in the middle of the map you can see
+  const fit = () => tm.auto ? moveTo(fitLine(li)) : drawMap();
+  if (has) {
+    pan.querySelector<HTMLElement>(".tp-go")!.onclick = e => {
+      // the second click of a double click on the row that was just there isn't meant for Depart
+      if (!e.detail || performance.now() - shown > 350) {
+        void openDeck(ml.id).then(() => start());
+      }
+    };
+    pan.querySelector<HTMLElement>(".tp-ln")!.onclick = e => {
+      void openDeck(ml.id);
+      pageFrom(li, ml.id, !e.detail);
+    };
     pullSheet(pan, fit);
     listAt(pan);
   }
@@ -1622,22 +1657,37 @@ function openLine(li: number, again = false, from?: HTMLElement) {
   fit();
   const shown = performance.now();
   if (shut && !again) {
-    if (kb) {
-      pan.tabIndex = -1;
-      pan.focus({ preventScroll: true });
-    }
+    focusPan();
     if (!lessMotion()) {
       cardIn(pan, rowY);
     }
   }
 }
 
-/** a stop's row in its line's card: its tag on the line, its station and lesson, then what's due and its words */
-function stopRow(li: number, ml: MapLine, sid: string, i: number) {
+/** every station of line li, in order. A free line: from your first lesson's to your last's, so new ones show in place. A line
+    without a deck: their names, and what a book would have there */
+function lineList(li: number) {
+  const ml = tm.lines.get(li);
+  const sts = lineStations(li);
+  if (!ml || !ml.les.length) {
+    const ids = li < METRO_LINES.length ? lineStops(li).map(p => p.st) : sts;
+    return '<ol class="tp-ls" id="tpls">' + ids.map(sid => stopRow(li, ml, sid, -1)).join("") + "</ol>";
+  }
+  const ids = ml.les.map(x => x.sid);
+  const rows = li < METRO_LINES.length ? ids : sts.slice(Math.min(...ids.map(x => sts.indexOf(x))), Math.max(...ids.map(x => sts.indexOf(x))) + 1);
+  return '<ol class="tp-ls" id="tpls">' + rows.map(sid => stopRow(li, ml, sid, ids.indexOf(sid))).join("") + "</ol>";
+}
+
+/** a stop's row in its line's panel: its tag on the line, its station and lesson, then what's due and its words */
+function stopRow(li: number, ml: MapLine | undefined, sid: string, i: number) {
   const s = tm.net.st[sid];
   const xf = li < METRO_LINES.length ? "" : xferAt(sid, li);
   const row = (cls: string, tag: string, sub: string, r1 = "", r2 = "") => `<li class="tp-r${cls}"><button type="button" data-st="${sid}"><span class="tp-rail" aria-hidden="true"></span>${rowTag(sid, li, tag)}`
     + `<span class="tp-n"><span><b lang="zh-TW">${s.zh}</b> <small>${escH(s.en)}</small></span><small>${sub}</small></span><span class="tp-s"><span>${r1}</span><small>${r2}</small></span></button></li>`;
+  if (!ml) {
+    const p = planAt(sid, li);
+    return row(" nw", "other", p ? p.n ? "Lesson " + p.n + (p.plan?.half ? ", part " + p.plan.half : "") : stopKind(p.plan!).en : xf);
+  }
   if (i < 0) {
     return row(" nw", "other", "New · no lesson" + (xf ? " · " + xf : ""));
   }
@@ -1650,17 +1700,15 @@ function stopRow(li: number, ml: MapLine, sid: string, i: number) {
     x.words ? x.words + " words" : "");
 }
 
-/** the stop list where it was left, or at the next stop with the one before it above */
-function listAt(pan: HTMLElement) {
+/** where the stop list has to be for the station picked, or the next stop, with the one before it above */
+function rowTop(pan: HTMLElement) {
   const ls = pan.querySelector<HTMLElement>(".tp-ls")!;
-  if (tm.lsTop >= 0) {
-    ls.scrollTop = tm.lsTop;
-    return;
-  }
-  const nx = ls.querySelector<HTMLElement>(".nx");
-  if (nx) {
-    ls.scrollTop = nx.getBoundingClientRect().top - ls.getBoundingClientRect().top + ls.scrollTop - nx.offsetHeight;
-  }
+  const r = ls.querySelector<HTMLElement>(".on") ?? ls.querySelector<HTMLElement>(".nx");
+  return r ? r.getBoundingClientRect().top - ls.getBoundingClientRect().top + ls.scrollTop - r.offsetHeight : 0;
+}
+/** the stop list where it was left, or at that station */
+function listAt(pan: HTMLElement) {
+  pan.querySelector<HTMLElement>(".tp-ls")!.scrollTop = tm.lsTop >= 0 ? tm.lsTop : rowTop(pan);
 }
 
 /** the card comes in: on a computer its head rises from the row it was opened from, while its stations fade in; on a phone it
@@ -1679,23 +1727,23 @@ function cardIn(pan: HTMLElement, rowY: number) {
   pan.querySelector(".tp-ls")?.animate([{ transform: `translateY(${d ? 16 * Math.sign(d) : 8}px)`, opacity: 0 }, { transform: "none", opacity: 1 }], o);
 }
 
-/** a line's card on a phone (Trip A): it opens short, down to Depart, so the whole line shows on the map above it.
-    Its grip, as on Your lines, is an up arrow while short: tap it, or pull the grip or the card's head up, and the
+/** a line's card on a phone (Trip A): it opens short, down to its buttons, so the line shows on the map above it.
+    Its grip, as on Your lines, is an up arrow while short: tap it, or pull the grip, the ticket or the card's head up, and the
     card opens over the map with its stations (a down arrow); tap or pull down to shut it, and the line fits again.
     The arrow straightens halfway through a pull. On a computer the card sits beside the map, always whole */
 function pullSheet(pan: HTMLElement, fit: () => void) {
   const gr = pan.querySelector<HTMLElement>(".tp-gr")!;
-  // short: down to where the stations start, so none peeks in under Depart
-  const lo = () => Math.ceil(pan.querySelector(".tp-ls")!.getBoundingClientRect().top - pan.getBoundingClientRect().top);
+  const head = () => pan.querySelector<HTMLElement>(".tp-top")!.offsetHeight;
+  const lo = () => sheetLow(pan);
   const hi = () => {
     const st = getComputedStyle($("trip"));
     const mt = parseFloat(st.getPropertyValue("--mt")) || 180, tabh = parseFloat(st.getPropertyValue("--tabh")) || 64;
     // the whole card's height: the head, then every station (only the list scrolls, so the card's own scrollHeight is short)
-    const full = lo() + pan.querySelector(".tp-ls")!.scrollHeight + parseFloat(getComputedStyle(pan).paddingBottom);
+    const full = head() + pan.querySelector(".tp-ls")!.scrollHeight + parseFloat(getComputedStyle(pan).paddingBottom);
     return Math.max(lo(), Math.min(full, innerHeight * .6, innerHeight - mt - tabh - 24));
   };
   const set = (open: boolean) => {
-    pan.classList.toggle("pk", !open);
+    sheetPk(pan, !open);
     gr.classList.remove("live");
     gr.style.setProperty("--b", open ? "1" : "-1");
     gr.setAttribute("aria-expanded", String(open));
@@ -1710,9 +1758,9 @@ function pullSheet(pan: HTMLElement, fit: () => void) {
   // slides from where it is to open or shut, then hands the height back to the stylesheet
   const settle = (open: boolean) => {
     const from = pan.getBoundingClientRect().height;
-    const to = open ? hi() : lo();
     pan.style.maxHeight = from + "px";
-    pan.classList.remove("pk");
+    sheetPk(pan, false);
+    const to = open ? hi() : lo();
     void pan.offsetHeight;
     pan.style.transition = "max-height .22s var(--ease)";
     pan.style.maxHeight = to + "px";
@@ -1738,9 +1786,9 @@ function pullSheet(pan: HTMLElement, fit: () => void) {
       settle(!open());
     }
   };
-  let y0 = -1, id = -1, h0 = 0, top = 0, dy = 0, t0 = 0, moved = false;
+  let y0 = -1, id = -1, h0 = 0, low = 0, top = 0, dy = 0, t0 = 0, moved = false, was = false;
   const down = (e: PointerEvent) => {
-    if (!trlDock() || e.button > 0 || (e.target as Element).closest(".tp-x")) {
+    if (!trlDock() || e.button > 0 || (e.target as Element).closest(".tp-x,.tps-mn")) {
       return;
     }
     y0 = e.clientY;
@@ -1761,11 +1809,13 @@ function pullSheet(pan: HTMLElement, fit: () => void) {
       moved = true;
       (e.currentTarget as HTMLElement).setPointerCapture(id);
       h0 = pan.getBoundingClientRect().height;
+      was = open();
+      sheetPk(pan, false);
+      low = lo();
       top = hi();
-      pan.classList.remove("pk");
       gr.classList.add("live");
     }
-    const b = lo(), ht = Math.max(b, Math.min(top, h0 - dy));
+    const b = low, ht = Math.max(b, Math.min(top, h0 - dy));
     pan.style.maxHeight = Math.round(ht) + "px";
     // up arrow short, straight halfway, down arrow open
     gr.style.setProperty("--b", (2 * (ht - b) / Math.max(1, top - b) - 1).toFixed(3));
@@ -1778,14 +1828,15 @@ function pullSheet(pan: HTMLElement, fit: () => void) {
     if (!moved) {
       return;
     }
-    const v = dy / Math.max(1, performance.now() - t0);
-    const was = h0 > lo() + 4;
+    tm.pull = performance.now();
+    const v = dy / Math.max(1, tm.pull - t0);
     // a tap on the grip after a pull is not a second toggle
     gr.onclick = null;
     setTimeout(() => gr.onclick = () => settle(!open()), 300);
     settle(e.type === "pointerup" && (Math.abs(dy) > 60 || (Math.abs(dy) > 24 && Math.abs(v) > .6)) ? dy < 0 : was);
   };
-  for (const el of [gr, pan.querySelector<HTMLElement>(".tp-h")!]) {
+  // the station's ticket pulls it too: a phone has no other head then
+  for (const el of [gr, ...pan.querySelectorAll<HTMLElement>(".tp-h,.tps")]) {
     el.addEventListener("pointerdown", down);
     el.addEventListener("pointermove", move);
     el.addEventListener("pointerup", up);
@@ -1897,96 +1948,321 @@ function lineBox(li: number) {
   return l < r ? { left: l, top: t, right: r, bottom: b } : null;
 }
 
-/** a station's card: its codes, names, which lesson it is on your line, its stamp, Depart from here (canvas
-    MT4-Station). pick: the line it was opened from */
+/** what line li's book has at a station, also when you don't have the book */
+const planAt = (sid: string, li: number) => li < METRO_LINES.length ? stopAtCode(li, codeOn(tm.net, sid, li)) : null;
+/** a stop of the line page (LpStop) is this stop of the map */
+const atStop = (x: MapStop) => (s: LpStop) => x.code ? s.code === x.code : s.g === x.g && (!x.plan?.half || s.half === x.plan.half);
+
+/** a station opens in its line's panel, picked there (filbert, 2026-12-29). pick: the line it was opened from, or whose tag was
+    tapped; else the line picked, the one you ride, any of yours it is a lesson of */
 function openStation(sid: string, pick = -1) {
-  lnRowOn("");
-  const v = tm.net.st[sid];
   const ls = linesAt(sid);
-  const lesOn = (li: number) => {
-    const ml = tm.lines.get(li);
-    return ml ? ml.les.findIndex(x => x.sid === sid) : -1;
-  };
-  // the line it is a lesson of: the one it was opened from, the one picked, the one you ride, else any of yours
-  const order = [pick, tm.selLine, tm.cur, ...ls].filter(li => li >= 0 && ls.includes(li));
-  const li = order.find(x => lesOn(x) >= 0) ?? order[0] ?? ls[0];
-  const i = lesOn(li);
-  const ml = tm.lines.get(li);
-  tm.selSt = sid;
-  tm.foc = -1;
-  const pan = $("tpan");
-  const kb = pan.contains(document.activeElement);
-  const tags = ls.map(x => rowTag(sid, x, x === li && ml && i >= 0 ? (ml.les[i].ok ? "done" : "todo") : "other", true)).join("");
-  const xf = ls.map(x => x >= METRO_LINES.length ? xferAt(sid, x) : "").join("");
-  let h = `<div class="tp-h"><span class="tp-tags">${tags}</span><button class="ib tp-x" type="button" aria-label="Close" title="Close">${ic("x")}</button></div>`
-    + `<div class="tp-sn"><div class="tp-nm"><b class="tp-zh" lang="zh-TW" style="--sz:${stopSize(v.zh)}">${v.zh}</b><span class="tp-en">${escH(v.en)}</span>`;
-  if (ml && i >= 0) {
-    const x = ml.les[i];
-    const bk = li < METRO_LINES.length ? /^B(\d+)L/.exec(x.g) : null;
-    if (!x.g) {
-      const k = stopKind(x.plan!);
-      h += `<span class="tp-no2">Book ${li + 1} · <span lang="zh-TW">${k.zh}</span> ${k.en}</span></div>`
-        + `<span class="tp-ring${x.ok ? " ok" : ""}" aria-hidden="true" lang="zh-TW">${k.zh}</span></div>`
-        + `<dl class="tp-dl"><div class="w"><dt>Goes over</dt><dd>${stopSpan(x.plan!)}</dd></div>`
-        + `<div class="w"><dt>Stamp</dt><dd>${x.ok ? "Stamped" : "Get 80% right first try to stamp it."}</dd></div></dl>`
-        + `<div class="tp-b"><button class="btn tp-go" type="button">${x.ok ? "Do it again" : "Start"}</button><button class="btn2 tp-ln" type="button">Line page</button></div>`;
-    } else {
-      h += `<span class="tp-no2">${ALL_LINES[li].short}${String(x.n).padStart(2, "0")} · ${bk ? "Book " + +bk[1] : escH(ml.name)}, lesson ${x.n}${x.plan?.half ? ", part " + x.plan.half + " of 2" : ""}${xf ? " · " + xf : ""}</span></div>`
-      + `<span class="tp-ring${x.ok ? " ok" : ""}" aria-hidden="true" lang="zh-TW">第${x.n}站</span></div>`
-      + '<dl class="tp-dl">' + (x.title ? `<div><dt>Lesson</dt><dd lang="zh-TW">${escH(x.title)}</dd></div>` : "") + `<div><dt>Words</dt><dd>${x.words}</dd></div>`
-      + `<div class="w"><dt>Stamp</dt><dd>${x.ok ? "Stamped" : x.plan?.half === 1 ? "Learn these words to stamp it." : "Finish this lesson to stamp it."}</dd></div></dl>`
-      + '<div class="tp-b"><button class="btn tp-go" type="button">Depart from here</button><button class="btn2 tp-ln" type="button">Line page</button></div>'
-      + (lsHas(x.g) ? '<button class="btn2 tp-bp tp-les" type="button"><span lang="zh-TW">課</span> Lesson</button>' : "")
-      + (bpHas(x.g) ? '<button class="btn2 tp-bp tp-pg" type="button"><span lang="zh-TW">書</span> Book pages</button>' : "");
-    }
-  } else {
-    h += `${xf ? `<span class="tp-no2">${xf}</span>` : ""}</div></div><p class="tp-no">${ls.map(x => ALL_LINES[x].en).join(", ")}. ${ml ? "New · no lesson." : "Not a lesson of yours."}</p>`;
-  }
-  pan.innerHTML = h;
-  pan.style.cssText = "";
-  setLine(pan, li);
-  pan.classList.remove("pk", "tp-line");
-  pan.setAttribute("aria-label", v.en);
-  showPanel();
-  pan.querySelector<HTMLElement>(".tp-x")!.onclick = () => {
-    if (tm.selLine < 0) {
-      closePanel();
-      return;
-    }
-    openLine(tm.selLine);
-    // back on the station it was opened from
-    pan.querySelector<HTMLElement>(`.tp-r [data-st="${sid}"]`)?.focus({ preventScroll: true });
-  };
-  if (kb) {
-    pan.tabIndex = -1;
-    pan.focus({ preventScroll: true });
-  }
-  if (ml && i >= 0) {
-    pan.querySelector<HTMLElement>(".tp-go")!.onclick = () => goStop(ml, ml.les[i]);
-    pan.querySelector<HTMLElement>(".tp-ln")!.onclick = () => openDeck(ml.id);
-    const les = pan.querySelector<HTMLElement>(".tp-les");
-    if (les) {
-      les.onclick = () => void openLesson(ml.les[i].g, ml.id, ml.les[i].plan?.half);
-    }
-    const pages = pan.querySelector<HTMLElement>(".tp-pg");
-    if (pages) {
-      pages.onclick = () => openPages(ml.les[i].g);
-    }
-  }
-  drawMap();
-  clearOfSheet(sid);
+  const les = (li: number) => tm.lines.get(li)?.les.some(x => x.sid === sid);
+  stationPanel([pick, tm.selLine, tm.cur, ...ls.filter(les)].find(li => li >= 0 && ls.includes(li)) ?? ls[0], sid, "map");
 }
 
-/* on a phone the card is a sheet over the map: if the station sits under it, the map moves so it shows above it */
+/** what line li's panel says on top about a station. With a lesson, review or side trip of yours there, its ticket (the line
+    page's own, line-ticket.ts) says nearly all of it, and one row of buttons stands under it */
+function stationSays(li: number, sid: string) {
+  const v = tm.net.st[sid];
+  const ml = tm.lines.get(li);
+  const i = ml ? ml.les.findIndex(x => x.sid === sid) : -1;
+  const x = i >= 0 ? ml!.les[i] : null;
+  const look = x ? lpLook(ml!.d, ml!.p, atStop(x)) : null;
+  const nx = ml?.les.some(y => !y.ok) ? ml.les[ml.at] : null;
+  const next = nx?.sid === sid;
+  const code = codeOn(tm.net, sid, li);
+  // a station of two lines: the other one is a press away
+  const sw = linesAt(sid).filter(n => n !== li).map(n => `<button class="tps-sw" type="button" data-to="${n}" style="--ln:${lnFill(n)};--ln-tx:${lnText(n)}" aria-label="Show it on the ${ALL_LINES[n].en}" title="Show it on the ${ALL_LINES[n].en}">⇄ ${codeOn(tm.net, sid, n)}</button>`).join("");
+  const back = nx && !next ? `<button class="lnk tps-bk" type="button">Next: <span lang="zh-TW">${escH(tm.net.st[nx.sid].zh)}</span>${ic("chev")}</button>` : "";
+  if (!look) {
+    const p = ml ? null : planAt(sid, li);
+    const what = p ? `<div class="tps-w"><b class="lb-ti" lang="zh-TW">${escH(p.title || stopKind(p.plan!).zh)}</b><small>${escH(p.n ? "Lesson " + p.n + (p.plan?.half ? ", part " + p.plan.half : "") : stopKind(p.plan!).en + " · " + stopSpan(p.plan!))}</small></div>` : "";
+    const xf = li >= METRO_LINES.length ? xferAt(sid, li) : "";
+    return { ml, x, look, face: null, bar: "", rail: "", top: `<div class="tps-n"><b lang="zh-TW" style="--sz:${stopSize(v.zh)}">${escH(v.zh)}</b><div><small>${code} ${escH(v.en)}</small>${xf}${sw}</div></div>${what}`
+      + (ml ? `<p class="tp-no">No lesson at this station.</p><div class="tps-l"><button class="lnk tp-ln" type="button">Line page</button>${back}</div>`
+        : p ? `<p class="tp-no">You don’t have Book ${li + 1} yet.</p><button class="btn2 tps-get" type="button">Show it in Your lines</button>` : lineEmpty(li)) };
+  }
+  // the station and line are the map's: a deck can ride another line than its own
+  const from = i ? tm.net.st[ml!.les[i - 1].sid] : null;
+  const face: TicketFace = { ...look.face, zh: v.zh, en: v.en, code, from: from && { zh: from.zh, en: from.en }, line: ALL_LINES[li].zh };
+  const kind = ticketNow();
+  const up = ticketUp(kind);
+  const it = (what: LpDo, t: string) => `<button type="button" role="menuitem" data-do="${what}">${t}</button>`;
+  const more = (!x!.g ? "" : look.main === "lesson" ? it("words", "Words") : look.can.les ? it("lesson", "Lesson") : "") + (look.can.pages ? it("pages", "Book pages") : "");
+  const act = `<div class="tps-f"><button class="btn tp-go" type="button" data-do="${look.main}">${escH(look.t)}</button>${up ? '<div class="tps-f2">' : ""}<button class="btn2 tp-ln" type="button">Line page</button>`
+    + (nx && !next ? `<button class="btn2 tps-bk" type="button" aria-label="Go to your next stop, ${escH(tm.net.st[nx.sid].zh)}">Next stop</button>` : "")
+    + `<button class="ib tps-mo${more ? "" : " tps-1"}" type="button" aria-label="More" title="More" aria-haspopup="menu" aria-expanded="false">${ic("more")}</button>`
+    + `<div class="tps-mn hid" role="menu" aria-label="This station"><button class="tp-ln" type="button" role="menuitem">Line page</button>${more}</div>${up ? "</div>" : ""}</div>`;
+  const tk = `<div class="tps-tk${up ? " up" : ""}">${ticketCanvas(kind, face)}${TICKET_CHG}</div>`;
+  // instead of the ticket while a phone's list is open: that row has the rest
+  const nm = `<div class="tps-nm"><b lang="zh-TW">${escH(v.zh)}</b><small>${escH(v.en)}</small>${sw}</div>`;
+  const dn = ml!.les.filter(y => y.ok).length;
+  return { ml, x, look, face, rail: sw, bar: sw + (next ? '<span class="tp-nxt">Next stop</span>' : back) + `<span class="tps-ct" role="img" aria-label="${dn} of ${ml!.les.length} stamped"><b>${dn}</b>/${ml!.les.length}</span>`,
+    top: up ? `<div class="tps-u">${tk}<div class="tps-r">${nm}<div class="tps-w"><div class="tps-k">${rowTag(sid, li, x!.ok ? "done" : "todo")}<small><span class="tps-c">${code} · </span>${escH(look.kind)}</small></div>${
+      x!.n && !stopTitle(x!) ? "" : `<b class="lb-ti"${x!.n ? ' lang="zh-TW"' : ""}>${escH(x!.n ? stopTitle(x!) : stopSpan(x!.plan!))}</b>`}${x!.n && face.sub !== look.kind && !/^Lesson \d/.test(face.sub) ? `<small class="tps-e${[...stopTitle(x!)].length > 8 ? " one" : x!.plan?.half ? " hf" : ""}">${escH(face.sub)}</small>` : ""}`
+      + `<dl>${look.rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join("")}</dl></div>${act}</div></div>` : tk + nm + act };
+}
+
+/** line li's panel on one of its stations. how: "map", tapped there; "row", picked in the list, or by Next stop, or by the other
+    line's tag; "line", the line itself was tapped; "again", drawn afresh. Picking only looks: no progress changes, and the line
+    you ride stays. On the same line only the top, the row and the list's place change */
+function stationPanel(li: number, sid: string, how: "map" | "row" | "line" | "again", rowY = 0) {
+  const pan = $("tpan");
+  const shut = pan.classList.contains("hid");
+  const same = !shut && how !== "again" && tm.selLine === li && !!tm.at;
+  const kb = pan.contains(document.activeElement);
+  netFor(li);
+  tm.lsTop = how === "again" ? pan.querySelector(".tp-ls")?.scrollTop ?? -1 : -1;
+  tm.foc = -1;
+  tm.selLine = li;
+  tm.at = sid;
+  if (how === "line") {
+    tm.selSt = "";
+    tm.auto = true;
+  } else if (how !== "again") {
+    tm.selSt = sid;
+  }
+  $("tmap").classList.add("ln-on");
+  if (!same) {
+    linePanel(li, lineHead(li, true) + `<div class="tps"></div><div class="tps-rl"><span></span><button class="ib tp-x" type="button" aria-label="Close" title="Close">${ic("x")}</button></div></div>` + lineList(li));
+  }
+  stationTop();
+  const ml = tm.lines.get(li);
+  lnRowOn(ml ? ml.id : "");
+  const fit = () => {
+    if (tm.auto && !tm.selSt) {
+      moveTo(fitLine(li));
+    } else {
+      drawMap();
+      clearOfSheet(tm.at);
+    }
+  };
+  if (!same) {
+    pullSheet(pan, fit);
+    if (shut && how !== "again" && !lessMotion()) {
+      cardIn(pan, rowY);
+    }
+  } else {
+    pan.querySelector(".tp-ls")!.scrollTo({ top: rowTop(pan), behavior: lessMotion() ? "auto" : "smooth" });
+    if (!lessMotion()) {
+      pan.querySelector(".tps")!.animate([{ opacity: .4 }, { opacity: 1 }], { duration: 150, easing: "ease-out" });
+    }
+  }
+  if (how === "row") {
+    drawMap();
+    showSt(sid);
+  } else {
+    fit();
+  }
+  if (kb && !pan.contains(document.activeElement)) {
+    pan.querySelector<HTMLElement>(".tp-go,.tps-get,.tp-add,.tp-ln")?.focus({ preventScroll: true });
+  }
+  // its lesson's text, for how many parts it has and which comes next, as on the line page
+  const x = ml?.les.find(y => y.sid === sid);
+  if (x?.g) {
+    void lpLoad(x.g, false).then(got => {
+      if (got && tm.selLine === li && tm.at === sid && !pan.classList.contains("hid") && !pan.querySelector(".tps-mn:not(.hid)")) {
+        stationTop();
+      }
+    });
+  }
+}
+
+/** draws the top of the panel for the station it is on, and marks its row. Also after another ticket was chosen */
+function stationTop() {
+  const pan = $("tpan");
+  const top = pan.querySelector<HTMLElement>(".tps");
+  if (!tm.at || !top || pan.classList.contains("hid")) {
+    return;
+  }
+  const li = tm.selLine;
+  const sid = tm.at;
+  const { ml, x, look, face, bar, rail, top: h } = stationSays(li, sid);
+  tm.face = face;
+  const kb = top.contains(document.activeElement);
+  top.innerHTML = h;
+  pan.querySelector(".tps-b")!.innerHTML = bar;
+  pan.querySelector(".tps-rl span")!.innerHTML = rail;
+  pan.classList.toggle("tp-tk", !!look);
+  ticketFit();
+  // another ticket, or a longer title, can be taller
+  pan.style.setProperty("--pk", sheetLow(pan) + "px");
+  pan.querySelectorAll<HTMLElement>(".tp-r button").forEach(b => {
+    const on = b.dataset.st === sid;
+    b.parentElement!.classList.toggle("on", on);
+    if (on) {
+      b.setAttribute("aria-current", "true");
+    } else {
+      b.removeAttribute("aria-current");
+    }
+  });
+  const each = (s: string, f: (b: HTMLElement) => void) => pan.querySelectorAll<HTMLElement>(s).forEach(b => b.onclick = () => f(b));
+  each(".tps-sw", b => stationPanel(+b.dataset.to!, sid, "row"));
+  // back to Your lines with that book's row open, to install it there
+  each(".tps-get", () => {
+    closePanel();
+    const r = lineRows().find(x => x.dataset.li === String(li));
+    if (r) {
+      openRow(r, false);
+      focusLine(li);
+    }
+  });
+  const add = top.querySelector<HTMLElement>(".tp-add");
+  if (add) {
+    add.onclick = () => $("new").click();
+  }
+  if (ml) {
+    each(".tps-bk", () => stationPanel(li, ml.les[ml.at].sid, "row"));
+    pan.querySelectorAll<HTMLElement>(".tp-ln").forEach(b => b.onclick = e => {
+      void (x ? lpOpenAt(ml.id, atStop(x)) : openDeck(ml.id));
+      pageFrom(li, ml.id, !e.detail);
+    });
+  }
+  if (look && ml && x) {
+    const shown = performance.now();
+    // the second click of a double click on what was just there isn't meant for the button; nor is the end of a pull
+    const meant = (e: MouseEvent) => !e.detail || performance.now() - Math.max(shown, tm.pull) > 350;
+    top.querySelectorAll<HTMLElement>("[data-do]").forEach(b => b.onclick = e => {
+      if (meant(e)) {
+        stationMenu(false);
+        stationGo(b.dataset.do as LpDo, ml, x);
+      }
+    });
+    top.querySelector<HTMLElement>(".lp-chg")!.onclick = e => {
+      if (meant(e)) {
+        openTickets();
+      }
+    };
+    top.querySelector<HTMLElement>(".tps-mo")!.onclick = e => {
+      e.stopPropagation();
+      stationMenu(!!top.querySelector(".tps-mn.hid"));
+    };
+  }
+  if (kb && !top.contains(document.activeElement)) {
+    (top.querySelector<HTMLElement>(".tp-go,.tps-get,.tp-ln") ?? pan.querySelector<HTMLElement>(".tp-x")!).focus({ preventScroll: true });
+  }
+}
+
+/** starts something at a stop. A lesson, its book pages and a station's test open over the map and come back to it; a ride
+    starts from the line's page, as it always has */
+function stationGo(what: LpDo, ml: MapLine, x: MapStop) {
+  if (what === "lesson") {
+    void openLesson(x.g, ml.id, x.plan?.half);
+  } else if (what === "pages") {
+    openPages(x.g);
+  } else if (what === "test") {
+    void openStop(x.code!, ml.id);
+  } else {
+    void lpOpenAt(ml.id, atStop(x), what);
+  }
+}
+
+/** ⋯ under a station's ticket, opened or shut. True if that changed anything */
+function stationMenu(open: boolean): boolean {
+  const m = $("tpan").querySelector<HTMLElement>(".tps-mn");
+  if (!m || m.classList.contains("hid") !== open) {
+    return false;
+  }
+  const b = $("tpan").querySelector<HTMLElement>(".tps-mo")!;
+  const kb = m.contains(document.activeElement);
+  m.classList.toggle("hid", !open);
+  b.setAttribute("aria-expanded", String(open));
+  if (open) {
+    menuItems(m)[0].focus({ preventScroll: true });
+  } else if (kb) {
+    b.focus({ preventScroll: true });
+  }
+  return true;
+}
+const menuItems = (m: HTMLElement) => [...m.querySelectorAll<HTMLElement>("button")].filter(b => b.offsetParent);
+document.addEventListener("click", e => {
+  if (!(e.target as Element).closest(".tps-mn")) {
+    stationMenu(false);
+  }
+});
+$("tpan").addEventListener("keydown", e => {
+  const m = (e.target as Element).closest<HTMLElement>(".tps-mn");
+  const by = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+  if (m && by) {
+    e.preventDefault();
+    const a = menuItems(m);
+    a[(a.indexOf(document.activeElement as HTMLElement) + by + a.length) % a.length].focus();
+  }
+});
+
+/** the ticket is scaled as one piece to the panel's room, as lpFit() does on the line page; the small upright one to a size that
+    leaves its buttons theirs */
+function ticketFit() {
+  const el = $("tpan").querySelector<HTMLElement>(".tps-tk");
+  const w = $("tpan").querySelector(".tps")?.clientWidth;
+  if (!el || !w) {
+    return;
+  }
+  const k = w / 420;
+  const kt = w < 310 ? .68 : .75;
+  for (const [n, v] of [["--k", k.toFixed(4)], ["--kh", (280 * k).toFixed(1) + "px"], ["--kt", String(kt)], ["--tw", (212 * kt).toFixed(1) + "px"], ["--th", (372 * kt).toFixed(1) + "px"]]) {
+    el.style.setProperty(n, v);
+  }
+}
+new ResizeObserver(() => requestAnimationFrame(ticketFit)).observe($("tpan"));
+
+/** how tall a phone's panel is short: down to where the stations start with the ticket showing, so none peeks in under the buttons */
+const sheetLow = (pan: HTMLElement) => pan.querySelector<HTMLElement>(".tp-top")!.offsetHeight + ticketHid(pan);
+/** a phone's open list takes the ticket's room (css: .tp-tk without .pk; .tk-all shows it all the same, to measure it). How much
+    shorter the head is then */
+function ticketHid(pan: HTMLElement) {
+  if (!trlDock() || !pan.classList.contains("tp-tk") || pan.classList.contains("pk")) {
+    return 0;
+  }
+  const h = () => pan.querySelector<HTMLElement>(".tp-top")!.offsetHeight;
+  const a = h();
+  pan.classList.add("tk-all");
+  const b = h();
+  pan.classList.remove("tk-all");
+  return b - a;
+}
+/** the panel short (pk) or not: the ticket goes or comes back, and what is under it slides there instead of jumping */
+function sheetPk(pan: HTMLElement, pk: boolean) {
+  if (pan.classList.contains("pk") === pk) {
+    return;
+  }
+  pan.classList.remove("pk");
+  const d = lessMotion() ? 0 : ticketHid(pan);
+  pan.classList.toggle("pk", pk);
+  if (d) {
+    const o = { duration: 220, easing: "cubic-bezier(.2,.75,.2,1)" };
+    pan.querySelectorAll(".tps-f,.tp-ls").forEach(e => e.animate([{ transform: `translateY(${pk ? -d : d}px)` }, { transform: "none" }], o));
+    if (pk) {
+      pan.querySelector(".tps-tk")!.animate([{ opacity: 0 }, { opacity: 1 }], o);
+    }
+  }
+}
+
+/** the map glides to a station picked in the list, close enough to read its names, in the middle of the map you can see */
+function showSt(sid: string) {
+  const { clientWidth: w, clientHeight: h } = $("tmap");
+  if (!w || !h) {
+    return;
+  }
+  const s = Math.max(w / (mvTo ?? tm.view).w, .8 * mmK());
+  const [x, y] = mmXY(sid);
+  const v = { x: x - w / s / 2, y: y - visH() / s / 2, w: w / s, h: h / s };
+  clampView(v);
+  moveTo(v);
+}
+
+/* on a phone the panel is a sheet over the map: if the station sits under it, the map moves so it shows above it, with the
+   48 px its two names need */
 function clearOfSheet(sid: string) {
   const box = $("tmap").getBoundingClientRect();
-  if (!trlDock() || !box.height) {
+  if (!trlDock() || !box.height || !sid) {
     return;
   }
   const top = $("tpan").getBoundingClientRect().top;
   const v = { ...mvTo ?? tm.view };
   const y = box.top + (mmXY(sid)[1] - v.y) * box.height / v.h;
-  if (y < top - 32 && y > box.top + 56) {
+  if (y < top - 48 && y > box.top + 56) {
     return;
   }
   // the middle of what the sheet leaves of the map
@@ -2160,7 +2436,8 @@ function closePanel() {
   lnRowOn("");
   tm.selLine = -1;
   $("tmap").classList.remove("ln-on");
-  tm.selSt = "";
+  tm.selSt = tm.at = "";
+  tm.face = null;
   $("tpan").classList.add("hid");
   $("tpan").classList.remove("pk");
   $("trw").classList.remove("tp-open");
@@ -2291,7 +2568,8 @@ function dropPanel() {
   lnRowOn("");
   tm.selLine = -1;
   $("tmap").classList.remove("ln-on");
-  tm.selSt = "";
+  tm.selSt = tm.at = "";
+  tm.face = null;
   $("tpan").classList.add("hid");
   $("trw").classList.remove("tp-open");
   // last: how much of the map shows, which the whole map is fitted to, depends on what covers its foot
@@ -2546,7 +2824,7 @@ function paintTripMap(lines: MapLine[], cur: number) {
         mapHome();
         return;
       }
-      if (tm.auto && li >= 0) {
+      if (tm.auto && li >= 0 && !tm.selSt) {
         tm.view = fitLine(li);
       }
       clampView();
@@ -2574,9 +2852,13 @@ function paintTripMap(lines: MapLine[], cur: number) {
   mapLabel();
   requestAnimationFrame(() => {
     drawMap(true);
-    // a station's card stays: only a line's says what the new numbers change
-    if (tm.selLine >= 0 && !tm.selSt && !$("tpan").classList.contains("hid")) {
-      openLine(tm.selLine, true);
+    // the panel says what the new numbers change: still on the station picked, else on what is next now
+    if (tm.selLine >= 0 && !$("tpan").classList.contains("hid")) {
+      if (tm.selSt) {
+        stationPanel(tm.selLine, tm.selSt, "again");
+      } else {
+        openLine(tm.selLine, true);
+      }
     }
   });
 }

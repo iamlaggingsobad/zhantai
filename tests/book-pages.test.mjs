@@ -348,16 +348,17 @@ test("an opened lesson works offline; one never opened says so; signing out remo
   await context.close();
 });
 
-test("the Trip station card opens its lesson's pages and comes back to the map", async () => {
+test("a station on Trip opens its lesson's pages and comes back to the map", async () => {
   const { page, context, errors } = await signedIn("tripper", true, { device: PHONE });
   await page.evaluate(() => trip());
   await page.waitForTimeout(400);
   await page.evaluate(() => openStation("hongshulin"));
-  await page.click("#tpan .tp-bp");
+  await page.click("#tpan .tps-mo");
+  await page.click('#tpan .tps-mn [data-do="pages"]');
   assert.equal(await page.locator("#bpl option:checked").innerText(), "Lesson 2 · 我的家人");
   await shown(page);
   await page.click("#bpb");
-  assert.equal(await page.isVisible("#tpan .tp-bp"), true);
+  assert.equal(await page.isVisible("#tpan .tps-tk"), true);
   assert.deepEqual(errors, []);
   await context.close();
 });

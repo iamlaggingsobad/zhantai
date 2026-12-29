@@ -449,7 +449,7 @@
 .lt-tr .lt-z{margin:4px 0;font:700 16px/1.3 var(--tc)}
 .lt-tr .lt-pr0{font:700 16px/1.4 var(--tc)}
 .lt-tr .lt-hole{left:14px;bottom:18px}
-.lt-tr .lt-pf{right:4px;top:61%;font-size:14px!important;line-height:18px!important;border-width:2px}
+.lt-tr .lt-pf{right:4px;top:62%;font-size:13px!important;line-height:16px!important;border-width:2px}
 .lt-tr .lt-pf i+i{border-top-width:2px}
 /* a ticket is one piece: laid out once, in a real ticket's shape, and only ever scaled as a whole */
 .lt-cv{height:var(--kh);overflow:visible}
@@ -491,7 +491,8 @@
 .lt-sm .lt-mt .lt-r1 div+svg+div{display:none}
 .lt-sm .lt-mt .lt-r2{height:86px;margin-top:4px;gap:10px}
 .lt-sm .lt-mt .lt-to b{font-size:44px;line-height:46px}
-.lt-sm .lt-mt .lt-r3{font-size:16px;column-gap:14px;margin-top:4px;flex-wrap:nowrap;white-space:nowrap}
+.lt-sm .lt-mt .lt-fm.lt-en{max-width:40%}
+.lt-sm .lt-mt .lt-r3{font-size:16px;column-gap:10px;margin-top:2px;flex-wrap:nowrap;white-space:nowrap}
 .lt-sm .lt-mt .lt-r3 [lang]{font-size:18px}
 .lt-sm .lt-mt .lt-r4{height:68px;padding-right:128px}
 .lt-cv.lt-sm .lt-mt .lt-mk{right:16px;top:30px;width:58px;height:58px;font-size:24px!important}

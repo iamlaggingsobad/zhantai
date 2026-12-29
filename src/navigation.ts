@@ -95,7 +95,10 @@ async function appBack() {
       $("ib").click();
       return true;
     case "trip": {
-      /* a station's card, then its line's, close first */
+      /* ⋯ under a station's ticket, then the line's panel, close first */
+      if (stationMenu(false)) {
+        return true;
+      }
       const x = $("tpan").classList.contains("hid") ? null : $("tpan").querySelector<HTMLElement>(".tp-x");
       if (x) {
         x.click();
@@ -131,7 +134,7 @@ addEventListener("keydown", e => {
   }
 });
 /* Escape on a computer goes back from a line's page, Add a deck, a drill, a session's end and a stamp book opened from a
-   line, as the back arrow does, and closes a station's or line's card on the Trip map. The lesson, the ride and everything that opens over a screen have their own */
+   line, as the back arrow does, and closes a line's panel on the Trip map. The lesson, the ride and everything that opens over a screen have their own */
 addEventListener("keydown", e => {
   if (e.key !== "Escape" || e.isComposing || e.repeat || document.querySelector(".dlg:not(.hid),.sheet:not(.hid),.tipl,#dmenu:not(.hid),#gpop:not(.hid),#carmn")) {
     return;

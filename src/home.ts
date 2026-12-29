@@ -500,7 +500,7 @@ async function drawHome(to?: "trip") {
       if (at < 0) {
         at = les.findIndex(x => x.plan?.k !== "side" && !x.ok);
       }
-      const ml = { li: k, id: d.id, name: bookName(d), bk: acicc(d) + 1, due: s.due, fresh, les, at: at < 0 ? les.length - 1 : at };
+      const ml = { li: k, id: d.id, name: bookName(d), bk: acicc(d) + 1, due: s.due, fresh, les, at: at < 0 ? les.length - 1 : at, d, p };
       rides.push(ml);
       if (!mapL.has(k) || d.id === lastId) {
         mapL.set(k, ml);

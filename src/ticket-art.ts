@@ -111,10 +111,10 @@ const ticketArt = (() => {
         is += `M${x + 13} ${y + 6}` + ISLE;
       }
       const fr = t.from ? t.from.zh + STA(t) : "起點", fe = t.from ? t.from.en : "Start";
-      const [fz, fs] = fit(fr, 19, "z", Math.max(84, Math.min(150, 312 - tw(fe, "e") * 14.4)));
+      const [fz, fs] = fit(fr, 19, "z", Math.max(84, Math.min(150, 312 - tw(fe, "e") * 14.4)), 12);
       const fw = tw(fz, "z") * fs;
       const w = t.les ? t.facts.find(f => f[1] === "單字") : undefined;
-      const li = [t.no + "\u3000" + t.noEn, w ? `單字 ${w[0]} 個\u3000${w[0]} words` : t.facts.map(f => `${f[0]} ${f[1]}`).join("\u3000"), t.title];
+      const li = [t.no + "\u3000" + t.noEn, w ? `單字 ${w[0]} 個\u3000${w[0]} words` : t.facts.map(f => `${f[0]} ${f[1]}`).join("\u3000"), ...(t.title ? [t.title] : [])];
       const edge = "M0 0H420V280H0V171L5 169 4 165 14 167 19 159 17 152 19 146 11 143 10 137 4 138 0 134Z";
       const mt = t.code && [...t.zh].length < 5 ? t.zh + "站" : t.code || t.mark;
       return svg(420, 280,
@@ -165,7 +165,7 @@ const ticketArt = (() => {
         + row(ys[0], t.from ? t.from.zh : "起點", t.from ? t.from.en : "Start") + row(ys[1], t.zh, t.en, true)
         + lab(ys[2], "十", "號", "站") + lab(ys[4], "十", t.les ? "個" : "%", t.les ? "字" : "分")
         + dig(2, isNaN(sn) ? -1 : Math.floor(sn / 10) % 10) + dig(3, isNaN(sn) ? -1 : sn % 10) + dig(4, few ? Math.floor(num / 10) : -1) + dig(5, few ? num % 10 : -1)
-        + T((dx + R0) / 2, ys[2] + 26, 16, t.no, { f: "z", b: 700, a: "middle", c: ink, max: 60, min: 12.5 })
+        + T((dx + R0) / 2, ys[2] + 26, 16, t.no, { f: "z", b: 700, a: "middle", c: ink, max: 60, min: 11.5 })
         // the conductor's seal
         + R(334, ys[4] + 4, 30, 32, `fill="none" stroke="${red}" stroke-width="2"`) + T(349, ys[4] + 18.5, 14, "站", { f: "h", b: 900, a: "middle", c: red }) + T(349, ys[4] + 33, 14, "臺", { f: "h", b: 900, a: "middle", c: red })
         + T(56, ys[6] + 18, 16, "課文", { f: "z", b: 700, a: "middle", c: ink }) + T(hx + 8, ys[6] + 18, 16, t.title, { f: "z", b: 700, c: ink, max: 280 })
@@ -289,7 +289,7 @@ const ticketArt = (() => {
         return R(x, y, 52, 46, `fill="${pap}"`) + P(Array.from({ length: 11 }, (_, i) => `M${x} ${y + 2 + i * 4}h52`).join(""), 'stroke="#e3ab98" stroke-width=".8"') + T(x + 27.5, by + 1.5, s, nr, { ...o, c: "#e0a493", x: HID }) + HALO(x + 26, by, s, nr, { ...o, c: "#d98d7e" }, red, 2.6) + T(x + 26, by, s, nr, { ...o, c: red, x: ' fill-opacity=".35"' + HID }); };
       let lines = "", wv = ""; for (let y = 64; y < 218; y += 3.4) lines += `M66 ${r1(y)}H354`; for (let y = 18; y < 58; y += 3) wv += `M66 ${y}H354M66 ${y + 206}H354`;
       const bead = (y: number) => P(`M69 ${y}H352`, `stroke="${red}" stroke-width="3" stroke-dasharray=".1 6" stroke-linecap="round"`);
-      const band = (y: number, w: string, s: number, max: number, ls: string) => { const [q, z] = fit(w, s, "e", max), o: Opt = { f: "e", b: 700, a: "middle", x: ls }; return R(66, y, 288, 46, `fill="${soft}"`) + T(211.6, y + 33.6 - (s - z) * .35, z, q, { ...o, c: "#8f2a22", x: ls + HID }) + HALO(210, y + 32 - (s - z) * .35, z, q, { ...o, c: cream }, cream, .8); };
+      const band = (y: number, w: string, s: number, max: number, ls: string) => { const [q, z] = fit(w, s, "e", max, 12), o: Opt = { f: "e", b: 700, a: "middle", x: ls }; return R(66, y, 288, 46, `fill="${soft}"`) + T(211.6, y + 33.6 - (s - z) * .35, z, q, { ...o, c: "#8f2a22", x: ls + HID }) + HALO(210, y + 32 - (s - z) * .35, z, q, { ...o, c: cream }, cream, .8); };
       const zi = t.les ? `單字${zhNum(+t.words)}個` : "八成及格";
       // the brush: heavy, each letter set down a little differently
       const brush = (x: number, y: number, s: number, name: string, h: number, wd: number) => { if (!/[\u3000-\u9fff]/.test(name)) return SIDE(x, y, s, name, h, { c: ink }); const c: string[] = name.match(/[0-9A-Za-z.%–]+|[^\s/／：、]/g) || [], cut = c.length > 8 ? [...c.slice(0, 7), "⋮"] : c, z = Math.min(s, h / cut.length), g = Math.min(h / cut.length, z * 1.02), y0 = y + (h - g * cut.length) / 2;
