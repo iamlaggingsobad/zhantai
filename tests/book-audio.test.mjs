@@ -527,3 +527,33 @@ test("the volume is kept on this device and leaves the words at full; on a compu
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test("while a page turns, the buttons of the page under it stay covered until it is uncovered", async () => {
+  for (const [who, viewport, turns] of [["cover1", { width: 390, height: 844 }, ["#bpx", "#bpx"]], ["cover2", { width: 1440, height: 900 }, ["#bpx", "#bpx", "#bpp"]]]) {
+    const { page, context, errors } = await reader(who, { device: null, viewport });
+    await page.click("#bpgo");
+    await ready(page);
+    /* the turning layer takes no finger: for the test it does, so it can be asked what is on top */
+    await page.addStyleTag({ content: ".bp-tn, .bp-tn * { pointer-events: auto !important }" });
+    let seen = 0;
+    for (const to of turns) {
+      /* at the very start the page on top still lies flat over the one under it */
+      const top = await page.evaluate((to) => {
+        document.querySelector(to).click();
+        const held = document.querySelector(".bp-tn .pt-fp").getBoundingClientRect();
+        /* (a button beside it is on the other page of the two, which stays in sight until the paper gets there) */
+        return [...document.querySelectorAll(".bp-tn .pt-pg .ba-b")].map((b) => {
+          const r = b.getBoundingClientRect();
+          const x = r.left + r.width / 2, y = r.top + r.height / 2;
+          return x > held.left && x < held.right ? !!document.elementFromPoint(x, y).closest(".pt-fp") : null;
+        }).filter((c) => c !== null);
+      }, to);
+      seen += top.length;
+      assert.ok(top.every(Boolean), `${viewport.width}px ${to}: ${top}`);
+      await page.waitForSelector(".bp-tn", { state: "hidden" });
+    }
+    assert.ok(seen > 0, "a page under the turning one had a button");
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+});
