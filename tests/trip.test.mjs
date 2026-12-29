@@ -504,7 +504,7 @@ const rowsLevel = (p, pn) => p.evaluate((pn) => {
   return Object.values(rows).every((r) => r.every(([a, n]) => a === r[0][0] && n === r[0][1]));
 }, pn);
 
-test("Contents: a row pointed at or focused pulls up its bookmark; the mouse over the bookmarks makes a wave", async () => {
+test("Contents: a row pointed at or focused pulls up its bookmark; so does the mouse on a bookmark, alone", async () => {
   const { page, context, errors } = await app0({ stamps: JSON.stringify({ "L:ACICC_Book1:B1L01": "2026-12-01" }), lastDeck: "d1" }, lessonOneDone(), { device: "desktop" });
   await page.evaluate(async () => { await openBook(); bkSel = "contents"; bkPage = 0; bkPaint(); });
   const rows = page.locator("#bkb .bk-tc"), n = await rows.count();
@@ -530,9 +530,7 @@ test("Contents: a row pointed at or focused pulls up its bookmark; the mouse ove
   assert.equal((await highs())[n], 58, "Milestones by keyboard");
   await rows.nth(n - 1).blur();
   await page.locator("#bkl .bk-tab").nth(3).hover();
-  const h = await highs();
-  assert.equal(h[3], 58, "the bookmark under the mouse stands highest");
-  assert.ok(h[2] > h[1] && h[4] > h[5] && h[2] < 58 && h[4] < 58, "its neighbours less: " + h);
+  assert.deepEqual(await highs(), rest.map((h, k) => k === 3 ? 58 : h), "only the bookmark under the mouse comes up");
   await page.mouse.move(2, 2);
   assert.deepEqual(await highs(), rest, "down again");
   assert.deepEqual(errors, []);

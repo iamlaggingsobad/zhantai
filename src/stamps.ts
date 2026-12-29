@@ -586,7 +586,6 @@ async function openBook(target?: string | null) {
     b.onclick = () => go(b.dataset.g!);
     $("bkl").appendChild(b);
   });
-  bkWave($("bkl"));
   /* pointed at or focused by keyboard, a row of the contents pulls up its bookmark */
   const pull = (key?: string) => $("bkl").querySelectorAll<HTMLElement>(".bk-tab").forEach(b => b.classList.toggle("pull", b.dataset.g === key));
   /* a page has its line's colour: two lines show at once while a page turns */
@@ -769,21 +768,6 @@ async function openBook(target?: string | null) {
     bkSel = "contents";
   }
   bkPaint();
-}
-
-/** the mouse over the bookmarks: the one under it stands highest, its neighbours less, as a wave that follows it */
-function bkWave(nav: HTMLElement) {
-  const tabs = () => nav.querySelectorAll<HTMLElement>(".bk-tab");
-  nav.onpointermove = e => {
-    if (e.pointerType === "touch") {
-      return;
-    }
-    tabs().forEach(b => {
-      const r = b.getBoundingClientRect(), d = (e.clientX - r.left - r.width / 2) / (r.width || 1);
-      b.style.setProperty("--up", Math.exp(-d * d / 2).toFixed(3));
-    });
-  };
-  nav.onpointerleave = () => tabs().forEach(b => b.style.removeProperty("--up"));
 }
 
 /** a cover of the book: a tap opens it */

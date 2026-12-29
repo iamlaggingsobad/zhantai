@@ -24,14 +24,15 @@
 .bkn{margin:0 0 4px;font:400 .875rem/1.3 var(--sans);color:var(--mut);font-variant-numeric:tabular-nums}
 .bkn b{color:var(--ink);font-weight:700}
 /* the bookmarks stick up behind the pages; the open one stands taller. More lines than fit scroll sideways.
-   --up (0 to 1): how far a bookmark is pulled up, by its row in the contents or by the mouse's wave over them */
+   The one under the mouse, or of the row pointed at in the contents, is pulled up; the rest stay */
 .bkl{display:flex;align-items:flex-end;gap:3px;height:64px;margin-top:-8px;padding:4px 6px 0;overflow-x:auto;scrollbar-width:none}
 .bkl::-webkit-scrollbar{display:none}
-.bk-tab{flex:1 0 36px;min-width:0;--h:44px;height:calc(var(--h) + (58px - var(--h))*var(--up,0));padding:0;border:0;border-radius:8px 8px 0 0;background:var(--ln);color:var(--on-ln);font:900 16px/1 var(--tc);cursor:pointer;transition:height var(--t-fast) ease-out}
+.bk-tab{flex:1 0 36px;min-width:0;height:44px;padding:0;border:0;border-radius:8px 8px 0 0;background:var(--ln);color:var(--on-ln);font:900 16px/1 var(--tc);cursor:pointer;transition:height var(--t-fast) ease-out}
 .bk-tab.z2{font-size:14px;letter-spacing:-.04em}
 .bk-tab.ix{border:1px solid var(--rule);border-bottom:0;background:var(--sheet);color:var(--ink)}
-.bk-tab[aria-current]{--h:52px}
-.bk-tab.pull{--up:1}
+.bk-tab[aria-current]{height:52px}
+.bk-tab.pull{height:58px}
+@media (hover:hover){.bk-tab:hover{height:58px}}
 .bk-tab:focus-visible,.bk-tc:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
 .bkb{height:var(--bh);--pt-paper:var(--sheet);--pt-line:var(--edge);--pt-board:var(--cloth)}
 .bkw{position:relative;will-change:transform}
