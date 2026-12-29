@@ -1,12 +1,12 @@
 /* Zhàntái · Your lines, the board beside Trip's map: its rows open in place, one at a time (filbert, 2026-12-28). A click on
-   a closed row opens it (its next lesson, what's left today, Line page, Depart) and moves the map to its line; a click on the
-   open one, anywhere but its buttons, shuts it and the map zooms out again (filbert, 2026-12-29). Back from a line page
-   returns to the row. The line's card (openLine in trip.ts) is for a tap on the map. Opening a row or its line page only
-   looks: the book you ride stays the one ridden last. The rows themselves are made in home.ts (lineRow) and deck-install.ts
-   (More books). */
+   a closed row opens it (its next lesson, what's left today, Depart) and moves the map to its line; a click on the open one,
+   anywhere but Depart, opens the line's card with every station, as a tap on the map's line does (openLine in trip.ts;
+   filbert, 2026-12-29). Closing the card goes back to Your lines with no row open and the map zoomed out. A line not here yet
+   has no card: its open row shuts instead. Looking changes no ride: the book you ride stays the one ridden last. The rows
+   themselves are made in home.ts (lineRow) and deck-install.ts (More books). */
 
 /** the row open ("" none): a book's id, or "gh:" and the file of one not here yet; the book ridden last when it was
-    opened, as a ride since then opens that line's row again; shut: a click shut it, so none is opened for you */
+    opened, as a ride since then opens that line's row again; shut: you shut it, so none is opened for you */
 let rowOpen = { id: "", last: "", shut: false };
 /** when it was opened (performance.now) */
 let rowAt = 0;
@@ -20,20 +20,24 @@ const rowId = (r: HTMLElement) => r.dataset.id || "gh:" + r.dataset.n;
 /** the row of the line you ride, unless that line is done */
 const ridden = () => document.querySelector<HTMLElement>("#decks .deck.cur");
 
-/** makes a row open in place. more: what it shows then; li: its line on the map */
-function rowOpens(r: HTMLElement, li: number, more: () => HTMLElement) {
+/** makes a row open in place. more: what it shows then; li: its line on the map; card: what a click does once it is open
+    (none: it shuts) */
+function rowOpens(r: HTMLElement, li: number, more: () => HTMLElement, card?: () => void) {
   rowMore.set(r, more);
   r.querySelector(".lb-r")!.setAttribute("aria-expanded", "false");
   r.onclick = e => {
-    if ((e.target as Element).closest(".lb-acts,.gh-in")) {
+    if ((e.target as Element).closest(".lb-go,.gh-in")) {
       return;
     }
     if (r.classList.contains("open")) {
-      openRow(null);
-      rowOpen.shut = true;
-      leaveLine();
-      // the mouse still resting on it doesn't light it again: it is off until the pointer has been somewhere else
-      tm.lit = +(r.dataset.li ?? -1);
+      if (card) {
+        card();
+      } else {
+        shutRow();
+        leaveLine();
+        // the mouse still resting on it doesn't light it again: it is off until the pointer has been somewhere else
+        tm.lit = +(r.dataset.li ?? -1);
+      }
     } else {
       openRow(r);
       focusLine(li);
@@ -48,6 +52,12 @@ function setRow(r: HTMLElement, open: boolean) {
   if (open) {
     r.append(rowMore.get(r)!());
   }
+}
+
+/** no row open, and none opened for you until another line is ridden */
+function shutRow(slide = true) {
+  openRow(null, slide);
+  rowOpen.shut = true;
 }
 
 /** opens a row (none: null) and shuts the one that was open. Only transforms and fades move (DESIGN-RULES 12): the list is laid
@@ -71,13 +81,18 @@ function openRow(to: HTMLElement | null, slide = true) {
   const bits = two.flatMap(r => [...r.querySelectorAll<HTMLElement>(".lb-r :is(.lb-sq b,.lb-sq i,.nm,.lb-nx b,.lb-nx small,.due,.lb-n),.gh-in")].map(e => ({ r, e, a: e.getBoundingClientRect(), top: r.getBoundingClientRect().top })));
   rowSlides.forEach(a => a.cancel());
   rowSlides = [];
+  // what the row that shuts showed, its height then, and the box it stays in
+  let left: { g: HTMLElement; in: HTMLElement; h: number } | null = null;
   if (was) {
     // what it showed stays behind it while the rows below slide over
     const g = document.createElement("div");
     g.className = "lb-g";
     g.inert = true;
-    g.style.height = was.offsetHeight + "px";
-    g.append(...was.querySelectorAll(":scope>.lb-x"));
+    const kept = document.createElement("div");
+    left = { g, in: kept, h: was.offsetHeight };
+    g.style.height = kept.style.height = left.h + "px";
+    kept.append(...was.querySelectorAll(":scope>.lb-x"));
+    g.append(kept);
     setRow(was, false);
     was.append(g);
     g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ROW_MS, easing: "ease-in", fill: "forwards" });
@@ -101,6 +116,14 @@ function openRow(to: HTMLElement | null, slide = true) {
     if (Math.abs(d) > .5) {
       go(r, `translateY(${d.toFixed(1)}px)`);
     }
+    /* the row that shuts moves down (the one opening is above it): what it showed stays where it was, under the row's own
+       words as they come down over it, rather than sinking with it past its new place */
+    if (r === was && left && d < -.5) {
+      const cut = was.offsetHeight;
+      left.g.style.top = cut + "px";
+      left.g.style.height = Math.max(0, left.h - cut) + "px";
+      rowSlides.push(left.in.animate([{ transform: "none" }, { transform: `translateY(${d.toFixed(1)}px)` }], { duration: ROW_MS, easing: ease, fill: "forwards" }));
+    }
   });
   for (const { r, e, a, top } of bits) {
     const b = e.getBoundingClientRect();
@@ -118,7 +141,7 @@ function openRow(to: HTMLElement | null, slide = true) {
   }
 }
 
-/** the line page opened from its row, and whether by keyboard: going back returns to that row */
+/** the line page opened from its row's card, and whether by keyboard: going back returns to that row */
 let rowPage: { id: string; li: number; kb: boolean } | null = null;
 /** back from a line's page: Trip, and where the page was opened from its row, that row open and in view with the map on its line */
 async function lineBack() {
@@ -135,7 +158,7 @@ async function lineBack() {
   r.scrollIntoView({ block: "nearest" });
   focusLine(from.li);
   if (from.kb) {
-    r.querySelector<HTMLElement>(".lb-ln")!.focus({ preventScroll: true });
+    r.querySelector<HTMLElement>(".lb-r")!.focus({ preventScroll: true });
   }
 }
 

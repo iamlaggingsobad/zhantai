@@ -414,28 +414,25 @@
 .lb .open :is(.lb-sq b,.lb-nx b){font-size:calc(var(--fs-xl)*var(--sz,1));font-weight:900}
 .lb-x{display:flex;flex:0 0 100%;flex-wrap:wrap;align-items:center;gap:var(--sp-1) var(--sp-3);min-height:44px;padding:0 var(--sp-4) var(--sp-3) 56px}
 /* what a row showed, behind it while the rows below slide back over: its square's foot, its tint, its lesson */
-.lb-g{position:absolute;z-index:-1;inset:0 0 auto;display:flex;align-items:flex-end;background:linear-gradient(90deg,var(--ln) 44px,color-mix(in srgb,var(--ln) 7%,var(--card)) 44px);pointer-events:none}
-.gh-row .lb-g{background:color-mix(in srgb,var(--ln) 7%,var(--card))}
+.lb-g{position:absolute;z-index:-1;inset:0 0 auto;overflow:hidden;pointer-events:none}
+.lb-g>div{position:absolute;inset:auto 0 0;display:flex;align-items:flex-end;background:linear-gradient(90deg,var(--ln) 44px,color-mix(in srgb,var(--ln) 7%,var(--card)) 44px)}
+.gh-row .lb-g>div{background:color-mix(in srgb,var(--ln) 7%,var(--card))}
 /* the words that change size with their row grow from their corner */
 .lb :is(.lb-sq b,.lb-sq i,.nm,.lb-nx b,.lb-nx small,.due,.lb-n,.gh-in){transform-origin:0 0}
 /* the lesson: its title on one line across the row (the longest is 11 characters), then which lesson and what's new, a line each */
 .lb-ti{display:block;flex:0 0 100%;min-width:0;overflow:hidden;color:var(--ink);font:700 var(--fs-md)/1.4 var(--tc);text-overflow:ellipsis;white-space:nowrap}
 .lb-le{flex:1;min-width:0;color:var(--mut);font:400 var(--fs-sm)/1.35 var(--sans)}
 .lb-le>*{display:block;font-size:inherit}
-.lb-le{flex-basis:130px}
-/* its two buttons stay together, on a line of their own where the lesson has no room beside them */
-.lb-acts{display:flex;flex:none;gap:var(--sp-2);margin-left:auto}
-.lb-ln{flex:none;height:44px;padding:0 var(--sp-4)}
 .lb-go{flex:none;width:112px;height:44px;padding:0 var(--sp-3)}
 /* pointed at, or lit from the map, in the line's own colour (14%: small text on it stays over 4.5:1); pressed, stronger. A row never shrinks: its square is
    a piece of the line */
 .lb :is(.deck,.gh-row).lit{background:color-mix(in srgb,var(--ln) 14%,var(--card))}
 .lb-r:active{transform:none;background:color-mix(in srgb,var(--ln) 18%,transparent)}
-.lb .open:active:not(:has(:is(.lb-ln,.lb-go,.gh-in):active)){background:color-mix(in srgb,var(--ln) 18%,var(--card))}
+.lb .open:active:not(:has(:is(.lb-go,.gh-in):active)){background:color-mix(in srgb,var(--ln) 18%,var(--card))}
 .lb .open>.lb-r:active{background:none}
 .lb-r:is(span){pointer-events:none}
 .lb :is(.lb-r,.gh-in,.lb-add):focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
-.lb-x :is(.lb-ln,.lb-go):focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.lb-go:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .deck.on{box-shadow:inset 0 0 0 2px var(--ln)}
 /* Add deck, the board's last row, and the line your own words get next */
 .lb-add{display:flex;align-items:center;gap:var(--sp-3);width:100%;min-height:48px;padding:0 var(--sp-4) 0 0;border:0;border-radius:0;background:var(--card);color:var(--ink);text-align:left}

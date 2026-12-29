@@ -1515,14 +1515,16 @@ function netFor(li: number) {
   }
 }
 
-/** the card of line li, opened by a tap on it on the map; it matches Your lines' open row (filbert, 2026-12-29): the row's square runs down beside its
+/** the card of line li, opened by a tap on it on the map or on its open row in Your lines; it matches Your lines' open row (filbert, 2026-12-29): the row's square runs down beside its
     next stop, what's due and Depart, and the line itself goes on from it through every station. The list opens at the next stop;
     ↑ and ↓ walk it. A line with no deck says so. On a free line a station that opened after the deck was added sits between its
     lessons as "New · no lesson". The map goes to the line; again: the card is drawn afresh, and a view moved by hand meanwhile
-    stays */
-function openLine(li: number, again = false) {
+    stays; from: the row of Your lines it was opened from */
+function openLine(li: number, again = false, from?: HTMLElement) {
   netFor(li);
   const shut = $("tpan").classList.contains("hid");
+  const rowY = from?.getBoundingClientRect().top ?? 0;
+  const kb = !!from?.contains(document.activeElement);
   if (!again) {
     tm.auto = true;
   }
@@ -1590,7 +1592,15 @@ function openLine(li: number, again = false) {
       }
       void (dn === n ? openDeck(ml.id).then(() => start()) : goStop(ml, ml.les[ml.at]));
     };
-    pan.querySelector<HTMLElement>(".tp-ln")!.onclick = () => openDeck(ml.id);
+    pan.querySelector<HTMLElement>(".tp-ln")!.onclick = e => {
+      const open = lineRows().find(x => x.classList.contains("open"));
+      const kbd = !e.detail;
+      void openDeck(ml.id);
+      // opened from its row: going back returns to that row
+      if (open?.dataset.id === ml.id) {
+        rowPage = { id: ml.id, li, kb: kbd };
+      }
+    };
     const ls = pan.querySelector<HTMLElement>(".tp-ls")!;
     const stops = [...ls.querySelectorAll<HTMLElement>("button")];
     stops.forEach(b => b.onclick = () => {
@@ -1611,8 +1621,14 @@ function openLine(li: number, again = false) {
   lnRowOn(ml ? ml.id : "");
   fit();
   const shown = performance.now();
-  if (shut && !again && !lessMotion()) {
-    cardIn(pan);
+  if (shut && !again) {
+    if (kb) {
+      pan.tabIndex = -1;
+      pan.focus({ preventScroll: true });
+    }
+    if (!lessMotion()) {
+      cardIn(pan, rowY);
+    }
   }
 }
 
@@ -1647,14 +1663,20 @@ function listAt(pan: HTMLElement) {
   }
 }
 
-/** the card comes in: on a computer its stations rise and fade in; on a phone it slides up */
-function cardIn(pan: HTMLElement) {
+/** the card comes in: on a computer its head rises from the row it was opened from, while its stations fade in; on a phone it
+    slides up */
+function cardIn(pan: HTMLElement, rowY: number) {
   const o = { duration: ROW_MS, easing: "cubic-bezier(.2,.75,.2,1)" };
   if (trlDock()) {
     pan.animate([{ transform: "translateY(32px)", opacity: 0 }, { transform: "none", opacity: 1 }], o);
     return;
   }
-  pan.querySelector(".tp-ls")?.animate([{ transform: `translateY(8px)`, opacity: 0 }, { transform: "none", opacity: 1 }], o);
+  const top = pan.querySelector(".tp-top")!;
+  const d = rowY ? Math.max(-320, Math.min(320, rowY - top.getBoundingClientRect().top)) : 0;
+  if (Math.abs(d) > 1) {
+    top.animate([{ transform: `translateY(${d.toFixed(1)}px)` }, { transform: "none" }], o);
+  }
+  pan.querySelector(".tp-ls")?.animate([{ transform: `translateY(${d ? 16 * Math.sign(d) : 8}px)`, opacity: 0 }, { transform: "none", opacity: 1 }], o);
 }
 
 /** a line's card on a phone (Trip A): it opens short, down to Depart, so the whole line shows on the map above it.
@@ -2131,8 +2153,10 @@ function paintLit() {
   trl.addEventListener("focusout", () => litLine(-1));
 }
 
-/** the card is closed: back to Your lines, and the map zooms out */
+/** the card is closed: back to Your lines with no row open, and the map zooms out */
 function closePanel() {
+  const li = tm.selLine;
+  const kb = $("tpan").contains(document.activeElement);
   lnRowOn("");
   tm.selLine = -1;
   $("tmap").classList.remove("ln-on");
@@ -2140,6 +2164,10 @@ function closePanel() {
   $("tpan").classList.add("hid");
   $("tpan").classList.remove("pk");
   $("trw").classList.remove("tp-open");
+  shutRow(false);
+  if (kb) {
+    lineRows().find(x => x.dataset.li === String(li))?.querySelector<HTMLElement>(".lb-r")!.focus({ preventScroll: true });
+  }
   if (tm.auto) {
     leaveLine();
   } else {

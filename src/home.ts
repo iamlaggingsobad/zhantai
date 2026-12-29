@@ -191,8 +191,8 @@ function setLine(el: HTMLElement, li: number) {
 const bookName = (d: Deck) => acicc(d) >= 0 ? "Book " + (acicc(d) + 1) : prettyDeck(d.name);
 
 /** a book's row on the Trip board (C, 2026-12-28): the line's square with the book's number, its name, its next stop and
-    its stamps. A tap opens it in place (src/board.ts) with its next lesson, what's due, its new words today, Line page and
-    Depart; the next tap shuts it. rides: its stations by line; dn of n stamped; cur: the book you ride; fresh: new words left
+    its stamps. A tap opens it in place (src/board.ts) with its next lesson, what's due, its new words today and Depart; the
+    next tap opens its card. rides: its stations by line; dn of n stamped; cur: the book you ride; fresh: new words left
     today */
 function lineRow(d: Deck, li: number, s: ReturnType<typeof stats>, rides: MapLine[], dn: number, n: number, cur: boolean, fresh: number) {
   const l = OB_LINES[li];
@@ -233,7 +233,7 @@ function lineRow(d: Deck, li: number, s: ReturnType<typeof stats>, rides: MapLin
   rowOpens(el, (ml ?? rides[0])?.li ?? li, () => {
     const more = document.createElement("div");
     more.className = "lb-x";
-    more.innerHTML = rowLesson(x ? stopTitle(x) : "", x ? stopSays(x) : "") + '<span class="lb-acts"><button class="btn2 lb-ln" type="button">Line page</button><button class="btn lb-go" type="button">Depart</button></span>';
+    more.innerHTML = rowLesson(x ? stopTitle(x) : "", x ? stopSays(x) : "") + '<button class="btn lb-go" type="button">Depart</button>';
     const nw = fresh ? fresh + " new today" : "";
     const small = more.querySelector("small")!;
     if (x) {
@@ -242,16 +242,6 @@ function lineRow(d: Deck, li: number, s: ReturnType<typeof stats>, rides: MapLin
       // no next stop (the line is done, or a deck without lessons): the row itself says how far and what's due
       small.textContent = nw || (s.due ? "Ride it to review" : "Nothing due: ride ahead to review early");
     }
-    const page = more.querySelector<HTMLButtonElement>(".lb-ln")!;
-    page.setAttribute("aria-label", "Line page, " + prettyDeck(d.name));
-    page.onclick = e => {
-      if (e.detail && performance.now() - rowAt < 350) {
-        return;
-      }
-      const kb = page.matches(":focus-visible");
-      void openDeck(d.id);
-      rowPage = { id: d.id, li: (ml ?? rides[0])?.li ?? li, kb };
-    };
     const go = more.querySelector<HTMLButtonElement>(".lb-go")!;
     go.setAttribute("aria-label", "Depart, " + (st ? st.en : prettyDeck(d.name)));
     go.onclick = e => {
@@ -262,6 +252,14 @@ function lineRow(d: Deck, li: number, s: ReturnType<typeof stats>, rides: MapLin
       void (ml && x ? goStop(ml, x) : openDeck(d.id).then(() => start()));
     };
     return more;
+  }, () => {
+    // its card, with every station; a deck with none to show goes straight to its page
+    const on = ml ?? rides.find(x => x.les.length);
+    if (on?.les.length) {
+      openLine(on.li, false, el);
+    } else {
+      void openDeck(d.id);
+    }
   });
   return el;
 }
