@@ -100,7 +100,8 @@ other route, 300 a minute per IP address, checked before the session so made-up 
 (`IP_LIMIT`); and 120 a minute per user (`API_LIMIT`). Over the limit the API answers 429 with `Retry-After: 60`,
 and the app shows "Couldn't sync: too many requests". `/health` is never limited. Error reports (`POST /errors`,
 no sign-in) have their own limit: 10 a minute per IP address (`ERROR_LIMIT`); feedback (`POST /feedback`) 5 a minute
-per IP address (`FEEDBACK_LIMIT`).
+per IP address (`FEEDBACK_LIMIT`); help messages and their pictures (`/help`) 10 a minute per IP address
+(`HELP_LIMIT`).
 
 ### Weather
 
@@ -128,7 +129,24 @@ idea, other), the message as typed, an optional screenshot (JPEG data URL the ap
 version, build, browser and the app details the person left on (scrubbed). Same origins as error reports (phone
 previews too, tagged `wip`). At most 50 new messages a day in all (429 after that; the app keeps it and retries), the
 newest 1000 rows kept, screenshots only on the newest 100; the app's id per message makes retries a no-op. Table
-`feedback` (migration 0008); read in the admin panel's Feedback tab (mark handled, delete; logged).
+`feedback` (migration 0008); read in the admin panel's Feedback tab (mark done, delete; logged).
+
+### Help messages
+
+Settings › Help with my account is the same form (`src/feedback.ts`), for someone who can't get in; it is also linked
+from the sign-in and sync code pages. No sign-in, same origins as feedback. `src/help.ts`:
+- `GET /help` says whether pictures can be added; `POST /help` stores the words (what they need, account name, how to
+  answer, message, app details), `POST /help/pic` one picture of a message sent in the last hour, named by the app's own random id.
+- Stored in a D1 database of its own, `zhantai-help` (binding `HELP`, `migrations-help/`), because `learntw` is backed up
+  weekly into a git history that keeps everything. Never add it to that backup. No binding: 503, and the app says help
+  messages are off. Setting it up: plan/OPERATIONS.md › Help messages.
+- Limits: 3 messages a day per IP address (hashed, kept that day only), 20 a day in all; 3 pictures a message, JPEG, at
+  most 700,000 characters each (about 525 kB); 200 pictures in all. When that is full, messages still arrive without
+  pictures; an older one is never pushed out. A message that holds a sync code is refused.
+- Read in the admin panel's Feedback tab (picture, mark done, reopen, delete; logged without the message's words).
+  Nothing can be read back through this API, and nothing here touches an account.
+- The admin panel's daily cron (`helpDaily`) deletes pictures 7 days after "done" or 30 days after they came, and the
+  whole message after 90 days. D1 Time Travel can still bring rows back for 7 days.
 
 ### Storage limit
 
@@ -143,7 +161,7 @@ To change the database, add a new file in `migrations/` (e.g. `0002_add_x.sql`) 
 before deploying the code that uses it. CI applies new migrations on every push to main (with the admin panel), while
 the live API is still the released code: so a migration only adds (tables, indexes, nullable or DEFAULT columns).
 Anything else starts with `-- release-only` and waits for a release (`test/migrations.test.ts` checks).
-Never edit a migration that has already run.
+Never edit a migration that has already run. The same rules hold for `migrations-help/` (database `zhantai-help`).
 
 ## How it works
 

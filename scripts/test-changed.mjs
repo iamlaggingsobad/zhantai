@@ -92,7 +92,7 @@ const OTHER = [
   [/^scripts\/preview-phone\.mjs$/, ["preview-phone"]],
   [/^scripts\/docs\.mjs$|^package\.json$/, ["docs"]],
   [/^scripts\/(test-|in-browsers)|^\.github\//, ["test-shards", "release", "docs"]],
-  [/^shared\/|^server\/(src|migrations)\//, ["sync", "sync-code", "errors", "feedback"]],
+  [/^shared\/|^server\/(src|migrations|migrations-help)\//, ["sync", "sync-code", "errors", "feedback"]],
   [/^server\//, []],
 ];
 

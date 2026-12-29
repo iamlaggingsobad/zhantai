@@ -26,7 +26,9 @@ type SetPage = "main" | "plan" | "py" | "card" | "snd" | "sync" | "code" | "done
 let setPg: SetPage = "main";
 const setWide = matchMedia("(min-width:1024px)");
 /** where a page's way back goes */
-const setUp = (pg: SetPage): SetPage => /^g\d$/.test(pg) ? "guide" : pg === "code" || pg === "done" ? "sync" : "main";
+const setUp = (pg: SetPage): SetPage => /^g\d$/.test(pg) ? "guide" : pg === "code" || pg === "done" ? "sync" : pg === "fb" ? fbFrom() : "main";
+/** the row on the first page that a page belongs to */
+const setRowOf = (pg: SetPage): string => pg === "fb" ? (fbHelp() ? "hm" : "fb") : setUp(pg) === "main" ? pg : setUp(pg);
 /** how far down the first page was left, on a phone: coming back lands there */
 let setTop = 0;
 
@@ -54,7 +56,7 @@ function setPage(pg: SetPage) {
   $("setbk").classList.toggle("hid", top);
   $("setp").dataset.pg = pg;
   document.querySelectorAll<HTMLElement>("#sp-main [data-go]").forEach(e => {
-    if (wide && e.dataset.go === (setUp(pg) === "main" ? pg : setUp(pg))) {
+    if (wide && e.dataset.go === setRowOf(pg)) {
       e.setAttribute("aria-current", "page");
     } else {
       e.removeAttribute("aria-current");
@@ -85,7 +87,7 @@ function setPage(pg: SetPage) {
      stays on the list's row */
   if (!$("set").classList.contains("hid") && !(wide && top)) {
     setTimeout(() => {
-      const back = pg === "main" && was !== "main" ? document.querySelector<HTMLElement>('#sp-main [data-go="' + (setUp(was) === "main" ? was : setUp(was)) + '"]') : null;
+      const back = pg === "main" && was !== "main" ? document.querySelector<HTMLElement>('#sp-main [data-go="' + setRowOf(was) + '"]') : null;
       (back || (pg === "main" ? $("setx") : $("setbk"))).focus({ preventScroll: true });
     }, 40);
   }

@@ -161,7 +161,9 @@ jobs:
           npx wrangler d1 time-travel info learntw | tee -a "$GITHUB_STEP_SUMMARY"
       # new files in server/migrations/ first, so the new code never runs against an old database
       - name: Update the database
-        run: npx wrangler d1 migrations apply learntw --remote
+        run: |
+          npx wrangler d1 migrations apply learntw --remote
+          if grep -q '^binding = "HELP"' wrangler.toml; then npx wrangler d1 migrations apply zhantai-help --remote; else echo "::notice::No help database yet: help messages are off."; fi
       - name: Deploy the API
         run: npx wrangler deploy --message "$TAG $SHA"
       # the admin panel: same database, own address, behind Cloudflare Access (plan/OPERATIONS.md > Admin panel)

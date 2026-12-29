@@ -34,6 +34,10 @@ type ErrorItem = import("../shared/api").ErrorItem;
 type ErrorReport = import("../shared/api").ErrorReport;
 type FeedbackReport = import("../shared/api").FeedbackReport;
 type FeedbackKind = import("../shared/api").FeedbackKind;
+type HelpNeed = import("../shared/api").HelpNeed;
+type HelpReport = import("../shared/api").HelpReport;
+type HelpPicBody = import("../shared/api").HelpPicBody;
+type HelpRoom = import("../shared/api").HelpRoom;
 
 /** vendor/qrcode.min.js (qrcode-generator), loaded the first time a sync code is shown */
 declare function qrcode(type: number, level: "L" | "M" | "Q" | "H"): { addData(s: string): void; make(): void; createSvgTag(o: { cellSize?: number; margin?: number; scalable?: boolean }): string };

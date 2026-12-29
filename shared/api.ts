@@ -305,3 +305,32 @@ export interface FeedbackReport {
   /** a screenshot as a data:image/jpeg;base64 URL, made small by the app; left out when none */
   i?: string;
 }
+
+/* ---- help with an account: GET and POST /help, POST /help/pic (src/feedback.ts, server/src/help.ts) ---- */
+
+/** lost the sync code, can't sign in with Google, progress is gone, something else; "" when none was picked */
+export type HelpNeed = "code" | "google" | "gone" | "else" | "";
+
+/** the message, without its pictures; q, m, v, l, b and d as in FeedbackReport */
+export interface HelpReport extends Omit<FeedbackReport, "k" | "i"> {
+  n: HelpNeed;
+  /** the account name or email they remember */
+  w: string;
+  /** how to answer them */
+  r: string;
+}
+
+/** whether pictures can be added right now */
+export interface HelpRoom {
+  pics: boolean;
+}
+
+/** one picture, sent after its message */
+export interface HelpPicBody {
+  /** the message's id */
+  q: string;
+  /** 0, 1 or 2 */
+  n: number;
+  /** a data:image/jpeg;base64 URL */
+  i: string;
+}

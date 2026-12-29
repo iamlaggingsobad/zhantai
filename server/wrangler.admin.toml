@@ -15,13 +15,20 @@ database_name = "learntw"
 database_id = "88d5dd59-7ad4-4605-b379-666280450fec"
 migrations_dir = "migrations"
 
+# Help messages: the same database as in wrangler.toml, with the same id (take the #s off in both)
+# [[d1_databases]]
+# binding = "HELP"
+# database_name = "zhantai-help"
+# database_id = ""
+# migrations_dir = "migrations-help"
+
 [[ratelimits]]
 name = "ADMIN_LIMIT"
 namespace_id = "1005"
 simple = { limit = 60, period = 60 }
 
 [triggers]
-crons = ["17 3 * * *"]  # daily: wipe accounts deleted over 7 days ago (src/admin/api.ts › daily)
+crons = ["17 3 * * *"]  # daily: wipe accounts deleted over 7 days ago (src/admin/api.ts › daily), help messages that are due
 
 [vars]
 # "on" lets the panel change things (reset codes, block, delete...). "off": read-only.

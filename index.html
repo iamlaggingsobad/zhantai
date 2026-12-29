@@ -101,6 +101,7 @@
     <h3 class="sp-gh">Help</h3>
     <section class="sg">
       <button class="snr" type="button" data-go="guide"><span class="zi" lang="zh-TW" aria-hidden="true">導</span><span class="snr-t"><b>Beginner’s guide</b><small id="sum-guide">Eight short reads, about a minute each</small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <button class="snr" type="button" data-go="hm" id="sethm"><span class="zi" lang="zh-TW" aria-hidden="true">助</span><span class="snr-t"><b>Help with my account</b><small>Can’t sign in, lost code, missing progress</small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <button class="snr" type="button" data-go="fb" id="setfb"><span class="zi" lang="zh-TW" aria-hidden="true">意</span><span class="snr-t"><b>Send feedback</b><small>Problems, ideas, questions</small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <button class="snr" type="button" data-go="help"><span class="zi" lang="zh-TW" aria-hidden="true">新</span><span class="snr-t"><b>About and updates</b><small id="sum-new"></small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button></section>
     <!-- test builds only: the preview strip's switch (Next, phone previews) and the sandbox (sandbox.ts adds its row) -->
@@ -163,7 +164,8 @@
     <div class="acct hid" id="acct">
       <div class="acct-out"><section class="sg sgp"><h3 class="sy-h">Keep your progress safe</h3><p>Sign in to keep your progress on every device, and safe if this one is lost.</p><div id="gbtn" class="gbtn"></div>
         <div class="acct-code"><p id="acnog"><b>No Google account?</b> Use a sync code: one code links all your devices.</p>
-          <div class="brow"><button class="ob" id="acnew" type="button" data-i="plus">Make a sync code</button><button class="ob" id="achave" type="button" data-i="link">I have a code</button></div></div></section></div>
+          <div class="brow"><button class="ob" id="acnew" type="button" data-i="plus">Make a sync code</button><button class="ob" id="achave" type="button" data-i="link">I have a code</button></div></div>
+        <button class="lnk hm-q" type="button" id="hmin">Can’t get back in? Get help</button></section></div>
       <div class="acct-in"><section class="sg sgp"><div class="acct-who"><span class="sav" id="acav" aria-hidden="true">帳</span><span><b id="acn"></b><small id="ace"></small></span></div>
         <button class="snr" id="accode" type="button"><span class="zi" lang="zh-TW" aria-hidden="true">碼</span><span class="snr-t"><b>Sync code</b><small>Show, copy or share it to link another phone or computer</small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button>
         <button class="snr" id="acsync" type="button"><span class="zi" lang="zh-TW" aria-hidden="true">同</span><span class="snr-t"><b>Sync now</b><small id="acs2"></small></span></button>
@@ -185,7 +187,8 @@
       <input id="sci" class="syc-i" type="text" inputmode="text" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" aria-label="Sync code" aria-describedby="scs">
       <small class="syc-s" id="scs" aria-live="polite">20 characters. Small letters, spaces and dashes are fine.</small>
       <div class="syc-w"><b>Your progress here is kept.</b> It joins the progress of the account this code belongs to.</div>
-      <button class="btn" id="scgo" type="submit">Bring my progress here</button></form>
+      <button class="btn" id="scgo" type="submit">Bring my progress here</button>
+      <button class="lnk hm-q" type="button" id="hmcode">Lost your code? Get help</button></form>
     </div>
     <div class="spg hid" id="sp-done" data-t="Sync code">
     <div class="syd"><svg class="seal syd-s" aria-hidden="true"><use href="#logo"/></svg><h3 class="sy-h" id="sydt">Welcome back</h3><p id="sydp"></p>
@@ -265,18 +268,27 @@
     <section class="sg sgp rq-d hid" id="rqdone" aria-live="polite"><span class="zi" lang="zh-TW" aria-hidden="true">申</span><h3 id="rqdt">Request sent</h3><p id="rqdp"></p></section>
     </div>
 <div class="spg hid" id="sp-fb" data-t="Send feedback">
-    <form class="sg sgp fb" id="fbf" novalidate>
-      <p class="fh"><small>A problem, an idea or a question? It goes straight to the person who makes Zhàntái. To get an answer, add your email.</small></p>
-      <div class="seg seg-s" role="radiogroup" aria-label="Kind of feedback"><label><input type="radio" name="fbk" value="bug" checked><small>Problem</small></label><label><input type="radio" name="fbk" value="idea"><small>Idea</small></label><label><input type="radio" name="fbk" value="other"><small>Other</small></label></div>
-      <textarea id="fbm" class="fb-m" rows="6" maxlength="4000" placeholder="What happened, or what would help?" aria-label="Your message"></textarea>
-      <div class="brow"><button class="ob" id="fbadd" type="button" data-i="plus">Add a screenshot</button></div>
-      <input type="file" id="fbfile" accept="image/*" class="hid">
-      <div class="fb-shot hid" id="fbshot"><img id="fbimg" alt="Your screenshot"><button class="ib" id="fbrm" type="button" data-i="x" aria-label="Remove screenshot"></button></div>
-      <label class="sw"><span>Include app details<small>Version, device and recent errors. No progress or account.</small></span><input type="checkbox" id="fbd" checked></label>
-      <details class="fb-dt"><summary>See what’s sent</summary><pre id="fbdp"></pre></details>
-      <button class="btn" id="fbgo" type="submit">Send</button>
-      <p class="fb-st" id="fbst" aria-live="polite"></p>
+    <form class="sg sgp hm" id="fbf" novalidate>
+      <p class="hm-in" id="fbin"></p>
+      <div class="seg seg-s" role="radiogroup" aria-label="What is it about?"><label><input type="radio" name="fbk" value="bug" checked><small>Problem</small></label><label><input type="radio" name="fbk" value="idea"><small>Idea</small></label><label><input type="radio" name="fbk" value="other"><small>Other</small></label><label><input type="radio" name="fbk" value="help"><small>Account</small></label></div>
+      <!-- Account: shown with it only (src/feedback.ts paintFeedback) -->
+      <div class="hm-ac hid"><span class="hm-l" id="hmnl">What do you need help with?</span>
+        <div class="hm-t" role="radiogroup" aria-labelledby="hmnl"><label><input type="radio" name="hmn" value="code"><span>Lost my sync code</span></label><label><input type="radio" name="hmn" value="google"><span>Can’t sign in with Google</span></label><label><input type="radio" name="hmn" value="gone"><span>My progress is gone</span></label><label><input type="radio" name="hmn" value="else"><span>Something else</span></label></div>
+        <p class="hm-n hid" id="hmtip" aria-live="polite"><svg class="i" aria-hidden="true"><use href="#i-bulb"/></svg><span><b>Try this first</b><span id="hmtipt"></span></span></p></div>
+      <p class="hm-n hm-ac hid"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><span><b>Never send a password, sign-in code or sync code.</b>Zhàntái will never ask you for one.</span></p>
+      <div class="hm-ac hid"><label class="hm-l" for="hmwho">Account name or email</label><small class="hm-s" id="hmwhos">The one you remember. A guess is fine.</small><input id="hmwho" class="hm-i" type="text" maxlength="120" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="hmwhos hmwhoe"><span class="hm-e hid" id="hmwhoe"></span></div>
+      <div class="hm-ac hid"><label class="hm-l" for="hmto">How to reach you</label><small class="hm-s" id="hmtos">Email, LINE or another app.</small><input id="hmto" class="hm-i" type="text" maxlength="120" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="hmtos hmtoe"><span class="hm-e hid" id="hmtoe"></span></div>
+      <div><label class="hm-l" for="fbm" id="fbml">Your message</label><textarea id="fbm" maxlength="4000" aria-describedby="fbme"></textarea><span class="hm-e hid" id="fbme"></span></div>
+      <div><span class="hm-l" id="fbpl">Picture</span><small class="hm-s" id="fbps"></small>
+        <ul class="hm-p" id="fbpics" aria-labelledby="fbpl"></ul><input type="file" id="fbfile" accept="image/*" multiple class="hid"><span class="hm-e hid" id="fbpe" role="alert"></span></div>
+      <div><label class="sw"><span>Include app details<small>Version, device and recent errors. No progress or account.</small></span><input type="checkbox" id="fbd" checked></label>
+        <details class="hm-d"><summary>See what’s sent</summary><pre id="fbdp"></pre></details></div>
+      <div><p class="hm-n hm-x hid" id="fbx" role="alert"><svg class="i" aria-hidden="true"><use id="fbxi" href="#i-info"/></svg><span><b id="fbxt"></b><span id="fbxp"></span></span></p>
+        <button class="btn" id="fbgo" type="submit">Send</button>
+        <div class="hm-g hid" id="fbg" aria-hidden="true"><i></i></div>
+        <p class="hm-f" id="fbst" aria-live="polite"></p></div>
     </form>
+    <section class="sg sgp hm-o hid" id="fbok" aria-labelledby="fbokt"><span class="hm-ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><h3 id="fbokt" tabindex="-1">Message sent</h3><p id="fbokp"></p><p id="fbokq">No account was changed. Nobody will ask you for a password or code.</p><button class="btn alt" id="fbokb" type="button">Back to Settings</button></section>
     </div>
 <div class="spg hid" id="sp-help" data-t="About and updates">
     <div class="sab"><svg class="logo-s" aria-hidden="true"><use href="#logo"/></svg><span class="sab-n"><b lang="zh-TW">站臺</b><i aria-hidden="true"></i><span>Zhàntái</span></span><p class="sab-tg"><b lang="zh-TW">你的中文月台</b>Your platform to Taiwan Mandarin</p><p class="sab-tip"><b lang="zh-TW">臺 = 台</b> Same character, 臺 is the formal form.</p><span class="vb" role="note"><b class="vb-z" lang="zh-TW">版本</b><span class="vb-v"></span></span><p class="sh-v" id="setv"></p>

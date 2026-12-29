@@ -10,6 +10,8 @@ export interface Env {
   AUDIO_3?: D1Database;
   AUDIO_4?: D1Database;
   AUDIO_5?: D1Database;
+  /** help messages and their pictures (help.ts), a database of their own that is never backed up; without it none are taken */
+  HELP?: D1Database;
   /** public half of SANDBOX_KEY (a JWK): lets the owner's unlocked sandbox on Next read them without an account */
   SANDBOX_PUB?: string;
   GOOGLE_CLIENT_ID: string;
@@ -20,6 +22,7 @@ export interface Env {
   IP_LIMIT?: RateLimit;
   ERROR_LIMIT?: RateLimit;
   FEEDBACK_LIMIT?: RateLimit;
+  HELP_LIMIT?: RateLimit;
 }
 
 /** An error with an HTTP status. Anything else that is thrown becomes a 500 with no details leaked. */
@@ -79,7 +82,7 @@ export function originChannel(origin: string | null): Channel | null {
 }
 
 /** CORS: only the sites listed in ALLOWED_ORIGINS may call the API from a browser; phone previews only POST /errors
-    and /feedback (errorsRoute). */
+    /feedback and /help (errorsRoute). */
 export function corsHeaders(origin: string | null, env: Env, errorsRoute = false): Record<string, string> {
   const allowed = env.ALLOWED_ORIGINS.split(",").map((s) => s.trim()).filter(Boolean);
   const h: Record<string, string> = { Vary: "Origin" };

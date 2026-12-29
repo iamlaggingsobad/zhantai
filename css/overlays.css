@@ -380,22 +380,74 @@ ol.gd-tn li:first-child{border-top:0}
 :is(.tip-p,.gd-pg) .tn1{color:var(--t1)}:is(.tip-p,.gd-pg) .tn2{color:var(--t2)}:is(.tip-p,.gd-pg) .tn3{color:var(--t3)}:is(.tip-p,.gd-pg) .tn4{color:var(--t4)}:is(.tip-p,.gd-pg) .tn5{color:var(--t5)}
 :root[data-theme="dark"] .tip-o{box-shadow:0 0 0 3px var(--ink),0 0 0 9999px rgba(0,0,0,.62)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tip-o{box-shadow:0 0 0 3px var(--ink),0 0 0 9999px rgba(0,0,0,.62)}}
-/* Settings › Send feedback */
-.fb .seg{margin:4px 0 12px}
+/* the form of Request full access */
 .fb-m{display:block;width:100%;min-height:132px;padding:12px;border:1.5px solid var(--rule);border-radius:10px;background:var(--page);color:var(--ink);font:16px/1.45 var(--ui);resize:vertical}
 .fb-m:focus{outline:none;border-color:var(--ln)}
-.fb .brow{margin:10px 0 4px}
-.fb-shot{position:relative;display:inline-block;margin:10px 0 4px}
-.fb-shot img{display:block;max-width:100%;max-height:200px;border-radius:8px;border:1px solid var(--rule)}
-.fb-shot .ib{position:absolute;top:6px;right:6px;background:var(--card)}
-.fb-dt{margin:2px 0 14px;font-size:14px;color:var(--mut)}
-.fb-dt summary{cursor:pointer;padding:6px 0}
-.fb-dt pre{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font:12.5px/1.45 ui-monospace,Menlo,Consolas,monospace}
 .fb .btn{width:100%;color:var(--on-bt)}
 /* the answer card is .fb too (quiz.css): its centred text isn't for the forms */
 .sg.fb{text-align:left}
 .fb-st{margin:10px 0 0;font-size:14px;color:var(--mut);min-height:1.4em}
 .fb-st.bad{color:var(--seal)}
+/* Settings › Send feedback and Help with my account: one form (src/feedback.ts). Not .fb: that is the answer card (quiz.css) */
+.hm{text-align:left}
+#set .hm.sg>*+*{margin-top:var(--sp-4)}
+.hm-in{margin:0;font:400 var(--fs-sm)/1.45 var(--sans);font-size-adjust:.52;color:var(--mut)}
+#set .hm .seg-s{width:100%}
+#set .hm .seg-s label{flex:1;min-height:44px;padding:0 var(--sp-1)}
+.hm-l{display:block;margin:0 0 var(--sp-1);font:700 var(--fs-md)/1.3 var(--sans);font-size-adjust:.52;color:var(--ink)}
+.hm-s{display:block;margin:var(--sp-1) 0 0;font:400 var(--fs-sm)/1.4 var(--sans);font-size-adjust:.52;color:var(--mut)}
+.hm-l+.hm-s{margin:0 0 var(--sp-2)}
+#set input.hm-i,.hm textarea{display:block;width:100%;min-height:48px;height:auto;padding:var(--sp-3);border:1.5px solid var(--empty);border-radius:var(--r-md);background:var(--card);color:var(--ink);font:400 var(--fs-md)/1.4 var(--ui)}
+.hm textarea{min-height:120px;resize:vertical}
+.hm :is(input,textarea)::placeholder{color:var(--mut);opacity:1}
+.hm :is(input[type=text],textarea):is(:focus,:focus-visible){outline:3px solid var(--focus);outline-offset:2px;box-shadow:none}
+.hm .no{border-color:var(--seal)!important}
+.hm-e{display:block;margin:var(--sp-1) 0 0;font:700 var(--fs-sm)/1.4 var(--sans);font-size-adjust:.52;color:var(--seal)}
+/* what they need: four choices with a ring, two by two */
+.hm-t{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2)}
+.hm-t label{display:flex;align-items:center;gap:var(--sp-2);min-height:52px;padding:var(--sp-2) var(--sp-3);border:1.5px solid var(--empty);border-radius:var(--r-md);background:var(--card);font:700 var(--fs-sm)/1.25 var(--sans);font-size-adjust:.52;color:var(--ink);cursor:pointer}
+.hm-t input{appearance:none;-webkit-appearance:none;flex:none;width:16px;height:16px;margin:0;border:2px solid var(--empty);border-radius:var(--r-pill);background:var(--card)}
+.hm-t input:checked{border:5px solid var(--ln)}
+.hm-t label:has(input:checked){border-color:var(--ln);background:var(--ln-soft)}
+.hm-t label:has(input:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
+.hm-t input:focus-visible{outline:none}
+/* a tip that may fix it at once, and the codes warning: the soft box the sync code page has */
+.hm-n{display:flex;gap:var(--sp-3);margin:0;padding:var(--sp-3);border-radius:var(--r-md);background:var(--ln-soft);font:400 var(--fs-sm)/1.45 var(--sans);font-size-adjust:.52;color:var(--ink)}
+.hm-n .i{flex:none;width:20px;height:20px}
+.hm-n b{display:block;font-weight:700}
+.hm-t+.hm-n{margin-top:var(--sp-2)}
+/* pictures */
+.hm-p{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin:0;padding:0;list-style:none}
+.hm-p li{position:relative;width:88px;margin:0}
+.hm-p img{display:block;width:88px;height:88px;object-fit:cover;object-position:top;border:1px solid var(--rule);border-radius:var(--r-md);background:var(--rule2)}
+.hm-p small{display:block;margin-top:2px;font:400 var(--fs-xs)/1.3 var(--sans);font-size-adjust:.52;text-align:center;color:var(--mut)}
+.hm-p [data-rm]{position:absolute;top:-2px;right:-2px;width:44px;height:44px;padding:0;border:0;background:none;color:var(--ink);display:grid;place-items:start end}
+.hm-p [data-rm] span{display:grid;place-items:center;width:28px;height:28px;margin:6px 6px 0 0;border-radius:var(--r-pill);background:var(--card);border:1px solid var(--rule)}
+.hm-p [data-rm] .i{width:16px;height:16px}
+.hm-add{display:grid;place-items:center;align-content:center;gap:var(--sp-1);width:88px;height:88px;padding:0;border:1.5px dashed var(--empty);border-radius:var(--r-md);background:none;color:var(--ink);font:700 var(--fs-sm)/1.2 var(--sans);font-size-adjust:.52}
+#set :is(.hm-add,.hm-p button,.hm .btn,.hm .ob,.hm summary,.hm-o .btn):focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+#set .hm .sw{padding:0;border:0}
+.hm-d{font:400 var(--fs-sm)/1.45 var(--sans);font-size-adjust:.52;color:var(--mut)}
+.hm-d summary{min-height:44px}
+.hm-d pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:400 var(--fs-xs)/1.5 ui-monospace,Menlo,Consolas,monospace}
+.hm .btn{width:100%}
+.hm-f{margin:var(--sp-2) 0 0!important;font:400 var(--fs-sm)/1.45 var(--sans);font-size-adjust:.52;color:var(--mut);text-align:center}
+.hm-x{border:1.5px solid var(--seal);background:var(--card)}
+.hm-x .i{color:var(--seal)}
+.hm-g{height:4px;margin:var(--sp-2) 0 0!important;border-radius:var(--r-pill);background:var(--rule);overflow:hidden}
+.hm-g i{display:block;width:100%;height:100%;background:var(--bt);transform-origin:0 50%;transform:scaleX(var(--p,0));transition:transform .25s var(--ease)}
+/* sent */
+.hm-o{display:flex;flex-direction:column;align-items:center;gap:var(--sp-3);text-align:center}
+#set .hm-o.sgp{padding:var(--sp-6) var(--sp-4)}
+.hm-o .hm-ok{display:grid;place-items:center;width:56px;height:56px;border-radius:var(--r-pill);background:var(--logo);color:var(--on-dk)}
+.hm-ok .i{width:24px;height:24px}
+.hm-o h3{margin:0;font:700 var(--fs-xl)/1.25 var(--sans);font-size-adjust:.52}
+.hm-o p{margin:0;max-width:40ch;font:400 var(--fs-md)/1.5 var(--sans);font-size-adjust:.52;color:var(--mut);overflow-wrap:anywhere}
+.hm-o p b{color:var(--ink)}
+/* the ways in from signing in */
+#set .hm-q{align-self:flex-start;min-height:44px;margin-top:var(--sp-2);padding:0;font:700 var(--fs-sm)/1.3 var(--sans);font-size-adjust:.52;text-align:left;text-decoration:underline;text-underline-offset:3px}
+#set .syc .hm-q{align-self:center;margin-top:0}
+@media (max-width:380px){.hm-t label{padding:var(--sp-2)}}
 /* the guide's install chapter: one card per device, this device's first; Show me rings the real buttons */
 .gd-ins{display:flex;flex-direction:column;gap:12px}
 .gd-dv h3{display:flex;align-items:center;gap:8px;margin:0;padding:12px 14px 0;font-size:14px;color:var(--mut)}

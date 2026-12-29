@@ -5,6 +5,7 @@
 import { b64urlEncode, hasGoogle } from "../auth";
 import { INVITE_DAYS, inviteHash } from "../books";
 import { codeHash, fmtCode, newCode } from "../code";
+import { HELP_DONE_DAYS, HELP_PIC_DAYS, helpDaily } from "../help";
 import { DAY_MS, Env, HttpError, json, readJson } from "../http";
 
 /** Accounts the admin deleted are wiped for good this many days later (the daily cron); until then it can be undone. */
@@ -405,7 +406,7 @@ export async function setFlags(req: Request, env: Env, admin: string): Promise<R
 
 /* ---------------- daily cron ---------------- */
 
-/** Wipes accounts deleted over DELETE_GRACE_DAYS ago, and drops old failure counts. */
+/** Wipes accounts deleted over DELETE_GRACE_DAYS ago, drops old failure counts, and help messages and pictures that are due. */
 export async function daily(env: Env, now = Date.now()): Promise<number> {
   const due = await env.DB.prepare("SELECT id FROM users WHERE deleted_at IS NOT NULL AND deleted_at < ? LIMIT 50").bind(now - DELETE_GRACE_DAYS * DAY_MS).all<{ id: string }>();
   const ids = (due.results ?? []).map((r) => r.id);
@@ -424,6 +425,7 @@ export async function daily(env: Env, now = Date.now()): Promise<number> {
     }
   }
   await env.DB.prepare("DELETE FROM api_fails WHERE day < ?").bind(dayStr(now - 30 * DAY_MS)).run();
+  if (env.HELP) await helpDaily(env.HELP, now);
   return ids.length;
 }
 
@@ -460,6 +462,52 @@ export async function feedbackAction(req: Request, env: Env, admin: string, id: 
     await env.DB.batch([log(env, admin, "feedback delete", null, "#" + n), env.DB.prepare("DELETE FROM feedback WHERE id = ?").bind(n)]);
   } else {
     throw new HttpError(404, "not found");
+  }
+  return json({ ok: true });
+}
+
+/* ---------------- help with an account (../help.ts) ---------------- */
+
+/** GET /api/help: the newest 100 messages, open ones first, without their pictures (each from /api/help/:id/pic/:n), and
+    when those are deleted. Without the HELP database (not set up yet) there are none. */
+export async function help(env: Env): Promise<Response> {
+  if (!env.HELP) return json({ help: [], open: 0 });
+  const r = await env.HELP.prepare(
+    `SELECT id, created, need, who, reach, message, version, build, channel, browser, details, done_at,
+       (SELECT group_concat(n) FROM help_pics WHERE help_id = help.id) AS pics
+       FROM help ORDER BY done_at IS NOT NULL, id DESC LIMIT 100`,
+  ).all<{ created: number; done_at: number | null; pics: string | null }>();
+  const n = await env.HELP.prepare("SELECT count(*) AS n FROM help WHERE done_at IS NULL").first<{ n: number }>();
+  const list = (r.results ?? []).map((x) => ({
+    ...x,
+    pics: (x.pics ?? "").split(",").filter(Boolean).map(Number).sort(),
+    picsGo: Math.min(x.created + HELP_PIC_DAYS * DAY_MS, x.done_at ? x.done_at + HELP_DONE_DAYS * DAY_MS : Infinity),
+  }));
+  return json({ help: list, open: n?.n ?? 0, doneDays: HELP_DONE_DAYS });
+}
+
+/** GET /api/help/:id/pic/:n: one picture (checked to be a JPEG when it was sent) */
+export async function helpPic(env: Env, id: string, n: string): Promise<Response> {
+  const row = await env.HELP?.prepare("SELECT image FROM help_pics WHERE help_id = ? AND n = ?").bind(Number(id), Number(n)).first<{ image: string }>();
+  const m = row ? /^data:image\/jpeg;base64,(.+)$/.exec(row.image) : null;
+  if (!m) throw new HttpError(404, "no such picture");
+  return new Response(Uint8Array.from(atob(m[1]), (c) => c.charCodeAt(0)), {
+    headers: { "Content-Type": "image/jpeg", "Content-Disposition": `inline; filename="help-${Number(id)}-${Number(n) + 1}.jpg"` },
+  });
+}
+
+/** POST /api/help/:id/done | reopen | delete. Never touches an account. The log is in the other database, so it is
+    written first, not in one batch with the change. */
+export async function helpAction(env: Env, admin: string, id: string, what: string): Promise<Response> {
+  const n = Number(id);
+  if (!["done", "reopen", "delete"].includes(what)) throw new HttpError(404, "not found");
+  const row = await env.HELP?.prepare("SELECT id FROM help WHERE id = ?").bind(n).first();
+  if (!env.HELP || !row) throw new HttpError(404, "no such message");
+  await log(env, admin, "help " + what, null, "#" + n).run();
+  if (what === "delete") {
+    await env.HELP.batch([env.HELP.prepare("DELETE FROM help_pics WHERE help_id = ?").bind(n), env.HELP.prepare("DELETE FROM help WHERE id = ?").bind(n)]);
+  } else {
+    await env.HELP.prepare("UPDATE help SET done_at = ? WHERE id = ?").bind(what === "done" ? Date.now() : null, n).run();
   }
   return json({ ok: true });
 }

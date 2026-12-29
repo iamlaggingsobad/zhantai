@@ -1,4 +1,5 @@
-/* Settings › Send feedback (js/feedback.js → POST /feedback): what is sent, the screenshot, and the offline queue.
+/* Settings › Send feedback (js/feedback.js → POST /feedback): what is sent, the screenshot, and the offline queue; and
+   the same form as Help with my account (POST /help), with its ways in, checks, pictures and limits.
    Runs the real Worker locally (tests/helpers/api.mjs). */
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -34,8 +35,8 @@ test("feedback: the message, its kind, a screenshot and the app details shown be
   await page.check('input[name="fbk"][value="idea"]', { force: true });
   await page.fill("#fbm", "A dark Trip map, please");
   await page.setInputFiles("#fbfile", join(ROOT, "icons", "icon-192.png"));
-  await page.locator("#fbshot:not(.hid)").waitFor();
-  await page.click(".fb-dt summary");
+  await page.locator("#fbpics img").waitFor();
+  await page.click(".hm-d summary");
   const shown = await page.locator("#fbdp").textContent();
   assert.match(shown, /^Zhàntái v\d+\.\d+\.\d+/);
   assert.match(shown, /Recent errors: none/);
@@ -98,5 +99,146 @@ test("feedback: offline it waits on the device and goes out once the app is onli
   }
   assert.deepEqual(rows().map((x) => x.message), ["Sent from the train"]);
   assert.equal(await page.evaluate(() => fbQueue().length), 0);
+  await context.close();
+});
+
+/* ---- Help with my account ---- */
+const help = () => api.helpRows("help");
+const pics = () => api.helpRows("help_pics");
+const clearHelp = () => {
+  api.exec("DELETE FROM feedback");
+  ["help", "help_pics", "help_senders"].forEach((t) => api.execHelp("DELETE FROM " + t));
+};
+const PNG = join(ROOT, "icons", "icon-192.png");
+async function fillHelp(page) {
+  await page.check('input[name="hmn"][value="code"]', { force: true });
+  await page.fill("#hmwho", "Mei");
+  await page.fill("#hmto", "mei@example.com");
+  await page.fill("#fbm", "New phone, and I can't find my code");
+}
+
+test("help: signed out, from the sign-in page: the account, how to answer, and two pictures reach the server, and the form says so", async () => {
+  clearHelp();
+  const { page, context, errors } = await open();
+  await page.evaluate(() => openSettings("sync"));
+  await page.click("#hmin");
+  assert.equal(await page.textContent("#sett"), "Help with my account");
+  assert.ok(await page.isVisible("#hmwho"));
+  assert.ok(await page.getByText("Never send a password, sign-in code or sync code.").isVisible());
+  await fillHelp(page);
+  assert.match(await page.textContent("#hmtip"), /Try this first.*shows your code/);
+  await page.setInputFiles("#fbfile", [PNG, PNG]);
+  await page.locator("#fbpics li:nth-child(2) img").waitFor();
+  await page.click("#fbgo");
+  await page.locator("#fbok:not(.hid)").waitFor();
+  assert.match(await page.textContent("#fbokp"), /The answer comes to mei@example\.com/);
+  const [r] = help();
+  assert.deepEqual([r.need, r.who, r.reach, r.message], ["code", "Mei", "mei@example.com", "New phone, and I can't find my code"]);
+  assert.deepEqual(pics().map((x) => x.n), [0, 1]);
+  assert.match(pics()[0].image, /^data:image\/jpeg;base64,\/9j\//);
+  assert.equal(rows().length, 0, "nothing in the database that is backed up");
+  assert.equal(await page.inputValue("#hmto"), "", "nothing private stays in the form");
+  assert.equal(await page.evaluate(() => fbQueue().length), 0);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("help: each way in, and Back goes where it came from; feedback stays as it was", async () => {
+  const { page, context } = await open();
+  await page.evaluate(() => openSettings());
+  await page.click("#sethm");
+  assert.ok(await page.isVisible("#hmwho"));
+  await page.click("#setbk");
+  assert.ok(await page.isVisible("#sethm"), "back on the first page");
+  await page.click("#setfb");
+  assert.equal(await page.textContent("#sett"), "Send feedback");
+  assert.equal(await page.isVisible("#hmwho"), false);
+  await page.click("#setbk");
+  await page.evaluate(() => setPage("sync"));
+  await page.click("#achave");
+  await page.click("#hmcode");
+  assert.ok(await page.isVisible("#hmwho"));
+  await page.click("#setbk");
+  assert.ok(await page.isVisible("#sci"), "back on the sync code page");
+  await context.close();
+});
+
+test("help: nothing goes without the account, a way to answer and words, or with a sync code in it", async () => {
+  clearHelp();
+  const { page, context } = await open();
+  await page.evaluate(() => openSettings());
+  await page.click("#sethm");
+  await page.click("#fbgo");
+  assert.deepEqual(await page.$$eval("#fbf .hm-e:not(.hid)", (e) => e.map((x) => x.id)), ["hmwhoe", "hmtoe", "fbme"]);
+  await fillHelp(page);
+  await page.fill("#fbm", "It was ABCD-1234-EFGH-5678-JKMN");
+  await page.click("#fbgo");
+  assert.match(await page.textContent("#fbme"), /looks like a sync code/);
+  assert.equal(help().length, 0);
+  await context.close();
+});
+
+test("help: offline it isn't kept on the device; the words stay in the form, and Send again stores it once", async () => {
+  clearHelp();
+  let down = true;
+  let lost = 1;
+  const { page, context } = await openApp(app, {
+    cloud: { api: api.url, googleClientId: "" },
+    fake: async (route, u) => {
+      if (u.startsWith(api.url + "/help") && down) {
+        await route.abort();
+        return true;
+      }
+      /* the second picture's first three tries get lost */
+      if (u.endsWith("/help/pic") && lost && JSON.parse(route.request().postData()).n === 1) {
+        lost = (lost + 1) % 4;
+        await route.abort();
+        return true;
+      }
+      return false;
+    },
+  });
+  await page.evaluate(() => openSettings());
+  await page.click("#sethm");
+  await fillHelp(page);
+  await page.setInputFiles("#fbfile", [PNG, PNG]);
+  await page.locator("#fbpics li:nth-child(2) img").waitFor();
+  await page.click("#fbgo");
+  await page.locator("#fbx:not(.hid)").waitFor();
+  assert.equal(await page.textContent("#fbxt"), "Not sent");
+  assert.equal(await page.inputValue("#hmwho"), "Mei");
+  assert.equal(await page.evaluate(() => localStorage.getItem("fbQ")), null);
+  down = false;
+  await page.click("#fbgo");
+  await page.waitForFunction(() => /arrived, but/.test($("fbxt").textContent), null, { timeout: 8000 });
+  assert.deepEqual([help().length, pics().length], [1, 1]);
+  await page.click("#fbgo");
+  await page.locator("#fbok:not(.hid)").waitFor();
+  assert.deepEqual([help().length, pics().length], [1, 2], "only the missing picture went");
+  await context.close();
+});
+
+test("help: the day's limit and full pictures are said plainly, and the words stay", async () => {
+  clearHelp();
+  const { page, context } = await open();
+  for (let i = 0; i < 200; i++) {
+    api.execHelp("INSERT INTO help_pics (help_id, n, image) VALUES (?, 0, 'x')", 9000 + i);
+  }
+  await page.evaluate(() => openSettings());
+  await page.click("#sethm");
+  await page.waitForFunction(() => /can’t be added right now/.test($("fbps").textContent), null, { timeout: 5000 });
+  assert.equal(await page.locator("#fbadd").count(), 0);
+  await fillHelp(page);
+  await page.click("#fbgo");
+  await page.locator("#fbok:not(.hid)").waitFor();
+  api.execHelp("UPDATE help_senders SET n = 3");
+  await page.click("#fbokb");
+  await page.evaluate(() => $("sethm").click());
+  await fillHelp(page);
+  await page.click("#fbgo");
+  await page.locator("#fbx:not(.hid)").waitFor();
+  assert.equal(await page.textContent("#fbxt"), "That’s the most for today");
+  assert.match(await page.textContent("#fbxp"), /your internet connection today/);
+  assert.equal(await page.inputValue("#hmwho"), "Mei");
   await context.close();
 });

@@ -10,6 +10,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "migrations");
+const HELP_DIR = join(DIR, "..", "migrations-help");
 /* applied before this rule (2026-12-16): already live, so they can't break anything any more */
 const BEFORE = 6;
 
@@ -43,6 +44,7 @@ test("new migrations only add things, or say release-only", () => {
     if (parseInt(f, 10) <= BEFORE) continue;
     assert.deepEqual(risky(readFileSync(join(DIR, f), "utf8")), [], f + ": mark it -- release-only, or split it (add now, remove in a later release)");
   }
+  for (const f of readdirSync(HELP_DIR)) assert.deepEqual(risky(readFileSync(join(HELP_DIR, f), "utf8")), [], "migrations-help/" + f);
 });
 
 test("the rule itself: what passes and what needs release-only", () => {

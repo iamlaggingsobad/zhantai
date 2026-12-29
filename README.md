@@ -176,7 +176,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   ride.ts           Home's ride: what Depart does, stop by stop (warm-up, the next lesson part, its new words)
   book-pages.ts     Book pages: a lesson's book pages, for accounts the admin allowed or invited; kept offline once opened; two pages on a wide screen, fit width, go to page, magnifier, highlights (on this device only)
   book-audio.ts     Book audio: a play button at each recording's mark on a book page, a player (skip, a bar to drag, speed, repeat, lock screen) that goes on through page turns, and "Download this book" (every recording of a book, for offline)
-  feedback.ts       Settings › Send feedback: message, screenshot, app details; waits offline, sent to the server's /feedback
+  feedback.ts       Settings › Send feedback (message, screenshot, app details; waits offline, sent to the server's /feedback) and Help with my account (which account, how to answer, up to 3 pictures; sent to /help)
   (changelog.js     every version's changes, for What's new: made by the build from CHANGELOG.md)
   whats-new.ts      the "Updated to …" note after an update, and Settings › About and updates (What's new)
   preview.ts        marks the preview link (next-…, pr-N-…): "Zhàntái Next", its own icons, a gold strip with
@@ -210,6 +210,7 @@ shared/           api.ts: the account API's requests and answers, for both the a
 server/           the account server: a Cloudflare Worker + D1 database. Setup guide in server/README.md
   src/              the Worker (index.ts routes; auth, sync, reviews, errors, weather)
   migrations/       the database schema, one numbered file per change (CI applies them before deploying)
+  migrations-help/  the same for the help messages' own database (zhantai-help)
   test/             the server's tests
 
 ── build, tests ──
@@ -281,7 +282,7 @@ run's `screenshots-chromium-N` / `screenshots-webkit-N` artifacts (one per test 
 | `tests/review-log.test.mjs` | Every answer is logged with grade, timing and FSRS state; Undo, Mark correct, flashcards, backup and restore |
 | `tests/measure-words.test.mjs` | Measure word drill: the noun list matches the books, only lessons so far are used, no wrong choice that also fits |
 | `tests/settings-and-backup.test.mjs` | Settings redraws, tone colours and zhuyin, saving and restoring a backup file |
-| `tests/feedback.test.mjs` | Send feedback: message, kind, screenshot and the app details shown reach the server; empty refused; offline it waits and goes out once online |
+| `tests/feedback.test.mjs` | Send feedback: message, kind, screenshot and the app details shown reach the server; empty refused; offline it waits and goes out once online. Help with my account: reachable signed out, three pictures, a sync code refused, Send again never sends twice |
 | `tests/settings-pages.test.mjs` | Settings as pages: every setting one or two taps away, back and Esc step back a page, the use-a-sync-code page checks the code as you type, centred and dark on PC |
 | `tests/guide.test.mjs` | Beginner's guide: the welcome tour rings the real tabs once and can be taken again, the 4 first-ride tips show once, Skip tips turns them all off, the ride and Change ride tips, the guide's chapters two taps from Settings, read ones marked, tips shown again |
 | `tests/sync.test.mjs` | Two devices and a second person syncing through the real server code, the review log included |
@@ -299,6 +300,7 @@ run's `screenshots-chromium-N` / `screenshots-webkit-N` artifacts (one per test 
 | `tests/preview-mark.test.mjs` | The preview link shows "Zhàntái Next" with its own manifest, icons, bar colour and a strip with version and build; the live address shows none of it; Settings shows the build |
 | `tests/preview.smoke.mjs` | Not in `npm test`: CI runs it on the preview link before it can go live (`SITE_URL=… npm run test:preview`). On an iPhone and an Android phone: the new version shows with the preview strip, Book 1 installs from the site, three cards are answered, it opens offline, no errors |
 | `server/test/api.test.ts` | Sign-in checks, data isolation, conflict rules, paging, input validation, rate limits, error reports, feedback |
+| `server/test/help.test.ts` | Help messages: what is stored, the limits, sync codes refused, only the admin reads them, mark done, delete, and what the daily clean-up deletes |
 
 </details>
 

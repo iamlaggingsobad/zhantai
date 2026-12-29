@@ -53,6 +53,15 @@ database_name = "zhantai-audio-5"
 database_id = "cf6451f6-0330-4819-95c6-e13cdf0c6f2e"
 migrations_dir = "migrations-books"
 
+# Help messages and their pictures (src/help.ts), kept apart so they are really gone when deleted: never add this database
+# to the weekly backup. Made once by hand (plan/OPERATIONS.md › Help messages): put its id here and in wrangler.admin.toml,
+# and take the #s off. Until then the app says a help message can't be sent.
+# [[d1_databases]]
+# binding = "HELP"
+# database_name = "zhantai-help"
+# database_id = ""
+# migrations_dir = "migrations-help"
+
 # Rate limits, counted per minute (period must be 10 or 60 seconds). namespace_id is any number unique in the account.
 # Sign-in: per IP address. Everything else: per signed-in user; a first sync of all six books takes about 20 requests.
 [[ratelimits]]
@@ -84,6 +93,13 @@ name = "FEEDBACK_LIMIT"
 # 1005 is the admin panel's ADMIN_LIMIT (wrangler.admin.toml): a shared id would share one counter
 namespace_id = "1006"
 simple = { limit = 5, period = 60 }
+
+# Help messages (POST /help and /help/pic, no sign-in), per IP address: a message and its three pictures are four
+# requests, and one of each may be tried again. The days' limits are in src/help.ts.
+[[ratelimits]]
+name = "HELP_LIMIT"
+namespace_id = "1007"
+simple = { limit = 10, period = 60 }
 
 [vars]
 # The OAuth client ID from Google Cloud (ends in .apps.googleusercontent.com). Public, not a secret.

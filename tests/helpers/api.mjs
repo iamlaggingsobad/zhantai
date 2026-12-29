@@ -26,7 +26,8 @@ export async function startApi(allowedOrigin) {
   const db = new D1Shim(join(ROOT, "server", "migrations"));
   const books = new D1Shim(join(ROOT, "server", "migrations-books"));
   const audio = new D1Shim(join(ROOT, "server", "migrations-books"));
-  const env = { DB: db, BOOKS: books, AUDIO_1: audio, GOOGLE_CLIENT_ID: CLIENT_ID, ALLOWED_ORIGINS: allowedOrigin.replace(/\/$/, "") };
+  const help = new D1Shim(join(ROOT, "server", "migrations-help"));
+  const env = { DB: db, HELP: help, BOOKS: books, AUDIO_1: audio, GOOGLE_CLIENT_ID: CLIENT_ID, ALLOWED_ORIGINS: allowedOrigin.replace(/\/$/, "") };
 
   const server = createServer(async (req, res) => {
     const chunks = [];
@@ -61,6 +62,9 @@ export async function startApi(allowedOrigin) {
     rows: (table) => db.db.prepare(`SELECT * FROM ${table}`).all(),
     /** runs one SQL statement on the test database (for setting up states that are hard to reach through the API) */
     exec: (sql, ...args) => db.db.prepare(sql).run(...args),
+    /** the same on the help messages' database */
+    helpRows: (table) => help.db.prepare(`SELECT * FROM ${table}`).all(),
+    execHelp: (sql, ...args) => help.db.prepare(sql).run(...args),
     /** the same on the book pages' database */
     execBooks: (sql, ...args) => books.db.prepare(sql).run(...args),
     execAudio: (sql, ...args) => audio.db.prepare(sql).run(...args),

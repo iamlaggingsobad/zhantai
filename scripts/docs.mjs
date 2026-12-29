@@ -13,7 +13,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const AREAS = [
   [/^\.github\//, ["README.md", "plan/OPERATIONS.md"]],
   [/^(scripts\/|package\.json$)/, ["plan/DEV.md"]],
-  [/^server\/(src|migrations)\/|^server\/wrangler/, ["server/README.md"]],
+  [/^server\/(src|migrations|migrations-help)\/|^server\/wrangler/, ["server/README.md"]],
   [/^shared\/|^src\/(cloud|db|sw|errors|feedback|save-file)\.ts$/, ["plan/ARCHITECTURE.md"]],
 ];
 /* a new or removed file also changes the file-by-file map */
@@ -52,7 +52,7 @@ export const WORKFLOWS = {
   "lighthouse.yml": "speed and accessibility score of the Next site: Thursdays and after a release",
   "d1-backup.yml": "Mondays: encrypted copy of the sync database",
   "d1-restore-test.yml": "monthly: proves that copy can be restored",
-  "error-digest.yml": "daily: emails you about new errors and waiting access requests",
+  "error-digest.yml": "daily: emails you about new errors, waiting access requests and help messages",
 };
 export const SECRETS = {
   CLOUDFLARE_API_TOKEN: "lets GitHub deploy to Cloudflare",

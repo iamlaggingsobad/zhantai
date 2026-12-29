@@ -24,6 +24,16 @@ one, the app version and browser name, and, unless you switch them off, app deta
 (screen size, recent errors). No progress, account or device id. Only the newest messages are kept; screenshots only
 on the newest 100.
 
+**Help with my account** (Settings, Help with my account; also linked where you sign in): only what you send. The
+account name or email you remember, how to reach you, what you need and your message as you typed them, up to three
+pictures, made smaller on your device first, the app version and browser name, and, unless you switch them off, the same
+app details as feedback. Never send a password, a sign-in code or a sync code: the app's maker never asks for one, and a
+message that holds a sync code isn't accepted. Sending it doesn't change or unlock an account.
+Only the app's maker can read it, in the admin panel. Pictures are deleted 7 days after your message is dealt with, and 30 days
+after you sent them at the latest; the whole message after 90 days. The database's provider (Cloudflare) can undo a deletion for up to
+7 more days; no other copy is made. To limit spam, the server counts messages per internet address for one day (the address stored
+hashed, deleted the next day).
+
 **With an account** (Sign in with Google, or a sync code):
 
 - **From Google** the app receives your name, email address and Google's account id. It never sees your Google password.

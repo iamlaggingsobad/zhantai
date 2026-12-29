@@ -24,6 +24,7 @@
      GET    /weather         the sky over Taipei now (no sign-in; see weather.ts)
      POST   /errors          an error report from the app (no sign-in needed; see errors.ts)
      POST   /feedback        a message from Settings › Send feedback (no sign-in needed; see feedback.ts)
+     POST   /help            a message from Settings › Help with my account, POST /help/pic its pictures (no sign-in needed; see help.ts)
    Too many requests in a minute get 429 with Retry-After (see signedIn below).                                                  */
 
 import type { ErrorResult, OkResult } from "../../shared/api";
@@ -33,6 +34,7 @@ import { SANDBOX, bookList, bookPages, joinBooks, requestAccess, requestStatus, 
 import { changeCode, linkGoogle, newCodeAccount, removeCode, signInWithCode } from "./code";
 import { reportErrors } from "./errors";
 import { sendFeedback } from "./feedback";
+import { helpRoom, sendHelp, sendHelpPic } from "./help";
 import { Env, HttpError, clientIp, corsHeaders, json, rateLimit, withHeaders } from "./http";
 import { pullReviews } from "./reviews";
 import { pull, push } from "./sync";
@@ -125,6 +127,15 @@ async function route(req: Request, env: Env): Promise<Response> {
     case "POST /feedback":
       await rateLimit(env.FEEDBACK_LIMIT, `ip:${clientIp(req)}`);
       return sendFeedback(req, env);
+    case "GET /help":
+      await rateLimit(env.IP_LIMIT, `ip:${clientIp(req)}`);
+      return helpRoom(req, env);
+    case "POST /help":
+      await rateLimit(env.HELP_LIMIT, `ip:${clientIp(req)}`);
+      return sendHelp(req, env);
+    case "POST /help/pic":
+      await rateLimit(env.HELP_LIMIT, `ip:${clientIp(req)}`);
+      return sendHelpPic(req, env);
     default:
       throw new HttpError(404, "not found");
   }
@@ -148,7 +159,7 @@ async function countFail(req: Request, env: Env, status: number): Promise<void> 
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
-    const cors = corsHeaders(req.headers.get("Origin"), env, /^\/(errors|feedback|weather)\/*$/.test(new URL(req.url).pathname));
+    const cors = corsHeaders(req.headers.get("Origin"), env, /^\/(errors|feedback|help|help\/pic|weather)\/*$/.test(new URL(req.url).pathname));
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     try {
       return withHeaders(await route(req, env), cors);

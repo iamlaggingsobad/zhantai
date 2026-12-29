@@ -119,6 +119,31 @@ ol{padding-left:20px}li{margin:4px 0}
 .fb{margin:0 0 12px}.fb p{margin:0 0 8px}.fb.done{opacity:.6}
 .fb-m{white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px}
 .fb-i{display:block;max-width:100%;max-height:360px;border-radius:8px;border:1px solid var(--rule);margin:0 0 8px}
+/* the Feedback tab: what to show, and messages from people who can't get into their account */
+.flt{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.flt a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--rule);border-radius:22px;background:var(--card);color:var(--ink);font-size:14px;font-weight:700;text-decoration:none}
+.flt a[aria-current=true]{background:var(--adm);border-color:var(--adm);color:var(--on-adm)}
+.tag.help{background:var(--adm);color:var(--on-adm)}
+.hp.done{opacity:1}
+.hp .hp-h{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:0 0 10px}
+.hp-h b{font-size:17px}.hp-h .mut,.hp .keep{font-size:14px}
+.hp-w{margin:0 0 12px;border:1px solid var(--rule);border-radius:10px}
+.hp-w div{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;min-height:56px;padding:8px 12px}
+.hp-w div+div{border-top:1px solid var(--rule)}
+.hp-w dt{flex:0 0 100%;color:var(--mut);font-size:14px}.hp-w dd{flex:1 1 0;margin:0;font-weight:700;overflow-wrap:anywhere}
+@media(min-width:700px){.hp-w dt{flex-basis:120px}}
+.pics{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}
+.pics button{padding:0;border:1px solid var(--rule);border-radius:8px;background:var(--soft);overflow:hidden;cursor:zoom-in;line-height:0}
+.pics button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.pics img{width:112px;height:112px;object-fit:cover;object-position:top}
+.hint{display:flex;gap:10px;margin:0 0 12px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--adm) var(--band),var(--card));font-size:14px}
+.hint b{display:block}
+.hp .acts{display:flex;flex-wrap:wrap;gap:8px;margin:0}.hp .acts .act{margin:0}
+/* a picture over the page: Esc or Close goes back */
+.look{width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:16px;border:0;background:rgba(12,12,10,.88)}
+.look[open]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+.look img{max-width:100%;max-height:calc(100% - 60px);border-radius:8px;object-fit:contain}
+.look p{display:flex;gap:8px;margin:0}
 `;
 
 export const JS = `"use strict";
@@ -150,7 +175,7 @@ async function api(path, body) {
   if (!r.ok) throw new Error(j.error || "HTTP " + r.status);
   return j;
 }
-const main = (...kids) => $("main").replaceChildren(...kids);
+const main = (...kids) => $("main").replaceChildren(...kids.flat().filter((k) => k != null && k !== false));
 const fail = (e) => main(h("p", { cls: "bad" }, String(e.message || e)));
 
 const TABS = { overview: "Overview", users: "Users", recover: "Recover code", usage: "Usage", health: "Health", feedback: "Feedback", junk: "Junk", log: "Audit log" };
@@ -173,14 +198,23 @@ function tabs(cur) {
   const on = $("tabs").querySelector("[aria-current]");
   if (on && on.scrollIntoView && innerWidth < 1024) on.scrollIntoView({ block: "nearest", inline: "nearest" });
   reqBadge();
+  helpBadge();
+}
+/* the count of open help messages, on the Feedback tab */
+async function helpBadge(n) {
+  if (n === undefined) { try { n = (await api("/api/help")).open; } catch { return; } }
+  tabCount("feedback", n, n === 1 ? " person waiting for help" : " people waiting for help");
+}
+function tabCount(tab, n, what) {
+  const a = $("tabs").querySelector('a[href="#' + tab + '"]');
+  if (!a) return;
+  a.querySelector(".tbn")?.remove();
+  if (n > 0) a.append(h("span", { cls: "tbn", "aria-label": n + what }, n > 99 ? "99+" : n));
 }
 /* the count of waiting requests for full access, on the Users tab */
 async function reqBadge(n) {
   if (n === undefined) { try { n = (await api("/api/requests")).open; } catch { return; } }
-  const a = $("tabs").querySelector('a[href="#users"]');
-  if (!a) return;
-  a.querySelector(".tbn")?.remove();
-  if (n > 0) a.append(h("span", { cls: "tbn", "aria-label": n + (n === 1 ? " request waiting" : " requests waiting") }, n > 99 ? "99+" : n));
+  tabCount("users", n, n === 1 ? " request waiting" : " requests waiting");
 }
 /* the "Sync running / paused" pill in the page header */
 function syncPill(paused) {
@@ -330,31 +364,74 @@ const VIEWS = {
     const r = await api("/api/log");
     main(table(["When", "Who", "Action", "Account", "Detail"], r.log.map((x) => h("tr", {}, h("td", {}, date(x.at)), h("td", {}, x.admin), h("td", {}, x.action), h("td", { cls: "mut" }, x.user_id || ""), h("td", {}, x.detail || "")))));
   },
-  /* messages from Settings › Send feedback: what they typed, the screenshot, and the app details they chose to send */
+  /* messages from Settings › Send feedback, and from Help with my account above them: what they typed, their pictures, and
+     the app details they chose to send */
   async feedback() {
-    const all = new URLSearchParams(location.hash.split("?")[1] || "").get("all") === "1";
-    const r = await api("/api/feedback" + (all ? "" : "?open=1"));
+    const f = new URLSearchParams(location.hash.split("?")[1] || "").get("show") || "open";
+    const [r, p] = await Promise.all([api("/api/feedback"), api("/api/help")]);
+    helpBadge(p.open);
     const KIND = { bug: "Bug", idea: "Idea", other: "Other" };
     const fbAct = async (x, what) => {
       if (what === "delete" && !confirm("Delete this feedback for good?")) return;
       try { await api("/api/feedback/" + x.id + "/" + what, {}); show(); } catch (e) { toast(e.message); }
     };
+    const fb = r.feedback, hp = p.help;
+    const SHOW = {
+      open: ["Open", hp.filter((x) => !x.done_at), fb.filter((x) => !x.done), p.open + r.open],
+      help: ["Account help", hp.filter((x) => !x.done_at), [], p.open],
+      feedback: ["Feedback", [], fb.filter((x) => !x.done), r.open],
+      done: ["Done", hp.filter((x) => x.done_at), fb.filter((x) => x.done), null],
+    };
+    const [, helps, backs] = SHOW[f] || SHOW.open;
     main(
-      h("p", {}, h("a", { cls: "act", href: all ? "#feedback" : "#feedback?all=1" }, all ? "Show open only" : "Show all (" + r.total + ")"), " ",
-        h("span", { cls: "mut" }, r.open + " open")),
-      r.feedback.length ? r.feedback.map((x) => h("div", { cls: "card fb" + (x.done ? " done" : "") },
+      h("div", { cls: "flt" }, Object.entries(SHOW).map(([k, [t, , , n]]) => h("a", { href: "#feedback?show=" + k, "aria-current": k === (SHOW[f] ? f : "open") ? "true" : null }, n == null ? t : t + " (" + fmtN(n) + ")"))),
+      helps.some((x) => !x.done_at) ? h("div", { cls: "hint" }, icon("M12 8v5M12 16.5v.01M12 3l9 16H3z"), h("span", {}, h("b", {}, "Pictures can be faked. Treat them as a hint."), "Reach the person yourself and ask what only the owner knows. Nothing here changes an account.")) : null,
+      helps.map((x) => helpCard(x, p.doneDays)),
+      backs.map((x) => h("div", { cls: "card fb" + (x.done ? " done" : "") },
         h("p", { cls: "fb-h" }, h("span", { cls: "tag" + (x.kind === "bug" ? " bad" : "") }, KIND[x.kind] || x.kind), " ", h("b", {}, date(x.created)), " ",
           h("span", { cls: "mut" }, (x.build || x.version) + (x.channel !== "live" ? " · " + x.channel : "") + " · " + x.browser)),
         h("p", { cls: "fb-m" }, x.message),
         x.has_image ? h("a", { href: "/api/feedback/" + x.id + "/image", target: "_blank", rel: "noopener" }, h("img", { cls: "fb-i", src: "/api/feedback/" + x.id + "/image", alt: "Screenshot", loading: "lazy" })) : null,
         x.details ? h("details", {}, h("summary", {}, "App details"), h("pre", {}, x.details)) : null,
         h("p", {}, x.done ? h("button", { cls: "act", disabled: !ME.actions, onclick: () => fbAct(x, "reopen") }, "Reopen")
-          : h("button", { cls: "act main", disabled: !ME.actions, onclick: () => fbAct(x, "done") }, "Mark handled"),
-          h("button", { cls: "act bad", disabled: !ME.actions, onclick: () => fbAct(x, "delete") }, "Delete"))))
-        : h("p", { cls: "mut" }, all ? "No feedback yet." : "Nothing open."),
+          : h("button", { cls: "act main", disabled: !ME.actions, onclick: () => fbAct(x, "done") }, "Mark done"),
+          h("button", { cls: "act bad", disabled: !ME.actions, onclick: () => fbAct(x, "delete") }, "Delete")))),
+      helps.length + backs.length ? null : h("p", { cls: "mut" }, f === "done" ? "Nothing done yet." : "Nothing open."),
     );
   },
 };
+
+/* one message from Help with my account. Find opens Recover code with what they typed; nothing here changes an account */
+const HELP_NEED = { code: "Lost my sync code", google: "Can’t sign in with Google", gone: "My progress is gone", else: "Something else" };
+const day = (t) => new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+function helpCard(x, doneDays) {
+  const go = async (what, said) => {
+    if (what === "delete" && !confirm("Delete this message" + (x.pics.length ? " and its pictures" : "") + " for good?")) return;
+    try { await api("/api/help/" + x.id + "/" + what, {}); toast(said); show(); } catch (e) { toast(e.message); }
+  };
+  const src = (n) => "/api/help/" + x.id + "/pic/" + n;
+  return h("div", { cls: "card fb hp" + (x.done_at ? " done" : "") },
+    h("p", { cls: "hp-h" }, h("span", { cls: "tag help" }, "Account help"), x.done_at ? h("span", { cls: "tag" }, "Done " + day(x.done_at)) : null, h("b", {}, HELP_NEED[x.need] || "Needs help"),
+      h("span", { cls: "mut" }, date(x.created) + " · " + ago(x.created) + " · " + (x.build || x.version) + (x.channel !== "live" ? " · " + x.channel : "") + " · " + x.browser)),
+    h("dl", { cls: "hp-w" },
+      h("div", {}, h("dt", {}, "Their account"), h("dd", {}, x.who), h("a", { cls: "act", href: "#recover?q=" + encodeURIComponent(x.who), "aria-label": "Find this account" }, "Find")),
+      h("div", {}, h("dt", {}, "Reach them at"), h("dd", {}, x.reach), h("button", { cls: "act", "aria-label": "Copy how to reach them", onclick: () => navigator.clipboard.writeText(x.reach).then(() => toast("Copied"), () => toast("Couldn’t copy")) }, "Copy"))),
+    h("p", { cls: "fb-m" }, x.message),
+    x.pics.length ? h("div", { cls: "pics" }, x.pics.map((n, i) => h("button", { "aria-label": "Open picture " + (i + 1), onclick: () => lookAt(x.pics.map(src), i) }, h("img", { src: src(n), alt: "", loading: "lazy" })))) : null,
+    x.pics.length ? h("p", { cls: "keep mut" }, "Pictures delete themselves on " + day(x.picsGo) + (x.done_at ? "." : ", or " + doneDays + " days after you mark this done.")) : null,
+    x.details ? h("details", {}, h("summary", {}, "App details"), h("pre", {}, x.details)) : null,
+    h("p", { cls: "acts" },
+      x.done_at ? h("button", { cls: "act", disabled: !ME.actions, onclick: () => go("reopen", "Open again") }, "Reopen") : h("button", { cls: "act main", disabled: !ME.actions, onclick: () => go("done", "Marked done") }, "Mark done"),
+      h("button", { cls: "act bad", disabled: !ME.actions, onclick: () => go("delete", "Deleted") }, "Delete")));
+}
+function lookAt(list, i) {
+  const img = h("img", {}), next = h("button", { cls: "act", onclick: () => put((i + 1) % list.length) });
+  const d = h("dialog", { cls: "look", "aria-label": "Picture", onclose: () => d.remove() }, img, h("p", {}, list.length > 1 ? next : null, h("button", { cls: "act", onclick: () => d.close() }, "Close")));
+  const put = (n) => { i = n; img.src = list[i]; img.alt = "Picture " + (i + 1) + " of " + list.length; next.textContent = "Next (" + (i + 1) + " of " + list.length + ")"; };
+  put(i);
+  document.body.append(d);
+  d.showModal();
+}
 
 async function recoverOne(id) {
   const r = await api("/api/users/" + encodeURIComponent(id) + "/recovery");

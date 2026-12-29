@@ -6,6 +6,8 @@
 # public half is a write deploy key on zhantai-private only), and the variable BACKUP_AGE_RECIPIENT (age1..., or several
 # space-separated: the owner's key and the monthly restore test's).
 # Without them the job skips with a note. A failed run emails the owner (GitHub's default for scheduled runs).
+# Only "learntw", never "zhantai-help": help messages and their pictures must be gone for good once deleted, and this
+# branch's history keeps everything.
 # Restore: plan/OPERATIONS.md > D1 backup.
 name: D1 backup
 
