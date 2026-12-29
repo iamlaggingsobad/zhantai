@@ -9,10 +9,13 @@
    line's colour for text on paper (yellow and orange are too light for text). Text on a line colour is --on-dk (white)
    on red, green and blue and --on-lt (ink) on orange, yellow and brown; in dark mode both are dark.
    --outl = the outline round transfer frames, cut-outs and the next-station ring: white in light mode, black in dark.
-   --ln = the line colour: the whole app takes the line you ride (set on <html> from the book you ride, see setLine), and
-   a book's own screens take that book's line. --ln-tx is its colour for text. Before any book it is the app's green.
-   --logo = the app's own green: the logo seal and right answers keep it whatever line you ride.
-   --bt = a filled button: the line's light colour in both modes, with --on-bt for its text.
+   --ln = the line colour, for what is a piece of a line (a stop, a tag, a rail, a ticket, a stamp): the line you ride on
+   <html>, and a book's own line on its screens (setLine). --ln-tx is its colour for text, --ln-bt its light colour in
+   both modes. Before any book it is ink.
+   --ac = the accent, for what you press or where you are (buttons, tabs, switches, links, the header line): the line's
+   colours (Auto), or one of your own (src/accent.ts). --ac-tx is for text, --ac-soft a tint, --bt a filled button with
+   --on-bt for its text and --bt-e its thin edge, for a colour that would melt into the page.
+   --logo = the app's own green: the logo seal and right answers keep it whatever line you ride or accent you pick.
    --focus = keyboard focus rings, the same blue on every screen.
    --seal = red, only for New word, mistakes and seals. --t1..--t5 = tones. */
 :root{--paper:#f6f4ee;--card:#fff;--ink:#24231f;--mut:#5e5b53;--rule:#e3dfd4;--rule2:#eeebe3;--empty:#8f897d;
@@ -26,10 +29,10 @@
   --brd:#2e2d2a;--on-brd:#fff;
   /* a filled button keeps its line's light colour and text in dark mode too (canvas MT5 Today dark, MT7 finish dark):
      --bt is the button fill, --on-bt its text; a line never redefines it for dark. Before any book the app is ink (C2):
-     near-black on light, paper-white on dark, its buttons too */
+     near-black on light, paper-white on dark, its buttons too. A line's own, for a ticket: --ln-bt, --on-ln-bt */
   --l1-bt:#e3002c;--l2-bt:#008659;--l3-bt:#0070bd;--l4-bt:#f8b61c;--l5-bt:#ffdb00;--l6-bt:#c48c31;
   --l7-bt:#8246af;--l8-bt:#8ec31f;--l9-bt:#e20b65;--l10-bt:#fabf00;--l11-bt:#e46c15;--on-bt-dk:#fff;--on-bt-lt:#24231f;
-  --bt:#24231f;--on-bt:#fff;
+  --ln-bt:#24231f;--on-ln-bt:#fff;
   /* stamp ink for the two yellow lines, deeper on white paper; --lm-t is what a landmark drawing's light fill mixes with */
   --l4-st:#e39b00;--l5-st:#d9b100;--lm-t:var(--card);
   --seal:#b23a2c;--gold:#8a6414;--admin:#2e2d2a;--seal-bg:var(--ink);--seal-fg:var(--paper);
@@ -45,7 +48,7 @@
   --focus:#7fa8d6;--ink-black:#c9c4b8;--brd:#2c2e28;--on-brd:#ece9e1;
   --l4-st:var(--l4);--l5-st:var(--l5);--lm-t:#a3a097;
   --seal:#e0695a;--gold:#d9ad55;--admin:#c9c4b8;--seal-bg:var(--ink);--seal-fg:var(--paper);
-  --logo:#6fb39c;--ln:#ece9e1;--ln-soft:#2a2c27;--on-ln:#131412;--ln-tx:#ece9e1;--bt:#ece9e1;--on-bt:#131412;
+  --logo:#6fb39c;--ln:#ece9e1;--ln-soft:#2a2c27;--on-ln:#131412;--ln-tx:#ece9e1;--ln-bt:#ece9e1;--on-ln-bt:#131412;
   --t1:#e0695a;--t2:#d9ad55;--t3:#7fa8d6;--t4:#c98aa0;--t5:#8f8a80;
   --sh:0 1px 1px rgba(0,0,0,.35),0 8px 22px -12px rgba(0,0,0,.7);color-scheme:dark}
 @media (prefers-color-scheme:dark){
@@ -58,7 +61,7 @@
   --focus:#7fa8d6;--ink-black:#c9c4b8;--brd:#2c2e28;--on-brd:#ece9e1;
   --l4-st:var(--l4);--l5-st:var(--l5);--lm-t:#a3a097;
   --seal:#e0695a;--gold:#d9ad55;--admin:#c9c4b8;--seal-bg:var(--ink);--seal-fg:var(--paper);
-  --logo:#6fb39c;--ln:#ece9e1;--ln-soft:#2a2c27;--on-ln:#131412;--ln-tx:#ece9e1;--bt:#ece9e1;--on-bt:#131412;
+  --logo:#6fb39c;--ln:#ece9e1;--ln-soft:#2a2c27;--on-ln:#131412;--ln-tx:#ece9e1;--ln-bt:#ece9e1;--on-ln-bt:#131412;
   --t1:#e0695a;--t2:#d9ad55;--t3:#7fa8d6;--t4:#c98aa0;--t5:#8f8a80;
   --sh:0 1px 1px rgba(0,0,0,.35),0 8px 22px -12px rgba(0,0,0,.7);color-scheme:dark}}
 /* the sign band behind a screen's header (.hd, the practice header): the line colour at 13% on the paper, 24% in dark
@@ -67,9 +70,18 @@
 :root[data-theme="dark"]{--bandk:24%}
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){--bandk:24%}}
+/* the accent. Auto: the line's, also on a screen or row with a line of its own ([data-ln], set by setLine). A colour of your
+   own (html[data-own]): the shades worked out for light (--ul-) and dark (--ud-) when it was picked, everywhere */
+:root,:root:not([data-own]) [data-ln]{--ac:var(--ln);--ac-tx:var(--ln-tx);--on-ac:var(--on-ln);--ac-soft:var(--ln-soft);--bt:var(--ln-bt);--on-bt:var(--on-ln-bt);--bt-e:transparent}
+:root[data-own]{--ac:var(--ul-ac);--ac-tx:var(--ul-tx);--on-ac:var(--ul-on);--ac-soft:var(--ul-soft);--bt:var(--ul-bt);--on-bt:var(--ul-onbt);--bt-e:var(--ul-edge)}
+:root[data-own][data-theme="dark"]{--ac:var(--ud-ac);--ac-tx:var(--ud-tx);--on-ac:var(--ud-on);--ac-soft:var(--ud-soft);--bt:var(--ud-bt);--on-bt:var(--ud-onbt);--bt-e:var(--ud-edge)}
+@media (prefers-color-scheme:dark){
+  :root[data-own]:not([data-theme="light"]){--ac:var(--ud-ac);--ac-tx:var(--ud-tx);--on-ac:var(--ud-on);--ac-soft:var(--ud-soft);--bt:var(--ud-bt);--on-bt:var(--ud-onbt);--bt-e:var(--ud-edge)}}
+/* right answers: the green in a tint */
+:root{--ok-soft:color-mix(in srgb,var(--logo) 14%,var(--card))}
 /* older names used across the style sheets, mapped onto the tokens above (retire them as each screen is rebuilt) */
 :root{--bg:var(--paper);--page:var(--card);--tx:var(--ink);--pencil:var(--empty);--bd:var(--rule);
-  --ac:var(--ln);--acs:var(--ln-soft);--onac:var(--on-ln);--ok:var(--logo);--bad:var(--seal);--warn:var(--gold);
+  --ok:var(--logo);--bad:var(--seal);--warn:var(--gold);
   --ink-red:var(--seal);--ink-gold:var(--gold);--ink-indigo:var(--ink-black);--ink-plum:var(--seal);--ink-ochre:var(--gold);
   --ease:cubic-bezier(.2,.75,.2,1)}
 /* spacing and corners (design/DESIGN-RULES.md, 4 and 5): screens move onto them as they are reworked */

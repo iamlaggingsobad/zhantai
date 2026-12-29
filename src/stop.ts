@@ -181,7 +181,7 @@ async function openStop(code: string, did: string) {
     return;
   }
   Object.assign(ls, { g: "", did, half: undefined, test: stSaid, l: { book: li + 1, n: 0, zh: "", en: "", words: {}, parts: [] }, cards: new Map(d.cards.map(c => [c.h, c])) });
-  $("ls").style.cssText = `--ln:${lnFill(li)};--ln-tx:${lnText(li)};--on-ln:${lnOn(li)}`;
+  setLine($("ls"), li);
   ls.stop = sp;
   ls.zh = sp.zh + " " + stopKind(p).zh;
   ls.en = `${stopKind(p).en} · ${stopSpan(p)}`;

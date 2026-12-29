@@ -9,7 +9,7 @@ html.tabs-on .app{padding-bottom:calc(78px + env(safe-area-inset-bottom) + var(-
    Settings, with a dot on the Settings tab. Nothing in the header. */
 .upc{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;margin:0 0 12px;padding:9px 12px;border:1px solid var(--rule);border-radius:12px;background:var(--paper);color:var(--ink);text-align:left;font:inherit;animation:stamp .5s var(--ease) both}
 .upc:hover{border-color:var(--ac)}
-.upc .i{flex:none;width:30px;height:30px;padding:5px;box-sizing:border-box;border:1.5px solid var(--ac);border-radius:50%;color:var(--ln-tx)}
+.upc .i{flex:none;width:30px;height:30px;padding:5px;box-sizing:border-box;border:1.5px solid var(--ac);border-radius:50%;color:var(--ac-tx)}
 .upc-t{display:flex;flex-direction:column;min-width:0}
 .upc-t b{font:700 14px/1.25 var(--sans)}
 .upc-t b span{font-family:var(--tc)}
@@ -17,11 +17,11 @@ html.tabs-on .app{padding-bottom:calc(78px + env(safe-area-inset-bottom) + var(-
 .tb{position:relative}
 .tb.dot::after{content:"";position:absolute;top:4px;left:calc(50% + 9px);width:9px;height:9px;border:2px solid var(--card);border-radius:50%;background:var(--seal)}
 .tb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:48px;padding:4px 0;border:0;border-radius:10px;background:none;color:var(--mut);font:600 12px/1.2 var(--sans);cursor:pointer;transition:color .15s,background .15s}
-/* the tab you're on: its icon on a pill of the line's tint, its name in the line's colour (MT5-Today-B) */
+/* the tab you're on: its icon on a pill of the accent's tint, its name in the accent (MT5-Today-B) */
 .tb .i{width:56px;height:28px;padding:3px 17px;border-radius:14px;box-sizing:border-box;transition:background .15s}
-.tb[aria-current] .i{background:var(--ln-soft)}
+.tb[aria-current] .i{background:var(--ac-soft)}
 @media (hover:hover){.tb:hover{color:var(--ink)}}
-.tb[aria-current],.tb[aria-current]:hover{color:var(--ln-tx);font-weight:700}
+.tb[aria-current],.tb[aria-current]:hover{color:var(--ac-tx);font-weight:700}
 .tb:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
 @media (min-width:1024px){
   html.tabs-on body{display:grid;grid-template-columns:232px minmax(0,1fr);align-items:start}
@@ -43,8 +43,8 @@ html.tabs-on .app{padding-bottom:calc(78px + env(safe-area-inset-bottom) + var(-
   .tb{flex-direction:row;justify-content:flex-start;gap:12px;min-height:44px;padding:0 12px;font-size:15.5px}
   .tb .i{width:20px;height:20px;padding:0;border-radius:0}
   .tb[aria-current] .i{background:none}
-  .tb[aria-current],.tb[aria-current]:hover{background:var(--ln-soft);color:var(--ln-tx)}
-  .tb[aria-current] .i{color:var(--ln-tx,var(--ln))}
+  .tb[aria-current],.tb[aria-current]:hover{background:var(--ac-soft);color:var(--ac-tx)}
+  .tb[aria-current] .i{color:var(--ac-tx)}
   .tb-brand .vb{display:flex;width:fit-content;max-width:100%;margin:14px auto 0;letter-spacing:0}
   .tb-brand .vb-z{padding:0 6px}
   .tb-brand .vb-v{padding:4px 6px}
@@ -63,12 +63,12 @@ html.tabs-on .app{padding-bottom:calc(78px + env(safe-area-inset-bottom) + var(-
 .bn{display:flex;align-items:center;gap:14px;padding:12px 14px 12px 16px;border-radius:12px;background:var(--card);box-shadow:var(--sh);border-left:4px solid var(--mut);font-size:14px;line-height:1.35;color:var(--ink);animation:rise .25s var(--ease) both}
 .bn.warn{border-left-color:var(--gold)}
 .bn.bad{border-left-color:var(--seal)}
-.bn.ok{border-left-color:var(--ln)}
+.bn.ok{border-left-color:var(--ac)}
 .bn-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .bn-t b{font-size:15px}
 .bn-t span{color:var(--mut)}
 .bn-a{flex:none;min-height:44px;padding:0 18px;border:0;border-radius:22px;background:var(--mut);color:var(--card);font:700 14.5px/1 var(--sans);cursor:pointer}
-.bn.ok .bn-a{background:var(--ln);color:var(--on-ln)}
+.bn.ok .bn-a{background:var(--ac);color:var(--on-ac)}
 .bn.bad .bn-a{background:var(--seal)}
 .bn.warn .bn-a{background:var(--gold)}
 .bn-a:hover{filter:brightness(1.08)}
@@ -79,7 +79,7 @@ html[data-scr=ls] #warn,html[data-scr=bp] #warn{position:fixed;left:16px;right:1
 /* ---------- toasts: a card that follows the theme (light card in light mode, dark card in dark), with a dot in the
    colour of the line you ride (ink before any book); overlays.css places it ---------- */
 .toast{background:var(--card);color:var(--ink);border-color:var(--rule)}
-.toast::before{width:8px;height:8px;border-radius:50%;background:var(--ln);transform:none;opacity:1}
+.toast::before{width:8px;height:8px;border-radius:50%;background:var(--ac);transform:none;opacity:1}
 
 /* ---------- loading screen (the Next preview: construction yellow, an ink seal, a hazard band at the foot) ---------- */
 .splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:var(--paper);color:var(--ink);pointer-events:none;transition:opacity .18s var(--ease)}
@@ -134,10 +134,10 @@ html.preview .sp-bar i{box-shadow:inset 0 0 0 1px #24231f}
 .ob-top{display:flex;align-items:center;justify-content:space-between;margin:0 0 14px -10px}
 .ob-top .ib{border:0;background:none}
 .ob-s h1{font-size:28px;line-height:1.2;font-weight:700}
-/* each choice is its own card with a radio dot, the one picked edged in the line colour (canvas MT9 first run A, start) */
+/* each choice is its own card with a radio dot, the one picked edged in the accent (canvas MT9 first run A, start) */
 .ob-ls{display:flex;flex-direction:column;gap:8px}
 .ob-o{position:relative;display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 12px;border:1px solid var(--rule);border-radius:14px;background:var(--card);cursor:pointer}
-.ob-o:has(input:checked){padding:7px 11px;border:2px solid var(--ln);background:var(--ln-soft)}
+.ob-o:has(input:checked){padding:7px 11px;border:2px solid var(--ac);background:var(--ac-soft)}
 #obonw .ob-o,#obplan .ob-o{align-items:flex-start;padding:12px}
 #obonw .ob-o:has(input:checked),#obplan .ob-o:has(input:checked){padding:11px}
 .ob-o input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
@@ -147,8 +147,10 @@ html.preview .sp-bar i{box-shadow:inset 0 0 0 1px #24231f}
 .ob-ot b{font-size:16px;line-height:1.3}
 .ob-ot small{font-size:14px;color:var(--mut)}
 .ob-ck{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--empty);box-sizing:border-box;display:grid;place-items:center}
-.ob-o:has(input:checked) .ob-ck{border-color:var(--ln)}
-.ob-o:has(input:checked) .ob-ck::after{content:"";width:12px;height:12px;border-radius:50%;background:var(--ln)}
+.ob-o:has(input:checked) .ob-ck{border-color:var(--ac)}
+.ob-o:has(input:checked) .ob-ck::after{content:"";width:12px;height:12px;border-radius:50%;background:var(--ac)}
+/* a line to ride is picked in its own colour */
+#oblines{--ac:var(--ln);--ac-soft:var(--ln-soft)}
 /* where you get on, and how much a day: the dot comes first (canvas MT9 first run, start) */
 #obonw .ob-ck,#obplan .ob-ck{order:-1;margin-top:1px}
 .ob-n{font-size:14px;color:var(--mut);margin:14px 2px 0}

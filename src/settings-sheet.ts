@@ -22,7 +22,7 @@ let setCloseT = 0;
    openSettings("sync") opens straight at a page; "new" is the list of changes on About and updates.
    A phone shows one page at a time. A computer shows the first page as a list with the page picked beside it, so there is
    no first page on its own: it starts on Study plan, and only a page inside a page has a way back. */
-type SetPage = "main" | "plan" | "py" | "card" | "snd" | "sync" | "code" | "done" | "new" | "help" | "fb" | "guide" | "g1" | "g2" | "g3" | "g4" | "g5" | "g6" | "g7" | "g8" | "req";
+type SetPage = "main" | "plan" | "py" | "card" | "acc" | "snd" | "sync" | "code" | "done" | "new" | "help" | "fb" | "guide" | "g1" | "g2" | "g3" | "g4" | "g5" | "g6" | "g7" | "g8" | "req";
 let setPg: SetPage = "main";
 const setWide = matchMedia("(min-width:1024px)");
 /** where a page's way back goes */
@@ -64,6 +64,9 @@ function setPage(pg: SetPage) {
   });
   if (pg === "main" || wide) {
     paintSumm();
+  }
+  if (pg === "acc") {
+    accentPage();
   }
   if (pg === "guide") {
     paintGuide();
@@ -117,6 +120,7 @@ function paintSumm() {
   $("sum-py").textContent = ({ p: "Pinyin", z: "Zhuyin", b: "Pinyin and zhuyin" } as Record<string, string>)[pyMode()] + " · tone colours " + (tcMode() === "off" ? "off" : "on");
   const ask = document.querySelector<HTMLInputElement>("#rkseg input:checked");
   $("sum-card").textContent = (ask ? ask.nextElementSibling!.textContent : "Set for each book") + ($("pk").checked ? " · pick the hanzi" : $("sx").checked ? " · example sentence shown" : " · no example sentence");
+  $("sum-acc").textContent = accentName();
   $("sum-snd").textContent = "Volume " + $("sfxv").value + "% · word audio " + ($("ap").checked ? "on" : "off");
   $("sum-id").innerHTML = escRuns(CARDS[cardNow()].zh + " " + CARDS[cardNow()].en);
   $("sum-cv").innerHTML = escRuns(COVERS[coverNow()].zh + " " + COVERS[coverNow()].en);

@@ -1127,7 +1127,7 @@ test("a line's panel: it opens at the next stop, says what is due where, and its
       const ls = document.querySelector("#tpan .tp-ls"), r = (e) => e.getBoundingClientRect();
       const nx = ls.querySelector(".nx");
       const names = [...ls.querySelectorAll(".tp-n")].map((e) => Math.round(r(e).left));
-      return { up: r(nx).top - r(ls).top, below: r(ls).bottom - r(nx).bottom, names: new Set(names).size, bt: $("tpan").style.getPropertyValue("--bt"), wide: ls.scrollWidth - ls.clientWidth };
+      return { up: r(nx).top - r(ls).top, below: r(ls).bottom - r(nx).bottom, names: new Set(names).size, bt: $("tpan").style.getPropertyValue("--ln-bt"), wide: ls.scrollWidth - ls.clientWidth };
     });
     assert.ok(v.up >= -1 && v.below >= -1, device + ": the next stop is in view: " + JSON.stringify(v));
     assert.equal(v.names, 1, device + ": every name starts in the same place");

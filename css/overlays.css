@@ -5,13 +5,13 @@
 .more>summary .zi{font-size:13px}
 .more-b{padding:2px 2px 8px}
 #mnote{width:100%;min-height:64px;resize:vertical;padding:10px 12px;font:inherit;font-size:15.5px;line-height:1.5;border:1.5px solid var(--rule);border-radius:8px;background:var(--page);color:var(--tx)}
-#mnote:focus{outline:none;border-color:var(--ac);box-shadow:0 0 0 3px var(--acs)}
+#mnote:focus{outline:none;border-color:var(--ac);box-shadow:0 0 0 3px var(--ac-soft)}
 .mnst{font-size:12.5px;color:var(--mut);min-height:18px;margin-top:3px;text-align:right}
 #hwbox{margin-top:6px;text-align:center}
 #hwbox .lbl{text-align:left}
 .chars{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px}
 .chars button{padding:6px 12px;font-size:20px}
-.chars button.p{background:var(--ac);color:var(--onac)}
+.chars button.p{background:var(--ac);color:var(--on-ac)}
 #hwb{width:260px;height:260px;margin:10px auto;background:var(--page);border:1px solid var(--rule);border-radius:6px;touch-action:none}
 #hwb svg{display:block}
 .dlg{position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(16px + env(safe-area-inset-bottom) + var(--kb,0px));background:rgba(20,14,10,.42);animation:fade .2s ease-out}
@@ -103,7 +103,7 @@ html.noscroll,html.noscroll body{overflow:hidden}
 .wnl li{font-size:14px;line-height:1.45}
 .sh-v{text-align:center;font-size:12px;color:var(--pencil);margin:6px 0 0}
 .ib.setb.q{width:40px;height:40px;border-color:transparent;background:none;color:var(--mut)}
-.ib.setb.q:hover{color:var(--ln-tx)}
+.ib.setb.q:hover{color:var(--ac-tx)}
 .opt .setb{display:block;margin-top:6px}
 /* settings: a live sample of the tone colours */
 .tkey{display:flex;align-items:baseline;justify-content:center;gap:12px;padding:6px 2px 2px;font-family:var(--serif);font-size:26px;line-height:1.9}
@@ -119,7 +119,7 @@ html[data-py=b] .tkey .rb{line-height:1.2}
 #nwv{font-size:14px;white-space:nowrap}
 /* undo sits beside Settings in the quiz bar, just as quiet, and slides in after an answer */
 #undo{width:40px;height:40px;border-color:transparent;background:none;color:var(--mut)}
-#undo:hover{color:var(--ln-tx)}
+#undo:hover{color:var(--ac-tx)}
 #undo:not(.hid){animation:rise .3s var(--ease) both}
 /* account box in Settings › Sync */
 .acct{margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--rule2)}
@@ -148,7 +148,7 @@ html[data-py=b] .tkey .rb{line-height:1.2}
 /* backup status under the buttons; red-pencil when progress only lives on this device and the last copy is old */
 .bk-st{margin-top:8px;font-size:13.5px;line-height:1.45;color:var(--mut)}
 .bk-st:empty{display:none}
-.bk-st.stale{color:var(--ln-tx)}
+.bk-st.stale{color:var(--ac-tx)}
 /* sync code: the choice under Google's button, and the dialog that shows the code with its QR code */
 .acct-code{margin-top:14px}
 .acct-code p b{color:var(--ink)}
@@ -168,25 +168,25 @@ html[data-py=b] .tkey .rb{line-height:1.2}
 .sg .sw small,.sg .sg-r>span small{display:block;margin-top:2px;font-size:12.5px;line-height:1.4;color:var(--mut)}
 .sg .sw,.sg .sg-r{min-height:52px}
 .sacc{display:flex;align-items:center;gap:12px;width:100%;padding:14px;border:1px solid var(--rule);border-radius:10px;background:var(--card);color:var(--ink);text-align:left;cursor:pointer;font:inherit}
-.sacc:hover,.snr:hover{border-color:var(--ln)}
-.sav{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--ln);color:var(--on-ln);font:900 18px/1 var(--tc);flex:none}
+.sacc:hover,.snr:hover{border-color:var(--ac)}
+.sav{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--ac);color:var(--on-ac);font:900 18px/1 var(--tc);flex:none}
 .sac-t,.snr-t{flex:1;min-width:0;display:flex;flex-direction:column}
 .sac-t b{font-size:16.5px;font-weight:700}
 .sac-t small,.snr-t small{font-size:13px;line-height:1.35;color:var(--mut)}
 .chv{width:18px;height:18px;color:var(--empty)}
 .snr{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 0;border:0;background:none;color:var(--ink);text-align:left;cursor:pointer;font:inherit}
 .snr+.snr{border-top:1px solid var(--rule2)}
-.snr>.zi{font:900 14px/1 var(--tc);color:var(--ln-tx);width:2em;height:2em;border-radius:6px}
+.snr>.zi{font:900 14px/1 var(--tc);color:var(--ac-tx);width:2em;height:2em;border-radius:6px}
 .snr-t b{font-size:15.5px;font-weight:600}
-.snr:focus-visible,.sacc:focus-visible{outline:3px solid var(--ln-soft);outline-offset:2px}
+.snr:focus-visible,.sacc:focus-visible{outline:3px solid var(--ac-soft);outline-offset:2px}
 /* when words come back: two choice cards */
 .scard{display:flex;flex-direction:column;gap:8px}
 .scard label{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1.5px solid var(--rule);border-radius:10px;background:var(--card);cursor:pointer}
-.scard label:has(input:checked){border-color:var(--ln);background:color-mix(in srgb,var(--ln) 7%,var(--card))}
+.scard label:has(input:checked){border-color:var(--ac);background:color-mix(in srgb,var(--ac) 7%,var(--card))}
 .scard input{appearance:none;-webkit-appearance:none;width:20px;height:20px;margin:2px 0 0;border:2px solid var(--empty);border-radius:50%;flex:none;display:grid;place-items:center}
-.scard input:checked{border-color:var(--ln)}
-.scard input:checked::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--ln)}
-.scard input:focus-visible{outline:3px solid var(--ln-soft);outline-offset:2px}
+.scard input:checked{border-color:var(--ac)}
+.scard input:checked::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--ac)}
+.scard input:focus-visible{outline:3px solid var(--ac-soft);outline-offset:2px}
 .scard b{display:block;font-size:15.5px}
 .scard small{display:block;margin-top:2px;font-size:13px;line-height:1.4}
 .sgp{padding:14px}
@@ -200,14 +200,14 @@ html[data-py=b] .tkey .rb{line-height:1.2}
 /* use a sync code, and the restored page */
 .syc,.syd{display:flex;flex-direction:column;gap:10px;padding:8px 2px}
 .syc p,.syd p{margin:0;color:var(--mut);line-height:1.5}
-.syc-z{font:900 22px/1 var(--tc);color:var(--ln-tx);border:2px solid currentColor;border-radius:8px;width:2em;height:2em;display:grid;place-items:center}
+.syc-z{font:900 22px/1 var(--tc);color:var(--ac-tx);border:2px solid currentColor;border-radius:8px;width:2em;height:2em;display:grid;place-items:center}
 .syc-i{font:600 18px/1.2 ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;letter-spacing:.05em;text-transform:uppercase;padding:14px;border:1.5px solid var(--rule);border-radius:10px;background:var(--card);color:var(--ink);width:100%}
-.syc-i:focus{outline:none;border-color:var(--ln)}
+.syc-i:focus{outline:none;border-color:var(--ac)}
 .syc-i[aria-invalid="true"]{border-color:var(--seal)}
 .syc-s{font-size:13px}
 .syc-s.bad{color:var(--seal)}
-.syc-s.ok{color:var(--ln-tx)}
-.syc-w{padding:12px 14px;border-radius:10px;background:var(--ln-soft);font-size:14px;line-height:1.45}
+.syc-s.ok{color:var(--ac-tx)}
+.syc-w{padding:12px 14px;border-radius:10px;background:var(--ac-soft);font-size:14px;line-height:1.45}
 .syc .btn,.syd .btn{margin-top:6px}
 .syd{align-items:center;text-align:center;padding-top:24px}
 .syd-s{width:170px;height:auto}
@@ -262,15 +262,15 @@ html[data-py=b] .tkey .rb{line-height:1.2}
 #set .sgp>:is(.snr,.sw){padding-inline:0}
 #set :is(.snr-t b,.sac-t b),#set :is(.sw,.sg-r)>span{font:700 var(--fs-md)/1.3 var(--sans);font-size-adjust:.52}
 #set .sg :is(.sw,.sg-r)>span small,#set :is(.snr-t,.sac-t) small{display:block;margin-top:2px;font:400 var(--fs-sm)/1.35 var(--sans);font-size-adjust:.52;color:var(--mut)}
-#set .snr>.zi{width:32px;height:32px;border:0;border-radius:var(--r-md);background:var(--ln-soft);color:var(--ln-tx);font:900 var(--fs-sm)/1 var(--tc)}
+#set .snr>.zi{width:32px;height:32px;border:0;border-radius:var(--r-md);background:var(--ac-soft);color:var(--ac-tx);font:900 var(--fs-sm)/1 var(--tc)}
 #set .chv{width:16px;height:16px;color:var(--mut)}
-@media (hover:hover){#set .snr:hover{background:var(--ln-soft)}}
+@media (hover:hover){#set .snr:hover{background:var(--ac-soft)}}
 #set :is(.snr,.sacc,.ib,.lnk):focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
 /* one joined switch for every either-or, 44px to the finger */
 #set .seg-s{gap:0;flex:none;border:1px solid var(--rule);border-radius:var(--r-md);overflow:hidden}
 #set .seg-s label{min-height:36px;padding:0 var(--sp-3);border:0;border-radius:0;background:none;color:var(--mut)}
 #set .seg-s label+label{border-left:1px solid var(--rule)}
-#set .seg-s label:has(input:checked){background:var(--ln);color:var(--on-ln)}
+#set .seg-s label:has(input:checked){background:var(--ac);color:var(--on-ac)}
 #set .seg-s small{font:700 var(--fs-sm)/1 var(--sans);font-size-adjust:.52}
 #set .step.sm{flex:none;width:auto;height:36px;padding:0;border-radius:var(--r-md);background:none}
 #set .step.sm .ib{position:relative;width:36px;height:34px}
@@ -278,7 +278,7 @@ html[data-py=b] .tkey .rb{line-height:1.2}
 #set .step.sm .ib .i{width:16px;height:16px}
 #set .step.sm b{min-width:40px;flex:none;font:700 var(--fs-md)/1 var(--sans);font-size-adjust:.52}
 #set .scard label{border:1px solid var(--rule);border-radius:var(--r-lg);padding:var(--sp-3)}
-#set .scard label:has(input:checked){border-color:var(--ln);background:var(--ln-soft)}
+#set .scard label:has(input:checked){border-color:var(--ac);background:var(--ac-soft)}
 #set .scard b{font-size:var(--fs-md)}
 #set .scard small{font-size:var(--fs-sm)}
 #set .vol .nmz{font:700 var(--fs-md)/1.3 var(--sans);font-size-adjust:.52;color:var(--ink)}
@@ -304,9 +304,9 @@ html[data-py=b] .tkey .rb{line-height:1.2}
   .spg>*{flex:none}
   #set .spg:not(#sp-main){max-width:none;margin:0}
   #set .spg:not(#sp-main)>:not(.syc,.syd){max-width:600px}
-  #set :is(.snr,.sacc)[aria-current]{background:var(--ln-soft)}
-  #set [aria-current] .snr-t b{color:var(--ln-tx)}
-  #set [aria-current] .zi{background:var(--ln);color:var(--on-ln)}
+  #set :is(.snr,.sacc)[aria-current]{background:var(--ac-soft)}
+  #set [aria-current] .snr-t b{color:var(--ac-tx)}
+  #set [aria-current] .zi{background:var(--ac);color:var(--on-ac)}
   #sp-main .chv{display:none}
 }
 /* ---------- beginner's guide: Settings > Beginner's guide, chapters on a mini line ---------- */
@@ -317,26 +317,26 @@ html[data-py=b] .tkey .rb{line-height:1.2}
 .gd-l{list-style:none;margin:0;padding:6px 14px}
 .gd-c{position:relative}
 .gd-r{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 0 10px 30px;border:0;background:none;color:var(--ink);text-align:left;cursor:pointer;font:inherit}
-.gd-r:focus-visible{outline:3px solid var(--ln-soft);outline-offset:2px;border-radius:6px}
+.gd-r:focus-visible{outline:3px solid var(--ac-soft);outline-offset:2px;border-radius:6px}
 /* the line between the stops, coloured up to the next chapter to read */
 .gd-c::before{content:"";position:absolute;left:8px;top:0;bottom:0;width:3px;background:var(--rule)}
 .gd-c:first-child::before{top:50%}
 .gd-c:last-child::before{bottom:50%}
-.gd-c.on::before{background:var(--ln)}
-.gd-c.on+.gd-c.nx::before{background:linear-gradient(var(--ln) 50%,var(--rule) 50%)}
+.gd-c.on::before{background:var(--ac)}
+.gd-c.on+.gd-c.nx::before{background:linear-gradient(var(--ac) 50%,var(--rule) 50%)}
 .gd-d{position:absolute;left:2px;top:50%;width:15px;height:15px;margin-top:-7.5px;border-radius:50%;background:var(--card);border:3px solid var(--rule);box-sizing:border-box}
-.gd-c.rd .gd-d{background:var(--ln);border-color:var(--ln)}
-.gd-c.nx .gd-d{border-color:var(--ln)}
+.gd-c.rd .gd-d{background:var(--ac);border-color:var(--ac)}
+.gd-c.nx .gd-d{border-color:var(--ac)}
 .gd-n{font-weight:700;font-size:14px;color:var(--mut);min-width:1.6em}
-.gd-c.rd .gd-n,.gd-c.nx .gd-n{color:var(--ln-tx,var(--ln))}
+.gd-c.rd .gd-n,.gd-c.nx .gd-n{color:var(--ac-tx)}
 .gd-t{flex:1;min-width:0;display:flex;flex-direction:column}
 .gd-t b{font-size:16px;font-weight:700}
 .gd-t small{font-size:13px;color:var(--mut);line-height:1.35}
-.gd-rd{font-style:normal;font-size:13px;font-weight:700;color:var(--ln-tx,var(--ln))}
+.gd-rd{font-style:normal;font-size:13px;font-weight:700;color:var(--ac-tx)}
 .gd-go,.gd-nx{width:100%;margin-top:8px;border-radius:10px;font-weight:700}
 .gd-tp{min-height:44px;align-self:center;font-weight:700}
 .gd-s{margin:0;padding:12px 14px 12px 34px;display:flex;flex-direction:column;gap:10px;font-size:15px;line-height:1.5}
-.gd-s li::marker{color:var(--ln-tx);font-weight:700}
+.gd-s li::marker{color:var(--ac-tx);font-weight:700}
 /* the five tones: ma1 to ma5, the mark, how it sounds, its curve */
 .gd-tn,.gd-md{list-style:none}
 ol.gd-tn{margin:0;padding:0 14px;flex-direction:column}
@@ -353,7 +353,7 @@ ol.gd-tn li:first-child{border-top:0}
 .gd-md li{display:flex;gap:12px;align-items:flex-start;padding:12px 0;line-height:1.45;font-size:14.5px;color:var(--mut)}
 .gd-md li+li{border-top:1px solid var(--rule2)}
 .gd-md li>span>b{display:block;color:var(--ink);font-size:15.5px}
-.gd-z{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:8px;background:var(--ln-soft);color:var(--ln-tx,var(--ln));font:900 17px/1 var(--tc)}
+.gd-z{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:8px;background:var(--ac-soft);color:var(--ac-tx);font:900 17px/1 var(--tc)}
 @media (min-width:1024px){
   #sp-guide,.gd-pg{max-width:520px;margin:0 auto;width:100%}}
 /* ---------- tips: the screen dims except a ring round one thing, and an ink bubble points at it ---------- */
@@ -381,7 +381,7 @@ ol.gd-tn li:first-child{border-top:0}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tip-o{box-shadow:0 0 0 3px var(--ink),0 0 0 9999px rgba(0,0,0,.62)}}
 /* the form of Request full access */
 .fb-m{display:block;width:100%;min-height:132px;padding:12px;border:1.5px solid var(--rule);border-radius:10px;background:var(--page);color:var(--ink);font:16px/1.45 var(--ui);resize:vertical}
-.fb-m:focus{outline:none;border-color:var(--ln)}
+.fb-m:focus{outline:none;border-color:var(--ac)}
 .fb .btn{width:100%;color:var(--on-bt)}
 /* the answer card is .fb too (quiz.css): its centred text isn't for the forms */
 .sg.fb{text-align:left}
@@ -406,12 +406,12 @@ ol.gd-tn li:first-child{border-top:0}
 .hm-t{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2)}
 .hm-t label{display:flex;align-items:center;gap:var(--sp-2);min-height:52px;padding:var(--sp-2) var(--sp-3);border:1.5px solid var(--empty);border-radius:var(--r-md);background:var(--card);font:700 var(--fs-sm)/1.25 var(--sans);font-size-adjust:.52;color:var(--ink);cursor:pointer}
 .hm-t input{appearance:none;-webkit-appearance:none;flex:none;width:16px;height:16px;margin:0;border:2px solid var(--empty);border-radius:var(--r-pill);background:var(--card)}
-.hm-t input:checked{border:5px solid var(--ln)}
-.hm-t label:has(input:checked){border-color:var(--ln);background:var(--ln-soft)}
+.hm-t input:checked{border:5px solid var(--ac)}
+.hm-t label:has(input:checked){border-color:var(--ac);background:var(--ac-soft)}
 .hm-t label:has(input:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
 .hm-t input:focus-visible{outline:none}
 /* a tip that may fix it at once, and the codes warning: the soft box the sync code page has */
-.hm-n{display:flex;gap:var(--sp-3);margin:0;padding:var(--sp-3);border-radius:var(--r-md);background:var(--ln-soft);font:400 var(--fs-sm)/1.45 var(--sans);font-size-adjust:.52;color:var(--ink)}
+.hm-n{display:flex;gap:var(--sp-3);margin:0;padding:var(--sp-3);border-radius:var(--r-md);background:var(--ac-soft);font:400 var(--fs-sm)/1.45 var(--sans);font-size-adjust:.52;color:var(--ink)}
 .hm-n .i{flex:none;width:20px;height:20px}
 .hm-n b{display:block;font-weight:700}
 .hm-t+.hm-n{margin-top:var(--sp-2)}
@@ -450,10 +450,53 @@ ol.gd-tn li:first-child{border-top:0}
 /* the guide's install chapter: one card per device, this device's first; Show me rings the real buttons */
 .gd-ins{display:flex;flex-direction:column;gap:12px}
 .gd-dv h3{display:flex;align-items:center;gap:8px;margin:0;padding:12px 14px 0;font-size:14px;color:var(--mut)}
-.gd-me{font-style:normal;font-size:12px;font-weight:700;padding:2px 8px;border-radius:var(--r-pill,999px);background:var(--ln-soft);color:var(--ln-tx,var(--ln))}
+.gd-me{font-style:normal;font-size:12px;font-weight:700;padding:2px 8px;border-radius:var(--r-pill,999px);background:var(--ac-soft);color:var(--ac-tx)}
 /* Request full access: the form (Settings page "req") and the answer */
 .rq-l{display:block;margin:12px 0 6px;font-size:14px;font-weight:700;color:var(--ink)}.rq-l small{font-weight:400;color:var(--mut)}
 .rq-i{display:block;width:100%;min-height:44px;padding:10px 12px;border:1.5px solid var(--rule);border-radius:var(--r-md,8px);background:var(--page);color:var(--ink);font:16px/1.3 var(--ui)}
 #rqf .btn{margin-top:12px}
-.rq-i:focus{outline:none;border-color:var(--ln)}
+.rq-i:focus{outline:none;border-color:var(--ac)}
 .rq-d{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center}.rq-d h3{margin:0;font-size:16px}.rq-d p{grid-column:2;margin:2px 0 0;color:var(--mut);font-size:14.5px;line-height:1.45}
+
+/* ---------- Settings › Accent colour (src/accent.ts) ---------- */
+.acc-dot{flex:none;width:20px;height:20px;border-radius:50%;background:var(--bt);box-shadow:inset 0 0 0 1px var(--bt-e)}
+/* how it looks: what takes the colour, and four things that keep their own; it stays in view above the sliders */
+#set .acc-pv{position:sticky;top:0;z-index:2;border:1px solid var(--rule);border-radius:var(--r-lg);background:var(--paper);overflow:hidden}
+.acc-1,.acc-2{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-2) var(--sp-3)}
+.acc-1{border-bottom:3px solid var(--ac)}
+.acc-1 b{flex:1;font:700 var(--fs-xl)/1.1 var(--sans);font-size-adjust:.52}
+.acc-1 b span{margin-left:var(--sp-2);font:500 var(--fs-sm)/1 var(--tc);color:var(--mut)}
+.acc-1 .btn{height:36px;padding:0 var(--sp-5)}
+.acc-2{padding-block:var(--sp-3)}
+.acc-sw{flex:none;position:relative;width:40px;height:24px;border-radius:12px;background:var(--ac)}
+.acc-sw::after{content:"";position:absolute;top:3px;left:19px;width:18px;height:18px;border-radius:50%;background:var(--page)}
+.acc-tb{flex:none;display:flex;align-items:center;gap:var(--sp-2);padding:var(--sp-1) var(--sp-3);border-radius:14px;background:var(--ac-soft);color:var(--ac-tx);font:700 var(--fs-sm)/1.4 var(--sans)}
+.acc-tb .i{width:16px;height:16px}
+.acc-k{flex:none;display:flex;width:108px;gap:var(--sp-1);margin-left:auto}
+.acc-k>*{flex:none;display:grid;place-items:center;box-sizing:border-box;width:24px;height:24px;font:900 14px/1 var(--tc)}
+.acc-k b{border-radius:var(--r-sm);background:var(--l1);color:var(--on-dk)}
+.acc-k b+b{background:var(--l3)}
+.acc-k i{border:2px solid currentColor;border-radius:50%;color:var(--ok);font-size:12px}
+.acc-k i+i{color:var(--bad)}
+#cxnow{white-space:nowrap}
+#set .sg.acc-c.acc-c.acc-c{padding:var(--sp-3) var(--sp-2)}
+.acc-g{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--sp-2) 0}
+.acc-g button{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;padding:var(--sp-1) 0;border:0;border-radius:var(--r-md);background:none;color:var(--mut);font:400 var(--fs-xs)/1.2 var(--sans);font-size-adjust:.52}
+.acc-g i{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--c);color:var(--on);font:900 16px/1 var(--tc)}
+.acc-g [aria-checked=true]{color:var(--ink);font-weight:700}
+.acc-g [aria-checked=true] i{box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--ink)}
+/* every colour round a wheel: My own */
+.acc-g [data-v=own] i{background:conic-gradient(#d33,#d90,#8a2,#2a7,#28c,#63c,#c38,#d33);color:#fff}
+.acc-g [data-v=own] .i{width:18px;height:18px;stroke-width:3}
+.acc-g button:focus-visible{outline:3px solid var(--focus);outline-offset:-1px}
+.acc-m{margin:var(--sp-3) var(--sp-1) 0;padding-top:var(--sp-2);border-top:1px solid var(--rule)}
+.acc-m label{display:flex;align-items:center;gap:var(--sp-3);min-height:48px}
+.acc-m label>span{flex:none;width:64px;font:700 var(--fs-sm)/1 var(--sans);font-size-adjust:.52}
+.acc-m input[type=range]{flex:1;min-width:0;height:44px;margin:0;-webkit-appearance:none;appearance:none;background:none;cursor:pointer;touch-action:pan-y}
+.acc-m input[type=range]::-webkit-slider-runnable-track{height:14px;border-radius:7px;background:linear-gradient(to right,var(--g));box-shadow:inset 0 0 0 1px rgba(128,128,128,.4)}
+.acc-m input[type=range]::-moz-range-track{height:14px;border-radius:7px;background:linear-gradient(to right,var(--g));box-shadow:inset 0 0 0 1px rgba(128,128,128,.4)}
+.acc-m input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-7px;border:3px solid #fff;border-radius:50%;background:var(--c);box-shadow:0 0 0 1px rgba(0,0,0,.35),0 1px 4px rgba(0,0,0,.4)}
+.acc-m input[type=range]::-moz-range-thumb{width:22px;height:22px;border:3px solid #fff;border-radius:50%;background:var(--c);box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+.acc-m input[type=range]:focus-visible{outline:3px solid var(--focus);outline-offset:-3px;border-radius:var(--r-md)}
+#set .acc-m input[type=text]{flex:none;width:104px;height:44px}
+.acc-m small{flex:1;min-width:0;font:400 var(--fs-sm)/1.35 var(--sans);font-size-adjust:.52}

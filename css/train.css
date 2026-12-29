@@ -150,7 +150,7 @@
 .car-mn [lang=zh-TW]{font-family:var(--tc)}
 .car-mn small{display:block;font-size:14px;color:var(--mut)}
 #ls .car-wn,.car-wn{margin:0}
-.car-wn a{display:block;padding:12px 0 4px;font-size:14px;color:var(--ln-tx)}
+.car-wn a{display:block;padding:12px 0 4px;font-size:14px;color:var(--ac-tx)}
 /* the narrowest phones: the Chinese name alone */
 @media (max-width:340px){
   .car-hw small{display:none}}

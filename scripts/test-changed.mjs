@@ -18,6 +18,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 /* each src/ file and the tests that exercise it; tests/test-changed.test.mjs fails when a file is missing here */
 export const SRC = {
+  "accent": ["accent", "settings-pages", "sync"],
   "anki-import": ["data-safety", "word-info"],
   "answer-help": ["help", "practice"],
   "answer": ["practice", "study", "review-log"],
@@ -83,7 +84,7 @@ export const SRC = {
 /* other files; the first rule that matches wins. An empty list: nothing to run for it. */
 const OTHER = [
   [/^(README|server\/README|CLAUDE)\.md$|^(docs|plan|\.claude)\//, []],
-  [/^(css|fonts)\/|^index\.html$/, ["screens", "shell", "practice", "traditional", "lang"]],
+  [/^(css|fonts)\/|^index\.html$/, ["screens", "shell", "practice", "traditional", "lang", "accent"]],
   [/^(icons|sounds|vendor)\/|^manifest.*\.json$|^_headers$|^scripts\/build\.mjs$/, ["release", "pwa"]],
   [/^CHANGELOG\.md$|^scripts\/changelog\.mjs$/, ["release", "whats-new", "lang"]],
   [/^train\/|^scripts\/train-art\.mjs$/, ["train", "pwa"]],

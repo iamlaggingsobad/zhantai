@@ -75,7 +75,7 @@ const OB_KNOW = [
 const obLineFor = () => obFresh ? (obKnow === 2 ? 1 : 0) : obInit.line;
 
 function obAsk() {
-  obOpts($("obmode"), "obm", OB_ASK.map(a => ({ t: a.t, s: a.s, bd: { zi: a.zi, c: "var(--ln-soft)", on: "var(--ln-tx)" } })), OB_ASK.findIndex(a => a.m === obMode), i => {
+  obOpts($("obmode"), "obm", OB_ASK.map(a => ({ t: a.t, s: a.s, bd: { zi: a.zi, c: "var(--ac-soft)", on: "var(--ac-tx)" } })), OB_ASK.findIndex(a => a.m === obMode), i => {
     obMode = OB_ASK[i].m;
     obSet.add("mode");
     obTry();

@@ -227,6 +227,10 @@ function paintTheme() {
     /* the preview keeps its gold bar in both themes, unless its look is hidden (preview.ts) */
     m.content = pvLook() ? pvBar() : isDark() ? "#131412" : "#f6f4ee";
   }
+  /* Settings may be open on the accent: Ink and the note under the sliders differ in the dark */
+  if (!$("sp-acc").classList.contains("hid")) {
+    accentPage();
+  }
 }
 $("thm").onclick = () => {
   const n = isDark() ? "light" : "dark";

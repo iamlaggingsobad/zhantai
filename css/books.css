@@ -1,18 +1,18 @@
 /* Zhàntái · Book pages: the scanned textbooks and workbooks (src/book-pages.ts) */
 /* over the whole screen, so the page gets all the room; the scans stay white paper in dark mode */
 #bp{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;background:var(--paper)}
-.bp-h{display:flex;align-items:center;gap:var(--bp-2);padding:calc(env(safe-area-inset-top) + var(--bp-1)) var(--bp-2) var(--bp-1);border-bottom:3px solid var(--ln)}
+.bp-h{display:flex;align-items:center;gap:var(--bp-2);padding:calc(env(safe-area-inset-top) + var(--bp-1)) var(--bp-2) var(--bp-1);border-bottom:3px solid var(--ac)}
 /* --hl: the highlighter's ink, the same in dark mode: the scans stay white paper */
 #bp{--bp-1:4px;--bp-2:8px;--bp-r:8px;--hl:#ffe14d}
 #bp .ib{border:0;background:none;color:var(--ink)}
 #bp .ib:disabled{color:var(--empty);cursor:default}
-#bp .ib[aria-pressed=true]{background:var(--ln-soft);color:var(--ln-tx)}
+#bp .ib[aria-pressed=true]{background:var(--ac-soft);color:var(--ac-tx)}
 #bp :is(button,select,div):focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
 .bp-l{flex:1;min-width:0;height:44px;padding:0 var(--bp-2);border:1px solid var(--rule);border-radius:var(--bp-r);background:var(--card);color:var(--ink);font:700 1rem/1.25 var(--sans);text-overflow:ellipsis}
 .bp-k{display:flex;flex:none;border:1px solid var(--rule);border-radius:var(--bp-r);overflow:hidden}
 .bp-k button{min-width:52px;min-height:44px;padding:0 var(--bp-2);border:0;background:var(--card);color:var(--ink);font:700 .875rem/1.15 var(--tc);cursor:pointer}
 .bp-k small{display:block;font:400 .75rem/1.15 var(--sans);color:var(--mut)}
-.bp-k button[aria-pressed=true]{background:var(--ln);color:var(--on-ln)}
+.bp-k button[aria-pressed=true]{background:var(--ac);color:var(--on-ac)}
 .bp-k button[aria-pressed=true] small{color:inherit}
 /* the pages side by side, one at a time (two on a wide screen, as the open book); each view scrolls inside itself once zoomed */
 .bp-s{--z:1;
@@ -66,7 +66,7 @@
 .bp-n{min-width:72px;height:44px;padding:0 var(--bp-1);border:0;border-radius:var(--bp-r);background:none;color:var(--ink);cursor:pointer;font:700 1rem/1.25 var(--sans);font-variant-numeric:tabular-nums}
 .bp-f .bp-g{width:16px}
 @media (hover:hover){
-  .bp-n:hover{background:var(--ln-soft)}}
+  .bp-n:hover{background:var(--ac-soft)}}
 @media (max-width:1023px){
   .bp-f .bp-w{display:none}
   .bp-f .bp-g{width:0}}
@@ -74,11 +74,11 @@
 /* the recordings of the page in view (src/book-audio.ts): a button on each printed pair of headphones, then a bar under the
    pages. It is as large as they are and the clear paper around them, so it grows with the page and covers no text; 44px to tap */
 .ba-b{--d:4.2cqw;position:absolute;z-index:1;display:grid;place-items:center;width:44px;height:44px;margin:-22px 0 0 -22px;padding:0;border:0;border-radius:var(--r-pill);background:none;cursor:pointer}
-.ba-b span{display:grid;place-items:center;width:var(--d);height:var(--d);border-radius:var(--r-pill);background:var(--ln);color:var(--on-ln)}
+.ba-b span{display:grid;place-items:center;width:var(--d);height:var(--d);border-radius:var(--r-pill);background:var(--ac);color:var(--on-ac)}
 .ba-b .i{width:58%;height:58%;fill:currentColor;stroke-width:2.5}
 /* the one that is on: a see-through ring in the line's colour, breathing */
-.ba-b[data-on=true] span{box-shadow:0 0 0 max(3px,var(--d)*.16) color-mix(in srgb,var(--ln) 38%,transparent);animation:baOn 1.6s ease-in-out infinite alternate}
-@keyframes baOn{to{box-shadow:0 0 0 max(5px,var(--d)*.3) color-mix(in srgb,var(--ln) 22%,transparent)}}
+.ba-b[data-on=true] span{box-shadow:0 0 0 max(3px,var(--d)*.16) color-mix(in srgb,var(--ac) 38%,transparent);animation:baOn 1.6s ease-in-out infinite alternate}
+@keyframes baOn{to{box-shadow:0 0 0 max(5px,var(--d)*.3) color-mix(in srgb,var(--ac) 22%,transparent)}}
 /* --ba-h: the bar's room, taken from a page that fits the screen's height */
 #bp.aud{--ba-h:149px}
 /* a phone: the name with the volume, the bar to drag, then the buttons with play in the middle of the screen */
@@ -91,7 +91,7 @@
 #bao{grid-area:r;justify-self:start}
 .ba-e{grid-area:e;justify-self:end;display:flex;align-items:center;gap:var(--sp-1);min-width:0}
 .ba-vo{display:flex;align-items:center;gap:var(--sp-1);color:var(--mut)}
-.ba-vo input{width:72px;height:44px;margin:0;accent-color:var(--ln);cursor:pointer;touch-action:none}
+.ba-vo input{width:72px;height:44px;margin:0;accent-color:var(--ac);cursor:pointer;touch-action:none}
 .ba-c{display:contents}
 #bak{grid-area:b}
 #bat{grid-area:p}
@@ -101,7 +101,7 @@
 .ba-s{display:flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-sm);color:var(--mut);font-variant-numeric:tabular-nums}
 .ba-s span{flex:none;min-width:2.3em}
 .ba-s span:first-child{text-align:right}
-.ba-s input{flex:1;width:0;min-width:0;height:44px;margin:0;accent-color:var(--ln);cursor:pointer;touch-action:none}
+.ba-s input{flex:1;width:0;min-width:0;height:44px;margin:0;accent-color:var(--ac);cursor:pointer;touch-action:none}
 .ba-s input:disabled{cursor:default}
 #bp .ba input:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
 .ba-c small{font-size:var(--fs-sm);line-height:1.4;text-align:center;color:var(--ink)}
@@ -120,7 +120,7 @@
 .bd-p .bd-n:not(:empty){margin-top:var(--sp-2);color:var(--ink)}
 .bd-p small{display:block;font-size:var(--fs-xs);font-variant-numeric:tabular-nums}
 .bd-b{height:8px;margin:var(--sp-3) 0 var(--sp-1);border-radius:var(--r-pill);background:var(--rule);overflow:hidden}
-.bd-b i{display:block;height:100%;background:var(--ln);transform-origin:0 50%;transition:transform .25s var(--ease)}
+.bd-b i{display:block;height:100%;background:var(--ac);transform-origin:0 50%;transition:transform .25s var(--ease)}
 .bd-a{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-4);margin-top:var(--sp-3)}
 .bd-a .lnk{min-height:44px;padding:0 var(--sp-2)}
 .bd-a :disabled{opacity:.5;cursor:default}

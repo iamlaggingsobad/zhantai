@@ -177,15 +177,16 @@ function paintTimetable(L: Record<string, LogDay>, goal: number, due: Record<str
 /* about how long a ride takes: a review is quick, a new word takes about a minute */
 const rideMin = (rev: number, nw: number) => Math.max(1, Math.round(rev / 4 + nw));
 const lessonNum = (g: string | undefined) => +((/L(\d+)/i.exec(g || "") || ["", "0"])[1]);
-/* the screen's line colour: the accent of everything on it */
+/* a line's colours, for the pieces of it on this screen or row; with Auto they are its accent too ([data-ln], css/base.css) */
 function setLine(el: HTMLElement, li: number) {
   const l = OB_LINES[li];
   el.style.setProperty("--ln", l.c);
   el.style.setProperty("--on-ln", l.on);
   el.style.setProperty("--ln-soft", "color-mix(in srgb," + l.c + " 14%,var(--card))");
   el.style.setProperty("--ln-tx", l.tx);
-  el.style.setProperty("--bt", "var(--l" + (li + 1) + "-bt)");
-  el.style.setProperty("--on-bt", ALL_LINES[li].inkOn ? "var(--on-bt-lt)" : "var(--on-bt-dk)");
+  el.style.setProperty("--ln-bt", "var(--l" + (li + 1) + "-bt)");
+  el.style.setProperty("--on-ln-bt", ALL_LINES[li].inkOn ? "var(--on-bt-lt)" : "var(--on-bt-dk)");
+  el.dataset.ln = String(li);
 }
 
 const bookName = (d: Deck) => acicc(d) >= 0 ? "Book " + (acicc(d) + 1) : prettyDeck(d.name);
@@ -268,7 +269,8 @@ function lineRow(d: Deck, li: number, s: ReturnType<typeof stats>, rides: MapLin
     Depart; which lesson it is; and (small) what's due and new */
 const rowLesson = (title: string, says: string) => (title ? `<b class="lb-ti" lang="zh-TW">${escH(title)}</b>` : "") + `<span class="lb-le">${says ? `<span>${escH(says)}</span>` : ""}<small></small></span>`;
 
-/* the whole app takes the colour of the line you ride; kept so the next start paints it before the first frame (index.html) */
+/* the whole app takes the colour of the line you ride (its accent too, unless one is picked: accent.ts); kept so the next start
+   paints it before the first frame (index.html) */
 function rideLine(li: number) {
   setLine(document.documentElement, li);
   LS.set("rideln", String(li));
@@ -552,7 +554,8 @@ async function drawHome(to?: "trip") {
   if (!ds.length) {
     (["idc", "tkln", "tdl", "rdwhy", "allbtn", "tdwd", "tdmp"] as const).forEach(id => $(id).classList.add("hid"));
     $("home").removeAttribute("style");
-    ["--ln", "--ln-tx", "--on-ln", "--ln-soft", "--bt", "--on-bt"].forEach(k => document.documentElement.style.removeProperty(k));
+    delete $("home").dataset.ln;
+    ["--ln", "--ln-tx", "--on-ln", "--ln-soft", "--ln-bt", "--on-ln-bt"].forEach(k => document.documentElement.style.removeProperty(k));
     LS.set("rideln", "");
     $("decks").innerHTML = `<div class="empty"><svg class="seal lg" aria-hidden="true"><use href="#logo"/></svg><b>No books yet</b>${OWN_DECKS ? `Install a book below, or import an Anki deck.<br><button class="btn" type="button" id="empt">${ic("plus")}Add a deck</button>` : "Install a book below."}</div>`;
     $("empt")?.addEventListener("click", () => $("new").click());

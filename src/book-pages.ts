@@ -205,7 +205,7 @@ function openPages(g: string, at?: { kind: "t" | "w"; page: number }) {
     }
   }
   const li = bp.book - 1;
-  $("bp").style.cssText = `--ln:${lnFill(li)};--ln-tx:${lnText(li)};--on-ln:${lnOn(li)}`;
+  setLine($("bp"), li);
   show_("bp");
   bpKind(bp.kind);
 }

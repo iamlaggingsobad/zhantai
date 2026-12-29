@@ -19,34 +19,34 @@
 .ls-bar small{margin-left:var(--p1);font:400 var(--f2)/1.25 var(--sans);color:var(--mut)}
 .ls-tgs{display:flex;gap:var(--p2)}
 .ls-tg{min-height:44px;padding:0 var(--p3);border:1px solid var(--rule);border-radius:999px;background:var(--card);color:var(--ink);font:700 var(--f2)/1 var(--sans);cursor:pointer}
-.ls-tg[aria-pressed=true]{border-color:var(--ln-tx);background:color-mix(in srgb,var(--ln) 13%,var(--card));color:var(--ln-tx)}
+.ls-tg[aria-pressed=true]{border-color:var(--ac-tx);background:color-mix(in srgb,var(--ac) 13%,var(--card));color:var(--ac-tx)}
 /* scans are on white paper, in dark mode too */
 .ls-pic{display:block;max-width:100%;max-height:260px;margin:0 auto var(--p3);border-radius:var(--r);background:#fff}
-.ls-who{padding-top:var(--p3);border-top:1px solid var(--rule);font-weight:700;font-size:var(--f2);color:var(--ln-tx)}
+.ls-who{padding-top:var(--p3);border-top:1px solid var(--rule);font-weight:700;font-size:var(--f2);color:var(--ac-tx)}
 .ls-ln{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:var(--p1);align-items:center;padding-bottom:var(--p3)}
 .ls-zh{display:flex;flex-wrap:wrap;align-items:flex-end;row-gap:var(--p1);margin-left:calc(var(--p1)*-1);font-size:var(--f5);line-height:1.3}
 .ls-g{display:inline-flex;align-items:flex-end;max-width:100%}
 /* a word: a column per character, its syllable centred above it; words stand further apart than their syllables */
 .ls-c{display:inline-flex;flex-wrap:wrap;align-items:flex-end;gap:0 var(--p1);padding:2px var(--p1);border:0;border-radius:4px;background:none;color:inherit;font:inherit}
 button.ls-c{min-height:44px;cursor:pointer}
-.ls-c.on{background:color-mix(in srgb,var(--ln) 13%,var(--paper))}
+.ls-c.on{background:color-mix(in srgb,var(--ac) 13%,var(--paper))}
 .ls-k{display:inline-flex;flex-direction:column;align-items:center;white-space:nowrap}
 .ls-pt{padding-bottom:2px;margin-left:calc(var(--p1)*-1)}
 .ls-pt:first-child{margin-left:var(--p1)}
 .ls-py{font:400 var(--f2)/1.25 var(--sans)}
 #ls .ls-en{margin:var(--p1) 0 0;color:var(--mut)}
-.ls-snd{display:grid;place-items:center;flex:none;width:44px;height:44px;border:0;border-radius:var(--r);background:none;color:var(--ln-tx);cursor:pointer}
+.ls-snd{display:grid;place-items:center;flex:none;width:44px;height:44px;border:0;border-radius:var(--r);background:none;color:var(--ac-tx);cursor:pointer}
 .ls-wd{display:grid;grid-template-columns:minmax(88px,auto) minmax(0,1fr) 44px;align-items:center;gap:var(--p2);padding:var(--p1) 0;border-top:1px solid var(--rule)}
 .ls-wd b{font-size:var(--f5)}
 .ls-wd small{display:block;font-size:var(--f2);line-height:1.25;color:var(--mut)}
 .ls-q{width:100%;margin-top:var(--p3)}
-.ls-bk{display:block;min-height:44px;margin:var(--p2) auto 0;padding:0 var(--p3);border:0;background:none;color:var(--ln-tx);font:700 var(--f3)/1.25 var(--sans);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.ls-bk{display:block;min-height:44px;margin:var(--p2) auto 0;padding:0 var(--p3);border:0;background:none;color:var(--ac-tx);font:700 var(--f3)/1.25 var(--sans);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 a.ls-bk{width:fit-content;line-height:44px}
 .ls-set{border-top:1px solid var(--rule)}
 .ls-set summary{display:flex;align-items:center;justify-content:space-between;gap:var(--p3);min-height:56px;padding:var(--p2) 0;cursor:pointer;list-style:none}
 .ls-set summary::-webkit-details-marker{display:none}
 .ls-st{flex:1;min-width:0;display:flex;flex-direction:column;font-weight:700}
-.ls-st b{font-weight:900;font-size:var(--f4);color:var(--ln-tx)}
+.ls-st b{font-weight:900;font-size:var(--f4);color:var(--ac-tx)}
 .ls-ct{flex:none;margin-left:auto;font-size:var(--f2);color:var(--mut);font-variant-numeric:tabular-nums}
 .ls-ct.ok{color:var(--logo);font-weight:700}
 .ls-sb{padding-bottom:var(--p4)}
@@ -87,7 +87,7 @@ textarea.ls-in{min-height:112px;resize:vertical}
 .ls-f .ls-skip{border:1px solid var(--rule);background:var(--card);color:var(--ink)}
 .ls-hear{gap:var(--p2);width:100%;margin-bottom:var(--p3)}
 /* the line being said, while the whole dialogue plays */
-.ls-ln.on{margin:0 calc(var(--p2)*-1);padding:0 var(--p2) var(--p3);border-radius:var(--r);background:color-mix(in srgb,var(--ln) 13%,var(--paper))}
+.ls-ln.on{margin:0 calc(var(--p2)*-1);padding:0 var(--p2) var(--p3);border-radius:var(--r);background:color-mix(in srgb,var(--ac) 13%,var(--paper))}
 /* what a listening question says: opened after the answer, or by hand */
 .ls-rec{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--p3);margin-bottom:var(--p3)}
 .ls-rec .ls-hear{flex:1;width:auto;margin:0}

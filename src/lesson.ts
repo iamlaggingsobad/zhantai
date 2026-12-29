@@ -189,7 +189,7 @@ async function openLesson(g: string, did: string, half?: 1 | 2) {
   ls.test = null;
   ls.l = null;
   const li = +m[1] - 1;
-  $("ls").style.cssText = `--ln:${lnFill(li)};--ln-tx:${lnText(li)};--on-ln:${lnOn(li)}`;
+  setLine($("ls"), li);
   const one = half && lineStops(li).find(p => p.lesson === +m[2] && p.plan?.half === half);
   ls.stop = one ? stopAtCode(li, one.code) : metroStopAt(li, +m[2]);
   ls.zh = METRO_BOOKS[li].titles[+m[2] - 1] || "";

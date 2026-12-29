@@ -269,7 +269,7 @@
 .mm-zm .ib .i{width:18px;height:18px}
 .mm-zm .ib+.ib{border-top:1px solid var(--rule)}
 /* "where you are" in the colour of the line you ride, on Today's map and on Trip */
-.mm-zm .ib[data-z="0"]{color:var(--ln-tx)}
+.mm-zm .ib[data-z="0"]{color:var(--ac-tx)}
 /* a line in focus: + and − go, so they don't sit on it; Where you are stays */
 .tmap.ln-on .mm-zm .ib:is([data-z="1"],[data-z="-1"]){display:none}
 .tmap.ln-on .mm-zm .ib[data-z="0"]{border-top:0}
@@ -557,7 +557,7 @@
   .trw.dock .trl-sq .ln-bd{flex:none;width:20px;height:20px;border-radius:6px;font-size:11px}
   .trw.dock .trl-sq .ln-bd.z2{font-size:8px}
   .trw.dock .trl-due{flex:none}
-  .trw.dock .trl-due{display:inline;font:600 12.5px/1 var(--sans);color:var(--ln-tx)}
+  .trw.dock .trl-due{display:inline;font:600 12.5px/1 var(--sans);color:var(--ac-tx)}
   .trw.dock .trl.open .trl-sq,.trw.dock .trl.open .trl-due{display:none}
   .trw.dock .trl-b{flex:1;min-height:0;padding:0 16px;overflow:auto;overscroll-behavior:contain}
   /* the gap under the last row sits inside the scroll, so the shut bar holds the list at 0 high and nothing hangs under it over the tabs */
@@ -586,7 +586,7 @@
   .lb .gh-in{min-width:0;padding:0 var(--sp-2)}
   .lb .gh-in .i{display:none}}
 .rm .trw.dock .trl{transition:none}
-.ln-bd{--c:var(--ac);--on:var(--on-ln);flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:8px;background:var(--c);color:var(--on);font:900 17px/1 var(--tc)}
+.ln-bd{--c:var(--ln);--on:var(--on-ln);flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:8px;background:var(--c);color:var(--on);font:900 17px/1 var(--tc)}
 @media (min-width:1024px){
   /* D2: a 600 by 700 map on the left (shorter in a short window), your lines on the right. In a narrow window the map gives
      way first: the board needs 376px (at 1024 it once had 96) */
@@ -663,7 +663,7 @@
 .fin-back{padding:12px 14px;background:var(--card);border-radius:12px;box-shadow:var(--sh)}
 .fin-back>b{display:block;font-size:15.5px}
 .fin-w{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.fin-w span{padding:3px 10px;border-radius:999px;background:var(--ln-soft);font:700 17px/1.5 var(--tc)}
+.fin-w span{padding:3px 10px;border-radius:999px;background:var(--ac-soft);font:700 17px/1.5 var(--tc)}
 .fin-w .more{font:600 14px/1.9 var(--sans);color:var(--mut);background:none}
 #dnew{display:flex;flex-wrap:wrap;justify-content:center;gap:14px}
 #dnew:empty{display:none}

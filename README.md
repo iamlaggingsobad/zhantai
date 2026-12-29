@@ -144,6 +144,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   board.ts          Your lines on Trip: its rows open in place, one at a time
   led.ts            the LED boards' sideways slide: a lesson's sign on Next and Back, the month on Home's timetable
   home.ts           Home (your card, the word of the day, the timetable) and Trip (the books), the line page's header
+  accent.ts         the accent colour (Settings › Accent colour): Auto takes the line you ride, or any colour, adjusted to stay readable
   dialog.ts         in-app dialogs (instead of alert / confirm / prompt)
   book-covers.ts    the stamp book's covers, after real Taiwanese stamp books, Change cover (also Settings › Your things), the owner's name and signature
   page-turn.ts      a book whose pages turn: the stamp book, ready for the book reader
@@ -167,7 +168,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   draw.ts           "Draw after the answer": the ungraded stroke pad (and its stroke order) under each answer
   navigation.ts     Android / browser back button
   settings.ts       settings toggles, deck actions
-  settings-sheet.ts the Settings sheet: first page (account card, then groups: Learning, Look and sound, Your things, Lessons and book pages, Help, Testing) and a page per row (Study plan, Cards and answers, Pinyin and tones, Sound and motion, Full access, Beginner's guide, Send feedback, About and updates, Sync and backup); side by side on a computer
+  settings-sheet.ts the Settings sheet: first page (account card, then groups: Learning, Look and sound, Your things, Lessons and book pages, Help, Testing) and a page per row (Study plan, Cards and answers, Pinyin and tones, Accent colour, Sound and motion, Full access, Beginner's guide, Send feedback, About and updates, Sync and backup); side by side on a computer
   save-file.ts      export / import save files
   deck-install.ts   installing the books: the list from decks/index.json, the files from the site
   cloud.ts          accounts (Sign in with Google, or a sync code with its QR link) and syncing progress with the server
@@ -283,6 +284,7 @@ run's `screenshots-chromium-N` / `screenshots-webkit-N` artifacts (one per test 
 | `tests/measure-words.test.mjs` | Measure word drill: the noun list matches the books, only lessons so far are used, no wrong choice that also fits |
 | `tests/settings-and-backup.test.mjs` | Settings redraws, tone colours and zhuyin, saving and restoring a backup file |
 | `tests/feedback.test.mjs` | Send feedback: message, kind, screenshot and the app details shown reach the server; empty refused; offline it waits and goes out once online. Help with my account: reachable signed out, three pictures, a sync code refused, Send again never sends twice |
+| `tests/accent.test.mjs` | The accent colour: Auto, a ready colour, My own (sliders, code), every colour readable in light and dark, painted before the scripts run, the line's own pieces and green right answers left alone |
 | `tests/settings-pages.test.mjs` | Settings as pages: every setting one or two taps away, back and Esc step back a page, the use-a-sync-code page checks the code as you type, centred and dark on PC |
 | `tests/guide.test.mjs` | Beginner's guide: the welcome tour rings the real tabs once and can be taken again, the 4 first-ride tips show once, Skip tips turns them all off, the ride and Change ride tips, the guide's chapters two taps from Settings, read ones marked, tips shown again |
 | `tests/sync.test.mjs` | Two devices and a second person syncing through the real server code, the review log included |

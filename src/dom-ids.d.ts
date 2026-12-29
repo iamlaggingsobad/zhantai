@@ -150,6 +150,7 @@ interface DomIds {
   "sum-card": HTMLElementTagNameMap["small"];
   "sum-py": HTMLElementTagNameMap["small"];
   "thseg": HTMLElementTagNameMap["div"];
+  "sum-acc": HTMLElementTagNameMap["small"];
   "sfx": HTMLElementTagNameMap["input"];
   "sum-snd": HTMLElementTagNameMap["small"];
   "idrow": HTMLElementTagNameMap["button"];
@@ -204,6 +205,18 @@ interface DomIds {
   "fcirow": HTMLElementTagNameMap["label"];
   "fci": HTMLElementTagNameMap["input"];
   "wr": HTMLElementTagNameMap["input"];
+  "sp-acc": HTMLElementTagNameMap["div"];
+  "cxauto": HTMLElementTagNameMap["input"];
+  "cxon": HTMLElementTagNameMap["span"];
+  "cxnow": HTMLElementTagNameMap["span"];
+  "cxgh": HTMLElementTagNameMap["h3"];
+  "cxg": HTMLElementTagNameMap["div"];
+  "cxm": HTMLElementTagNameMap["div"];
+  "cxh": HTMLElementTagNameMap["input"];
+  "cxs": HTMLElementTagNameMap["input"];
+  "cxl": HTMLElementTagNameMap["input"];
+  "cxx": HTMLElementTagNameMap["input"];
+  "cxw": HTMLElementTagNameMap["small"];
   "sp-snd": HTMLElementTagNameMap["div"];
   "volrow": HTMLElementTagNameMap["label"];
   "sfxv": HTMLElementTagNameMap["input"];

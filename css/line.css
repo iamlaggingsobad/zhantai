@@ -31,7 +31,7 @@
 .lp-top{display:flex;align-items:center;gap:4px;min-height:48px;margin-right:-12px}
 .lp-top>div{flex:1;line-height:1.3}
 .lp-top>.lnk{padding:0 8px}
-.lp-top .ib{border:0;background:none;color:var(--ln-tx)}
+.lp-top .ib{border:0;background:none;color:var(--ac-tx)}
 .lp-top .ib:disabled{opacity:.3}
 .lp-bk .i{transform:rotate(180deg)}
 #lphint{display:block;min-height:20px}
@@ -135,7 +135,7 @@
 .lp-prc h2,.lp-prc #lstb{display:none}
 .lp-row{display:flex;align-items:center;gap:14px;width:100%;min-height:64px}
 .lp-row:disabled{cursor:default}
-.lp-zi{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:8px;background:var(--ln-soft);color:var(--ln-tx);font:900 18px/1 var(--tc)}
+.lp-zi{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:8px;background:var(--ac-soft);color:var(--ac-tx);font:900 18px/1 var(--tc)}
 .lp-six{display:none}
 .open .lp-six{display:block;border-top:1px solid var(--rule)}
 .lp-six .lp-row{min-height:48px;gap:12px}
@@ -195,7 +195,7 @@
   .n15 button{min-height:40px;padding:0;font-size:var(--fs-lg);font-weight:700;text-align:center}
   .tones p{display:grid;grid-template-columns:36px minmax(0,1fr);align-content:center;column-gap:8px;margin:0;padding:4px 12px;border-radius:8px;background:var(--rule2);line-height:1.25}
   .tones p :is(b,small){grid-column:2}
-  .tones p i{grid-column:1;grid-row:1/3;align-self:center;height:36px;color:var(--ln-tx);font:700 48px/56px var(--sans);text-align:center}
+  .tones p i{grid-column:1;grid-row:1/3;align-self:center;height:36px;color:var(--ac-tx);font:700 48px/56px var(--sans);text-align:center}
   .lp-led{display:flex;flex-direction:column}
   .lp-led ul{flex:1;display:flex;flex-direction:column}
   .lp-led li{flex:1 1 36px}
@@ -292,7 +292,7 @@
 .lpdl-p{margin:0;color:var(--mut)}
 .tkp-ls{display:flex;flex-direction:column;gap:8px}
 .tkp-ls button{display:flex;align-items:center;gap:14px;width:100%;padding:8px;border:2px solid var(--rule);border-radius:10px}
-.tkp-ls button[aria-checked=true]{border-color:var(--ln);background:var(--ln-soft)}
+.tkp-ls button[aria-checked=true]{border-color:var(--ac);background:var(--ac-soft)}
 .tkp-t{flex:none;position:relative;display:block;width:176px;height:118px;overflow:hidden}
 .tkp-t .lt-cv{height:118px}
 .tkp-t .lt-cv.lt-sm>.lt{transform:scale(.419)}

@@ -21,6 +21,7 @@ const PAGES = {
   plan: ["ln", "nwm", "nwp", "rf", "nmseg", "scseg", "rtm", "rtp", "obagain"],
   card: ["rkseg", "pk", "sx", "sb", "aa", "dr", "si", "fci", "wr"],
   py: ["pyseg", "tcseg", "rb"],
+  acc: ["cxauto", "cxg"],
   snd: ["sfxv", "sfxt", "ap", "mtseg"],
   guide: ["gdl", "gdtour", "gdtips"],
   help: ["setv", "setupd", "wnl"],
