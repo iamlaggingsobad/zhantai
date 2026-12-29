@@ -17,7 +17,7 @@ after(async () => {
 
 /* every setting, by the page it lives on: none may go missing when the pages change */
 const PAGES = {
-  main: ["sgm", "sgp", "thseg", "sfx"],
+  main: ["sgm", "sgp", "thseg", "sfx", "idrow", "cvrow", "tkrow"],
   plan: ["ln", "nwm", "nwp", "rf", "nmseg", "scseg", "rtm", "rtp", "obagain"],
   card: ["rkseg", "pk", "sx", "sb", "aa", "dr", "si", "fci", "wr"],
   py: ["pyseg", "tcseg", "rb"],
@@ -38,7 +38,7 @@ test("the first page, then every group's page one tap away, each setting visible
   assert.equal(await page.textContent("#sett"), "Settings");
   assert.equal(await page.isVisible("#sp-main .logo-s"), false, "no logo on top of Settings on a phone: it lives in Help and about");
   assert.equal(await page.isVisible("#setbk"), false, "no back button on the first page");
-  assert.deepEqual(await page.$$eval("#sp-main > .sp-gh:not(.hid)", (h) => h.map((x) => x.textContent)), ["Learning", "Look and sound", "Help"], "no accounts here and not a test build: no Lessons, no Testing");
+  assert.deepEqual(await page.$$eval("#sp-main > .sp-gh:not(.hid)", (h) => h.map((x) => x.textContent)), ["Learning", "Look and sound", "Your things", "Help"], "no accounts here and not a test build: no Lessons, no Testing");
   assert.equal(await page.isVisible("#sacc"), true, "the account card is on top");
   assert.equal(await page.textContent("#sum-plan"), "10 new words a day · Smart");
   assert.match(await page.textContent("#sum-py"), /Pinyin · tone colours on/);
@@ -244,6 +244,25 @@ test("phone: Settings closes by pulling its top bar down; a short pull springs b
   await page.evaluate(() => openSettings());
   await page.waitForTimeout(450);
   assert.equal(await page.evaluate(() => $("setp").style.transform), "", "it opens in place again");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("Your things: the ID card, stamp book cover and ticket rows each open their picker over Settings, and say the pick", async () => {
+  const { page, context, errors } = await openApp(app, { device: "android" });
+  await seed(page, { cards, local: { ob: "1" } });
+  await page.tap("#tbset");
+  await page.waitForTimeout(400);
+  for (const [row, dlg, done, sum] of [["#idrow", "#cddlg", "#cdok", "#sum-id"], ["#cvrow", "#cvdlg", "#cvok", "#sum-cv"]]) {
+    assert.ok((await page.textContent(sum)).length > 2, row + " says the pick");
+    await page.tap(row);
+    await page.waitForSelector(dlg, { state: "visible" });
+    await page.tap(done);
+    await page.waitForSelector(dlg, { state: "hidden" });
+    assert.equal(await page.isVisible("#set"), true, "back on Settings");
+  }
+  await page.tap("#tkrow");
+  await page.waitForSelector("#tkp", { state: "visible" });
   assert.deepEqual(errors, []);
   await context.close();
 });

@@ -151,7 +151,8 @@ function paintIdCard() {
   });
   el.querySelector<HTMLButtonElement>(".cd-ed")!.onclick = () => openCardEd();
   cardTurn(cdTurned);
-  el.classList.remove("hid");
+  // Home with no book has no card, also after Edit card from Settings
+  el.classList.toggle("hid", $("td").classList.contains("td-0"));
 }
 /** Home's call: the facts are in, draw the card and give what was earned. True: it said so */
 function paintCard(f: CardFacts) {
@@ -265,9 +266,11 @@ function closeCardEd() {
   $("cdpv").innerHTML = $("cdpn").innerHTML = cdDs.innerHTML = "";
   cdTurned = false;
   paintIdCard();
+  paintSumm();
   (cdPrev && cdPrev.isConnected ? cdPrev : $("idc").querySelector<HTMLElement>(".cd-hit")!).focus({ preventScroll: true });
 }
 $("cdok").onclick = closeCardEd;
+$("idrow").onclick = () => openCardEd();
 /** a dialog like Edit card: Escape and a tap beside it close it, Tab stays inside. Heard on the whole page: a click on
     its picture or words leaves nothing in it focused */
 function modalKeys(dlg: HTMLElement, close: () => void) {

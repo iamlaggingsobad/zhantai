@@ -206,6 +206,12 @@ test("Trip map, motion: a quick drag glides on; Settings › Reduce motion On (o
     await page.locator("#mtseg label:has(input[value='less'])").click();
     await page.locator("#mtseg label:has(input[value='auto'])").click();
     assert.equal(await page.evaluate(() => lessMotion() && localStorage.getItem("motion")), null, "back to Auto: nothing kept, the device's setting still holds");
+    /* Off: moves whatever the device says, also after a reload (the head script) */
+    await page.locator("#mtseg label:has(input[value='full'])").click();
+    assert.equal(await page.evaluate(() => lessMotion()), false, "Off: the device's Reduce Motion is overruled");
+    await page.reload();
+    await page.waitForFunction(() => typeof lessMotion === "function");
+    assert.equal(await page.evaluate(() => lessMotion()), false, "Off: kept after a reload");
     assert.deepEqual(errors, []);
     await context.close();
   }

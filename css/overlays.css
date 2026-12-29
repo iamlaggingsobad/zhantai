@@ -400,7 +400,9 @@ ol.gd-tn li:first-child{border-top:0}
 .gd-ins{display:flex;flex-direction:column;gap:12px}
 .gd-dv h3{display:flex;align-items:center;gap:8px;margin:0;padding:12px 14px 0;font-size:14px;color:var(--mut)}
 .gd-me{font-style:normal;font-size:12px;font-weight:700;padding:2px 8px;border-radius:var(--r-pill,999px);background:var(--ln-soft);color:var(--ln-tx,var(--ln))}
-.gd-sh,.gd-tr{align-self:flex-start;min-height:44px}
+.gd-sh{align-self:flex-start;min-height:44px}
+/* the tour button is the same size as Start above it (filbert, 2026-12-30), only quieter */
+.ob.gd-tr{justify-content:center;width:100%;height:48px;border-radius:10px;font-size:16px;font-weight:700}
 /* Request full access: the form (Settings page "req") and the answer */
 .rq-l{display:block;margin:12px 0 6px;font-size:14px;font-weight:700;color:var(--ink)}.rq-l small{font-weight:400;color:var(--mut)}
 .rq-i{display:block;width:100%;min-height:44px;padding:10px 12px;border:1.5px solid var(--rule);border-radius:var(--r-md,8px);background:var(--page);color:var(--ink);font:16px/1.3 var(--ui)}

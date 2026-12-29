@@ -171,6 +171,7 @@ function closeCovers() {
   $("cvdlg").classList.add("hid");
   $("cvpv").innerHTML = $("cvpn").innerHTML = cvDs.innerHTML = "";
   bkPaint();
+  paintSumm();
   cvPrev?.focus({ preventScroll: true });
 }
 $("cvok").onclick = closeCovers;
@@ -194,6 +195,11 @@ $("cvpn").onclick = e => {
   }
 };
 $("bkcv").onclick = openCovers;
+/* from Settings the stamp book may not have been open yet: count the stamps first, so what is earned is right */
+$("cvrow").onclick = async () => {
+  await bookFacts();
+  openCovers();
+};
 /* the words' room follows the dialog's width */
 addEventListener("resize", () => {
   if (!$("cddlg").classList.contains("hid")) {

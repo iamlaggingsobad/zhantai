@@ -140,18 +140,18 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   landmarks.ts      landmark stamps: our own drawing for each lesson station
   card-art.ts       the cards themselves: parodies of real metro cards, drawn here (no real logos)
   card-pics.ts      the pictures for the card's back: mascots, animals, food and things, all drawn here
-  idcard.ts         your card on Home: it turns over, cards earned by studying, Edit card
+  idcard.ts         your card on Home: it turns over, cards earned by studying, Edit card (Home, or Settings › Your things)
   board.ts          Your lines on Trip: its rows open in place, one at a time
   led.ts            the LED boards' sideways slide: a lesson's sign on Next and Back, the month on Home's timetable
   home.ts           Home (your card, the word of the day, the timetable) and Trip (the books), the line page's header
   dialog.ts         in-app dialogs (instead of alert / confirm / prompt)
-  book-covers.ts    the stamp book's covers, after real Taiwanese stamp books, Change cover, the owner's name and signature
+  book-covers.ts    the stamp book's covers, after real Taiwanese stamp books, Change cover (also Settings › Your things), the owner's name and signature
   page-turn.ts      a book whose pages turn: the stamp book, ready for the book reader
   stamps.ts         stamps and the Stamps tab
   map-move.ts       how Trip's map moves by itself: to a line opened in Your lines, and back out
   line-page.ts      the line page: the line to hold and slide, the station's ticket, one main button for what's next, its
                     parts, the words board, All stations
-  line-ticket.ts    its ticket in ten designs after real ones (three free, seven earned), and Your ticket (Settings, ⋯) to pick one
+  line-ticket.ts    its ticket in ten designs after real ones (three free, seven earned), and Your ticket (Settings › Your things, ⋯) to pick one
   ticket-art.ts     five of the tickets, drawn here (no photos, no real logos)
   trip.ts           the Trip tab's map: the Taipei Metro (pan, zoom, a line's panel, with the ticket and next step of the
                     station picked), each free line's city map, and 全台 for all of Taiwan
@@ -167,7 +167,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   draw.ts           "Draw after the answer": the ungraded stroke pad (and its stroke order) under each answer
   navigation.ts     Android / browser back button
   settings.ts       settings toggles, deck actions
-  settings-sheet.ts the Settings sheet: first page (account card, then groups: Learning, Look and sound, Lessons and book pages, Help, Testing) and a page per row (Study plan, Cards and answers, Pinyin and tones, Sound and motion, Full access, Beginner's guide, Send feedback, About and updates, Sync and backup); side by side on a computer
+  settings-sheet.ts the Settings sheet: first page (account card, then groups: Learning, Look and sound, Your things, Lessons and book pages, Help, Testing) and a page per row (Study plan, Cards and answers, Pinyin and tones, Sound and motion, Full access, Beginner's guide, Send feedback, About and updates, Sync and backup); side by side on a computer
   save-file.ts      export / import save files
   deck-install.ts   installing the books: the list from decks/index.json, the files from the site
   cloud.ts          accounts (Sign in with Google, or a sync code with its QR link) and syncing progress with the server

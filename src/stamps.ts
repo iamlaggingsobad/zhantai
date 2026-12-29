@@ -486,14 +486,8 @@ const perView = () => bkWide.matches ? 18 : 6;
 
 interface BkTab { key: string; d?: Deck; li: number | null; items: Stamp[] }
 
-/* target: the line to open at (a book's name, "line:N" or "Milestones"); none: where the book was left */
-async function openBook(target?: string | null) {
-  // painted again where it is (new stamp art): the same page stays
-  const stay = !target || !$("book").classList.contains("hid") && target === bkSel;
-  bookFrom = $("dk").classList.contains("hid") ? "home" : "dk";
-  show_("book");
-  /* a tab of its own: the back arrow only when it was opened from a line's page */
-  $("bb").classList.toggle("hid", bookFrom !== "dk");
+/** the book's stamps, tab by tab; gives the covers they have earned */
+async function bookFacts() {
   const ds = await dbAll("decks");
   ds.forEach(d => deckLines.has(d.id) || deckLines.set(d.id, lineOf(d, ds)));
   const cat = await stampCatalog({ m: await logs(), ds });
@@ -517,6 +511,18 @@ async function openBook(target?: string | null) {
     return xs.length > 0 && xs.every(own);
   });
   coverCheck({ st: stations.filter(own).length, line: whole.length });
+  return { ds, cat, got, own, tabs, counted, any, stations };
+}
+
+/* target: the line to open at (a book's name, "line:N" or "Milestones"); none: where the book was left */
+async function openBook(target?: string | null) {
+  // painted again where it is (new stamp art): the same page stays
+  const stay = !target || !$("book").classList.contains("hid") && target === bkSel;
+  bookFrom = $("dk").classList.contains("hid") ? "home" : "dk";
+  show_("book");
+  /* a tab of its own: the back arrow only when it was opened from a line's page */
+  $("bb").classList.toggle("hid", bookFrom !== "dk");
+  const { ds, cat, got, own, tabs, counted, any, stations } = await bookFacts();
   const nSeal = stations.filter(o => own(o) && got["M:" + o.id.slice(2)]).length;
   $("bkn").innerHTML = "<b>" + stations.filter(own).length + "</b> of " + stations.length + " stamps" + (nSeal ? '<span> · ' + nSeal + ' with a <span lang="zh-TW">滿分</span> seal</span>' : "");
   $("bkx").classList.toggle("hid", any);

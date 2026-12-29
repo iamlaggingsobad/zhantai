@@ -78,7 +78,6 @@
 /* the one that is on: a see-through ring in the line's colour, breathing */
 .ba-b[data-on=true] span{box-shadow:0 0 0 max(3px,var(--d)*.16) color-mix(in srgb,var(--ln) 38%,transparent);animation:baOn 1.6s ease-in-out infinite alternate}
 @keyframes baOn{to{box-shadow:0 0 0 max(5px,var(--d)*.3) color-mix(in srgb,var(--ln) 22%,transparent)}}
-@media (prefers-reduced-motion:reduce){.ba-b[data-on=true] span{animation:none}}
 /* --ba-h: the bar's room, taken from a page that fits the screen's height */
 #bp.aud{--ba-h:149px}
 /* a phone: the name with the volume, the bar to drag, then the buttons with play in the middle of the screen */

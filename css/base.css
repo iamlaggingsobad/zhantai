@@ -167,7 +167,7 @@ input[type=text].ans.r-ok{animation:pop .3s ease-out}
 .done .fin-seal{animation:press .5s .62s cubic-bezier(.3,.6,.4,1) both}
 .done>:is(#dstats,#dnext,#dback,#dnew,#dmiss,.dock){animation:rise .4s var(--ease) both;animation-delay:.75s}
 .bktabs button{transition:background .2s,color .2s,border-color .2s}
-/* less motion: Settings › Reduce motion, or the device's own on Auto (html.rm, src/core.ts) */
+/* less motion: Settings › Reduce motion, or the device's own on Auto, never on Off (html.rm, src/core.ts) */
 .rm *,.rm *::before,.rm *::after{transition:none!important;animation:none!important}
 .rm .done .dstamp>svg,.rm .done .fin-seal{animation:fade .3s .15s both!important}
 html.calm *,html.calm *::before,html.calm *::after{animation:none!important;transition:none!important}

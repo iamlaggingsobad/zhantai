@@ -151,9 +151,13 @@ interface DomIds {
   "sum-py": HTMLElementTagNameMap["small"];
   "thseg": HTMLElementTagNameMap["div"];
   "sfx": HTMLElementTagNameMap["input"];
+  "sum-snd": HTMLElementTagNameMap["small"];
+  "idrow": HTMLElementTagNameMap["button"];
+  "sum-id": HTMLElementTagNameMap["small"];
+  "cvrow": HTMLElementTagNameMap["button"];
+  "sum-cv": HTMLElementTagNameMap["small"];
   "tkrow": HTMLElementTagNameMap["button"];
   "sum-tk": HTMLElementTagNameMap["small"];
-  "sum-snd": HTMLElementTagNameMap["small"];
   "bkgh": HTMLElementTagNameMap["h3"];
   "bkgr": HTMLElementTagNameMap["section"];
   "reqrow": HTMLElementTagNameMap["button"];

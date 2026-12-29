@@ -116,6 +116,8 @@ function paintSumm() {
   const ask = document.querySelector<HTMLInputElement>("#rkseg input:checked");
   $("sum-card").textContent = (ask ? ask.nextElementSibling!.textContent : "Set for each book") + ($("pk").checked ? " · pick the hanzi" : $("sx").checked ? " · example sentence shown" : " · no example sentence");
   $("sum-snd").textContent = "Volume " + $("sfxv").value + "% · word audio " + ($("ap").checked ? "on" : "off");
+  $("sum-id").innerHTML = escRuns(CARDS[cardNow()].zh + " " + CARDS[cardNow()].en);
+  $("sum-cv").innerHTML = escRuns(COVERS[coverNow()].zh + " " + COVERS[coverNow()].en);
   $("sum-tk").textContent = ticketName(ticketNow());
   const r = gdRead().length;
   $("sum-guide").textContent = r >= GD.length ? "All eight read" : r ? r + " of " + GD.length + " read" : "Eight short reads, about a minute each";
@@ -261,7 +263,7 @@ document.querySelectorAll<HTMLInputElement>('#thseg input').forEach(i => i.oncha
   }
 });
 /* Reduce motion: Auto follows the device's own setting; On drops the map's glide and animated zoom, and turns slides
-   and stamps into fades (html.rm) */
+   and stamps into fades (html.rm); Off keeps everything moving whatever the device says */
 document.querySelectorAll<HTMLInputElement>('#mtseg input').forEach(i => i.onchange = () => {
   if (i.value === "auto") {
     LS.del("motion");

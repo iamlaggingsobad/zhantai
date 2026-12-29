@@ -236,13 +236,13 @@ addEventListener("storage", e => {
   }
 });
 
-/* less motion: Settings › Reduce motion On (LS motion "less"), or on Auto the device's own Reduce Motion
-   (design/DESIGN-RULES.md D9). html.rm says the same to the CSS (set early by index.html's head script, kept here when
+/* less motion: Settings › Reduce motion On (LS motion "less"), or on Auto the device's own Reduce Motion; Off
+   ("full") moves even when the device asks for less (design/DESIGN-RULES.md D9). html.rm says the same to the CSS (set early by index.html's head script, kept here when
    either changes) */
 const rmMq = matchMedia("(prefers-reduced-motion:reduce)");
 function paintMotion() {
   const m = LS.get("motion", "");
-  document.documentElement.classList.toggle("rm", m === "less" || rmMq.matches);
+  document.documentElement.classList.toggle("rm", m === "less" || m !== "full" && rmMq.matches);
 }
 const lessMotion = () => document.documentElement.classList.contains("rm");
 rmMq.addEventListener("change", paintMotion);
