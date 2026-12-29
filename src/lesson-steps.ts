@@ -51,6 +51,9 @@ const lsw = {
   /** the line of the dialogue being read, and whether it repeats */
   ln: 0,
   rep: false,
+  /** milestones reached and not shown yet; and the end's stamp was pressed */
+  mile: [] as InkMile[],
+  pressed: false,
 };
 
 /* ---------- the parts, in the order they are met ---------- */
@@ -229,6 +232,7 @@ function lsOpen() {
   const g = lsSpot();
   const parts = ls.l!.parts;
   lsw.tried.clear();
+  lsw.mile = [];
   const was = Math.min(lsMap("lsAt")[g] ?? -1, parts.length - 1);
   ls.at = was < 0 ? lsOrder(parts)[0] : was;
   if (rideHere()) {
@@ -263,6 +267,11 @@ function lsHub(i: number) {
 }
 /** to step s of the open part, or past its end */
 function lsTo(s: number) {
+  const mile = lsw.mile.shift();
+  if (mile) {
+    lsMile(mile, s);
+    return;
+  }
   if (s < lsw.steps.length) {
     lsw.s = s;
     lsDraw();
@@ -271,6 +280,30 @@ function lsTo(s: number) {
   }
   lsPast();
 }
+/** a small milestone was reached: its stamp, before step s */
+function lsMile(k: InkMile, s: number) {
+  lsHush();
+  lsShut();
+  lsBare();
+  $("ls").dataset.v = "mile";
+  const box = lsEl("div", "ls-w ls-in-w ls-end", ...inkMile(k));
+  $("lsm").replaceChildren(box);
+  $("lsm").scrollTop = 0;
+  lsBtnMain("Go on", () => lsTo(s));
+  lsBtnQuiet("Stop for now", () => {
+    const p = ls.l!.parts[ls.at];
+    if (s < lsw.steps.length) {
+      lsw.s = s;
+      lsKeep();
+    } else if (p.type !== "sets") {
+      lsMark(p.id);
+    }
+    closeLesson();
+  });
+  $("lsm").focus({ preventScroll: true });
+}
+/** nothing of the lesson is left. On a ride its words count once each was started, wherever that was (ride.ts) */
+const lsAllDone = () => ls.l!.parts.every(lsPartDone) || (rideHere() && !!ride!.end && lsPartDone(ls.l!.parts[ls.at]));
 /** the open part is walked through */
 function lsPast() {
   const parts = ls.l!.parts;
@@ -279,18 +312,20 @@ function lsPast() {
   if (p.type !== "sets") {
     lsMark(p.id);
   }
-  if (rideHere()) {
+  const all = lsAllDone();
+  if (rideHere() && (!all || rideThen())) {
     lsLeave();
     void rideNext();
     return;
   }
   const o = lsOrder(parts);
-  if (parts.every(lsPartDone)) {
+  if (all) {
     if (lsw.opt) {
       lsHub(ls.at);
       return;
     }
     lsw.v = "end";
+    lsw.pressed = false;
     lsDraw();
     $("lsm").focus({ preventScroll: true });
     return;
@@ -358,15 +393,17 @@ function lsEnd(box: HTMLElement) {
   const t = lsTryGet();
   const words = l.parts.reduce((a, p) => a + (p.words?.length || 0), 0);
   const no = l.to ? l.en : `Lesson ${l.n}${ls.half ? ", part " + ls.half : ""}`;
+  const { big, book, all } = inkEnd(lsw.pressed);
+  lsw.pressed = true;
   box.classList.add("ls-end");
-  box.append(lsEl("h2", "", no + " is done"), lsEl("p", "ls-sub", l.en));
+  box.append(big, lsEl("h2", "", (book ? "Book " + l.book : no) + " is done"), lsEl("p", "ls-sub", book ? "Every lesson of it, to the last stop." : l.en));
   const fact = (n: string, what: string) => lsEl("div", "", lsEl("b", "", n), lsEl("small", "", what));
   const facts = lsEl("div", "ls-facts");
   if (words) {
     facts.append(fact(String(words), "words met"));
   }
   if (t.n) {
-    facts.append(fact(`${t.ok} / ${t.n}`, "right first time"));
+    facts.append(fact(`${t.ok} / ${t.n}`, all ? "all right first time" : "right first time"));
   }
   box.append(facts);
   const miss = Object.entries(t.miss).sort((a, b) => b[1] - a[1]).map(x => x[0]);
@@ -383,6 +420,13 @@ function lsEnd(box: HTMLElement) {
     if (quiz.length) {
       box.append(lsBtn("btn2 ls-q", "Practise them now", () => void lsQuiz(quiz)));
     }
+  }
+  if (rideHere()) {
+    lsBtnMain("Arrive", () => {
+      lsLeave();
+      void rideNext();
+    });
+    return;
   }
   const on = lsAfter();
   if (on) {
@@ -654,7 +698,8 @@ function lsOnward() {
     return "Next";
   }
   const then = rideThen();
-  return then ? "Next: " + then.en : "Arrive";
+  // the last one leads to the lesson's end first, when nothing of it is left
+  return then ? "Next: " + then.en : lsAllDone() ? "Next" : "Arrive";
 }
 
 /* ---------- a rule ---------- */
@@ -1088,6 +1133,7 @@ function lsTell(box: HTMLElement, st: LsStep, r: LsSaid) {
   lsw.told = true;
   lsHush();
   sfx(r.ok ? "right" : "wrong");
+  lsw.mile.push(...inkCount(r.ok));
   lsTried(id, r.ok, r.right && r.mine ? r.right.filter((_, i) => lsDiff(r.mine!, r.right!).b[i]) : r.right || []);
   if (r.ok && st.it) {
     lsMark(st.it.id);
@@ -1129,9 +1175,8 @@ function lsNote(r: LsSaid, again = false) {
   if (r.t || r.sub) {
     text.append(lsEl("p", "", ...zhRuns(r.t || r.sub!)));
   }
-  const mark = lsEl("span", "ls-mk " + (r.ok ? "ok" : "bad"));
-  mark.innerHTML = ic(r.ok ? "check" : "x");
-  mark.dataset.again = String(again);
+  const { mark, says } = inkAnswer(r.ok, again);
+  h.after(says);
   const row = lsEl("div", "ls-bh", mark, text);
   if (r.say) {
     const b = lsBtn("ls-rd", "", () => void lsSay(r.say!));

@@ -125,9 +125,44 @@
 .ls-bt{flex:1;min-width:0}
 #ls .ls-bt h3{font:700 var(--f5)/1.2 var(--sans)}
 #ls .ls-bt p{margin:2px 0 0;font-size:var(--f2);line-height:1.35}
-.ls-mk{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;color:var(--paper)}
-.ls-mk.ok{background:var(--logo)}
-.ls-mk.bad{background:var(--seal)}
+#ls .ls-bt .ls-says{color:var(--mut)}
+/* a stamp's ink: the drawing is a mask, its colour the ink (src/lesson-ink.ts) */
+.ik,.ik-big{--ik-c:var(--logo);position:relative;display:block;flex:none}
+.ik.bad{--ik-c:var(--seal)}
+.ik>i,.ik-big>i{position:absolute;inset:0;background:var(--ik-c);-webkit-mask:var(--ik) center/contain no-repeat;mask:var(--ik) center/contain no-repeat}
+/* the small block, seen from above: it lands, the ink stays, it goes. Right: a firm tap, and the ink springs once.
+   Wrong: set down softly and rolled once, never shaken */
+.ik.ok{margin:-22px 0 -4px;rotate:-6deg}
+.ik.bad{margin:-8px 0 -4px;rotate:4deg}
+.ik.ok>i{animation:ik-hit .34s .2s both}
+.ik.bad>i{animation:ik-in .12s .24s both}
+.ik-bk{--h:14px;--wood:#efd2a2;--side:#c69660;--edge:#f8e4bf;--cut:#6d4a28;--shade:rgba(40,28,16,.2);position:absolute;inset:-7% -5%;pointer-events:none;border-radius:6px;background:var(--wood);box-shadow:0 var(--h) 0 var(--side),9px calc(var(--h) - 5px) 0 var(--shade);translate:0 calc(var(--h)*-1);transform-origin:50% 100%}
+.ik-bk::before{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 -2px 0 var(--edge)}
+.ik-bk u{position:absolute;inset:6.5% 5%;background:var(--cut);-webkit-mask:var(--ik) center/contain no-repeat;mask:var(--ik) center/contain no-repeat}
+.ik.ok .ik-bk{animation:ik-tap .5s both}
+.ik.bad .ik-bk{animation:ik-roll .72s both}
+@keyframes ik-hit{0%{transform:scale(.94);opacity:0}5%{opacity:1}45%{transform:scale(1.07) rotate(-2deg);animation-timing-function:ease-in-out}100%{transform:none;opacity:1}}
+@keyframes ik-in{0%{opacity:0}100%{opacity:1}}
+@keyframes ik-tap{0%{transform:translate(34px,-46px) rotate(10deg) scale(1.18);opacity:0;animation-timing-function:cubic-bezier(.6,0,.9,.5)}12%{opacity:1}34%{transform:none}42%{transform:scale(.97)}52%{transform:none;opacity:1;animation-timing-function:cubic-bezier(.4,0,.8,.6)}100%{transform:translate(30px,-60px) rotate(9deg) scale(1.2);opacity:0}}
+@keyframes ik-roll{0%{transform:translate(24px,-34px) rotate(7deg) scale(1.12);opacity:0;animation-timing-function:ease-out}14%{opacity:1}34%{transform:none;animation-timing-function:ease-in-out}48%{transform:rotate(-3deg)}62%{transform:rotate(2.5deg)}70%{transform:none;opacity:1;animation-timing-function:ease-in}100%{transform:translate(20px,-40px) rotate(6deg) scale(1.12);opacity:0}}
+/* a milestone's: the page gives a little under the big wooden stamp, which covers the ink exactly while it presses */
+.ik-big{width:min(272px,72%);aspect-ratio:1;margin:28px auto var(--p3);rotate:-3deg;animation:ik-give .3s .38s}
+[data-v="end"] .ik-big{width:min(208px,56%)}
+.ik-big>i,.ik-tx{animation:ik-in .12s .5s both}
+.ik-tx svg{position:absolute;inset:0;width:100%;height:100%;fill:var(--ik-c);font-family:var(--tc);font-weight:700}
+.ik-tl{position:absolute;left:-22.5%;top:-43.5%;width:145%;aspect-ratio:1;pointer-events:none}
+.ik-tl>span,.ik-tl img{position:absolute;inset:0;display:block;width:100%;height:100%}
+.ik-tl>span{transform-origin:50% 64%;animation:ik-press 1.2s both}
+.ik-tl em{--cut:#2a2622;position:absolute;left:17.2%;top:32.7%;width:65.6%;height:58.9%;background:var(--cut);-webkit-mask:var(--ik) center/100% 100% no-repeat;mask:var(--ik) center/100% 100% no-repeat}
+.ik-tl>u{--shade:rgba(40,28,16,.2);position:absolute;left:12%;top:31%;width:80%;height:73%;border-radius:50%;background:var(--shade);animation:ik-shade 1.2s both}
+.ik-tl>u.square{border-radius:12%}
+@keyframes ik-press{0%{transform:translate(26%,-46%) rotate(9deg) scale(1.2);opacity:0}10%{opacity:1}26%{transform:translate(2%,-15%) rotate(1deg) scale(1.08);animation-timing-function:cubic-bezier(.6,0,.9,.5)}35%{transform:none}39%{transform:scale(.985)}47%{transform:rotate(-1.4deg) scale(.988)}55%{transform:rotate(1.1deg) scale(.988)}61%{transform:none;animation-timing-function:cubic-bezier(.4,0,.8,.6)}86%{opacity:1}100%{transform:translate(24%,-54%) rotate(8deg) scale(1.22);opacity:0}}
+@keyframes ik-shade{0%{transform:translate(34%,18%) scale(1.15);opacity:0}26%{transform:translate(8%,8%) scale(1.06);opacity:.35}35%,61%{transform:none;opacity:.9}100%{transform:translate(38%,22%) scale(1.2);opacity:0}}
+@keyframes ik-give{40%{transform:translateY(3px) scale(.995)}}
+.ik-big.still,.ik-big.still>*{animation:none}
+/* less motion: no wooden stamp, the ink is simply there */
+.rm :is(.ik-bk,.ik-tl){display:none}
+.rm :is(.ik,.ik-big:not(.still))>:is(i,.ik-tx){animation:ik-in .15s both!important}
 #ls .ls-why{margin-bottom:var(--p3)}
 /* the lesson is done */
 .ls-facts{display:flex;justify-content:center;gap:32px;margin:var(--p4) 0}

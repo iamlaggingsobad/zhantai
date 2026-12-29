@@ -24,7 +24,7 @@ const rsUntil = (t: number) => rsDay(addDays(t, RS_DAYS));
 const rsFresh = (t: number) => t > 0 && Date.now() - t < RS_DAYS * DAY;
 
 /* localStorage that is progress. Not here: stampsInit (stamps from before the stamp book were handed out once already) */
-const RS_KEYS = ["lsOk", "lsFin", "lsAt", "stAt", "stamps", "idStamp", "rideD", "toneConf", "mwMiss", "nwd", "nwx"];
+const RS_KEYS = ["lsOk", "lsFin", "lsAt", "lsSp", "lsTry", "lsMl", "stAt", "stamps", "idStamp", "rideD", "toneConf", "mwMiss", "nwd", "nwx"];
 const rsKeys = () => [...RS_KEYS, ...lsOwnKeys().filter(k => k.startsWith("lr_"))];
 /** a pick (cloud.ts) that is progress, not a choice */
 const rsPick = (k: string) => k.startsWith("at:") || k === "rideD" || k === "idStamp";

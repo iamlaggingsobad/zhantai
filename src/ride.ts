@@ -24,6 +24,8 @@ interface Ride {
   /** the lesson's English title, once its text is here */
   en: string;
   stops: RideStop[];
+  /** its lesson part is the last one left of the lesson */
+  end?: boolean;
   /** the stop being ridden */
   at: number;
   on: boolean;
@@ -151,7 +153,7 @@ async function planRide(due: { id: string; due: number }[], d: Deck, p: Prog, ca
   const v = x?.type === "vocab" ? x : parts[at + 1]?.type === "vocab" ? parts[at + 1] : undefined;
   const ws = v ? [...new Set(rideFresh(d, p, g, v.words))] : [];
   words(ws, Math.min(most, ws.length), v);
-  return { did: d.id, g, half, en: l.en, stops, at: 0, on: false };
+  return { did: d.id, g, half, en: l.en, stops, end: !!x && parts.every(y => y === x || done(y)), at: 0, on: false };
 }
 
 /** the stop after the one being ridden, on a ride from Home */

@@ -99,7 +99,8 @@ after(async () => {
 
 async function open(sub, allow = true, device = PHONE, opts = {}) {
   const o = await openApp(app, { cloud: { api: api.url, googleClientId: api.clientId }, device, ...opts });
-  await seed(o.page, { cards });
+  // some right answers already: no milestone comes between the steps of a test that isn't about them
+  await seed(o.page, { cards, local: { lsMl: JSON.stringify({ ok: 5, d: new Date().toLocaleDateString("sv"), n: 1 }) } });
   await o.page.evaluate((c) => onGoogle({ credential: c }), await api.googleToken(sub));
   if (allow) {
     api.exec("UPDATE users SET books_at = 1 WHERE email = ?", sub + "@example.com");
@@ -484,6 +485,70 @@ test("a question left half way through is there again; its missed words are list
   await context.close();
 });
 
+test("stamps: another one for each answer, one for a question mended, and each milestone once", async () => {
+  const { page, context, errors } = await open("inker");
+  const r = await page.evaluate(() => {
+    const many = (ok, back) => Array.from({ length: 40 }, () => inkAnswer(ok, back).mark.dataset.k);
+    const yes = many(true, false);
+    const no = many(false, false);
+    const day = (n) => {
+      const d = new Date();
+      d.setDate(d.getDate() - n);
+      return d.toLocaleDateString("sv");
+    };
+    const count = (was, ok = true) => {
+      LS.set("lsMl", JSON.stringify(was));
+      return inkCount(ok);
+    };
+    return {
+      twice: [yes, no].some((x) => x.some((k, i) => k === x[i - 1])),
+      kinds: [new Set(yes).size, new Set(no).size], shared: yes.some((k) => no.includes(k)),
+      back: [...new Set(many(true, true))], missed: many(false, true).includes("jin"),
+      first: count({}), hundred: count({ ok: 99, d: day(0), n: 1 }), wrong: count({ ok: 100, d: day(0), n: 1 }, false),
+      seven: count({ ok: 50, d: day(1), n: 6 }, false), broken: count({ ok: 50, d: day(2), n: 6 }), eight: count({ ok: 50, d: day(1), n: 7 }),
+    };
+  });
+  assert.deepEqual(r, { twice: false, kinds: [5, 4], shared: false, back: ["jin"], missed: false, first: ["start"], hundred: ["km"], wrong: [], seven: ["seven"], broken: [], eight: [] });
+  await go(page, 2, 1);
+  await page.evaluate(() => LS.set("lsMl", JSON.stringify({ ok: 99, d: today(), n: 1 })));
+  await page.locator("#lsm .ls-op").filter({ hasNotText: "不" }).click();
+  assert.equal(await page.locator("#lsbn .ik.ok").count(), 1);
+  assert.equal(await page.locator("#lsbn .ls-says").count(), 1, "what the stamp says, in words");
+  await page.click("#lsnx");
+  assert.match(await page.innerText("#lsm"), /100 right answers/);
+  assert.equal(await page.getAttribute("#lsm .ik-big", "aria-label"), "Stamp: 100 right answers");
+  await page.click("#lsnx");
+  assert.equal(await page.getAttribute("#lsm .ls-w", "data-id"), "w.3", "and on");
+  // the end of a lesson: its own, all right first time, the whole book
+  const end = (set) => page.evaluate((f) => {
+    LS.set("lsTry", "{}");
+    LS.set("lsFin", "{}");
+    if (f === "ten") {
+      LS.set("lsTry", JSON.stringify({ B1L01: { n: 12, ok: 12, miss: {} } }));
+    }
+    if (f === "book") {
+      LS.set("lsFin", JSON.stringify(Object.fromEntries(lineStops(0).filter((s) => s.lesson).map((s) => ["B1L" + pad2(s.lesson) + (s.plan.half || ""), 1]))));
+    }
+    lsw.v = "end";
+    lsw.pressed = false;
+    lsDraw();
+    const one = $("lsm").querySelector(".ik-big");
+    const out = [one.dataset.k, one.getAttribute("aria-label"), !!one.querySelector(".ik-tl")];
+    lsDraw();
+    return [...out, !!$("lsm").querySelector(".ik-tl")];
+  }, set);
+  assert.deepEqual(await end(""), ["lesson", "Stamp: Lesson 1 finished", true, false], "pressed once, then only its ink");
+  assert.deepEqual((await end("ten")).slice(0, 2), ["ten", "Stamp: All right first time"]);
+  assert.deepEqual((await end("book")).slice(0, 2), ["lesson", "Stamp: Book 1 finished"]);
+  assert.deepEqual(errors, []);
+  await context.close();
+  const calm = await open("inker2", true, PHONE, { reducedMotion: "reduce" });
+  await go(calm.page, 2, 1);
+  await calm.page.locator("#lsm .ls-op").first().click();
+  assert.equal(await calm.page.isVisible("#lsbn .ik-bk"), false, "less motion: only the ink");
+  await calm.context.close();
+});
+
 test("answers: 一 and 不 as said or as in the dictionary, 妳 as 你; True and False keep their places", async () => {
   const { page, context, errors } = await open("tones");
   const r = await page.evaluate(() => {
@@ -513,7 +578,8 @@ test("answers: 一 and 不 as said or as in the dictionary, 妳 as 你; True and
   });
   assert.deepEqual(r.blank, ["ok", "ok", "bad", "bad", "ok", "bad"], "a blank with the words beside it, 請問 in front, but not in a dictation");
   assert.deepEqual(r.also.map((t) => /Right too\. The book has/.test(t) ? "also" : t.startsWith("Right") ? "ok" : "bad"), ["ok", "also", "bad"], "another choice that is right too");
-  assert.match(r.re[0], /^Right 對了$/);
+  assert.match(r.re[0], /^Right 對了/);
+  assert.doesNotMatch(r.re[0], /Compare/);
   assert.match(r.re[1], /Right pattern\. Compare: /, "only the pattern was checked: the book's answer to compare");
   assert.deepEqual(r.yi, ["yí", "yì", "yí", "yī", "yī"]);
   assert.deepEqual(r.grade.slice(0, 5), ["ok", "ok", "ok", "ok", "ok"]);

@@ -26,6 +26,7 @@ export const SRC = {
   "book-pages": ["book-pages", "lesson", "book-audio"],
   "book-audio": ["book-audio"],
   "lesson": ["lesson", "stop", "book-audio"],
+  "lesson-ink": ["lesson", "stop"],
   "lesson-steps": ["lesson", "stop", "ride"],
   "stop": ["stop"],
   "reset": ["reset"],

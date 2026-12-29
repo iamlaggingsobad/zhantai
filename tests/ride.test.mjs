@@ -34,7 +34,7 @@ after(async () => {
 /** Home with lesson 1 open to this account. h: the hanzi records, by card */
 async function open(h = {}, local = {}) {
   const o = await openApp(app);
-  await seed(o.page, { cards, prog: { m: { h } }, local: { si: "0", aa: "0", "mode@d1": "h", ...local } });
+  await seed(o.page, { cards, prog: { m: { h } }, local: { si: "0", aa: "0", "mode@d1": "h", lsMl: JSON.stringify({ ok: 5, d: new Date().toLocaleDateString("sv"), n: 1 }), ...local } });
   await o.page.evaluate((l) => {
     window.bpVols = () => ({ b1m: { rev: "a", pages: 1, sections: [{ n: 1, from: 1, to: 1 }] } });
     window.lsPage = async () => new Blob([JSON.stringify(l)]);
@@ -108,6 +108,9 @@ test("words already known count: the ride skips their stop; the last part done s
   await page.click("#allbtn");
   await page.waitForSelector("#lsm h2");
   await page.locator("#lsm .ls-op").filter({ hasNotText: "不" }).click();
+  // nothing of the lesson is left: its stamp first
+  await page.click("#lsnx");
+  assert.match(await page.innerText("#lsm"), /Lesson 1 is done/);
   assert.equal(await page.innerText("#lsnx"), "Arrive");
   await page.click("#lsnx");
   await page.waitForFunction(() => cur_() === "home" && !ride?.on);

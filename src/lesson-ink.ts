@@ -1,0 +1,136 @@
+/* ---------- Stamps in a lesson: a teacher's for an answer, a station's for a milestone ----------
+   The ink is a mask (icons/ink), coloured by a token, so one drawing serves light and dark. Every one was drawn anew after a
+   photo of a real stamp or place, listed in plan/design/LESSON-STAMP-SOURCES.md. Three wooden stamps press them: a small
+   block for answers, the round knob for small milestones, the old turned grip for big ones. */
+
+/** a mark: its file, what it says, pinyin, English, and how wide (px) and tall it stands */
+type InkMark = [file: string, zh: string, py: string, en: string, w: number, h: number];
+const INK_OK: InkMark[] = [
+  ["bang", "棒", "bàng", "great", 68, 68], ["zan", "讚", "zàn", "nice one", 70, 70], ["you", "優", "yōu", "excellent", 68, 68],
+  ["apple", "棒", "bàng", "great", 66, 66], ["hen", "很棒", "hěn bàng", "really great", 74, 74],
+];
+const INK_NO: InkMark[] = [
+  ["ding", "訂正", "dìngzhèng", "correct it", 88, 68], ["qing", "請訂正", "qǐng dìngzhèng", "please correct it", 108, 42],
+  ["zai", "再加油", "zài jiāyóu", "keep going", 108, 38], ["duo", "多練習", "duō liànxí", "practise more", 108, 38],
+];
+/** a question missed before, right this time */
+const INK_BACK: InkMark = ["jin", "有進步", "yǒu jìnbù", "you improved", 74, 74];
+let inkWas = "";
+/** any of them, never the same one twice in a row */
+function inkPick(all: InkMark[]): InkMark {
+  const left = all.filter(m => m[0] !== inkWas);
+  const m = left[Math.floor(Math.random() * left.length)];
+  inkWas = m[0];
+  return m;
+}
+const inkUrl = (f: string) => `url("${new URL("icons/ink/" + f, document.baseURI).href}")`;
+
+/** the stamp of an answer, pressed by the small block, and what it says in words */
+function inkAnswer(ok: boolean, back: boolean): { mark: HTMLElement; says: HTMLElement } {
+  const [f, zh, py, en, w, h] = ok && back ? INK_BACK : inkPick(ok ? INK_OK : INK_NO);
+  const mark = lsEl("span", "ik " + (ok ? "ok" : "bad"), lsEl("i", ""), lsEl("b", "ik-bk", lsEl("u", "")));
+  mark.setAttribute("aria-hidden", "true");
+  mark.dataset.k = f;
+  mark.style.setProperty("--ik", inkUrl(f + ".webp"));
+  mark.style.width = w + "px";
+  mark.style.aspectRatio = w + "/" + h;
+  return { mark, says: lsEl("p", "ls-says", lsZhText(zh, "b"), ` ${py}, ${en}`) };
+}
+
+/* ---------- milestones ---------- */
+type InkMile = "start" | "seven" | "km" | "lesson" | "ten";
+/** the words cut into a big stamp that change: along the ring's top and foot, or one line at y (of 1000) */
+interface InkWords { top?: string; foot?: string; y?: number; size?: number }
+let inkSeq = 0;
+/** letters round the ring, each turned to stand on it. r: how far out their feet are; foot: along the bottom, heads inward */
+function inkRing(t: string, px: number, r: number, foot = false): string {
+  const wide = (c: string) => LS_HAN.test(c) || c === "（" || c === "）" ? 1.14 : /[.·]/.test(c) ? .42 : .7;
+  const cs = [...t];
+  const turn = px / r * 180 / Math.PI;
+  let at = -cs.reduce((a, c) => a + wide(c), 0) / 2;
+  return cs.map(c => {
+    const a = (at + wide(c) / 2) * turn;
+    at += wide(c);
+    return `<text x="500" y="${foot ? 500 + r : 500 - r}" font-size="${px}" transform="rotate(${(foot ? -a : a).toFixed(2)} 500 500)">${escH(c)}</text>`;
+  }).join("");
+}
+function inkText({ top = "", foot = "", y, size = 50 }: InkWords): string {
+  const id = "ik" + ++inkSeq;
+  // a long title gets smaller letters, so it never runs into the foot
+  const px = Math.min(72, 1080 / Math.max(1, [...top].length));
+  const words = y ? `<text x="500" y="${y}" font-size="${size}" letter-spacing="4">${escH(foot)}</text>` : inkRing(top, px, 431 - px * .36) + inkRing(foot, 44, 446, true);
+  return `<svg viewBox="0 0 1000 1000" lang="zh-TW"><defs>${grainMask(id, top + foot, 1000, true)}</defs><g mask="url(#${id})" text-anchor="middle">${words}</g></svg>`;
+}
+/** a big stamp, pressed by its wooden one: the grip for a lesson, all right and a book, the knob for the rest. still: already
+    pressed, only its ink */
+function inkBig(k: InkMile, ink: string, name: string, words: InkWords, still = false): HTMLElement {
+  const box = lsEl("div", "ik-big" + (still ? " still" : ""));
+  box.dataset.k = k;
+  box.setAttribute("role", "img");
+  box.setAttribute("aria-label", "Stamp: " + name);
+  box.style.setProperty("--ik", inkUrl(k + ".webp"));
+  box.style.setProperty("--ik-c", ink);
+  const shape = k === "seven" ? "square" : "round";
+  const hand = k === "lesson" || k === "ten" ? "grip" : "knob";
+  const img = (f: string) => Object.assign(document.createElement("img"), { src: `icons/ink/${f}-${shape}.svg`, alt: "" });
+  const text = lsEl("span", "ik-tx");
+  text.innerHTML = words.top || words.foot ? inkText(words) : "";
+  box.append(lsEl("i", ""), text);
+  if (!still) {
+    box.append(lsEl("span", "ik-tl", lsEl("u", shape), lsEl("span", "", img("base"), lsEl("em", ""), img(hand))));
+    sfx("newst", lessMotion() ? 0 : .4);
+  }
+  return box;
+}
+const inkDay = () => today().replace(/-/g, ".");
+
+/** what the answers on this device add up to: right ones, the day of the last one, and how many days in a row */
+interface InkSum { ok: number; d: string; n: number }
+/** counts an answer; gives the small milestones it reached */
+function inkCount(ok: boolean): InkMile[] {
+  const was = lsMap("lsMl") as unknown as Partial<InkSum>;
+  const s: InkSum = { ok: (was.ok || 0) + +ok, d: today(), n: was.n || 0 };
+  const out: InkMile[] = [];
+  if (was.d !== s.d) {
+    const y = new Date();
+    y.setDate(y.getDate() - 1);
+    s.n = was.d === y.toLocaleDateString("sv") ? s.n + 1 : 1;
+    if (s.n === 7) {
+      out.push("seven");
+    }
+  }
+  if (ok && s.ok === 1) {
+    out.push("start");
+  }
+  if (ok && s.ok % 100 === 0) {
+    out.push("km");
+  }
+  LS.set("lsMl", JSON.stringify(s));
+  return out;
+}
+/** a small milestone, between two questions */
+function inkMile(k: InkMile): HTMLElement[] {
+  const n = (lsMap("lsMl") as unknown as InkSum).ok;
+  const [ink, h, p, words]: [string, string, string, InkWords] = k === "seven" ? ["var(--l3-tx)", "Seven days in a row", "Some of a lesson every day this week.", { foot: inkDay(), y: 906 }]
+    : k === "km" ? ["var(--l2-tx)", n.toLocaleString("en") + " right answers", "Your place is kept, so you can stop here any time.", {}]
+      : ["var(--ink)", "Your first right answer", "The line starts here.", { foot: inkDay(), y: 917, size: 40 }];
+  return [inkBig(k, ink, h, words), lsEl("h2", "", h), lsEl("p", "ls-sub", p)];
+}
+/** the stamp at the end of a lesson: the whole book's when it was the last one left, all right first time, or the lesson's own */
+function inkEnd(still: boolean): { big: HTMLElement; book: boolean; all: boolean } {
+  const l = ls.l!;
+  const t = lsTryGet();
+  const fin = lsMap("lsFin");
+  const mine = lsSpot();
+  const li = l.book - 1;
+  const book = lineStops(li).filter(s => s.lesson).every(s => {
+    const g = `B${l.book}L${pad2(s.lesson!)}${s.plan?.half || ""}`;
+    return g === mine || !!fin[g];
+  });
+  const all = t.n > 9 && t.ok === t.n;
+  const no = l.to ? "" : `第${zhNum(l.n)}課${ls.half ? "（" + zhNum(ls.half) + "）" : ""}·`;
+  const big = book ? inkBig("lesson", "var(--seal)", `Book ${l.book} finished`, { top: `第${zhNum(l.book)}冊全部完成`, foot: inkDay() }, still)
+    : all ? inkBig("ten", "var(--seal)", "All right first time", { foot: inkDay(), y: 875, size: 52 }, still)
+      : inkBig("lesson", "var(--ln-tx)", `Lesson ${l.n} finished`, { top: l.zh || ls.zh, foot: no + inkDay() }, still);
+  return { big, book, all };
+}
