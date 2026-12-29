@@ -15,12 +15,12 @@ database_name = "learntw"
 database_id = "88d5dd59-7ad4-4605-b379-666280450fec"
 migrations_dir = "migrations"
 
-# Help messages: the same database as in wrangler.toml, with the same id (take the #s off in both)
-# [[d1_databases]]
-# binding = "HELP"
-# database_name = "zhantai-help"
-# database_id = ""
-# migrations_dir = "migrations-help"
+# Help messages: the same database as in wrangler.toml, with the same id
+[[d1_databases]]
+binding = "HELP"
+database_name = "zhantai-help"
+database_id = "00bf6e54-69f1-433d-bf24-cf650cf253e0"
+migrations_dir = "migrations-help"
 
 [[ratelimits]]
 name = "ADMIN_LIMIT"
