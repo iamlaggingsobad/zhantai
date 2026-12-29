@@ -43,6 +43,17 @@ export async function rateLimit(limiter: RateLimit | undefined, key: string): Pr
 /** The caller's IP address, as Cloudflare saw it. */
 export const clientIp = (req: Request): string => req.headers.get("CF-Connecting-IP") ?? "unknown";
 
+/** The address limits count by: an IPv6 address by its first half (/64), because one home or phone has a whole /64 of them
+    and could take a new one for every request. */
+export function ipNet(ip: string): string {
+  if (!ip.includes(":") || ip.includes(".")) return ip;
+  const [a, b] = ip.split("::");
+  const left = a ? a.split(":") : [];
+  const right = b ? b.split(":") : [];
+  const all = b === undefined ? left : [...left, ...Array<string>(Math.max(0, 8 - left.length - right.length)).fill("0"), ...right];
+  return all.slice(0, 4).map((x) => (parseInt(x, 16) || 0).toString(16)).join(":") + "::/64";
+}
+
 export const json = (data: unknown, status = 200): Response =>
   new Response(JSON.stringify(data), {
     status,

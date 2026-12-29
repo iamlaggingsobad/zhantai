@@ -29,8 +29,8 @@ account name or email you remember, how to reach you, what you need and your mes
 pictures, made smaller on your device first, the app version and browser name, and, unless you switch them off, the same
 app details as feedback. Never send a password, a sign-in code or a sync code: the app's maker never asks for one, and a
 message that holds a sync code isn't accepted. Sending it doesn't change or unlock an account.
-Only the app's maker can read it, in the admin panel. Pictures are deleted 7 days after your message is dealt with, and 30 days
-after you sent them at the latest; the whole message after 90 days. The database's provider (Cloudflare) can undo a deletion for up to
+Only the app's maker can read it, in the admin panel. Pictures are deleted within 7 days of your message being dealt with, and within
+30 days of you sending them at the latest; the whole message within 90 days. The database's provider (Cloudflare) can undo a deletion for up to
 7 more days; no other copy is made. To limit spam, the server counts messages per internet address for one day (the address stored
 hashed, deleted the next day).
 

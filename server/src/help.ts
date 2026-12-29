@@ -7,7 +7,7 @@
 
    No sign-in, so it is careful, like POST /feedback:
    - only from the app's own site or a phone preview of it, HELP_LIMIT requests a minute per IP address, and
-     HELP_PER_IP messages a day from one address, HELP_PER_DAY from everyone (429, "today" in the reason);
+     HELP_PER_IP messages a day from one address (ipNet), HELP_PER_DAY from everyone (429, "today" in the reason);
    - pictures: HELP_PICS a message, each a JPEG of at most IMAGE_CHARS, one per request (the free plan gives a request
      10 ms of CPU), HELP_PICS_ALL in all. When that is full, messages still come in without pictures: an older one is
      never pushed out, so nobody can flood away someone's proof;
@@ -19,13 +19,13 @@ import { sha256hex } from "./auth";
 import { codeState } from "./code";
 import { buildOf, scrub } from "./errors";
 import { IMAGE_CHARS } from "./feedback";
-import { DAY_MS, Env, HttpError, clientIp, int, json, originChannel, readJson, str, wipOrigin } from "./http";
+import { DAY_MS, Env, HttpError, clientIp, int, ipNet, json, originChannel, readJson, str, wipOrigin } from "./http";
 
 export const HELP_PICS = 3;
 export const HELP_PICS_ALL = 200;
 export const HELP_PER_IP = 3;
 export const HELP_PER_DAY = 20;
-/** days until the daily cron deletes: a picture after its message is done, a picture at the latest, the whole message */
+/** days until it is gone at the latest, deleted by the daily cron: a picture after its message is done, a picture at the latest, the whole message */
 export const HELP_DONE_DAYS = 7;
 export const HELP_PIC_DAYS = 30;
 export const HELP_DAYS = 90;
@@ -89,7 +89,7 @@ export async function sendHelp(req: Request, env: Env): Promise<Response> {
 
   const now = Date.now();
   const day = new Date(now).toISOString().slice(0, 10);
-  const ipHash = await sha256hex("zhantai-help:" + day + ":" + clientIp(req));
+  const ipHash = await sha256hex("zhantai-help:" + day + ":" + ipNet(clientIp(req)));
   const mine = await db.prepare("SELECT n FROM help_senders WHERE day = ? AND ip_hash = ?").bind(day, ipHash).first<{ n: number }>();
   if ((mine?.n ?? 0) >= HELP_PER_IP) throw new HttpError(429, "Three messages have come from your internet connection today. Try again tomorrow.");
   /* one statement claims the place, so requests sent at the same moment can't all get past the counts */
@@ -131,13 +131,15 @@ export async function sendHelpPic(req: Request, env: Env): Promise<Response> {
   return json({ ok: true } satisfies OkResult);
 }
 
-/** The daily cron (admin/index.ts): what is due is deleted; the dates the panel shows come from the same numbers. */
+/** The daily cron (admin/index.ts): what is due is deleted; the dates the panel shows come from the same numbers.
+    It looks a day ahead: what comes due before the next run goes now, so nothing stays longer than promised. */
 export async function helpDaily(db: D1Database, now = Date.now()): Promise<void> {
+  const next = now + DAY_MS;
   await db.batch([
-    db.prepare("DELETE FROM help WHERE created < ?").bind(now - HELP_DAYS * DAY_MS),
+    db.prepare("DELETE FROM help WHERE created < ?").bind(next - HELP_DAYS * DAY_MS),
     db
       .prepare("DELETE FROM help_pics WHERE help_id NOT IN (SELECT id FROM help WHERE created >= ?1 AND (done_at IS NULL OR done_at >= ?2))")
-      .bind(now - HELP_PIC_DAYS * DAY_MS, now - HELP_DONE_DAYS * DAY_MS),
+      .bind(next - HELP_PIC_DAYS * DAY_MS, next - HELP_DONE_DAYS * DAY_MS),
     db.prepare("DELETE FROM help_senders WHERE day < ?").bind(new Date(now).toISOString().slice(0, 10)),
   ]);
 }

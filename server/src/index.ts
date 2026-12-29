@@ -35,7 +35,7 @@ import { changeCode, linkGoogle, newCodeAccount, removeCode, signInWithCode } fr
 import { reportErrors } from "./errors";
 import { sendFeedback } from "./feedback";
 import { helpRoom, sendHelp, sendHelpPic } from "./help";
-import { Env, HttpError, clientIp, corsHeaders, json, rateLimit, withHeaders } from "./http";
+import { Env, HttpError, clientIp, corsHeaders, ipNet, json, rateLimit, withHeaders } from "./http";
 import { pullReviews } from "./reviews";
 import { pull, push } from "./sync";
 import { weather } from "./weather";
@@ -131,10 +131,10 @@ async function route(req: Request, env: Env): Promise<Response> {
       await rateLimit(env.IP_LIMIT, `ip:${clientIp(req)}`);
       return helpRoom(req, env);
     case "POST /help":
-      await rateLimit(env.HELP_LIMIT, `ip:${clientIp(req)}`);
+      await rateLimit(env.HELP_LIMIT, `ip:${ipNet(clientIp(req))}`);
       return sendHelp(req, env);
     case "POST /help/pic":
-      await rateLimit(env.HELP_LIMIT, `ip:${clientIp(req)}`);
+      await rateLimit(env.HELP_LIMIT, `ip:${ipNet(clientIp(req))}`);
       return sendHelpPic(req, env);
     default:
       throw new HttpError(404, "not found");

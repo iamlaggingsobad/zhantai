@@ -408,34 +408,38 @@ export async function setFlags(req: Request, env: Env, admin: string): Promise<R
 
 /** Wipes accounts deleted over DELETE_GRACE_DAYS ago, drops old failure counts, and help messages and pictures that are due. */
 export async function daily(env: Env, now = Date.now()): Promise<number> {
-  const due = await env.DB.prepare("SELECT id FROM users WHERE deleted_at IS NOT NULL AND deleted_at < ? LIMIT 50").bind(now - DELETE_GRACE_DAYS * DAY_MS).all<{ id: string }>();
-  const ids = (due.results ?? []).map((r) => r.id);
-  for (const id of ids) {
-    await env.DB.batch([
-      ...TABLES.map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(id)),
-      env.DB.prepare("UPDATE book_invites SET used_by = 'deleted' WHERE used_by = ?").bind(id),
-      env.DB.prepare("DELETE FROM users WHERE id = ? AND deleted_at IS NOT NULL").bind(id),
-      log(env, "cron", "wipe", id),
-    ]);
-    /* apart, so a database without the access_requests migration still wipes the rest */
-    try {
-      await env.DB.prepare("DELETE FROM access_requests WHERE user_id = ?").bind(id).run();
-    } catch (e) {
-      if (!noTable(e)) throw e;
+  try {
+    const due = await env.DB.prepare("SELECT id FROM users WHERE deleted_at IS NOT NULL AND deleted_at < ? LIMIT 50").bind(now - DELETE_GRACE_DAYS * DAY_MS).all<{ id: string }>();
+    const ids = (due.results ?? []).map((r) => r.id);
+    for (const id of ids) {
+      await env.DB.batch([
+        ...TABLES.map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(id)),
+        env.DB.prepare("UPDATE book_invites SET used_by = 'deleted' WHERE used_by = ?").bind(id),
+        env.DB.prepare("DELETE FROM users WHERE id = ? AND deleted_at IS NOT NULL").bind(id),
+        log(env, "cron", "wipe", id),
+      ]);
+      /* apart, so a database without the access_requests migration still wipes the rest */
+      try {
+        await env.DB.prepare("DELETE FROM access_requests WHERE user_id = ?").bind(id).run();
+      } catch (e) {
+        if (!noTable(e)) throw e;
+      }
     }
+    await env.DB.prepare("DELETE FROM api_fails WHERE day < ?").bind(dayStr(now - 30 * DAY_MS)).run();
+    return ids.length;
+  } finally {
+    /* whatever goes wrong above, pictures are still deleted on time */
+    if (env.HELP) await helpDaily(env.HELP, now);
   }
-  await env.DB.prepare("DELETE FROM api_fails WHERE day < ?").bind(dayStr(now - 30 * DAY_MS)).run();
-  if (env.HELP) await helpDaily(env.HELP, now);
-  return ids.length;
 }
 
-/** GET /api/feedback?open=1: the newest 100 messages from Settings › Send feedback (server/src/feedback.ts), without
+/** GET /api/feedback?open=1: the newest 100 messages, open ones first, from Settings › Send feedback (server/src/feedback.ts), without
     their screenshots (one each, from /api/feedback/:id/image). open=1: only those not marked handled. */
 export async function feedback(url: URL, env: Env): Promise<Response> {
   const open = url.searchParams.get("open") === "1";
   const r = await env.DB.prepare(
     `SELECT id, created, kind, message, version, build, channel, browser, details, image IS NOT NULL AS has_image, done
-       FROM feedback ${open ? "WHERE done = 0" : ""} ORDER BY id DESC LIMIT 100`,
+       FROM feedback ${open ? "WHERE done = 0" : ""} ORDER BY done, id DESC LIMIT 100`,
   ).all();
   const n = await env.DB.prepare("SELECT count(*) AS total, coalesce(sum(done = 0), 0) AS open FROM feedback").first<{ total: number; open: number }>();
   return json({ feedback: r.results ?? [], total: n?.total ?? 0, open: n?.open ?? 0 });

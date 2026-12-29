@@ -12,6 +12,7 @@ import { daily } from "../src/admin/api.ts";
 import { b64urlEncode } from "../src/auth.ts";
 import { newCode, fmtCode } from "../src/code.ts";
 import { HELP_DAYS, HELP_DONE_DAYS, HELP_PER_DAY, HELP_PER_IP, HELP_PICS_ALL, HELP_PIC_DAYS, holdsCode } from "../src/help.ts";
+import { ipNet } from "../src/http.ts";
 import { D1Shim } from "./d1-shim.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -130,6 +131,13 @@ test("help: a retry is stored once and not counted; the day's limits, by address
   assert.equal(rows("help_senders").length, 1, "yesterday's addresses are gone");
 });
 
+test("help: one home's IPv6 addresses count as one", async () => {
+  for (let i = 0; i < HELP_PER_IP; i++) assert.equal((await call("POST", "/help", mk(), "2001:db8:1:2:" + i + "::9")).status, 200);
+  assert.equal((await call("POST", "/help", mk(), "2001:db8:1:2:aaaa:bbbb:cccc:dddd")).status, 429);
+  assert.equal((await call("POST", "/help", mk(), "2001:db8:1:3::9")).status, 200, "the neighbour's");
+  assert.deepEqual(["7.7.7.7", "::1", "2001:DB8::1", "2001:db8:0:0:1::", "::ffff:1.2.3.4"].map(ipNet), ["7.7.7.7", "0:0:0:0::/64", "2001:db8:0:0::/64", "2001:db8:0:0::/64", "::ffff:1.2.3.4"]);
+});
+
 test("help: when pictures are full, messages still come in and no older picture goes", async () => {
   const ins = env.HELP.db.prepare("INSERT INTO help_pics (help_id, n, image) VALUES (?, 0, 'old')");
   for (let i = 1; i <= HELP_PICS_ALL; i++) ins.run(i + 1000);
@@ -173,6 +181,27 @@ test("help: the daily cron deletes pictures and messages when they are due", asy
   await daily(env, now);
   assert.deepEqual(rows("help").map((x) => x.id), [1, 2, 3, 4]);
   assert.deepEqual(rows("help_pics").map((x) => x.help_id), [1, 4]);
+  /* due before tomorrow's run: gone today, so nobody's picture stays a 31st day */
+  add(6, HELP_PIC_DAYS - 0.5, null);
+  add(7, HELP_DAYS - 0.5, null);
+  await daily(env, now);
+  assert.deepEqual(rows("help").map((x) => x.id), [1, 2, 3, 4, 6]);
+  assert.deepEqual(rows("help_pics").map((x) => x.help_id), [1, 4]);
+});
+
+test("help: pictures are deleted on time even when wiping accounts fails", async () => {
+  await call("POST", "/help", mk());
+  env.HELP.db.exec("INSERT INTO help_pics (help_id, n, image) VALUES (1, 0, 'x')");
+  env.DB.db.exec("DROP TABLE api_fails");
+  await assert.rejects(daily(env, Date.now() + HELP_PIC_DAYS * DAY));
+  assert.equal(rows("help_pics").length, 0);
+});
+
+test("feedback: an open message is still listed after a hundred newer ones are done", async () => {
+  const ins = env.DB.db.prepare("INSERT INTO feedback (qid, created, kind, message, version, channel, browser, details, done) VALUES (?, 1, 'bug', ?, 'v1.0.0', 'live', '', '', ?)");
+  for (let i = 0; i <= 120; i++) ins.run("q" + i, "m" + i, i ? 1 : 0);
+  const l = (await adm("GET", "/api/feedback")).body;
+  assert.deepEqual([l.open, l.feedback[0].message, l.feedback.length], [1, "m0", 100]);
 });
 
 test("help: without its database the app gets a clear no, and the admin panel and cron carry on", async () => {

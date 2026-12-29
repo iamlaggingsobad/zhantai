@@ -138,7 +138,7 @@ ol{padding-left:20px}li{margin:4px 0}
 .pics img{width:112px;height:112px;object-fit:cover;object-position:top}
 .hint{display:flex;gap:10px;margin:0 0 12px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--adm) var(--band),var(--card));font-size:14px}
 .hint b{display:block}
-.hp .acts{display:flex;flex-wrap:wrap;gap:8px;margin:0}.hp .acts .act{margin:0}
+.hp details{margin:0 0 12px}.hp .acts{display:flex;flex-wrap:wrap;gap:8px;margin:0}.hp .acts .act{margin:0}
 /* a picture over the page: Esc or Close goes back */
 .look{width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:16px;border:0;background:rgba(12,12,10,.88)}
 .look[open]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
@@ -418,7 +418,7 @@ function helpCard(x, doneDays) {
       h("div", {}, h("dt", {}, "Reach them at"), h("dd", {}, x.reach), h("button", { cls: "act", "aria-label": "Copy how to reach them", onclick: () => navigator.clipboard.writeText(x.reach).then(() => toast("Copied"), () => toast("Couldn’t copy")) }, "Copy"))),
     h("p", { cls: "fb-m" }, x.message),
     x.pics.length ? h("div", { cls: "pics" }, x.pics.map((n, i) => h("button", { "aria-label": "Open picture " + (i + 1), onclick: () => lookAt(x.pics.map(src), i) }, h("img", { src: src(n), alt: "", loading: "lazy" })))) : null,
-    x.pics.length ? h("p", { cls: "keep mut" }, "Pictures delete themselves on " + day(x.picsGo) + (x.done_at ? "." : ", or " + doneDays + " days after you mark this done.")) : null,
+    x.pics.length ? h("p", { cls: "keep mut" }, "Pictures delete themselves by " + day(x.picsGo) + (x.done_at ? "." : ", or within " + doneDays + " days of marking this done.")) : null,
     x.details ? h("details", {}, h("summary", {}, "App details"), h("pre", {}, x.details)) : null,
     h("p", { cls: "acts" },
       x.done_at ? h("button", { cls: "act", disabled: !ME.actions, onclick: () => go("reopen", "Open again") }, "Reopen") : h("button", { cls: "act main", disabled: !ME.actions, onclick: () => go("done", "Marked done") }, "Mark done"),

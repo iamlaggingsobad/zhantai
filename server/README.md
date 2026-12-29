@@ -140,13 +140,13 @@ from the sign-in and sync code pages. No sign-in, same origins as feedback. `src
 - Stored in a D1 database of its own, `zhantai-help` (binding `HELP`, `migrations-help/`), because `learntw` is backed up
   weekly into a git history that keeps everything. Never add it to that backup. No binding: 503, and the app says help
   messages are off. Setting it up: plan/OPERATIONS.md › Help messages.
-- Limits: 3 messages a day per IP address (hashed, kept that day only), 20 a day in all; 3 pictures a message, JPEG, at
+- Limits: 3 messages a day per IP address (an IPv6 one by its /64; hashed, kept that day only), 20 a day in all; 3 pictures a message, JPEG, at
   most 700,000 characters each (about 525 kB); 200 pictures in all. When that is full, messages still arrive without
   pictures; an older one is never pushed out. A message that holds a sync code is refused.
 - Read in the admin panel's Feedback tab (picture, mark done, reopen, delete; logged without the message's words).
   Nothing can be read back through this API, and nothing here touches an account.
-- The admin panel's daily cron (`helpDaily`) deletes pictures 7 days after "done" or 30 days after they came, and the
-  whole message after 90 days. D1 Time Travel can still bring rows back for 7 days.
+- The admin panel's daily cron (`helpDaily`) deletes pictures within 7 days of "done" and 30 days of their coming, and the
+  whole message within 90 days. D1 Time Travel can still bring rows back for 7 days.
 
 ### Storage limit
 
