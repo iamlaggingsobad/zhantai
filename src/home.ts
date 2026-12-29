@@ -411,6 +411,9 @@ async function drawHome(to?: "trip") {
   const stops: { s: MetroStop; day: string }[] = [];
   let words = 0;
   let books = 0;
+  /* station tests passed, and words mastered: for the tickets you earn */
+  let tests = 0;
+  let master = 0;
   let nAll = METRO_BOOKS.reduce((a, _, i) => a + lineStops(i).length, 0);
   setTimeout(() => {
     if (!ghInst) {
@@ -457,6 +460,8 @@ async function drawHome(to?: "trip") {
     const mine = lineStamps(d, p);
     nSt += mine.filter(o => stamped(o, gotS)).length;
     nAll += acicc(d) < 0 ? mine.length : 0;
+    tests += mine.filter(o => o.plan && o.plan.k !== "les" && stamped(o, gotS)).length;
+    master += learnedSet(p, 5).size;
     for (const o of mine) {
       const s = o.code && stamped(o, gotS) ? stopAtCode(acicc(d), o.code) : null;
       if (s) {
@@ -568,10 +573,12 @@ async function drawHome(to?: "trip") {
   };
   paint();
   const lg = Object.values(m).filter(x => x.n > 0);
-  paintCard({
+  const news = paintCard({
     streak: sk, best: Math.max(bestStreak(m), sk), ans: lg.reduce((a, x) => a + x.n, 0), ok: lg.reduce((a, x) => a + (x.ok || 0), 0), words, books,
     since: Object.keys(m).filter(k => m[k].n > 0).sort()[0] || "", got: nSt, all: nAll, stops: stops.sort((a, b) => a.day < b.day ? -1 : a.day > b.day ? 1 : 0).map(x => x.s),
   });
+  ticketCheck({ days: lg.length, tests, master, full: Object.keys(gotS).filter(k => k.startsWith("M:")).length }, news ? 5200 : 0);
+  void ticketDawn();
   /* a lesson's text may still have to come from the server: the rest of the screen is there meanwhile */
   let r = await go(rideD);
   if (last && last !== rideD && !r.stops.some(x => x.k !== "warm")) {

@@ -707,6 +707,18 @@ test("the stamp book's cover, earned and picked, is on the other device too; one
   assert.deepEqual([...A.errors, ...B.errors], []);
 });
 
+test("a ticket earned and picked is on the other device too", async () => {
+  const A = await signedIn("ticket", {}, [], {});
+  await A.page.evaluate(() => {
+    award("ticket:qg");
+    pickSet("lineTk", "qg");
+  });
+  await sync(A.page);
+  const B = await signedIn("ticket", {}, [], {});
+  assert.deepEqual(await B.page.evaluate(() => [ticketHas("qg"), ticketHas("al"), ticketNow()]), [true, false, "qg"]);
+  assert.deepEqual([...A.errors, ...B.errors], []);
+});
+
 test("the stamp book's signature syncs, and a cleared one is cleared on the other device too", async () => {
   const A = await signedIn("signature", {}, [], {});
   const sig = "M100,120l20,-40l20,60l20,-50M80,160l300,0";

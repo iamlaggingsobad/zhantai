@@ -913,6 +913,7 @@ async function sbxOpen() {
       + "<div class=\"sbx-r\">" + btn("data-a=\"stgive\"", "Give") + btn("data-a=\"sttake\"", "Remove") + btn("data-a=\"stline\"", "Fill this line") + btn("data-a=\"stall\"", "Fill everything") + btn("data-a=\"stnone\"", "Remove all") + "</div>"
       + "<div class=\"sbx-r\">" + btn("data-a=\"stback\"", "Reset stamps") + btn("data-a=\"stsee\"", "See it in Stamps") + "</div>"
       + "<div class=\"sbx-r\">" + btn("data-a=\"cvall\"", "Unlock all covers") + btn("data-a=\"cvnone\"", "Lock covers") + "</div>"
+      + "<div class=\"sbx-r\">" + btn("data-a=\"tkall\"", "Unlock all tickets") + btn("data-a=\"tknone\"", "Lock tickets") + "</div>"
       + "<p class=\"sbx-o\" id=\"sbxsc\"></p><p>Changes stamps only, never your words. A removed stamp stays off until you give it or reset. Reset puts back the stamps from before you changed any.</p>")
     + sec("dt", "Date", "<div class=\"sbx-r\">" + btn("data-t=\"1\"", "+1 day") + btn("data-t=\"7\"", "+1 week") + btn("data-t=\"30\"", "+30 days") + btn("data-a=\"midn\"", "Just before midnight") + btn("data-t=\"0\"", "Real date") + "</div><p>Due cards, streaks and stamps follow the fake date.</p>"
       + "<div class=\"sbx-r\">Train window <select id=\"sbxwh\" aria-label=\"Time outside\">" + opt("", "Taipei time") + opt("6.75", "Sunrise") + opt("12", "Noon") + opt("17.25", "Sunset") + opt("21", "Night") + "</select><select id=\"sbxww\" aria-label=\"Weather outside\">" + opt("", "Real weather") + Object.keys(CAR_WX).map(k => opt(k, CAR_WX[k][1])).join("") + "</select></div>")
@@ -1195,6 +1196,8 @@ async function sbxOpen() {
       await stampDo(() => sbxStampSet(ids, a === "stall"));
     } else if (a === "cvall" || a === "cvnone") {
       await stampDo(() => sbxStampSet(Object.keys(COVERS).filter(k => COVERS[k].need).map(k => "cover:" + k), a === "cvall"));
+    } else if (a === "tkall" || a === "tknone") {
+      await stampDo(() => sbxStampSet((Object.keys(TICKETS) as TicketKind[]).filter(k => TICKETS[k].need).map(k => "ticket:" + k), a === "tkall"));
     } else if (a === "stback") {
       await stampDo(sbxStampBack);
     } else if (a === "stsee") {

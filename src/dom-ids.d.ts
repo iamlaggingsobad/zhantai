@@ -298,7 +298,9 @@ interface DomIds {
   "tkp": HTMLElementTagNameMap["div"];
   "tkpt": HTMLElementTagNameMap["h2"];
   "tkx": HTMLElementTagNameMap["button"];
+  "tkpp": HTMLElementTagNameMap["p"];
   "tkls": HTMLElementTagNameMap["div"];
+  "tklk": HTMLElementTagNameMap["div"];
   "trk": HTMLElementTagNameMap["div"];
   "trkt": HTMLElementTagNameMap["h2"];
   "trkm": HTMLElementTagNameMap["small"];

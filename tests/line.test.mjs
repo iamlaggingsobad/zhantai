@@ -1,5 +1,5 @@
 /* The line page (UI revamp phase 6): a book as a metro line with its strip of stations, the ticket of the one shown
-   and one main button, the list of all stations, the five tickets, the Change ride sheet, the ⋯ menu with line colour
+   and one main button, the list of all stations, the tickets, the Change ride sheet, the ⋯ menu with line colour
    and book options, and importing a deck as a new line. */
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -208,7 +208,7 @@ test("All stations: every one in its lessons' group; a tap shows its ticket; Esc
   }
 });
 
-test("Your ticket: five to pick from in Settings and the ⋯ menu; the pick shows on the line page and is kept", async () => {
+test("Your ticket: ten in Settings and the ⋯ menu, five of them locked; the pick shows on the line page and is kept", async () => {
   const { page, context, errors } = await line();
   assert.equal(await page.locator("#lptk .lt-hs").count(), 1, "the white High Speed Rail ticket first");
   await page.click("#dmo");
@@ -216,7 +216,8 @@ test("Your ticket: five to pick from in Settings and the ⋯ menu; the pick show
   await page.waitForSelector("#tkp:not(.hid)");
   await page.waitForTimeout(350);
   const opt = page.locator("#tkls [role=radio]");
-  assert.equal(await opt.count(), 5);
+  assert.equal(await opt.count(), 10);
+  assert.equal(await page.locator("#tkls .no .cd-lk").count(), 5, "five to earn");
   assert.equal(await page.locator("#tkls [aria-checked=true]").count(), 1);
   await opt.nth(2).click();
   await page.waitForTimeout(500);
@@ -228,6 +229,67 @@ test("Your ticket: five to pick from in Settings and the ⋯ menu; the pick show
   });
   await page.waitForTimeout(500);
   assert.match(await txt(page, "#sum-tk"), /捷運|Metro/);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("a ticket not earned yet can be looked at, not used, and says what earns it", async () => {
+  const { page, context, errors } = await line();
+  await page.evaluate(() => {
+    ticketCheck({ days: 2, tests: 1, dawn: 4, full: 1, master: 38 });
+    openTickets();
+  });
+  await page.waitForTimeout(350);
+  await page.click('#tkls [data-k="zs"]');
+  assert.match(await txt(page, "#tklk"), /To earn it: 10 answers in one morning, 4 to 7 AM \(4 so far\), or 滿分 at 3 stations \(1 so far\)\./);
+  assert.ok(await page.isHidden("#tkls"));
+  assert.equal(await page.evaluate(() => localStorage.getItem("lineTk")), null, "looking isn't picking");
+  await page.click("#tklk button");
+  assert.ok(await page.isVisible("#tkls") && await page.isHidden("#tklk"));
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.k), "zs", "back where you were");
+  await page.evaluate(() => {
+    localStorage.setItem("lineTk", "qg");
+    LS.set("lineTk", "qg");
+  });
+  assert.equal(await page.evaluate(() => ticketNow()), "hs", "a pick without its ticket shows the first one");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("studying earns tickets from what's already saved, once: days, one early morning, 滿分 seals, tests, mastered words", async () => {
+  const day = (n) => new Date(Date.now() - n * 864e5).toLocaleDateString("sv", { timeZone: "Asia/Taipei" });
+  const { page, context, errors } = await openApp(app, { device: "android" });
+  await seed(page, { cards, logs: [1, 3, 9, 20, 33].map((n) => ({ id: day(n), n: 4, ok: 3 })), local: { si: "0", ob: "1", stampsInit: "1" } });
+  await page.waitForFunction(() => ticketHas("pf"));
+  const got = () => page.evaluate(() => Object.keys(TICKETS).filter(k => TICKETS[k].need && ticketHas(k)).join());
+  assert.equal(await got(), "pf", "five days, not in a row");
+  const dawn = (h, n) => page.evaluate(async ([h, n]) => {
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    d.setHours(h, 0, 0, 0);
+    for (let i = 0; i < n; i++) {
+      await revPut({ id: h + "-" + i, deck: "x", mode: "h", card: "c" + i, t: +d + i * 1000, g: 3, v: 1, el: 0, iv: 1 });
+    }
+    tkDawn = null;
+    await ticketDawn();
+  }, [h, n]);
+  await dawn(7, 12);
+  await dawn(3, 12);
+  await dawn(5, 9);
+  assert.equal(await got(), "pf", "only 4 to 7 counts, and nine isn't ten");
+  await dawn(6, 1);
+  assert.equal(await got(), "pf,zs");
+  await page.evaluate(() => {
+    const g = stampsGot();
+    delete g["ticket:zs"];
+    LS.set("stamps", JSON.stringify(g));
+    ticketCheck({ dawn: 0, full: 3 });
+  });
+  assert.equal(await got(), "pf,zs", "or three 滿分 seals");
+  await page.evaluate(() => ticketCheck({ days: 100, tests: 3, master: 100 }));
+  assert.equal(await got(), "pf,fm,zs,al,qg");
+  await page.evaluate(() => ticketCheck({ days: 0, tests: 0, master: 0, full: 0 }));
+  assert.equal(await got(), "pf,fm,zs,al,qg", "and they stay");
   assert.deepEqual(errors, []);
   await context.close();
 });

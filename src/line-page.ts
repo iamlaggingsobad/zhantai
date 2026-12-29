@@ -399,8 +399,8 @@ function lpPanel() {
   }
   const k = ticketNow();
   const tk = `<div class="lp-tkb">${ticketCanvas(k, lpFace(i)!, lpThree.matches)}<button class="lp-chg" type="button" aria-label="Choose your ticket" title="Choose your ticket"></button></div>`;
-  /* the small card ticket stands upright, with the lesson beside it */
-  $("lptk").innerHTML = k !== "tr" ? tk : `<div class="lp-tra">${tk}<div class="lp-inf"><span class="lp-tn">${lpTag(s)}<small>${escH(lpIsTest(s) ? s.k === "side" ? "Optional" : ticketCap(lpTestName(s)) : lpKind(s))}</small></span>`
+  /* a ticket that stands upright has the lesson beside it */
+  $("lptk").innerHTML = !ticketUp(k) ? tk : `<div class="lp-tra">${tk}<div class="lp-inf"><span class="lp-tn">${lpTag(s)}<small>${escH(lpIsTest(s) ? s.k === "side" ? "Optional" : ticketCap(lpTestName(s)) : lpKind(s))}</small></span>`
     + `<b lang="zh-TW">${escH(lpIsTest(s) ? stopKind(s.plan!).zh : s.title || s.zh)}</b><small>${escH(lpParts(s)?.en || lpKind(s))}</small></div></div>`;
   const m = lpMain(i);
   $("start").textContent = m.t;

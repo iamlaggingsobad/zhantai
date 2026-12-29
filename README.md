@@ -111,7 +111,7 @@ css/              styles, loaded in this order
   home.css          header, Home (your card, the ride), the first run's ticket, book list, timetable, stamp-book row, What's new and the iPhone tip
   forms.css         switches, steppers, chips
   deck.css          deck screen, statistics panels, import screen
-  line.css          the line page, its sheets, and the five tickets
+  line.css          the line page, its sheets, and the tickets
   quiz.css          question card, answers, pinyin over hanzi, tone drill
   page-turn.css     a book whose pages turn
   stamps.css        stamps, Stamps tab, Trip map, end-of-session screen
@@ -151,7 +151,8 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   map-move.ts       how Trip's map moves by itself: to a line opened in Your lines, and back out
   line-page.ts      the line page: the line to hold and slide, the station's ticket, one main button for what's next, its
                     parts, the words board, All stations
-  line-ticket.ts    its ticket in five designs after real ones, and Your ticket (Settings, ⋯) to pick one
+  line-ticket.ts    its ticket in ten designs after real ones (five are earned), and Your ticket (Settings, ⋯) to pick one
+  ticket-art.ts     the five tickets you earn, drawn here (no photos, no real logos)
   trip.ts           the Trip tab's map: the Taipei Metro (pan, zoom, a line's card, a station's card, Depart), each
                     free line's city map, and 全台 for all of Taiwan
   session-end.ts    end-of-session screen

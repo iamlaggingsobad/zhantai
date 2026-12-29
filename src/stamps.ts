@@ -173,11 +173,11 @@ function bestStreak(m: Record<string, LogDay>) {
   return best;
 }
 
-function learnedSet(p: Pick<Prog, "c" | "m">) {
+function learnedSet(p: Pick<Prog, "c" | "m">, from = 2) {
   const S = new Set<number>();
   const add = (R: RecMap | undefined) => {
     for (const i in R || {}) {
-      if ((R![i].b || 0) >= 2) {
+      if ((R![i].b || 0) >= from) {
         S.add(+i);
       }
     }

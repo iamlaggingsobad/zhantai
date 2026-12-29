@@ -1,23 +1,84 @@
-/* Zhàntái · The line page's ticket: five to choose from, each drawn after a real one (photos and what was taken from
-   them: plan/design/TICKET-SOURCES.md). The choice (lineTk) syncs like the ID card's.
+/* Zhàntái · The line page's ticket, each drawn after a real one (photos and what was taken from them:
+   plan/design/TICKET-SOURCES.md): five are yours from the start, five more are earned (drawn in ticket-art.ts). The choice
+   (lineTk) syncs like the ID card's; a ticket earned is kept with the stamps ("ticket:zs"), so it syncs and is never lost.
    A ticket is laid out once, in the real one's shape, and only ever scaled as a whole (css/line.css), so nothing on it
    is squeezed on a small screen. Its sizes are therefore px, not the app's type scale. */
 
-type TicketKind = "hs" | "ho" | "mt" | "tc" | "tr";
-/** whose ticket, and which one */
-const TICKETS: Record<TicketKind, { zh: string; en: string; of: string }> = {
+type TicketKind = "hs" | "ho" | "mt" | "tc" | "tr" | EarnedTicket;
+type TicketNeed = "days" | "tests" | "dawn" | "full" | "master";
+/** whose ticket, and which one; need: what earns it (one of them is enough), easiest first */
+const TICKETS: Record<TicketKind, { zh: string; en: string; of: string; need?: [TicketNeed, number][] }> = {
   hs: { zh: "高鐵", en: "High Speed Rail", of: "white, 2018" },
   ho: { zh: "高鐵", en: "High Speed Rail", of: "orange, before 2018" },
   mt: { zh: "台北捷運", en: "Taipei Metro", of: "the first one, 1996" },
   tc: { zh: "台鐵", en: "Taiwan Railway", of: "2008 to 2019" },
   tr: { zh: "台鐵", en: "Taiwan Railway", of: "small card ticket" },
+  pf: { zh: "月台票", en: "Platform ticket", of: "Hsinchu, 1965", need: [["days", 5]] },
+  fm: { zh: "補價票", en: "Extra-fare form", of: "the old Taitung line", need: [["tests", 3]] },
+  zs: { zh: "祝山線", en: "Sunrise train", of: "Alishan, 2012", need: [["dawn", 10], ["full", 3]] },
+  al: { zh: "阿里山", en: "Mountain ticket", of: "Alishan, before 1945", need: [["master", 100]] },
+  qg: { zh: "清代車票", en: "The oldest one", of: "Taipei to Songshan, Qing dynasty", need: [["days", 100]] },
 };
 const ticketOk = (k: string): k is TicketKind => Object.hasOwn(TICKETS, k);
+/** yours: free, or earned */
+const ticketHas = (k: TicketKind) => !TICKETS[k].need || !!stampsGot()["ticket:" + k];
 const ticketNow = (): TicketKind => {
   const k = LS.get("lineTk", "hs");
-  return ticketOk(k) ? k : "hs";
+  return ticketOk(k) && ticketHas(k) ? k : "hs";
 };
 const ticketName = (k: TicketKind) => TICKETS[k].en + ", " + TICKETS[k].of;
+/** stands upright, with room beside it */
+const ticketUp = (k: TicketKind) => k === "tr" || k === "zs";
+
+/* ---------- earning ---------- */
+/** how far along each goal is; Home counts them, dawn by itself (ticketDawn) */
+let tkF: Record<TicketNeed, number> = { days: 0, tests: 0, dawn: 0, full: 0, master: 0 };
+const TICKET_DO: Record<TicketNeed, (n: number) => string> = {
+  days: n => `Study on ${n} different days`,
+  tests: n => `Pass ${n} station tests`,
+  dawn: n => `${n} answers in one morning, 4 to 7 AM`,
+  full: n => `滿分 at ${n} stations`,
+  master: n => `Master ${n} words`,
+};
+/** what to do for a ticket, and how far you are */
+function ticketGoal(k: TicketKind): string {
+  const nd = TICKETS[k].need;
+  if (!nd) {
+    return "Yours from the start";
+  }
+  const all = nd.map(([what, n]) => TICKET_DO[what](n) + (ticketHas(k) ? "" : ` (${Math.min(tkF[what], n)} so far)`)).join(", or ");
+  return ticketHas(k) ? all + ": earned" : all;
+}
+/** gives the tickets earned by now, and says so. after: ms to wait, so it doesn't talk over a card's news */
+function ticketCheck(f: Partial<typeof tkF>, after = 0) {
+  tkF = { ...tkF, ...f };
+  // tickets locked by hand in the sandbox stay locked
+  const off = sbxOn() ? sbxOffList() : [];
+  const nw = (Object.keys(TICKETS) as TicketKind[]).filter(k => !ticketHas(k) && !off.includes("ticket:" + k) && TICKETS[k].need!.some(([what, n]) => tkF[what] >= n) && award("ticket:" + k));
+  if (nw.length) {
+    setTimeout(() => $("home").classList.contains("hid") || toast((nw.length > 1 ? nw.length + " new tickets" : "New ticket: " + TICKETS[nw[0]].en) + ". Pick it in Settings, Your ticket.", 5000), after);
+  }
+}
+/** the most answers in one morning, from 4 to 7. The time of each answer is only in the review log, so it's read after Home
+    is drawn: all of it the first time, then the days since */
+let tkDawn: { from: number; best: number } | null = null;
+async function ticketDawn() {
+  if (ticketHas("zs")) {
+    return;
+  }
+  const from = tkDawn?.from || 0;
+  const rows = await tx("revs", "readonly", o => o.index("t").getAll(IDBKeyRange.lowerBound(from)) as IDBRequest<Rev[]>);
+  const by: Record<string, number> = {};
+  for (const r of rows) {
+    const d = new Date(r.t);
+    if (!r.x && d.getHours() >= 4 && d.getHours() < 7) {
+      const k = d.toLocaleDateString("sv");
+      by[k] = (by[k] || 0) + 1;
+    }
+  }
+  tkDawn = { from: sod(), best: Math.max(tkDawn?.best || 0, ...Object.values(by)) };
+  ticketCheck({ dawn: tkDawn.best });
+}
 
 /** what a ticket says */
 interface TicketFace {
@@ -53,6 +114,9 @@ const ticketCap = (t: string) => t[0].toUpperCase() + t.slice(1);
 
 /** one ticket, as HTML */
 function ticketDraw(k: TicketKind, t: TicketFace): string {
+  if (k === "pf" || k === "fm" || k === "zs" || k === "al" || k === "qg") {
+    return `<div class="lt lt-art lt-x-${k}">${ticketArt(k, t)}</div>`;
+  }
   const now = new Date();
   const day = `${now.getFullYear()}/${pad2(now.getMonth() + 1)}/${pad2(now.getDate())}`;
   const from = t.from || { zh: "起點", en: "Start" };
@@ -103,9 +167,8 @@ function ticketDraw(k: TicketKind, t: TicketFace): string {
     + `<div class="lt-big ${ticketLen(t.zh)}"><b lang="zh-TW">${escH(t.zh)}${end}</b><span>${escH(t.en)}</span></div><span class="lt-pr0" lang="zh-TW">${escH(t.fact)}</span>${hole}`
     + `${proof([...t.zh].length > 2 && t.code ? t.code : t.zh)}</div>`;
 }
-/** a ticket on the canvas that is scaled as one piece. wide: a computer's, with finer print; the small card ticket
-    stands upright */
-const ticketCanvas = (k: TicketKind, t: TicketFace, wide = false) => `<div class="lt-cv ${k === "tr" ? "lt-sm lt-up" : wide ? "lt-lg" : "lt-sm"}">${ticketDraw(k, t)}</div>`;
+/** a ticket on the canvas that is scaled as one piece. wide: a computer's, with finer print; two of them stand upright */
+const ticketCanvas = (k: TicketKind, t: TicketFace, wide = false) => `<div class="lt-cv ${ticketUp(k) ? "lt-sm lt-up" : wide ? "lt-lg" : "lt-sm"}">${ticketDraw(k, t)}</div>`;
 
 /* ---------- choosing one ---------- */
 /** Settings has no station of its own open: 竹圍, the third of the first line, stands in */
@@ -115,18 +178,42 @@ function ticketSample(): TicketFace {
   return { zh: s.zh, en: s.en, code: s.code, from: b, line: METRO_LINES[0].zh, no: "第三課", noEn: "Lesson 3", title: s.title, sub: "Lesson 3", facts: [["3", "課", "Lesson"], ["41", "單字", "words"]], fact: "單字 41 個", mark: "" };
 }
 let tkPrev: HTMLElement | null = null;
+/** what the tickets here say: the line page's own, or a stand-in in Settings */
+const ticketShown = () => $("dk").classList.contains("hid") ? ticketSample() : lpFace() || ticketSample();
 function openTickets() {
   dmenu(false);
   tkPrev = document.activeElement as HTMLElement | null;
-  const face = $("dk").classList.contains("hid") ? ticketSample() : lpFace() || ticketSample();
+  ticketLook("");
+  const face = ticketShown();
   const now = ticketNow();
-  $("tkls").innerHTML = (Object.keys(TICKETS) as TicketKind[]).map(k => `<button type="button" role="radio" aria-checked="${k === now}" tabindex="${k === now ? 0 : -1}" data-k="${k}">`
-    + `<span class="tkp-t" aria-hidden="true">${ticketCanvas(k, face)}</span><span class="tkp-n"><b lang="zh-TW">${TICKETS[k].zh}</b><small>${ticketName(k)}</small></span></button>`).join("");
+  $("tkls").innerHTML = (Object.keys(TICKETS) as TicketKind[]).map(k => `<button type="button" role="radio" aria-checked="${k === now}" tabindex="${k === now ? 0 : -1}" data-k="${k}"${ticketHas(k) ? "" : ' class="no"'}>`
+    + `<span class="tkp-t" aria-hidden="true">${ticketCanvas(k, face)}${ticketHas(k) ? "" : `<span class="cd-lk">${ic("lock")}</span>`}</span><span class="tkp-n"><b lang="zh-TW">${TICKETS[k].zh}</b><small>${ticketName(k)}</small>`
+    + (TICKETS[k].need ? `<small class="tkp-g">${ticketHas(k) ? "Earned" : escRuns(ticketGoal(k))}</small>` : "") + "</span></button>").join("");
   sheetOpen($("tkp"), $("tkls").querySelector<HTMLElement>('[aria-checked="true"]')!);
+}
+/** a ticket not earned yet, large, with what earns it, in place of the list; "" goes back to the list */
+function ticketLook(k: TicketKind | "") {
+  const el = $("tklk");
+  const was = el.dataset.k;
+  el.dataset.k = k;
+  $("tkls").classList.toggle("hid", !!k);
+  $("tkpp").classList.toggle("hid", !!k);
+  el.classList.toggle("hid", !k);
+  if (!k) {
+    el.innerHTML = "";
+    if (was) {
+      $("tkls").querySelector<HTMLElement>(`[data-k="${was}"]`)?.focus();
+    }
+    return;
+  }
+  el.innerHTML = `<div class="tkp-lt" role="img" aria-label="${ticketName(k)}">${ticketCanvas(k, ticketShown())}</div><p><b>${escRuns(TICKETS[k].zh + " " + TICKETS[k].en)}</b><br>To earn it: ${escRuns(ticketGoal(k))}.</p><button type="button" class="btn">All tickets</button>`;
+  const b = el.querySelector("button")!;
+  b.onclick = () => ticketLook("");
+  b.focus();
 }
 const closeTickets = () => sheetShut($("tkp"), tkPrev);
 function pickTicket(k: string) {
-  if (ticketOk(k) && k !== ticketNow()) {
+  if (ticketOk(k) && ticketHas(k) && k !== ticketNow()) {
     pickSet("lineTk", k);
     sfx("pick");
     lpPaint();
@@ -135,8 +222,11 @@ function pickTicket(k: string) {
 }
 $("tkls").onclick = e => {
   const b = (e.target as Element).closest<HTMLElement>("[data-k]");
-  if (b) {
-    pickTicket(b.dataset.k!);
+  const k = b?.dataset.k as TicketKind | undefined;
+  if (k && !ticketHas(k)) {
+    ticketLook(k);
+  } else if (k) {
+    pickTicket(k);
     closeTickets();
   }
 };

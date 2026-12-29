@@ -151,14 +151,16 @@ function paintIdCard() {
   cardTurn(cdTurned);
   el.classList.remove("hid");
 }
-/** Home's call: the facts are in, draw the card and give what was earned */
+/** Home's call: the facts are in, draw the card and give what was earned. True: it said so */
 function paintCard(f: CardFacts) {
   cdF = f;
   const nw = cardCheck();
   paintIdCard();
   if (nw.length && !$("home").classList.contains("hid")) {
     toast((nw.length > 1 ? nw.length + " new cards" : "New card: " + CARDS[nw[0]].en) + ". Turn your card over to change it.", 5000);
+    return true;
   }
+  return false;
 }
 
 /* ---------- Edit card ---------- */
