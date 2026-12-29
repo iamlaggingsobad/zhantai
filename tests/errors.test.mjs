@@ -67,7 +67,7 @@ test("the same error isn't sent again from this device for a day; at most five e
   assert.equal(rows()[0].count, 1, "sent yesterday's way: not again today");
   /* eight different errors from a file on the site (code run by the test itself has no file in WebKit, so the app
      would rightly take it for someone else's) */
-  await context.route("**/js/test-errors.js", (route) => route.fulfill({
+  await context.route("**/js/test-errors.js*", (route) => route.fulfill({
     contentType: "text/javascript",
     body: 'for (let i = 0; i < 8; i++) { setTimeout(() => { throw new Error("error number " + "abcdefgh"[i]); }); }',
   }));

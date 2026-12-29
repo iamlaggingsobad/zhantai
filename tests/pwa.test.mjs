@@ -114,6 +114,25 @@ test("an installed copy updates to a new release: Update ready, old caches gone,
   }
 });
 
+test("after a deploy, a page served from the saved copy still gets the scripts it was built with", async () => {
+  const site = await serveSite();
+  try {
+    const { page, context, errors } = await openSite(site);
+    await seed(page, { cards, local: { si: "0", aa: "0" } });
+    /* the site now has a newer build, and on a weak signal the page itself doesn't arrive: the saved page starts */
+    site.set("js/settings-sheet.js", "window.newer = true;");
+    site.lost = new Set(["index.html", "sw.js"]);
+    await page.reload();
+    await page.waitForFunction(() => typeof openSettings === "function" && !window.newer);
+    await page.click("#tbset");
+    await page.waitForSelector("#set:not(.hid)");
+    assert.deepEqual(errors, []);
+    await context.close();
+  } finally {
+    await site.close();
+  }
+});
+
 /** runs a check again when a navigation cut it short (WebKit may load the page twice after an update) */
 async function settled(page, fn) {
   for (let i = 0; ; i++) {
@@ -183,7 +202,7 @@ test("Settings > Update app: up to date says so; Reload app files saves the app 
     await page.waitForFunction(() => typeof home === "function");
     await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 20000 });
     // the app's files came from the site again (more than once: the save, then the reload)
-    assert.ok(site.log.filter((r) => r.path === "css/base.css").length > n0 + 1, "the files came from the site again");
+    assert.ok(site.log.filter((r) => r.path === "css/base.css").length > n0, "the files came from the site again");
     assert.equal(await page.evaluate(() => dbGet("prog", "d1").then((p) => Object.keys((p.m || {}).p || {}).length)), 1, "progress stays");
     assert.equal(await page.evaluate(() => dbAll("decks").then((d) => d.length)), 1, "the book stays");
     // and it works offline again

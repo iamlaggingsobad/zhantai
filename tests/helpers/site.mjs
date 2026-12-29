@@ -64,6 +64,10 @@ export async function serveSite({ cloud = { api: "", googleClientId: "" } } = {}
     site.set("index.html", (await site.get("index.html")).replace(/<meta name="app-version" content="[^"]+">/, `<meta name="app-version" content="${v}">`));
     const entry = { v, d: "2099-01-01", s: [["Added", [line]]] };
     site.set("js/changelog.js", (await site.get("js/changelog.js")).replace("const CHANGES = [", "const CHANGES = [" + JSON.stringify(entry) + ","));
+    /* a changed file has a new address, as the build's hash gives it */
+    for (const f of ["index.html", "sw.js"]) {
+      site.set(f, (await site.get(f)).replace(/js\/changelog\.js\?h=\w+/, "js/changelog.js?h=" + v.replace(/\W/g, "")));
+    }
   };
 
   await site.setCloud(cloud);
@@ -76,6 +80,10 @@ export async function serveSite({ cloud = { api: "", googleClientId: "" } } = {}
     let path = decodeURIComponent(new URL(req.url, "http://x").pathname).replace(/^\/+/, "");
     if (path === "" || path.endsWith("/")) {
       path += "index.html";
+    }
+    if (site.lost?.has(path)) {
+      req.socket.destroy();
+      return;
     }
     const ok = !path.includes("..");
     let body = null;

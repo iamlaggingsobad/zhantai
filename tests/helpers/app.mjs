@@ -140,7 +140,7 @@ export async function openApp(app, { cloud = { api: "", googleClientId: "" }, co
     if (fake && (await fake(route, u))) {
       return;
     }
-    if (u.endsWith("/js/config.js")) {
+    if (u.split("?")[0].endsWith("/js/config.js")) {
       return route.fulfill({ contentType: "text/javascript", body: `const CLOUD=${JSON.stringify(cloud)};` });
     }
     // the test API runs on a random local port: let the page's CSP reach it, like the live API

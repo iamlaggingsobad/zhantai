@@ -28,7 +28,7 @@ test("a v1 database (before the review log) upgrades: the review log store is ad
   assert.match(src, /const DB_VERSION = 2;/);
   /* the db.js of v74: version 1, four stores, no indexes */
   const v1 = src.replace("const DB_VERSION = 2;", "const DB_VERSION = 1;").replace('const STORES = ["decks", "media", "prog", "log", "revs"];', 'const STORES = ["decks", "media", "prog", "log"];').replace("const INDEXES = { revs: [\"q\", \"t\"] };", "const INDEXES = {};");
-  await context.route("**/js/db.js", (route) => route.fulfill({ contentType: "text/javascript", body: v1 }));
+  await context.route("**/js/db.js*", (route) => route.fulfill({ contentType: "text/javascript", body: v1 }));
   /* start from no database at all, as on a phone that had v74 */
   await page.evaluate(async () => {
     (await dbp).close();
@@ -44,7 +44,7 @@ test("a v1 database (before the review log) upgrades: the review log store is ad
   errors.length = 0;
   await seed(page, { cards, logs: [{ id: "2026-12-01", n: 5, ok: 4 }] });
   assert.equal((await stores(page)).version, 1);
-  await context.unroute("**/js/db.js");
+  await context.unroute("**/js/db.js*");
   await page.reload();
   await page.waitForFunction(() => typeof home === "function");
   const got = await stores(page);
@@ -63,7 +63,7 @@ test("upgrading the storage to a new version keeps the existing stores and their
   /* the next version of db.js: one version up, with one more store */
   const src = await (await fetch(app.url + "js/db.js")).text();
   const next = src.replace("const DB_VERSION = 2;", "const DB_VERSION = 3;").replace('const STORES = ["decks", "media", "prog", "log", "revs"];', 'const STORES = ["decks", "media", "prog", "log", "revs", "extra"];');
-  await context.route("**/js/db.js", (route) => route.fulfill({ contentType: "text/javascript", body: next }));
+  await context.route("**/js/db.js*", (route) => route.fulfill({ contentType: "text/javascript", body: next }));
   await page.reload();
   await page.waitForFunction(() => typeof home === "function");
   const got = await stores(page);

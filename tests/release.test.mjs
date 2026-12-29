@@ -111,7 +111,8 @@ test("the built js/changelog.js is made from this CHANGELOG.md", async () => {
 });
 
 test("every src/ script and css/ file is loaded by index.html and cached by the service worker, in the same order", async () => {
-  const core = swList("CORE");
+  /* CORE names each file with a hash of what it holds (?h=) */
+  const core = swList("CORE").map((f) => f.split("?")[0]);
   const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]);
   const styles = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((m) => m[1]);
   const sources = (await onDisk("src", ".ts")).filter((f) => !f.endsWith(".d.ts") && f !== "src/sw.ts");
@@ -139,7 +140,7 @@ test("every file the service worker caches on install is in the built site", asy
     if (f === "./") {
       continue;
     }
-    assert.ok(await exists(f, DIST), `${f} is listed in sw.js but the build has no such file`);
+    assert.ok(await exists(f.split("?")[0], DIST), `${f} is listed in sw.js but the build has no such file`);
   }
 });
 

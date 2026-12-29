@@ -185,8 +185,6 @@ export async function build({ decks = false, out = DIST } = {}) {
   const channel = process.env.BUILD_CHANNEL || "";
   const since = channel ? commitsSince(version) : null;
   const label = versionLabel(version, channel, since);
-  await writeFile(join(out, "index.html"), html.replace('<meta name="app-build" content="dev">', `<meta name="app-build" content="${buildId()}">`)
-    .replace('<meta name="app-label" content="">', `<meta name="app-label" content="${label}">`));
   if (decks) {
     await copyDecks(join(ROOT, "decks"), join(out, "decks"));
   }
@@ -207,8 +205,22 @@ export async function build({ decks = false, out = DIST } = {}) {
     await writeFile(join(out, s), strip(await readFile(ts, "utf8"), `src/${m[1]}.ts`));
   }
 
+  /* each style and script is asked for with a hash of what it holds (js/core.js?h=1a2b3c4d5e), so a page gets the files
+     it was built with: the service worker saves them under that address. Before, an old saved page could be paired with
+     newer scripts after a deploy, and Settings wouldn't open */
+  const hashed = new Map();
+  for (const f of [...styles, ...scripts]) {
+    hashed.set(f, f + "?h=" + createHash("sha256").update(await readFile(join(out, f))).digest("hex").slice(0, 10));
+  }
+  let page = html.replace('<meta name="app-build" content="dev">', `<meta name="app-build" content="${buildId()}">`)
+    .replace('<meta name="app-label" content="">', `<meta name="app-label" content="${label}">`);
+  for (const [f, u] of hashed) {
+    page = page.replace(`<script src="${f}"`, `<script src="${u}"`).replace(`<link rel="stylesheet" href="${f}"`, `<link rel="stylesheet" href="${u}"`);
+  }
+  await writeFile(join(out, "index.html"), page);
+
   const data = (await files("data")).map((f) => "data/" + f);
-  const core = ["./", "index.html", "manifest.json", ...styles, ...scripts, ...data];
+  const core = ["./", "index.html", "manifest.json", ...[...styles, ...scripts].map((f) => hashed.get(f)), ...data];
   const libs = [...(await files("icons")).map((f) => "icons/" + f), ...(await files("vendor")).map((f) => "vendor/" + f)];
   /* the libraries and icons' cache is named for what they hold: a changed icon makes a new one, an unchanged
      set is kept across updates (it used to be a number bumped by hand). The train window's art (train/) is kept there
@@ -223,7 +235,7 @@ export async function build({ decks = false, out = DIST } = {}) {
   /* the last check: a file the service worker caches on install but the site doesn't have fails the install, and
      installed copies quietly stay on the old version */
   for (const f of [...swList(sw, "CORE"), ...swList(sw, "STATIC"), ...swList(sw, "FONT_SET")]) {
-    if (f !== "./" && !(await exists(join(out, f)))) {
+    if (f !== "./" && !(await exists(join(out, f.split("?")[0])))) {
       throw new Error(`sw.js caches ${f}, but the build has no such file`);
     }
   }

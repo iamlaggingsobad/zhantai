@@ -106,9 +106,31 @@ self.addEventListener("message", (e: ExtendableMessageEvent) => {
 self.addEventListener("activate", (e: ExtendableEvent) => {
   // zt-art: the real station stamps (stamp-art.ts), zt-books: book pages (book-pages.ts), kept by the page across versions
   const keep = [VERSION, LIBS, FONTS, DL, "zt-art", "zt-books"];
-  e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => !keep.includes(x)).map(x => caches.delete(x)))));
+  e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => !keep.includes(x)).map(x => caches.delete(x)))).then(prune));
   self.clients.claim();
 });
+
+/* a deploy between releases shares the version's cache: drop the styles and scripts this build no longer asks for */
+async function prune(): Promise<void> {
+  const c = await caches.open(VERSION);
+  const want = new Set(CORE.map(u => new URL(u, location.href).href));
+  await Promise.all((await c.keys()).filter(r => new URL(r.url).searchParams.has("h") && !want.has(r.url)).map(r => c.delete(r)));
+}
+
+/* a style or script named for what it holds (?h=, scripts/build.mjs): the saved copy is always the right one, and a page
+   only ever gets the files it was built with */
+async function hashed(r: Request): Promise<Response> {
+  const saved = await caches.match(r);
+  if (saved) {
+    return saved;
+  }
+  const x = await fetch(r);
+  if (x.ok) {
+    const y = x.clone();
+    void caches.open(VERSION).then(c => c.put(r, y));
+  }
+  return x;
+}
 
 /* The page's own memory cache keeps scripts and styles it has loaded, and uses them again without asking the service
    worker while they are fresh (GitHub Pages said 10 minutes). After an update, a reload could then pair the new page
@@ -122,12 +144,13 @@ function noCache(x: Response): Response {
   return new Response(x.body, { status: x.status, statusText: x.statusText, headers: h });
 }
 
-/* the page, scripts and styles: from the network so updates show up, saved for offline use. If the network
-   hasn't answered within NET_WAIT, the saved copy is used and the download still finishes in the background. */
+/* the page and data/: from the network so updates show up. If the network hasn't answered within NET_WAIT, the saved
+   copy is used and the download still finishes in the background. The saved page is only ever replaced by an install,
+   together with its styles and scripts, so it never names files that aren't saved. */
 function networkFirst(e: FetchEvent, r: Request): Promise<Response> {
   const key = r.mode === "navigate" ? "index.html" : r;
   const net = fetch(r, { cache: "no-cache" }).then(x => {
-    if (x.ok) {
+    if (x.ok && r.mode !== "navigate") {
       const y = x.clone();
       void caches.open(VERSION).then(c => c.put(key, y));
     }
@@ -170,6 +193,10 @@ self.addEventListener("fetch", (e: FetchEvent) => {
       }
       return y;
     }))));
+    return;
+  }
+  if (u.searchParams.has("h") && /\.(js|css)$/.test(u.pathname)) {
+    e.respondWith(hashed(r));
     return;
   }
   const lib = /\/(vendor|icons|train)\//.test(u.pathname);

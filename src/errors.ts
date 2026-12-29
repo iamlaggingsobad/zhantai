@@ -108,6 +108,10 @@ const errRecent: string[] = [];
 
 /* k: "error" or "rejection"; file/line/col: where it happened, when the browser says */
 function errAdd(k: ErrorItem["k"], msg: string, file: string, line: number, col: number, stack: unknown): void {
+  /* the files' hashes (js/answer.js?h=…, scripts/build.mjs): the report says the file */
+  const bare = (x: unknown) => String(x || "").replace(/\?h=[0-9a-f]+/g, "");
+  file = bare(file);
+  stack = bare(stack);
   errRecent.push(new Date().toTimeString().slice(0, 8) + " " + errScrub(msg).slice(0, 160) + (file ? " (" + errScrub(file) + ":" + (line || 0) + ")" : ""));
   if (errRecent.length > 8) {
     errRecent.shift();

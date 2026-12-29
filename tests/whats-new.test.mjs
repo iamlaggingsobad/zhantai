@@ -91,7 +91,7 @@ const lines = (c) => c.s.flatMap((x) => x[1]);
    note (as it should): those tests then get pretend lines for it. The real list is checked in the first test. */
 const PRETEND = ["A pretend change in this version.", "Another pretend change."];
 async function withLines(route, u) {
-  if (!u.endsWith("/js/changelog.js")) {
+  if (!u.split("?")[0].endsWith("/js/changelog.js")) {
     return false;
   }
   const res = await route.fetch();
