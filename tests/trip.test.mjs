@@ -504,27 +504,37 @@ const rowsLevel = (p, pn) => p.evaluate((pn) => {
   return Object.values(rows).every((r) => r.every(([a, n]) => a === r[0][0] && n === r[0][1]));
 }, pn);
 
-test("Contents: the row pointed at or focused has a line in its bookmark's colour, Milestones too", async () => {
+test("Contents: a row pointed at or focused pulls up its bookmark; the mouse over the bookmarks makes a wave", async () => {
   const { page, context, errors } = await app0({ stamps: JSON.stringify({ "L:ACICC_Book1:B1L01": "2026-12-01" }), lastDeck: "d1" }, lessonOneDone(), { device: "desktop" });
   await page.evaluate(async () => { await openBook(); bkSel = "contents"; bkPage = 0; bkPaint(); });
   const rows = page.locator("#bkb .bk-tc"), n = await rows.count();
   assert.equal(n, 7);
-  const look = (i) => page.evaluate(async (i) => {
-    const r = document.querySelectorAll("#bkb .bk-tc")[i], c = getComputedStyle(r);
-    await Promise.all(r.getAnimations().map((a) => a.finished));
-    const tab = getComputedStyle(document.querySelector(`#bkl [data-g="${r.dataset.g}"]`)).backgroundColor;
-    return { line: c.borderBottomColor === tab, glow: c.boxShadow.startsWith(tab) };
-  }, i);
+  const highs = () => page.evaluate(async () => {
+    const t = [...document.querySelectorAll("#bkl .bk-tab")];
+    await Promise.all(t.flatMap((b) => b.getAnimations()).map((a) => a.finished));
+    return t.map((b) => Math.round(b.getBoundingClientRect().height));
+  });
+  const rest = [44, 44, 44, 44, 44, 44, 44, 44];
+  rest[0] = 52; // the open one, the contents
+  await page.mouse.move(2, 2);
+  assert.deepEqual(await highs(), rest);
   for (let i = 0; i < n; i++) {
-    await page.mouse.move(2, 2);
-    assert.deepEqual(await look(i), { line: false, glow: false }, "row " + i + " at rest");
     await rows.nth(i).hover();
-    assert.deepEqual(await look(i), { line: true, glow: true }, "row " + i + " pointed at");
+    assert.deepEqual(await highs(), rest.map((h, k) => k === i + 1 ? 58 : h), "row " + i + " pointed at");
+    const line = (k) => rows.nth(k).evaluate((r) => [getComputedStyle(r).borderBottomColor, getComputedStyle(r).boxShadow].join());
+    assert.equal(await line(i), await line(i === n - 1 ? n - 1 : i ? 0 : 1), "no line or glow under the row");
   }
   await page.mouse.move(2, 2);
   await rows.nth(n - 2).focus();
   await page.keyboard.press("Tab");
-  assert.deepEqual(await look(n - 1), { line: true, glow: true }, "Milestones by keyboard");
+  assert.equal((await highs())[n], 58, "Milestones by keyboard");
+  await rows.nth(n - 1).blur();
+  await page.locator("#bkl .bk-tab").nth(3).hover();
+  const h = await highs();
+  assert.equal(h[3], 58, "the bookmark under the mouse stands highest");
+  assert.ok(h[2] > h[1] && h[4] > h[5] && h[2] < 58 && h[4] < 58, "its neighbours less: " + h);
+  await page.mouse.move(2, 2);
+  assert.deepEqual(await highs(), rest, "down again");
   assert.deepEqual(errors, []);
   await context.close();
 });

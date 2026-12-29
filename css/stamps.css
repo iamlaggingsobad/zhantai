@@ -23,13 +23,15 @@
 #book .ms{--ln:var(--seal);--on-ln:var(--paper);--ln-tx:var(--seal)}
 .bkn{margin:0 0 4px;font:400 .875rem/1.3 var(--sans);color:var(--mut);font-variant-numeric:tabular-nums}
 .bkn b{color:var(--ink);font-weight:700}
-/* the bookmarks stick up behind the pages; the open one stands taller. More lines than fit scroll sideways */
-.bkl{display:flex;align-items:flex-end;gap:3px;height:56px;padding:4px 6px 0;overflow-x:auto;scrollbar-width:none}
+/* the bookmarks stick up behind the pages; the open one stands taller. More lines than fit scroll sideways.
+   --up (0 to 1): how far a bookmark is pulled up, by its row in the contents or by the mouse's wave over them */
+.bkl{display:flex;align-items:flex-end;gap:3px;height:64px;margin-top:-8px;padding:4px 6px 0;overflow-x:auto;scrollbar-width:none}
 .bkl::-webkit-scrollbar{display:none}
-.bk-tab{flex:1 0 36px;min-width:0;height:44px;padding:0;border:0;border-radius:8px 8px 0 0;background:var(--ln);color:var(--on-ln);font:900 16px/1 var(--tc);cursor:pointer}
+.bk-tab{flex:1 0 36px;min-width:0;--h:44px;height:calc(var(--h) + (58px - var(--h))*var(--up,0));padding:0;border:0;border-radius:8px 8px 0 0;background:var(--ln);color:var(--on-ln);font:900 16px/1 var(--tc);cursor:pointer;transition:height var(--t-fast) ease-out}
 .bk-tab.z2{font-size:14px;letter-spacing:-.04em}
 .bk-tab.ix{border:1px solid var(--rule);border-bottom:0;background:var(--sheet);color:var(--ink)}
-.bk-tab[aria-current]{height:52px}
+.bk-tab[aria-current]{--h:52px}
+.bk-tab.pull{--up:1}
 .bk-tab:focus-visible,.bk-tc:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
 .bkb{height:var(--bh);--pt-paper:var(--sheet);--pt-line:var(--edge);--pt-board:var(--cloth)}
 .bkw{position:relative;will-change:transform}
@@ -79,9 +81,9 @@
 .toc .bkg{flex:none;margin-bottom:12px}
 .bk-tc{display:flex;align-items:center;gap:12px;width:100%;flex:1 0 44px;max-height:72px;padding:2px 0;border:0;border-bottom:1px solid var(--rule);border-radius:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .bk-tc:last-child{border-bottom-color:transparent}
-/* pointed at or focused: a line under it that glows in its bookmark's colour, the last row (Milestones) too */
-.bk-tc:focus-visible{border-bottom-color:var(--ln);box-shadow:0 7px 8px -7px var(--ln)}
-@media (hover:hover){.bk-tc:hover{border-bottom-color:var(--ln);box-shadow:0 7px 8px -7px var(--ln)}}
+/* no accent line under the row pointed at (a button's hover): its bookmark comes up instead */
+.bk-tc:hover:not(:last-child){border-bottom-color:var(--rule)}
+.bk-tc:last-child:hover{border-bottom-color:transparent}
 .bk-sq{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:8px;background:var(--ln);color:var(--on-ln);font:900 18px/1 var(--tc)}
 .bkb .bk-sq.z2{font-size:14px}
 .bk-t{display:flex;flex-direction:column;min-width:0}
