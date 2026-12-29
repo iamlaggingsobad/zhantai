@@ -340,7 +340,7 @@ test("Trip map, a station's ticket: a press chooses another, every one fits the 
   // the tickets to earn too, all but one: that one is only looked at
   const stamps = JSON.stringify({ "L:ACICC_Book1:B1L01": "2026-12-01", ...Object.fromEntries(["pf", "tr", "ho", "mt", "zs", "al"].map((k) => ["ticket:" + k, "2026-12-02"])) });
   for (const [device, viewport] of [["android"], ["android", { width: 360, height: 640 }], ["desktop"]]) {
-    const { page, context, errors } = await app0({ stamps, lastDeck: "d1" }, lessonOneDone(), viewport ? { device, viewport } : { device });
+    const { page, context, errors } = await app0({ stamps, lastDeck: "d1" }, lessonOneDone(), viewport ? { device, viewport, reducedMotion: "reduce" } : { device, reducedMotion: "reduce" });
     await page.evaluate(() => trip());
     await page.waitForTimeout(400);
     await page.evaluate(() => openStation("zhuwei"));
@@ -393,7 +393,9 @@ test("Trip map, a station's ticket: a press chooses another, every one fits the 
       for (const k of Object.keys(TICKETS).filter(ticketHas)) {
         pickTicket(k);
         for (const x of tm.lines.get(0).les) {
-          stationPanel(0, x.sid, "row");
+          // only the top is drawn again: the whole panel and its map, 800 times over, took the test past 5 minutes on CI
+          tm.at = x.sid;
+          stationTop();
           const tk = document.querySelector("#tpan .tps-tk .lt").getBoundingClientRect();
           const out = [...document.querySelectorAll("#tpan .tps-tk .lt :is(b,small,span,text)")].map((e) => e.getBoundingClientRect())
             .some((r) => r.width && (r.left < tk.left - 1 || r.right > tk.right + 1 || r.top < tk.top - 1 || r.bottom > tk.bottom + 1));

@@ -2072,14 +2072,14 @@ function stationPanel(li: number, sid: string, how: "map" | "row" | "line" | "ag
   if (x?.g) {
     void lpLoad(x.g, false).then(got => {
       if (got && tm.selLine === li && tm.at === sid && !pan.classList.contains("hid") && !pan.querySelector(".tps-mn:not(.hid)")) {
-        stationTop();
+        stationTop(true);
       }
     });
   }
 }
 
 /** draws the top of the panel for the station it is on, and marks its row. Also after another ticket was chosen */
-function stationTop() {
+function stationTop(late = false) {
   const pan = $("tpan");
   const top = pan.querySelector<HTMLElement>(".tps");
   if (!tm.at || !top || pan.classList.contains("hid")) {
@@ -2129,7 +2129,9 @@ function stationTop() {
     });
   }
   if (look && ml && x) {
-    const shown = performance.now();
+    // drawn again because the lesson's text came: still the panel that was there, so a press on it counts
+    const shown = late ? +top.dataset.at! || 0 : performance.now();
+    top.dataset.at = String(shown);
     // the second click of a double click on what was just there isn't meant for the button; nor is the end of a pull
     const meant = (e: MouseEvent) => !e.detail || performance.now() - Math.max(shown, tm.pull) > 350;
     top.querySelectorAll<HTMLElement>("[data-do]").forEach(b => b.onclick = e => {
