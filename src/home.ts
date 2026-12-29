@@ -578,7 +578,9 @@ async function drawHome(to?: "trip") {
     since: Object.keys(m).filter(k => m[k].n > 0).sort()[0] || "", got: nSt, all: nAll, stops: stops.sort((a, b) => a.day < b.day ? -1 : a.day > b.day ? 1 : 0).map(x => x.s),
   });
   ticketCheck({ days: lg.length, day: Math.max(0, ...lg.map(x => x.n)), tests, master, full: Object.keys(gotS).filter(k => k.startsWith("M:")).length }, news ? 5200 : 0);
-  void ticketDawn();
+  /* the dawn count is a bonus: when the review log can't be read (a storage still on the old version), Home goes on without it */
+  ticketDawn().catch(() => {
+  });
   /* a lesson's text may still have to come from the server: the rest of the screen is there meanwhile */
   let r = await go(rideD);
   if (last && last !== rideD && !r.stops.some(x => x.k !== "warm")) {
