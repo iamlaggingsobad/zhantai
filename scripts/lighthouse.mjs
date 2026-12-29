@@ -108,7 +108,9 @@ async function main(url, lastPath, outPath) {
       await new Promise((r) => setTimeout(r, 600));
     }
     await tap("#decks .deck .lb-r");
-    await tap("#tpan .tp-ln");
+    // on a phone, Line page is in the panel's More menu
+    await tap("#tpan .tps-mo");
+    await tap("#tpan .tps-mn .tp-ln");
     await tap("#start");
     await page.waitForSelector("#ansbox input", { visible: true });
     await flow.snapshot({ name: "Practice" });

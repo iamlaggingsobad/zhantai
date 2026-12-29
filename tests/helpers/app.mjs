@@ -196,7 +196,21 @@ export async function openLinePage(page, tap = "click") {
   await openLines(page);
   await page.waitForSelector("#decks .deck.open", { state: "attached" });
   await page[tap]("#decks .deck.open .nm");
-  await page[tap]("#tpan .tp-ln");
+  await panelLinePage(page, tap);
+}
+
+/** presses Line page in a line's panel: a button of its own, or on a phone in the panel's More menu */
+export async function panelLinePage(page, tap = "click") {
+  await page.waitForSelector("#tpan:not(.hid) .tp-ln", { state: "attached" });
+  // the panel comes in first; a press right then counts as a double click's second
+  await page.waitForTimeout(400);
+  const own = page.locator("#tpan .tp-ln:visible");
+  if (await own.count()) {
+    await own.first()[tap]();
+    return;
+  }
+  await page[tap]("#tpan .tps-mo");
+  await page[tap]("#tpan .tps-mn .tp-ln");
 }
 
 /** the map stands still: it isn't moving by itself (src/map-move.ts) */

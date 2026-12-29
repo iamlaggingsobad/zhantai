@@ -2,7 +2,7 @@
    is in the new grid, the 滿分 seal on a station, and the empty book. */
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { serveApp, openApp, closeBrowser, fixture, seed, openLines, mapStill } from "./helpers/app.mjs";
+import { serveApp, openApp, closeBrowser, fixture, seed, openLines, mapStill, panelLinePage } from "./helpers/app.mjs";
 
 let app, cards;
 before(async () => {
@@ -111,9 +111,7 @@ test("Trip: the metro map with your stations, and the list of lines", async () =
   await page.waitForTimeout(400);
   // the book you ride is the row open: a tap on it opens its card, whose Line page opens the page
   await row.locator(".nm").tap();
-  await page.waitForSelector("#tpan:not(.hid) .tp-ln");
-  await page.waitForTimeout(350);
-  await page.tap("#tpan .tp-ln");
+  await panelLinePage(page, "tap");
   await page.waitForTimeout(300);
   assert.equal(await page.evaluate(() => document.querySelector("#tabs [aria-current]")?.dataset.tab), "trip", "a line's page sits under Trip");
   assert.equal(await page.isVisible("#dk"), true);
@@ -133,18 +131,23 @@ test("Escape on a computer, or back on a phone, closes ⋯, then the line's pane
       await page.waitForTimeout(300);
     };
     await page.evaluate(() => {
-      openLine(1);
-      openStation(Object.keys(tm.net.st).find((s) => linesAt(s).includes(1)), 1);
+      openLine(0);
+      openStation(tm.lines.get(0).les[0].sid, 0);
     });
     assert.ok(await page.evaluate(() => !!tm.selSt), "a station is picked in its line's panel");
     await page.evaluate(() => redraw());
     await page.waitForTimeout(100);
     assert.ok(await page.evaluate(() => !!tm.selSt), device + ": Trip drawn again (after a sync) leaves it open");
-    await page.click("#tpan .tps-mo");
-    assert.equal(await page.isVisible("#tpan .tps-mn"), true);
-    await back();
-    assert.equal(await page.isVisible("#tpan .tps-mn"), false, device + ": ⋯ closes first");
-    assert.ok(await page.isVisible("#tpan"));
+    // on a computer Line page is a button: ⋯ is there only with something more to do at that station
+    if (await page.isVisible("#tpan .tps-mo")) {
+      await page.click("#tpan .tps-mo");
+      assert.equal(await page.isVisible("#tpan .tps-mn"), true);
+      await back();
+      assert.equal(await page.isVisible("#tpan .tps-mn"), false, device + ": ⋯ closes first");
+      assert.ok(await page.isVisible("#tpan"));
+    } else {
+      assert.equal(device, "desktop", "a phone always has ⋯ at a lesson");
+    }
     await back();
     assert.ok(await page.isHidden("#tpan"), device + ": the line's panel closes");
     assert.equal(await page.evaluate(() => tm.selSt), "");
@@ -335,7 +338,7 @@ test("Trip map: a station opens in its line's panel, with its ticket and what co
 
 test("Trip map, a station's ticket: a press chooses another, every one fits the panel, and the panel covers no station", async () => {
   // the tickets to earn too, all but one: that one is only looked at
-  const stamps = JSON.stringify({ "L:ACICC_Book1:B1L01": "2026-12-01", ...Object.fromEntries(["pf", "fm", "zs", "al"].map((k) => ["ticket:" + k, "2026-12-02"])) });
+  const stamps = JSON.stringify({ "L:ACICC_Book1:B1L01": "2026-12-01", ...Object.fromEntries(["pf", "tr", "ho", "mt", "zs", "al"].map((k) => ["ticket:" + k, "2026-12-02"])) });
   for (const [device, viewport] of [["android"], ["android", { width: 360, height: 640 }], ["desktop"]]) {
     const { page, context, errors } = await app0({ stamps, lastDeck: "d1" }, lessonOneDone(), viewport ? { device, viewport } : { device });
     await page.evaluate(() => trip());
@@ -346,7 +349,7 @@ test("Trip map, a station's ticket: a press chooses another, every one fits the 
     await pan.locator(".lp-chg").click();
     await page.click('#tkls [data-k="qg"]');
     assert.match(await page.innerText("#tklk"), /To earn it/, device + ": a locked one opens large");
-    assert.equal(await page.evaluate(() => document.querySelector("#tklk .lt-cv").innerHTML === ticketDraw("qg", tm.face)), true, "with this station on it");
+    assert.equal(await page.evaluate(() => { const d = document.createElement("div"); d.innerHTML = ticketDraw("qg", tm.face); return document.querySelector("#tklk .lt-cv").innerHTML === d.innerHTML; }), true, "with this station on it");
     await page.click("#tkx");
     await page.waitForSelector("#tkp", { state: "hidden" });
     assert.equal(await pan.locator(".tps-tk .lt-hs").count(), 1, device + ": the ticket stays");
@@ -405,12 +408,15 @@ test("Trip map, a station's ticket: a press chooses another, every one fits the 
       return bad;
     });
     assert.deepEqual(off, [], device + ": every station fits every ticket");
-    await pan.locator(".tps-mo").click();
-    const m = await page.evaluate(() => {
-      const b = [...document.querySelectorAll("#tpan .tps-mn button")].filter((x) => x.offsetParent).at(-1).getBoundingClientRect();
-      return document.elementFromPoint(b.left + 20, b.top + b.height / 2).closest(".tps-mn") !== null;
-    });
-    assert.equal(m, true, device + ": ⋯ opens over the ticket");
+    // (a computer shows ⋯ only where the station has something more than its Line page)
+    if (await pan.locator(".tps-mo").isVisible()) {
+      await pan.locator(".tps-mo").click();
+      const m = await page.evaluate(() => {
+        const b = [...document.querySelectorAll("#tpan .tps-mn button")].filter((x) => x.offsetParent).at(-1).getBoundingClientRect();
+        return document.elementFromPoint(b.left + 20, b.top + b.height / 2).closest(".tps-mn") !== null;
+      });
+      assert.equal(m, true, device + ": ⋯ opens over the ticket");
+    }
     await page.keyboard.press("Escape");
     if (device === "android") {
       for (const sid of await page.evaluate(() => Object.keys(tm.net.st))) {
@@ -1219,9 +1225,7 @@ test("Your lines, rows open in place: a tap opens a closed row and a tap on the 
     for (const back of ["#db", "system"]) {
       await page.waitForTimeout(400);
       await row("b3").locator(".nm").click();
-      await page.waitForSelector("#tpan:not(.hid) .tp-ln");
-      await page.waitForTimeout(350);
-      await page.click("#tpan .tp-ln");
+      await panelLinePage(page);
       await page.waitForSelector("#dk:not(.hid)");
       assert.equal(await page.evaluate(() => deck.id), "b3");
       assert.equal(await last(), "b1", device + ": nor does its line page");

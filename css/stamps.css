@@ -344,6 +344,7 @@
 /* a station picked in its line's panel (filbert, 2026-12-29). Its ticket says nearly all of it, drawn and scaled as on the line page
    (css/line.css); around it only its buttons. The row picked: a stronger tint, and the ring its tag has on the map */
 .tp-r.on button{background:color-mix(in srgb,var(--ln) 16%,var(--card))}
+.tp-r.on button:active{background:color-mix(in srgb,var(--ln) 26%,var(--card))}
 .tp-r.on .tag{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--ink)}
 .tps *{min-width:0}
 .tp-tk .tp-top{padding-bottom:var(--sp-3)}

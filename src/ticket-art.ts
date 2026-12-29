@@ -1,4 +1,4 @@
-/* Zhàntái · The five tickets you earn (line-ticket.ts), each drawn here after a real one: what was taken from which photo,
+/* Zhàntái · Five of the tickets (line-ticket.ts: pf, fm, zs, al, qg), each drawn here after a real one: what was taken from which photo,
    and what differs on purpose, is in plan/design/TICKET-SOURCES.md. No photos, no real logos.
    One drawing on the phone's canvas, 420 x 280 (the sunrise train's stands, 212 x 372), scaled whole like the others. */
 
@@ -113,6 +113,7 @@ const ticketArt = (() => {
       const fr = t.from ? t.from.zh + STA(t) : "起點", fe = t.from ? t.from.en : "Start";
       const [fz, fs] = fit(fr, 19, "z", Math.max(84, Math.min(150, 312 - tw(fe, "e") * 14.4)), 12);
       const fw = tw(fz, "z") * fs;
+      // the widths table runs a few percent short on a long line, so the English name stops well before 至
       const w = t.les ? t.facts.find(f => f[1] === "單字") : undefined;
       const li = [t.no + "\u3000" + t.noEn, w ? `單字 ${w[0]} 個\u3000${w[0]} words` : t.facts.map(f => `${f[0]} ${f[1]}`).join("\u3000"), ...(t.title ? [t.title] : [])];
       const edge = "M0 0H420V280H0V171L5 169 4 165 14 167 19 159 17 152 19 146 11 143 10 137 4 138 0 134Z";
@@ -126,7 +127,7 @@ const ticketArt = (() => {
         + R(22, 17, 370, 246, `fill="none" stroke="${ink}" stroke-width="2"`) + R(22, 17, 370, 246, 'fill="none" stroke="#fbe3d6" stroke-width=".7" stroke-dasharray="1 7 2 11" opacity=".8"')
         + S(40, 41, 18, t.line + "月臺票", 278, { c: ink, g: 1.9, b: 600 })
         + T(150, 68, 17, (t.code || "").replace(/\d.*/, ""), { f: "e", b: 700, c: red, a: "end" }) + HALO(166, 71, 27, "№", { f: "e", b: 700, c: red }, red, .5) + T(208, 71, 27, t.code ? t.code.replace(/^\D+/, "").padStart(3, "0") : "001", { f: "e", b: 600, c: red, x: ' letter-spacing="3"' })
-        + T(40, 94, fs, fz, { f: "z", b: 600, c: ink }) + T(40 + fw + 8, 94, 16, fe, { f: "e", c: ink, max: 362 - 40 - fw - 8 }) + (t.mark ? "" : T(384, 94, 18, "至", { f: "z", b: 600, a: "end", c: ink }))
+        + T(40, 94, fs, fz, { f: "z", b: 600, c: ink }) + T(40 + fw + 8, 94, 16, fe, { f: "e", c: ink, max: 346 - 40 - fw - 8, min: 12 }) + (t.mark ? "" : T(384, 94, 18, "至", { f: "z", b: 600, a: "end", c: ink }))
         + S(38, 139, 43, t.zh, t.mark ? 262 : 340, { c: ink, g: 1.75, b: 600 })
         + T(t.mark ? 169 : 208, 160, 17, t.en, { f: "e", a: "middle", c: ink, max: t.mark ? 262 : 340 })
         + [..."用票須知"].map((c, i) => T(44, 184 + i * 22, 17, c, { f: "z", a: "middle", c: ink })).join("") + P("M62 169V255", `stroke="${ink}" stroke-width="2.4"`)

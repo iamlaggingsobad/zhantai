@@ -943,7 +943,8 @@ function visH() {
   const pan = $("tpan");
   if (trlDock() && (trlO || !pan.classList.contains("hid"))) {
     // Your lines at the height it opens to, which it may still be sliding to
-    const top = pan.classList.contains("hid") ? innerHeight - trlTabs() - trlTall() : pan.getBoundingClientRect().top;
+    // and a panel still sliding in: where it will stand, not where it is this frame
+    const top = pan.classList.contains("hid") ? innerHeight - trlTabs() - trlTall() : pan.getBoundingClientRect().top - new DOMMatrix(getComputedStyle(pan).transform).m42;
     const t = top - box.getBoundingClientRect().top;
     if (t > 120 && t < bh) {
       return t;
@@ -2030,6 +2031,10 @@ function stationPanel(li: number, sid: string, how: "map" | "row" | "line" | "ag
   stationTop();
   const ml = tm.lines.get(li);
   lnRowOn(ml ? ml.id : "");
+  if (!same) {
+    // the list was placed before the ticket took its room from it
+    listAt(pan);
+  }
   const fit = () => {
     if (tm.auto && !tm.selSt) {
       moveTo(fitLine(li));

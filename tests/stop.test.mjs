@@ -284,7 +284,9 @@ test("the side trip: the tones first, then words with four spellings", async () 
   const { page, context, errors } = await open();
   await page.evaluate(() => trip());
   await page.evaluate(() => openStation("xinbeitou", 0));
-  assert.match(await page.innerText("#tpan"), /支線[\s\S]*to pass[\s\S]*Start the tone practice/);
+  assert.match(await page.innerText("#tpan"), /to pass[\s\S]*支線[\s\S]*Start the tone practice/);
+  // a press the moment the panel is drawn counts as the second of a double click
+  await page.waitForTimeout(400);
   await page.click("#tpan .tp-go");
   await page.waitForSelector("#lsnx", { state: "visible" });
   assert.match(await page.innerText("#lsm"), /Four tones[\s\S]*Tones that change/);
