@@ -1,12 +1,13 @@
 /* Zhàntái · Your lines, the board beside Trip's map: its rows open in place, one at a time (filbert, 2026-12-28). A click on
-   a closed row opens it (its next lesson, what's left today, Depart) and moves the map to its line; a click on the open one,
-   anywhere but Depart, opens its line page (filbert, 2026-12-29), and back from there returns to the row. The line's card
-   (openLine in trip.ts) is for a tap on the map. Opening a row only looks: the book you ride stays the one ridden last. The rows
-   themselves are made in home.ts (lineRow) and deck-install.ts (More books). */
+   a closed row opens it (its next lesson, what's left today, Line page, Depart) and moves the map to its line; a click on the
+   open one, anywhere but its buttons, shuts it and the map zooms out again (filbert, 2026-12-29). Back from a line page
+   returns to the row. The line's card (openLine in trip.ts) is for a tap on the map. Opening a row or its line page only
+   looks: the book you ride stays the one ridden last. The rows themselves are made in home.ts (lineRow) and deck-install.ts
+   (More books). */
 
-/** the row open ("" none): a book's id, or "gh:" and the file of one not here yet; and the book ridden last when it was
-    opened, as a ride since then opens that line's row again */
-let rowOpen = { id: "", last: "" };
+/** the row open ("" none): a book's id, or "gh:" and the file of one not here yet; the book ridden last when it was
+    opened, as a ride since then opens that line's row again; shut: a click shut it, so none is opened for you */
+let rowOpen = { id: "", last: "", shut: false };
 /** when it was opened (performance.now) */
 let rowAt = 0;
 /** what each row shows once open, made when it opens */
@@ -19,16 +20,20 @@ const rowId = (r: HTMLElement) => r.dataset.id || "gh:" + r.dataset.n;
 /** the row of the line you ride, unless that line is done */
 const ridden = () => document.querySelector<HTMLElement>("#decks .deck.cur");
 
-/** makes a row open in place. more: what it shows then; li: its line on the map; page: what a click does once it is open */
-function rowOpens(r: HTMLElement, li: number, more: () => HTMLElement, page: () => void) {
+/** makes a row open in place. more: what it shows then; li: its line on the map */
+function rowOpens(r: HTMLElement, li: number, more: () => HTMLElement) {
   rowMore.set(r, more);
   r.querySelector(".lb-r")!.setAttribute("aria-expanded", "false");
   r.onclick = e => {
-    if ((e.target as Element).closest(".lb-go,.gh-in")) {
+    if ((e.target as Element).closest(".lb-acts,.gh-in")) {
       return;
     }
     if (r.classList.contains("open")) {
-      page();
+      openRow(null);
+      rowOpen.shut = true;
+      leaveLine();
+      // the mouse still resting on it doesn't light it again: it is off until the pointer has been somewhere else
+      tm.lit = +(r.dataset.li ?? -1);
     } else {
       openRow(r);
       focusLine(li);
@@ -50,7 +55,7 @@ function setRow(r: HTMLElement, open: boolean) {
     what the other one showed. A click meanwhile starts from wherever they are */
 function openRow(to: HTMLElement | null, slide = true) {
   const was = lineRows().find(r => r.classList.contains("open")) ?? null;
-  rowOpen = { id: to ? rowId(to) : "", last: LS.get("lastDeck", "") };
+  rowOpen = { id: to ? rowId(to) : "", last: LS.get("lastDeck", ""), shut: false };
   if (was === to) {
     return;
   }
@@ -113,7 +118,7 @@ function openRow(to: HTMLElement | null, slide = true) {
   }
 }
 
-/** the line page opened from its row (its second click), and whether by keyboard: going back returns to that row */
+/** the line page opened from its row, and whether by keyboard: going back returns to that row */
 let rowPage: { id: string; li: number; kb: boolean } | null = null;
 /** back from a line's page: Trip, and where the page was opened from its row, that row open and in view with the map on its line */
 async function lineBack() {
@@ -130,7 +135,7 @@ async function lineBack() {
   r.scrollIntoView({ block: "nearest" });
   focusLine(from.li);
   if (from.kb) {
-    r.querySelector<HTMLElement>(".lb-r")!.focus({ preventScroll: true });
+    r.querySelector<HTMLElement>(".lb-ln")!.focus({ preventScroll: true });
   }
 }
 
@@ -151,6 +156,9 @@ function foldRow() {
     you ride. gh: More books was, which comes a moment later */
 function keepRow(gh = false) {
   const last = LS.get("lastDeck", "");
+  if (rowOpen.shut && rowOpen.last === last) {
+    return;
+  }
   if (rowOpen.id !== last && rowOpen.last !== last) {
     rowOpen.id = "";
   }

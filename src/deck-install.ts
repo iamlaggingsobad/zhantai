@@ -426,14 +426,14 @@ async function ghNewDecks() {
       if (l && x.why === "new") {
         const n = lineStops(li).length;
         r.querySelector(".lb-r")!.setAttribute("aria-label", l.en + ", " + base + ", not installed: " + n + " stations");
-        // no page to go to before it is here: the next tap goes back to the line you ride
+        // no page to go to before it is here: only what it would start with
         rowOpens(r, li, () => {
           const more = document.createElement("div");
           more.className = "lb-x";
           more.innerHTML = rowLesson(METRO_BOOKS[li].titles[0] || "", "Lesson 1");
           more.querySelector("small")!.textContent = n + " stations. Install it to ride";
           return more;
-        }, foldRow);
+        });
       }
       ls.appendChild(r);
     });

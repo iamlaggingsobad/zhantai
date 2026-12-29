@@ -1047,7 +1047,7 @@ const mapAt = async (page) => {
   });
 };
 
-test("Your lines, rows open in place: a tap opens a closed row, a tap on the open one opens its line page and back returns to it, Depart rides it; looking changes no ride", async () => {
+test("Your lines, rows open in place: a tap opens a closed row and a tap on the open one shuts it, its Line page button opens the page and back returns to it, Depart rides it; looking changes no ride", async () => {
   for (const device of ["android", "desktop"]) {
     const { page, context, errors } = await threeBooks({ device });
     const row = (id) => page.locator(`#decks .deck[data-id="${id}"]`);
@@ -1070,10 +1070,29 @@ test("Your lines, rows open in place: a tap opens a closed row, a tap on the ope
     await gh.locator(".nm").click();
     assert.match(await gh.locator(".lb-x").innerText(), /Lesson 1[\s\S]*\d+ stations/);
     assert.equal(await page.locator("#trlb .open").count(), 1);
-    /* the open row again: its line page. Going back returns to the row, open and in view, the map on its line */
+    /* the open row again: it shuts and the map zooms out, also the line you ride; it stays shut when Trip is drawn again */
+    for (const id of ["b3", "b1"]) {
+      await row(id).locator(".nm").click();
+      await page.waitForTimeout(350);
+      await row(id).locator(".nm").click();
+      assert.deepEqual(await openRows(page), [], device + ": " + id + " shut");
+      // nothing lit, also with the mouse still on the row and stirring
+      const b = await row(id).locator(".nm").boundingBox();
+      await page.mouse.move(b.x + 4, b.y + 4);
+      assert.deepEqual(await mapAt(page), { lit: "", at: "whole" });
+    }
+    await page.click("#tbhome");
+    await page.waitForSelector("#home:not(.hid)");
+    await page.click("#tbtrip");
+    await page.waitForFunction(() => homeNow.then(() => true));
+    assert.deepEqual(await openRows(page), [], device + ": still shut");
+    await openLines(page);
     await row("b3").locator(".nm").click();
+    /* its Line page button. Going back returns to the row, open and in view, the map on its line */
     for (const back of ["#db", "system"]) {
-      await row("b3").locator(".lb-le").click();
+      // a press just after a row has moved into place is a double click's second
+      await page.waitForTimeout(400);
+      await row("b3").locator(".lb-ln").click();
       await page.waitForSelector("#dk:not(.hid)");
       assert.equal(await page.isVisible("#tpan"), false, device + ": no card on the way");
       assert.equal(await page.evaluate(() => deck.id), "b3");
@@ -1114,7 +1133,7 @@ test("Your lines, rows open in place: a tap opens a closed row, a tap on the ope
   }
 });
 
-test("Your lines, the keyboard and the slide: Enter opens a row and then its line page, Esc goes back to the line you ride; the page doesn't jump", async () => {
+test("Your lines, the keyboard and the slide: Enter opens and shuts a row, its Line page button opens the page, Esc goes back to the line you ride; the page doesn't jump", async () => {
   const { page, context, errors } = await threeBooks({ device: "desktop" });
   const at = () => page.evaluate(() => [scrollY, document.querySelector("#tmap").getBoundingClientRect().top, document.querySelector("#trl").getBoundingClientRect().top].map(Math.round).join());
   const b3 = page.locator('#decks .deck[data-id="b3"]');
@@ -1137,6 +1156,11 @@ test("Your lines, the keyboard and the slide: Enter opens a row and then its lin
   await b3.locator(".lb-r").focus();
   await page.keyboard.press("Enter");
   assert.deepEqual(await openRows(page), ["b3"], "Enter opens");
+  await page.keyboard.press("Enter");
+  assert.deepEqual(await openRows(page), [], "Enter again shuts it");
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(350);
+  await b3.locator(".lb-ln").focus();
   await page.keyboard.press("Enter");
   await page.waitForSelector("#dk:not(.hid)");
   await page.keyboard.press("Escape");
