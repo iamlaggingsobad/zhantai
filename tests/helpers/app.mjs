@@ -100,6 +100,18 @@ export function contextOptions(device) {
  * - at: an address to open the app at instead of the test server's, such as the live https://zhantai-app.pages.dev/
  *   (its files still come from the test server)
  */
+/* page.evaluate has no time limit of its own: a frozen page would hold the test until the machine gives up. This one
+   fails the test, by name, after FROZEN ms */
+const FROZEN = 240_000;
+function watch(page) {
+  const evaluate = page.evaluate.bind(page);
+  page.evaluate = (...args) => {
+    let timer;
+    const late = new Promise((_, no) => { timer = setTimeout(() => no(new Error("page frozen: no answer in " + FROZEN / 1000 + " s")), FROZEN); });
+    return Promise.race([evaluate(...args), late]).finally(() => clearTimeout(timer));
+  };
+}
+
 export async function openApp(app, { cloud = { api: "", googleClientId: "" }, colorScheme = "light", viewport = null, device = null, fake = null, init = null, clock = null, reducedMotion = "no-preference", at = null, timezoneId = "Asia/Taipei", tips = false } = {}) {
   const b = await launch();
   const opts = contextOptions(device);
@@ -149,6 +161,7 @@ export async function openApp(app, { cloud = { api: "", googleClientId: "" }, co
     return route.abort();
   });
   const page = await context.newPage();
+  watch(page);
   page.on("pageerror", (e) => errors.push(String(e)));
   // anything the Content Security Policy blocks shows as a console error: count it as a failure
   page.on("console", (m) => {

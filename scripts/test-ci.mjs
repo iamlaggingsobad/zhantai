@@ -25,12 +25,15 @@ export function batches(files) {
   ].filter((b) => b.files.length > 0);
 }
 
+/* ms a test file may take (under the machine's own 12 minutes, so a freeze is named by its file) */
+const FILE_LIMIT = 600_000;
+
 /** node --test on the files; its exit code, and the files that failed */
 function runTests(files, times, atOnce = 1) {
   mkdirSync("test-results", { recursive: true });
   /* the last batch's list must not be read as this one's */
   rmSync("test-results/failed.json", { force: true });
-  const args = ["--import", "tsx", "--test", "--test-concurrency=" + atOnce,
+  const args = ["--import", "tsx", "--test", "--test-concurrency=" + atOnce, "--test-timeout=" + FILE_LIMIT,
     "--test-reporter=tap", "--test-reporter-destination=stdout",
     "--test-reporter=./scripts/test-times.mjs", "--test-reporter-destination=" + times,
     "--test-reporter=./scripts/test-failed.mjs", "--test-reporter-destination=test-results/failed.json", ...files];

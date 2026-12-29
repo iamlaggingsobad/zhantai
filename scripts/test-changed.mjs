@@ -200,7 +200,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exit(0);
   }
   const run = (argv, cwd) => spawnSync(process.execPath, argv, { cwd, stdio: "inherit" }).status === 0;
-  const node = ["--import", "tsx", "--test", "--test-reporter=dot"];
+  const node = ["--import", "tsx", "--test", "--test-reporter=dot", "--test-timeout=600000"];
   let ok = true;
   if (server) {
     ok = run([...node, "test/*.test.ts"], join(ROOT, "server"));
