@@ -236,8 +236,9 @@ interface Seed {
 }
 
 /* localStorage that stays when the sandbox wipes or loads a state: the account, the sandbox itself, the preview strip,
-   this device's id, the theme and sounds, and the books list cache */
-const SBX_KEEP = /^(cl|sbx|pv|devId$|errSent$|theme$|sfx|gh)/;
+   this device's id, the theme and sounds, the books list cache, and your card's photo: it is only on this device (no
+   account brings it back), so a preset must not wipe it and a seed must not carry it */
+const SBX_KEEP = /^(cl|sbx|pv|devId$|errSent$|theme$|sfx|gh|idPhoto$)/;
 const SBX_CODE = "LTW1.";
 
 function sbxKeys() {
@@ -487,6 +488,23 @@ const sbxLessons = (d: Deck) => [...new Set(d.cards.map(k => k.g || "").filter(g
 const sbxOrder = (d: Deck) => d.cards.map((k, i) => i).sort((a, b) => (d.cards[a].g || "~").localeCompare(d.cards[b].g || "~") || a - b);
 /* cards before lesson g (a station); "" counts every card with a lesson */
 const sbxBefore = (d: Deck, g: string) => d.cards.filter(k => k.g && (!g || k.g < g)).length;
+/* the stops as the app has them (a long lesson is two, then reviews and side trips; a deck on no line: its lessons),
+   each with the number of words learned on arriving there */
+function sbxStops(d: Deck) {
+  const empty = { id: d.id, c: {} };
+  if (acicc(d) < 0) {
+    return sbxLessons(d).map(g => ({ label: g, before: sbxBefore(d, g) }));
+  }
+  let n = 0;
+  return lineStamps(d, empty).map(o => {
+    const sp = o.code ? stopAtCode(acicc(d), o.code) : null;
+    const at = { label: sp ? o.code + " " + sp.zh : o.g, before: n };
+    if (o.plan?.k === "les") {
+      n += stopCards(d, o.g, o.plan).length;
+    }
+    return at;
+  });
+}
 const sbxLesson = (d: Deck, n: number) => sbxLessons(d)[Math.max(0, Math.min(n, sbxLessons(d).length - 1))] || "";
 
 /** when a learned card is next due: now (due), later, tomorrow, a month overdue, or (mastered) far off */
@@ -530,6 +548,44 @@ async function sbxStamps() {
   LS.set("stamps", "{}");
   await checkStamps();
   LS.set("lastEdit", String(Date.now()));
+}
+
+/* what is earned besides stamps, read from the app's own lists, so a new card, cover or ticket is in by itself
+   (tests/sandbox.test.mjs fails on a new kind of award) */
+const SBX_EARN: Record<string, () => string[]> = {
+  card: () => Object.keys(CARDS).filter(k => CARDS[k].need),
+  cover: () => Object.keys(COVERS).filter(k => COVERS[k].need),
+  ticket: () => (Object.keys(TICKETS) as TicketKind[]).filter(k => TICKETS[k].need),
+};
+const sbxEarn = (kind: string) => SBX_EARN[kind]().map(k => kind + ":" + k);
+
+/* everything that can be earned: every book (the ones missing are downloaded), every word mastered, every stamp with its
+   滿分 seal, and every ID card, cover and ticket. Own decks and extra lines aren't earned: they stay locked (OWN_DECKS) */
+async function sbxAllMastered() {
+  const books = async () => (await dbAll("decks")).filter(d => acicc(d) >= 0).sort((a, b) => acicc(a) - acicc(b));
+  const have = new Set((await books()).map(acicc));
+  const missing = METRO_BOOKS.map((_, i) => "ACICC_Book" + (i + 1) + ".apkg").filter((_, i) => !have.has(i));
+  let failed = "";
+  if (missing.length) {
+    await ghInstall(missing, { stay: true, on: t => toast(t, 60000) }).catch(e => {
+      failed = (e as Error).message || String(e);
+    });
+  }
+  const ds = await books();
+  if (!ds.length) {
+    throw new Error("no book could be installed" + (failed ? ": " + failed : ""));
+  }
+  if (ds.length < METRO_BOOKS.length) {
+    await uiConfirm("Not every book installed", "Only " + ds.length + " of " + METRO_BOOKS.length + " books are filled" + (failed ? " (" + failed + ")" : "") + ". Press All mastered again to get the rest.", { note: true });
+  }
+  for (const d of ds) {
+    await sbxSetBook(d, d.cards.length, () => "master");
+  }
+  await sbxLog(Array.from({ length: 120 }, (_, i) => [i, 100] as [number, number]));
+  const stamps = (await sbxStampPages()).filter(p => p.li == null || p.d).flatMap(p => p.items);
+  const ids = [...stamps.map(o => o.id), ...stamps.filter(isStop).map(o => "M:" + o.id.slice(2)), ...Object.keys(SBX_EARN).flatMap(sbxEarn)];
+  LS.set("stamps", JSON.stringify(Object.fromEntries(ids.map(id => [id, today()]))));
+  LS.set("lastDeck", ds[0].id);
 }
 
 /* each preset starts from a wiped device; d is the first Taipei Metro book, ds all of them (by name) */
@@ -586,10 +642,7 @@ const SBX_PRESETS: Record<string, Record<string, SbxPreset>> = {
       await sbxSetBook(d, Math.round(d.cards.length * 2 / 3), () => "old");
       await sbxLog([[35, 30], [36, 20], [37, 25]]);
     } },
-    master: { label: "All mastered", hint: "Every card mastered, due in months", run: async d => {
-      await sbxSetBook(d, d.cards.length, () => "master");
-      await sbxStreak(40, true);
-    } },
+    master: { label: "All mastered", hint: "All six books mastered (downloads the missing ones, about 220 MB for all), every stamp, seal, ID card, cover and ticket", books: 0, run: sbxAllMastered },
   },
   "Streak and stamps": {
     risk: { label: "Streak at risk", hint: "6 days, not today: study now for the 7-day stamp", run: async d => {
@@ -630,7 +683,6 @@ const SBX_TUTOR: Record<string, { label: string; run: () => void }> = {
   wn: { label: "What's new again", run: () => localStorage.setItem("seenV", "v1.0.0") },
   ios: { label: "Home Screen tip again", run: () => localStorage.removeItem("iosTip") },
   kb: { label: "Keyboard tip again", run: () => localStorage.removeItem("kbTip") },
-  ob: { label: "Welcome screen again", run: () => localStorage.removeItem("ob") },
 };
 
 /* ---------- checking that progress is saved ---------- */
@@ -645,6 +697,8 @@ interface SbxCount {
   revs: number;
   unsynced: number;
   stamps: number;
+  /** seals, ID cards, covers and tickets: kept with the stamps, counted apart */
+  extras: number;
 }
 async function sbxCount(): Promise<SbxCount> {
   const ds = await dbAll("decks");
@@ -666,9 +720,11 @@ async function sbxCount(): Promise<SbxCount> {
   }
   const log = await dbAll("log");
   const revs = await dbAll("revs");
-  return { books: ds.length, learned, due, answers: log.reduce((a, l) => a + (l.n || 0), 0), days: log.filter(l => l.n).length, revs: revs.length, unsynced: revs.filter(r => r.q).length, stamps: Object.keys(stampsGot()).length };
+  const got = Object.keys(stampsGot());
+  const extras = got.filter(k => /^(M|card|cover|ticket):/.test(k)).length;
+  return { books: ds.length, learned, due, answers: log.reduce((a, l) => a + (l.n || 0), 0), days: log.filter(l => l.n).length, revs: revs.length, unsynced: revs.filter(r => r.q).length, stamps: got.length - extras, extras };
 }
-const sbxCountText = (c: SbxCount) => c.books + " books · " + c.learned + " learned · " + c.due + " due · " + c.answers + " answers on " + c.days + " days · " + c.revs + " in review log (" + c.unsynced + " unsynced) · " + c.stamps + " stamps";
+const sbxCountText = (c: SbxCount) => c.books + " books · " + c.learned + " learned · " + c.due + " due · " + c.answers + " answers on " + c.days + " days · " + c.revs + " in review log (" + c.unsynced + " unsynced) · " + c.stamps + " stamps · " + c.extras + " seals, cards, covers and tickets";
 function sbxCompare(a: SbxCount, b: SbxCount) {
   const out: string[] = [];
   for (const k of Object.keys(a) as (keyof SbxCount)[]) {
@@ -904,20 +960,19 @@ async function sbxOpen() {
     + "<p id=\"sbxst\"></p><p>Testing only: never on the live site. Hold a preset for what it makes. Each one starts from a wiped device.</p>"
     + sec("pre", "Presets", presets + "<p id=\"sbxhint\"></p>")
     + sec("ed", "Edit", "<div class=\"sbx-r\">Book <select id=\"sbxbk\">" + ds.map(d => opt(d.id, prettyDeck(d.name))).join("") + "</select></div>"
-      + "<div class=\"sbx-r\">Station <select id=\"sbxst2\"></select>" + btn("data-a=\"jump\"", "Jump here") + "</div>"
+      + "<div class=\"sbx-r\">Stop <select id=\"sbxst2\"></select>" + btn("data-a=\"jump\"", "Jump here") + "</div>"
       + "<div class=\"sbx-r\">Words learned <input id=\"sbxw\" type=\"number\" min=\"0\" value=\"0\"> due now <input id=\"sbxdu\" type=\"number\" min=\"0\" value=\"0\">" + btn("data-a=\"words\"", "Set") + "</div>"
       + "<div class=\"sbx-r\">Streak <input id=\"sbxsk\" type=\"number\" min=\"0\" value=\"5\"> days <label><input id=\"sbxtd\" type=\"checkbox\" checked> incl. today</label>" + btn("data-a=\"streak\"", "Set") + "</div>")
-    + sec("st", "Stamps", "<div class=\"sbx-r\">Line <select id=\"sbxsl\"></select></div><div class=\"sbx-r\">Stamp <select id=\"sbxss\"></select>" + btn("data-a=\"stp\" aria-label=\"Previous stamp\"", "‹") + btn("data-a=\"stn\" aria-label=\"Next stamp\"", "›") + "</div>"
+    + sec("st", "Stamps and unlocks", "<div class=\"sbx-r\">Line <select id=\"sbxsl\"></select></div><div class=\"sbx-r\">Stamp <select id=\"sbxss\"></select>" + btn("data-a=\"stp\" aria-label=\"Previous stamp\"", "‹") + btn("data-a=\"stn\" aria-label=\"Next stamp\"", "›") + "</div>"
       + "<div class=\"sbx-stg\" id=\"sbxstg\"></div>"
       + "<div class=\"sbx-r\">" + btn("data-a=\"stgo\"", "Replay the stamping") + "<label><input id=\"sbxsm\" type=\"checkbox\"> with the <span lang=\"zh-TW\">滿分</span> seal</label></div>"
       + "<div class=\"sbx-r\">" + btn("data-a=\"stgive\"", "Give") + btn("data-a=\"sttake\"", "Remove") + btn("data-a=\"stline\"", "Fill this line") + btn("data-a=\"stall\"", "Fill everything") + btn("data-a=\"stnone\"", "Remove all") + "</div>"
       + "<div class=\"sbx-r\">" + btn("data-a=\"stback\"", "Reset stamps") + btn("data-a=\"stsee\"", "See it in Stamps") + "</div>"
-      + "<div class=\"sbx-r\">" + btn("data-a=\"cvall\"", "Unlock all covers") + btn("data-a=\"cvnone\"", "Lock covers") + "</div>"
-      + "<div class=\"sbx-r\">" + btn("data-a=\"tkall\"", "Unlock all tickets") + btn("data-a=\"tknone\"", "Lock tickets") + "</div>"
+      + [["card", "ID cards"], ["cover", "covers"], ["ticket", "tickets"]].map(([k, t]) => "<div class=\"sbx-r\">" + btn("data-un=\"" + k + "\" data-on=\"1\"", "Unlock all " + t) + btn("data-un=\"" + k + "\"", "Lock " + t) + "</div>").join("")
       + "<p class=\"sbx-o\" id=\"sbxsc\"></p><p>Changes stamps only, never your words. A removed stamp stays off until you give it or reset. Reset puts back the stamps from before you changed any.</p>")
     + sec("dt", "Date", "<div class=\"sbx-r\">" + btn("data-t=\"1\"", "+1 day") + btn("data-t=\"7\"", "+1 week") + btn("data-t=\"30\"", "+30 days") + btn("data-a=\"midn\"", "Just before midnight") + btn("data-t=\"0\"", "Real date") + "</div><p>Due cards, streaks and stamps follow the fake date.</p>"
       + "<div class=\"sbx-r\">Train window <select id=\"sbxwh\" aria-label=\"Time outside\">" + opt("", "Taipei time") + opt("6.75", "Sunrise") + opt("12", "Noon") + opt("17.25", "Sunset") + opt("21", "Night") + "</select><select id=\"sbxww\" aria-label=\"Weather outside\">" + opt("", "Real weather") + Object.keys(CAR_WX).map(k => opt(k, CAR_WX[k][1])).join("") + "</select></div>")
-    + sec("tu", "Tutorials and notes", "<div class=\"sbx-r\">" + Object.keys(SBX_TUTOR).map(k => btn("data-u=\"" + k + "\"", SBX_TUTOR[k].label)).join("") + btn("data-a=\"tuall\"", "All of them") + "</div><p>The first run (welcome, no books): preset Fresh install.</p>")
+    + sec("tu", "Tutorials and notes", "<div class=\"sbx-r\">" + Object.keys(SBX_TUTOR).map(k => btn("data-u=\"" + k + "\"", SBX_TUTOR[k].label)).join("") + btn("data-a=\"tuall\"", "All of them") + "</div><p>The first run (welcome, no books): preset Fresh install. Only its questions: Settings, Set up again.</p>")
     + sec("dl", "Books and downloads", "<div class=\"sbx-r\">Remove <select id=\"sbxrm\">" + ds.map(d => opt(d.id, prettyDeck(d.name))).join("") + "</select>" + btn("data-a=\"rm\"", "Remove") + btn("data-a=\"rmall\"", "Remove all") + "</div>"
       + "<p>Then install again from Trip › More books, to test the download. Its progress goes with it.</p>"
       + "<div class=\"sbx-r\">" + btn("data-a=\"offline\"", "Clear the offline copy") + "</div><p>Drops the app's cached files and service worker: the next load downloads the app again (test offline after it).</p>")
@@ -1005,8 +1060,8 @@ async function sbxOpen() {
     if (!d) {
       return;
     }
-    q("#sbxst2").innerHTML = sbxLessons(d).map(g => opt(g, g)).join("");
     const p = await dbGet("prog", d.id);
+    q("#sbxst2").innerHTML = sbxStops(d).map((s, i) => opt(String(i), s.label)).join("");
     let l = 0;
     let due = 0;
     const m = sbxMode(d);
@@ -1162,7 +1217,7 @@ async function sbxOpen() {
       const d = needBook();
       if (d) {
         await sbxDo(async () => {
-          await sbxSetBook(d, sbxBefore(d, q<HTMLSelectElement>("#sbxst2").value), 0);
+          await sbxSetBook(d, sbxStops(d)[+q<HTMLSelectElement>("#sbxst2").value].before, 0);
           LS.set("lastDeck", d.id);
           await sbxStamps();
         });
@@ -1194,10 +1249,8 @@ async function sbxOpen() {
     } else if (a === "stall" || a === "stnone") {
       const ids = pages.filter(p => p.li == null || p.d).flatMap(p => p.items.map(o => o.id));
       await stampDo(() => sbxStampSet(ids, a === "stall"));
-    } else if (a === "cvall" || a === "cvnone") {
-      await stampDo(() => sbxStampSet(Object.keys(COVERS).filter(k => COVERS[k].need).map(k => "cover:" + k), a === "cvall"));
-    } else if (a === "tkall" || a === "tknone") {
-      await stampDo(() => sbxStampSet((Object.keys(TICKETS) as TicketKind[]).filter(k => TICKETS[k].need).map(k => "ticket:" + k), a === "tkall"));
+    } else if (b.dataset.un) {
+      await stampDo(() => sbxStampSet(sbxEarn(b.dataset.un!), !!b.dataset.on));
     } else if (a === "stback") {
       await stampDo(sbxStampBack);
     } else if (a === "stsee") {

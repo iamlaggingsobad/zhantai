@@ -63,7 +63,9 @@ function cardGoal(k: string): string {
 }
 /** gives the cards earned by now; a streak that ends later doesn't take one back */
 function cardCheck(): string[] {
-  return Object.keys(CARDS).filter(k => !cardHas(k) && cardFar(k) >= CARDS[k].need![1] && award("card:" + k));
+  // cards locked by hand in the sandbox stay locked
+  const off = sbxOn() ? sbxOffList() : [];
+  return Object.keys(CARDS).filter(k => !cardHas(k) && !off.includes("card:" + k) && cardFar(k) >= CARDS[k].need![1] && award("card:" + k));
 }
 
 /** a built-in picture, standing on the box's bottom edge, or your initial on a seal, in the middle */

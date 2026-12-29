@@ -4,6 +4,7 @@
    owner's unlock). */
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
+import { readdir, readFile } from "node:fs/promises";
 import { serveApp, openApp, closeBrowser, fixture, seed } from "./helpers/app.mjs";
 import { startApi } from "./helpers/api.mjs";
 
@@ -188,7 +189,7 @@ test("every preset runs; tutorials, removing books and the save check work", asy
   assert.ok(ids.length >= 18, "an extensive list: " + ids.length);
   let first = true;
   const got = {};
-  for (const id of ids.filter((x) => x !== "fresh" && x !== "two")) {
+  for (const id of ids.filter((x) => x !== "fresh" && x !== "two" && x !== "master")) {
     await act(page, "[data-p=" + id + "]", first);
     first = false;
     got[id] = await state(page);
@@ -213,7 +214,7 @@ test("every preset runs; tutorials, removing books and the save check work", asy
   await page.evaluate(() => localStorage.setItem("tipx", "1"));
   await act(page, "[data-a=tuall]");
   /* (tipx is set again by the test helper on each load, so tips don't cover the screen) */
-  assert.deepEqual(await page.evaluate(() => ["tips", "gread2", "iosTip", "kbTip", "ob"].map((k) => localStorage.getItem(k))), [null, null, null, null, null]);
+  assert.deepEqual(await page.evaluate(() => ["tips", "gread2", "iosTip", "kbTip"].map((k) => localStorage.getItem(k))), [null, null, null, null]);
   await page.waitForFunction(() => !document.querySelector("#wn").classList.contains("hid"));
   await page.evaluate(() => hideWhatsNew());
 
@@ -279,6 +280,92 @@ test("sync with a test account: two sandbox devices share it, the real account s
   assert.equal(await A.page.evaluate(() => clUser().nickname || ""), "", "back on the real account");
   assert.equal((await state(A.page)).learned, 1);
   assert.deepEqual([...real.errors, ...A.errors, ...B.errors], []);
+});
+
+/* six small books by their real names, so All mastered has nothing to download */
+async function sixBooks(page, local = ALL) {
+  await seed(page, { cards, local });
+  await page.evaluate(async (cards) => {
+    await removeDeck((await dbAll("decks"))[0]);
+    for (let n = 1; n <= 6; n++) {
+      await dbPut("decks", { id: "b" + n, name: "ACICC_Book" + n, cards: cards.map((c) => ({ ...c, g: c.g && c.g.replace(/^B\d/, "B" + n) })) });
+    }
+  }, cards);
+}
+/* what is still locked, going by the app's own lists */
+const locked = (page) => page.evaluate(async () => {
+  const got = stampsGot();
+  const stamps = (await stampCatalog()).concat((await sbxStampPages()).flatMap((p) => p.items));
+  const out = [
+    ...stamps.filter((o) => !got[o.id]).map((o) => o.id),
+    ...stamps.filter((o) => isStop(o) && !got["M:" + o.id.slice(2)]).map((o) => "M:" + o.id.slice(2)),
+    ...Object.keys(CARDS).filter((k) => !cardHas(k)).map((k) => "card:" + k),
+    ...Object.keys(COVERS).filter((k) => !coverHas(k)).map((k) => "cover:" + k),
+    ...Object.keys(TICKETS).filter((k) => !ticketHas(k)).map((k) => "ticket:" + k),
+  ];
+  return [...new Set(out)];
+});
+
+test("all mastered unlocks everything that is earned, on all six books; a test account carries it; own decks stay locked", async () => {
+  const cloud = { api: api.url, googleClientId: api.clientId };
+  const A = await openApp(app, { cloud });
+  await sixBooks(A.page);
+  await openPanel(A.page);
+  await act(A.page, "[data-p=master]", true);
+  assert.deepEqual(await locked(A.page), []);
+  assert.equal(await A.page.evaluate(() => OWN_DECKS), false);
+  await act(A.page, "[data-a=tmake]");
+  await A.page.waitForFunction(() => !clBusy && localStorage.getItem("clLast"));
+  const code = await A.page.evaluate(() => localStorage.getItem("clCode"));
+
+  const B = await openApp(app, { cloud });
+  await sixBooks(B.page);
+  await openPanel(B.page);
+  await act(B.page, "[data-p=newu]", true);
+  await B.page.fill("#sbxtc", code);
+  await act(B.page, "[data-a=tlink]");
+  await B.page.waitForFunction(() => sbxTestIn() && !clBusy && localStorage.getItem("clLast"));
+  await B.page.evaluate(() => cloudSync());
+  assert.deepEqual(await locked(B.page), [], "the second device gets it all from the test account");
+  assert.deepEqual([...A.errors, ...B.errors], []);
+});
+
+test("a new kind of award has to be added to what All mastered gives", async () => {
+  const src = new URL("../src/", import.meta.url);
+  const kinds = new Set();
+  for (const f of (await readdir(src)).filter((x) => x.endsWith(".ts"))) {
+    for (const m of (await readFile(new URL(f, src), "utf8")).matchAll(/\baward\(\s*"([^"]*)"/g)) {
+      kinds.add(m[1]);
+    }
+  }
+  /* cards, covers and tickets: SBX_EARN; seals: M:; perfect and tone are stamps in the catalog */
+  assert.deepEqual([...kinds].sort(), ["M:", "card:", "cover:", "perfect", "ticket:", "tone"]);
+});
+
+test("ID cards, covers and tickets lock and unlock; a locked one isn't earned back; the photo survives; stops are listed", async () => {
+  const { page, errors } = await openApp(app);
+  await sixBooks(page, { ...ALL, idPhoto: "data:image/jpeg;base64,AAAA", stampsInit: "1" });
+  await openPanel(page);
+  await act(page, "[data-p=master]", true);
+  for (const kind of ["card", "cover", "ticket"]) {
+    await page.click(`#sbx [data-un=${kind}]:not([data-on])`);
+    await page.waitForFunction((k) => !Object.keys(stampsGot()).some((x) => x.startsWith(k + ":")), kind);
+  }
+  /* Home counts again, and what was locked by hand stays locked */
+  await page.evaluate(() => home());
+  await page.waitForTimeout(500);
+  assert.deepEqual(await page.evaluate(() => Object.keys(stampsGot()).filter((x) => /^(card|cover|ticket):/.test(x))), []);
+  await openPanel(page);
+  for (const kind of ["card", "cover", "ticket"]) {
+    await page.click(`#sbx [data-un=${kind}][data-on]`);
+  }
+  await page.waitForFunction(() => Object.keys(CARDS).every(cardHas) && Object.keys(COVERS).every(coverHas) && Object.keys(TICKETS).every(ticketHas));
+
+  assert.equal(await page.evaluate(() => localStorage.getItem("idPhoto")), "data:image/jpeg;base64,AAAA", "a preset keeps the photo");
+  assert.equal(await page.evaluate(async () => "idPhoto" in (await sbxMake()).ls), false, "a seed doesn't carry it");
+  const stops = await page.$$eval("#sbxst2 option", (o) => o.map((x) => x.textContent));
+  assert.ok(stops.length > 3 && /^R\d+ /.test(stops[0]), "stops by code and station: " + stops.slice(0, 3));
+  assert.deepEqual(errors, []);
 });
 
 test("network, device and failures are faked; load test, midnight, events and diagnostics", async () => {
