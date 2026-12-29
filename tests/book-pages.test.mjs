@@ -353,6 +353,8 @@ test("a station on Trip opens its lesson's pages and comes back to the map", asy
   await page.evaluate(() => trip());
   await page.waitForTimeout(400);
   await page.evaluate(() => openStation("hongshulin"));
+  // a press the moment the panel is drawn counts as the second of a double click
+  await page.waitForTimeout(400);
   await page.click("#tpan .tps-mo");
   await page.click('#tpan .tps-mn [data-do="pages"]');
   assert.equal(await page.locator("#bpl option:checked").innerText(), "Lesson 2 · 我的家人");
