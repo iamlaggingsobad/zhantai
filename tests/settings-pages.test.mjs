@@ -17,7 +17,7 @@ after(async () => {
 
 /* every setting, by the page it lives on: none may go missing when the pages change */
 const PAGES = {
-  main: ["sgm", "sgp", "thseg", "sfx", "idrow", "cvrow", "tkrow"],
+  main: ["thseg", "sfx", "idrow", "cvrow", "tkrow"],
   plan: ["ln", "nwm", "nwp", "rf", "nmseg", "scseg", "rtm", "rtp", "obagain"],
   card: ["rkseg", "pk", "sx", "sb", "aa", "dr", "si", "fci", "wr"],
   py: ["pyseg", "rb"],
@@ -123,11 +123,11 @@ test("accounts on, signed out: the card leads to Sync and backup, and I have a c
 
 test("every saved choice is read into its switch, wherever the switch now is", async () => {
   const { page, context, errors } = await openApp(app);
-  await seed(page, { cards, local: { ob: "1", ...SAVED, theme: "dark", motion: "less", goal: "35", nwcap: "15", ret: "85", sched: "simple", names: "s", py: "b", tc: "h", sfxv: ".4", bpFlip: "0" } });
+  await seed(page, { cards, local: { ob: "1", ...SAVED, theme: "dark", motion: "less", nwcap: "15", ret: "85", sched: "simple", names: "s", py: "b", tc: "h", sfxv: ".4", bpFlip: "0" } });
   await page.evaluate(() => openSettings());
   assert.deepEqual(await page.evaluate((ids) => Object.fromEntries(ids.map((i) => [i, $(i).checked ? "1" : "0"])), Object.keys(SAVED)), SAVED);
   assert.deepEqual(await page.evaluate(() => ["th", "mt", "sched", "names", "py", "tc"].map((n) => document.querySelector(`#set input[name=${n}]:checked`).value)), ["dark", "less", "simple", "s", "b", "h"]);
-  assert.deepEqual(await page.evaluate(() => [$("sgv").textContent, $("nwv").textContent, $("rtv").textContent, $("sfxv").value, $("bpflip").checked]), ["35", "15", "85%", "40", false]);
+  assert.deepEqual(await page.evaluate(() => [$("nwv").textContent, $("rtv").textContent, $("sfxv").value, $("bpflip").checked]), ["15", "85%", "40", false]);
   assert.deepEqual(errors, []);
   await context.close();
 });

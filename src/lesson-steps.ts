@@ -2,14 +2,17 @@
    A lesson is a line of stops, its parts: words, the dialogue that uses them, grammar, listening, practice. Each part is cut
    into small steps (lsCuts), made from the lesson's own data, the same way for every book: a word, a check of the words
    just met, a rule, a question. Between two parts its line is shown: the place to stop, or to go on.
-   What is done is kept as before (lesson.ts); the step it was left at (lsSp) and the first tries (lsTry) stay on this device. */
+   What is done is kept as before (lesson.ts); the step it was left at (lsSp) and the first tries (lsTry) stay on this device.
+   A first try counts as one of the day's answers (lsCount). */
 
 /** one screen of a part. key: its place, for coming back to it; n of of: where it stands in its group or set */
 interface LsStep {
-  k: "text" | "word" | "try" | "rule" | "ask" | "zsym" | "ztrap" | "zpick" | "zhear" | "zread" | "ztype";
+  k: "text" | "say" | "word" | "try" | "rule" | "ask" | "zsym" | "ztrap" | "zpick" | "zhear" | "zread" | "ztype";
   key: string;
   n: number;
   of: number;
+  /** say: the line of the dialogue to say aloud */
+  line?: LsSay;
   /** word, try: the word, and the words met with it */
   w?: string;
   g?: string[];
@@ -36,12 +39,15 @@ interface LsSaid {
 /** words met together, before they are checked */
 const LS_GROUP = 5;
 const lsw = {
-  v: "part" as "hub" | "part" | "end",
+  /** hand: a stop of the ride is done, the next one is offered; again: its dialogues once more, before the end */
+  v: "part" as "hub" | "part" | "hand" | "again" | "end",
   /** the steps of the open part, and the one shown */
   steps: [] as LsStep[],
   s: 0,
   /** the optional questions of a part are open */
   opt: false,
+  /** on Home's ride: the steps of the open part that wait for another day (day.ts), by their keys */
+  late: new Set<string>(),
   /** the question shown was answered */
   told: false,
   /** the one main button does this */
@@ -56,8 +62,15 @@ const lsw = {
   pressed: false,
   /** a finished lesson is walked through again */
   redo: false,
+  /** the words of the stop just done; and what follows a dialogue read once more */
+  hand: [] as string[],
+  next2: null as (() => void) | null,
   /** the lesson at its end was not finished before */
   fresh: false,
+  /** a part was just walked through: what comes after it is offered first (lsUp) */
+  past: false,
+  /** the reviews due, counted when the lesson opened */
+  due: [] as DueBook[],
 };
 
 /* ---------- the parts, in the order they are met ---------- */
@@ -89,26 +102,35 @@ function lsSize(p: LsPart): string {
   return p.lines ? plural(p.lines.length, "line") : plural(lsHave(p)[1], "question");
 }
 
+/** three lines of a dialogue to say aloud after it, by their place: from its start, middle and end, and short enough to say in one
+    breath where there are any */
+function lsAloud(lines: LsSay[]): number[] {
+  const len = (i: number) => (lines[i].zh.match(/[\u3400-\u9fff]/g) || []).length;
+  const fit = lines.map((_, i) => i).filter(i => len(i) > 3 && len(i) < 21);
+  const from = fit.length >= 3 ? fit : lines.map((_, i) => i).sort((a, b) => len(a) - len(b)).slice(0, 3).sort((a, b) => a - b);
+  return from.length < 4 ? from : [0, 1, 2].map(k => from[Math.floor((k + .5) * from.length / 3)]);
+}
 /** a run cut into groups of about LS_GROUP, none left with one word alone */
 function lsGroups(ws: string[]): string[][] {
   const n = Math.max(1, Math.round(ws.length / LS_GROUP));
   return Array.from({ length: n }, (_, i) => ws.slice(Math.floor(i * ws.length / n), Math.floor((i + 1) * ws.length / n)));
 }
-/** a part as its steps. opt: its optional questions */
-function lsCuts(p: LsPart, opt = false): LsStep[] {
+/** a part as its steps. opt: its optional questions; l: its lesson, when that isn't the open one */
+function lsCuts(p: LsPart, opt = false, l: Lesson = ls.l!): LsStep[] {
   if (p.zy) {
     return zyCuts(p);
   }
   if (p.words) {
     // people's names come last: the words to use come first
-    const name = (w: string) => ls.l!.words[w][2] === "Name";
+    const name = (w: string) => l.words[w][2] === "Name";
     return lsGroups([...p.words.filter(w => !name(w)), ...p.words.filter(name)]).flatMap(g => [
       ...g.map((w, n): LsStep => ({ k: "word", key: "w" + w, w, g, n, of: g.length })),
       ...lsMix(g).map((w, n): LsStep => ({ k: "try", key: "t" + w, w, g, n, of: g.length })),
     ]);
   }
   if (!p.sets) {
-    return [{ k: "text", key: "text", n: 0, of: 1 }];
+    const say = lsAloud(p.lines || []);
+    return [{ k: "text", key: "text", n: 0, of: 1 }, ...say.map((i, n): LsStep => ({ k: "say", key: "s" + i, line: p.lines![i], n, of: say.length }))];
   }
   return p.sets.flatMap((s, i): LsStep[] => !!s.opt !== opt ? [] : [
     ...(s.text || s.ex || s.vid ? [{ k: "rule", key: "r" + i, s, n: i, of: p.sets!.length } satisfies LsStep] : []),
@@ -131,6 +153,23 @@ function lsFrom(p: LsPart, steps: LsStep[]): number {
   const first = steps.findIndex(s => s.it && !lsDone(s.it.id));
   return first > 0 && steps[first - 1].k === "rule" ? first - 1 : Math.max(0, first);
 }
+/** the open part as today's piece of it: only what isn't done, up to where the piece ends. Gives the step to start at */
+function lsToday(p: LsPart, day: DayStop): number {
+  const keys = lsw.steps.map(s => s.key);
+  const [id, key] = String(lsMap("lsSp")[lsSpot()] ?? "").split("|");
+  const from = keys.indexOf(day.a);
+  const to = day.z ? keys.indexOf(day.z) : keys.length;
+  const was = id === p.id ? keys.indexOf(key) : -1;
+  let at = keys[was >= from && was < to ? was : from];
+  lsw.late = new Set(keys.slice(to));
+  if (p.sets) {
+    // a question answered before isn't asked twice, and a rule comes with its own questions
+    const left = lsw.steps.filter(s => !s.it || !lsDone(s.it.id));
+    lsw.steps = left.filter((s, i) => s.k !== "rule" || left[i + 1]?.s === s.s);
+    at = keys.slice(keys.indexOf(at)).find(k => lsw.steps.some(s => s.key === k)) || "";
+  }
+  return Math.max(0, lsw.steps.findIndex(s => s.key === at));
+}
 function lsKeep() {
   const p = ls.l!.parts[ls.at];
   LS.set("lsSp", JSON.stringify({ ...lsMap("lsSp"), [lsSpot()]: p.id + "|" + lsw.steps[lsw.s].key }));
@@ -149,6 +188,20 @@ function lsTried(id: string, ok: boolean, words: string[]) {
     words.filter(w => ls.l!.words[w]).forEach(w => t.miss[w] = (t.miss[w] || 0) + 1);
   }
   LS.set("lsTry", JSON.stringify({ ...lsMap("lsTry"), [lsSpot()]: t }));
+}
+
+/** the questions already counted today: each once a day, however often it comes back or the lesson is opened again */
+interface LsDay { d: string; ids: string[] }
+/** the first try at a question is an answer of the day, like a card's: for the streak and the timetable */
+function lsCount(id: string, ok: boolean) {
+  const was = lsMap("lsDay") as unknown as Partial<LsDay>;
+  const ids = was.d === today() ? was.ids! : [];
+  if (ids.includes(id)) {
+    return;
+  }
+  LS.set("lsDay", JSON.stringify({ d: today(), ids: [...ids, id] } satisfies LsDay));
+  LS.set("lastEdit", String(Date.now()));
+  logBump(today(), 1, +ok).catch(saveFail);
 }
 
 /* ---------- the frame: header, footer, the sides on a computer ---------- */
@@ -248,18 +301,25 @@ function lsNav() {
 
 /* ---------- moving on ---------- */
 /** the lesson was opened: at the step it was left at, or at its line of stops when it is new or finished */
-function lsOpen() {
+function lsOpen(part?: number) {
   const g = lsSpot();
   const parts = ls.l!.parts;
   lsw.tried.clear();
-  lsw.redo = false;
+  lsw.redo = lsw.past = false;
   lsw.mile = [];
-  const was = Math.min(lsMap("lsAt")[g] ?? -1, parts.length - 1);
-  ls.at = was < 0 ? lsOrder(parts)[0] : was;
-  if (rideHere()) {
-    lsGo(ls.at);
+  lsw.due = [];
+  const run = ls.run;
+  void dueBooks().then(x => {
+    if (run === ls.run) {
+      lsw.due = x;
+    }
+  }, () => undefined);
+  if (part !== undefined && parts[part]) {
+    lsGo(part);
     return;
   }
+  const was = Math.min(lsMap("lsAt")[g] ?? -1, parts.length - 1);
+  ls.at = was < 0 ? lsOrder(parts)[0] : was;
   if (was < 0 || parts.every(lsPartDone)) {
     lsHub(lsOrder(parts)[0]);
     return;
@@ -269,11 +329,15 @@ function lsOpen() {
 /** opens part i of the lesson's file, where it was left. opt: its optional questions */
 function lsGo(i: number, opt = false) {
   const p = ls.l!.parts[i];
+  rideTo_(i);
   ls.at = i;
   lsw.v = "part";
+  lsw.past = false;
   lsw.opt = opt;
   lsw.steps = lsCuts(p, opt);
-  lsw.s = lsFrom(p, lsw.steps);
+  lsw.late.clear();
+  const today = opt ? undefined : rideHere();
+  lsw.s = today ? lsToday(p, today) : lsFrom(p, lsw.steps);
   lsw.ln = 0;
   lsw.rep = false;
   pickSet("at:" + lsSpot(), String(i));
@@ -293,13 +357,17 @@ function lsTo(s: number) {
     lsMile(mile, s);
     return;
   }
-  if (s < lsw.steps.length) {
+  // "Can’t listen now" (ask.ts): no speaking either, today
+  while (askHush() && lsw.steps[s]?.k === "say") {
+    s++;
+  }
+  if (s < lsw.steps.length && !lsw.late.has(lsw.steps[s].key)) {
     lsw.s = s;
     lsDraw();
     $("lsm").focus({ preventScroll: true });
     return;
   }
-  lsPast();
+  lsPast(s);
 }
 /** a small milestone was reached: its stamp, before step s */
 function lsMile(k: InkMile, s: number) {
@@ -324,21 +392,55 @@ function lsMile(k: InkMile, s: number) {
   $("lsm").focus({ preventScroll: true });
 }
 /** nothing of the lesson is left. On a ride its words count once each was started, wherever that was (ride.ts) */
-const lsAllDone = () => ls.l!.parts.every(lsPartDone) || (rideHere() && !!ride!.end && lsPartDone(ls.l!.parts[ls.at]));
-/** the open part is walked through */
-function lsPast() {
+const lsAllDone = () => ls.l!.parts.every(p => lsPartDone(p) || (lsRiding() && ls.g === ride!.g && ls.half === ride!.half && ride!.known!.has(p.id)));
+/** the open lesson is the one Home's ride opened */
+const lsRiding = () => !!rideIn();
+/** what is worth doing after a lesson or a part of it, one tap away and never forced: the ride's next stop, else the
+    reviews due (filbert, 2026-12-30) */
+function lsUp(): { t: string; go: () => void } | null {
+  if (lsRiding()) {
+    const s = rideThen();
+    return s ? { t: "Next: " + rideSays(s), go: () => {
+      if (s.day?.g === ls.g && s.day.half === ls.half) {
+        ride!.at = ride!.stops.indexOf(s);
+        lsGo(s.day.part);
+        return;
+      }
+      lsLeave();
+      void rideNext();
+    } } : null;
+  }
+  const rev = ls.l!.zy ? null : rideDue(lsw.due, null);
+  return rev && { t: "Next: " + rideSays(rev), go: () => {
+    lsLeave();
+    ride = null;
+    void runPile();
+  } };
+}
+/** the open part is walked through, or today's piece of it, up to step s */
+function lsPast(s = lsw.steps.length) {
   const parts = ls.l!.parts;
   const p = parts[ls.at];
+  const today = lsw.opt ? undefined : rideHere();
+  const part = s >= lsw.steps.length;
   // read and words are done by walking through; exercises only by their answers
-  if (p.type !== "sets") {
+  if (part && p.type !== "sets") {
     lsMark(p.id);
   }
-  const all = lsAllDone();
-  if (rideHere() && (!all || rideThen())) {
-    lsLeave();
-    void rideNext();
-    return;
+  if (p.words) {
+    lsMakes(part ? p.words : today!.ws!);
   }
+  if (!part) {
+    lsw.s = s;
+    lsKeep();
+  } else if (!lsPartDone(p)) {
+    // questions skipped, or missed each time: the part opens at the first of them, not at its end again
+    LS.set("lsSp", JSON.stringify(Object.fromEntries(Object.entries(lsMap("lsSp")).filter(x => x[0] !== lsSpot()))));
+  }
+  if (today) {
+    rideOk();
+  }
+  const all = lsAllDone();
   const o = lsOrder(parts);
   if (all && lsw.redo && ls.at !== o.at(-1)) {
     sfx("pick");
@@ -351,7 +453,6 @@ function lsPast() {
       lsHub(ls.at);
       return;
     }
-    lsw.v = "end";
     lsw.pressed = false;
     lsw.redo = false;
     lsw.fresh = !lsMap("lsFin")[lsSpot()];
@@ -359,13 +460,41 @@ function lsPast() {
     if (!ls.l!.zy && !ls.l!.to && parts.every(lsPartDone) && lsAdd("lsFin", [lsSpot()])) {
       LS.set("lastEdit", String(Date.now()));
     }
+    // on a ride a finished lesson is read once more first
+    lsAgain(lsw.fresh && today ? o.filter(i => parts[i].lines) : []);
+    return;
+  }
+  if (today) {
+    sfx("pick");
+    if (!rideThen()) {
+      lsLeave();
+      void rideNext();
+      return;
+    }
+    lsw.v = "hand";
+    lsw.hand = p.words ? (part ? p.words : today.ws!) : [];
     lsDraw();
     $("lsm").focus({ preventScroll: true });
     return;
   }
-  const left = [...o.slice(o.indexOf(ls.at) + 1), ...o].find(i => !lsPartDone(parts[i]))!;
+  const next = lsRiding() ? rideThen()?.day : undefined;
+  const left = next?.g === ls.g && next.half === ls.half ? next.part : [...o.slice(o.indexOf(ls.at) + 1), ...o].find(i => !lsPartDone(parts[i]))!;
   sfx("pick");
+  lsw.past = !lsw.redo;
   lsHub(left);
+  $("lsm").focus({ preventScroll: true });
+}
+/** the dialogues of a finished lesson once more, without pinyin or English, then its stamp. is: their parts */
+function lsAgain(is: number[]) {
+  const i = is.shift();
+  lsw.v = i === undefined ? "end" : "again";
+  lsw.ln = 0;
+  lsw.rep = false;
+  if (i !== undefined) {
+    ls.at = i;
+    lsw.next2 = () => lsAgain(is);
+  }
+  lsDraw();
   $("lsm").focus({ preventScroll: true });
 }
 $("lsnx").onclick = () => {
@@ -394,9 +523,15 @@ function lsDraw() {
     h.lang = "zh-TW";
     box.append(h);
     const st = lsw.steps[lsw.s];
-    ({ text: lsText, word: lsMeet, try: lsTryIt, rule: lsRule, ask: lsAsk, zsym: zyMeet, ztrap: zyTrap, zpick: zyPickIt, zhear: zyPickIt, zread: zyRead, ztype: zyTyping })[st.k](box, p, st);
+    ({ text: lsText, say: lsAloudIt, word: lsMeet, try: lsTryIt, rule: lsRule, ask: lsAsk, zsym: zyMeet, ztrap: zyTrap, zpick: zyPickIt, zhear: zyPickIt, zread: zyRead, ztype: zyTyping })[st.k](box, p, st);
   } else if (lsw.v === "hub") {
     lsStart(box);
+  } else if (lsw.v === "hand") {
+    lsHand(box, p);
+  } else if (lsw.v === "again") {
+    box.append(lsEl("p", "ls-sub", "Once more, now without pinyin or English. Tap a word you don’t know."));
+    lsText(box, p);
+    lsBtnMain("Go on", lsw.next2!);
   } else {
     lsEnd(box);
   }
@@ -414,6 +549,12 @@ function lsStart(box: HTMLElement) {
   const begun = ls.l!.parts.some(x => lsPartDone(x) || lsHave(x)[0]);
   const all = ls.l!.parts.every(lsPartDone) && !lsw.redo;
   box.append(lsZhText(ls.l!.zh || ls.zh, "h2"), lsEl("p", "ls-sub", ls.l!.zy && !begun ? "Zhuyin branch. You don’t need it for the lessons: it is how Taiwan spells sounds, and types them." : ls.en), lsRoute(all ? -1 : ls.at));
+  const up = lsw.past && !all ? lsUp() : null;
+  if (up) {
+    lsBtnMain(up.t, up.go);
+    lsBtnQuiet("Go on: " + p.en, () => lsGo(ls.at));
+    return;
+  }
   lsBtnMain(all ? "Go through it again" : begun ? "Go on: " + p.en : "Start: " + p.en, () => {
     if (all) {
       // from its first stop to its last, and its first tries are counted anew
@@ -432,6 +573,41 @@ function lsStart(box: HTMLElement) {
   }
 }
 
+/** a stop of Home's ride is done: its words, and the next stop. One tap goes on, and it can always be left here */
+function lsHand(box: HTMLElement, p: LsPart) {
+  const s = rideThen()!;
+  const last = s.k !== "part";
+  const ws = lsw.hand;
+  box.append(lsEl("h2", "ls-hd", last ? "Today’s lesson is done" : lsPartDone(p) ? p.en + " is done" : `${plural(ws.length || lsHave(p)[0], ws.length ? "word" : "question")} done`));
+  if (ws.length) {
+    const row = lsEl("div", "ls-tiles ls-hw", ...ws.map(w => {
+      const b = lsTile([w]);
+      b.onclick = () => {
+        lsWord(w, b);
+        void lsSay(w);
+      };
+      return b;
+    }));
+    box.append(lsEl("p", "ls-sub", ws.length === 1 ? "It comes back tomorrow. You won’t meet it as a new word again." : `These ${ws.length} come back tomorrow. You won’t meet them as new words again.`), row, lsEl("p", "ls-sub", "Tap one to hear it."));
+  }
+  if (last) {
+    if (s.k === "rev") {
+      box.append(lsEl("p", "ls-sub", `${plural(s.n!, "word")} ${s.n === 1 ? "is" : "are"} due, about ${s.min} min.`));
+    }
+    box.append(dayLine());
+  } else if (!ws.length) {
+    box.append(lsEl("p", "ls-sub", "Your place is kept, so you can stop here."), dayLine());
+  }
+  const up = lsUp()!;
+  lsBtnMain(up.t, up.go);
+  lsBtnQuiet("Stop for today", lsStop);
+}
+/** the ride is left here for today: what it came to */
+function lsStop() {
+  lsLeave();
+  void dayEnd();
+}
+
 /** every part is done */
 function lsEnd(box: HTMLElement) {
   if (ls.l!.zy) {
@@ -440,47 +616,44 @@ function lsEnd(box: HTMLElement) {
   }
   const l = ls.l!;
   const t = lsTryGet();
-  const words = l.parts.reduce((a, p) => a + (p.words?.length || 0), 0);
   const no = l.to ? l.en : `Lesson ${l.n}${ls.half ? ", part " + ls.half : ""}`;
-  const { big, book, all } = inkEnd(lsw.pressed);
+  const { big, book } = inkEnd(lsw.pressed);
   lsw.pressed = true;
   box.classList.add("ls-end");
   box.append(big, lsEl("h2", "", (book ? "Book " + l.book : no) + " is done"), lsEl("p", "ls-sub", book ? "Every lesson of it, to the last stop." : l.en));
-  const fact = (n: string, what: string) => lsEl("div", "", lsEl("b", "", n), lsEl("small", "", what));
-  const facts = lsEl("div", "ls-facts");
-  if (words) {
-    facts.append(fact(String(words), "words met"));
-  }
-  if (t.n) {
-    facts.append(fact(`${t.ok} / ${t.n}`, all ? "all right first time" : "right first time"));
-  }
-  box.append(facts);
-  const miss = Object.entries(t.miss).sort((a, b) => b[1] - a[1]).map(x => x[0]);
-  const top = miss.slice(0, 4);
+  const facts = [
+    [l.parts.reduce((a, p) => a + (p.words?.length || 0), 0), "word"],
+    [l.parts.filter(p => p.lines).length, "dialogue"],
+    [l.parts.filter(p => /\.g$/.test(p.id)).reduce((a, p) => a + lsMain(p).length, 0), "grammar point"],
+  ].filter(x => x[0]) as [number, string][];
+  box.append(lsEl("div", "ls-facts", ...facts.map(([n, what]) => lsEl("div", "", lsEl("b", "", String(n)), lsEl("small", "", what + (n === 1 ? "" : "s"))))));
+  const top = Object.entries(t.miss).sort((a, b) => b[1] - a[1]).map(x => x[0]).slice(0, 4);
   if (top.length) {
-    const row = lsEl("div", "ls-tiles");
-    row.append(...top.map(w => {
+    box.append(lsEl("p", "ls-sub", "Missed most. These come first in your reviews."), lsEl("div", "ls-tiles", ...top.map(w => {
       const b = lsTile([w]);
       b.onclick = () => lsWord(w, b);
       return b;
-    }));
-    box.append(lsEl("p", "ls-sub", "Missed most"), row);
-    const quiz = miss.filter(w => ls.cards.has(w));
-    if (quiz.length) {
-      box.append(lsBtn("btn2 ls-q", "Practise them now", () => void lsQuiz(quiz)));
-    }
+    })));
   }
-  if (rideHere()) {
-    lsBtnMain("Arrive", () => {
+  const up = lsUp();
+  if (lsRiding()) {
+    lsBtnMain(up ? up.t : "Go on", up ? up.go : () => {
       lsLeave();
       void rideNext();
     });
+    if (up) {
+      lsBtnQuiet("Stop for today", lsStop);
+    }
     return;
   }
   const on = lsAfter();
-  if (on) {
+  const next = () => void openLesson(on!.g, ls.did, on!.half);
+  if (up) {
+    lsBtnMain(up.t, up.go);
+    lsBtnQuiet(on ? "On to " + on.t : "Close", on ? next : closeLesson);
+  } else if (on) {
+    lsBtnMain("Next: " + on.t, next);
     lsBtnQuiet("Close", closeLesson);
-    lsBtnMain("Next: " + on.t, () => void openLesson(on.g, ls.did, on.half));
   } else {
     lsBtnMain("Done", closeLesson);
   }
@@ -541,6 +714,16 @@ const lsDots = (n: number, of: number, what: string) => {
   return d;
 };
 
+/** a line of the dialogue just read, said aloud: listen, say it, compare. Never graded, and nothing of it is kept */
+function lsAloudIt(box: HTMLElement, _p: LsPart, st: LsStep) {
+  const { zh, en, au } = st.line!;
+  const card = lsEl("div", "ls-aloud", lsZh(zh), lsEl("p", "ls-en", en));
+  box.append(lsDots(st.n, st.of, "Line to say"), lsEl("p", "ls-ask", "Listen, say it, then compare."), card, lsListen("The recording", lsPlain(zh), au), lsRecord());
+  const last = st.n === st.of - 1;
+  lsBtnMain(last ? "Next" : "Next line", () => lsTo(lsw.s + 1));
+  lsBtnQuiet("Skip speaking", () => lsTo(lsw.steps.findLastIndex(x => x.k === "say") + 1));
+}
+
 function lsMeet(box: HTMLElement, p: LsPart, st: LsStep) {
   const w = st.w!;
   box.append(lsDots(st.n, st.of, "Word"), lsCard(w));
@@ -550,12 +733,21 @@ function lsMeet(box: HTMLElement, p: LsPart, st: LsStep) {
     line.querySelectorAll<HTMLElement>(".ls-c").forEach(c => c.classList.toggle("hi", c.getAttribute("aria-label") === w));
     box.append(lsEl("div", "ls-seen", lsEl("p", "ls-sub", "You will meet it here"), line));
   }
+  if (ls.known.has(w)) {
+    const k = lsEl("p", "ls-know");
+    k.innerHTML = ic("check");
+    k.append("You know this one");
+    box.append(k);
+  }
   lsSide(st.g!, w);
   lsBtnMain(st.n < st.of - 1 ? "Next word" : `Try the ${["", "word", "two", "three", "four", "five", "six", "seven"][st.of]}${st.of > 1 ? " words" : ""}`, () => lsTo(lsw.s + 1));
   if ($("ap").checked) {
     void lsSay(w);
   }
 }
+
+/** these words are met: from tomorrow they come back as reviews (met.ts) */
+const lsMakes = (ws: string[]) => metAdd(ls.did, ls.g, ws.map(w => ls.l!.words[w]?.[3] || w));
 
 /** a check of a word just met: which one means this, which one is said, what this one means */
 function lsTryIt(box: HTMLElement, p: LsPart, st: LsStep) {
@@ -613,7 +805,10 @@ function lsText(box: HTMLElement, p: LsPart) {
     b.innerHTML = ic("eye") + (on ? "Hide " : "Show ") + name;
     return b;
   };
-  top.append(lsEl("div", "ls-eyes", show("lsPy", ({ p: "pinyin", z: "zhuyin", b: "reading" } as Record<string, string>)[pyMode()], lsPy()), show("lsEn", "English", lsEn())));
+  // read again without help: neither shows (lsPy, lsEn)
+  if (lsw.v !== "again") {
+    top.append(lsEl("div", "ls-eyes", show("lsPy", ({ p: "pinyin", z: "zhuyin", b: "reading" } as Record<string, string>)[pyMode()], lsPy()), show("lsEn", "English", lsEn())));
+  }
   box.append(top);
   if (p.pic) {
     box.append(lsPic(p.pic));
@@ -748,7 +943,7 @@ function lsPlayOn(i: number, one = false) {
   });
 }
 /** play, a line back, again and again, slower: in the footer, beside the way on */
-function lsPlayer(lines: LsTalk[]) {
+function lsPlayer(lines: LsSay[]) {
   const round = (icon: string, name: string, f: () => void, cls = "") => {
     const b = lsBtn("ls-rd " + cls, "", f);
     b.innerHTML = ic(icon);
@@ -786,18 +981,8 @@ function lsPlayer(lines: LsTalk[]) {
     kids.push(rep);
   }
   $("lsfr").prepend(lsEl("div", "ls-pb", ...kids));
-  lsBtnMain(lsOnward(), () => lsTo(lsw.s + 1));
+  lsBtnMain("Next", () => lsTo(lsw.s + 1));
 }
-/** what the last step of a part leads to: on a ride from Home its next stop */
-function lsOnward() {
-  if (!rideHere() || lsw.s < lsw.steps.length - 1) {
-    return "Next";
-  }
-  const then = rideThen();
-  // the last one leads to the lesson's end first, when nothing of it is left
-  return then ? "Next: " + then.en : lsAllDone() ? "Next" : "Arrive";
-}
-
 /* ---------- a rule ---------- */
 /** a pattern as its pieces: V 不 V, 是 … 的. The characters its English name has too are what to remember, else all of them */
 function lsPattern({ zh, en }: LsSet) {
@@ -850,7 +1035,7 @@ function lsRule(box: HTMLElement, p: LsPart, st: LsStep) {
   if (s.vol && s.page) {
     box.append(lsBook(s.vol, s.page));
   }
-  lsBtnMain(s.items.length ? "Try it" : lsOnward(), () => lsTo(lsw.s + 1));
+  lsBtnMain(s.items.length ? "Try it" : "Next", () => lsTo(lsw.s + 1));
 }
 
 /* ---------- a question ---------- */
@@ -1208,7 +1393,7 @@ function lsFree(box: HTMLElement, st: LsStep, show: () => void) {
     lsw.told = true;
     lsNav();
     $("lsq").classList.add("hid");
-    lsBtnMain(lsOnward(), () => lsTo(lsw.s + 1));
+    lsBtnMain("Next", () => lsTo(lsw.s + 1));
   };
   if (!it.a) {
     lsBtnMain("Done", () => {
@@ -1233,14 +1418,18 @@ function lsTell(box: HTMLElement, st: LsStep, r: LsSaid) {
   lsHush();
   sfx(r.ok ? "right" : "wrong");
   lsw.mile.push(...inkCount(r.ok));
+  lsCount(st.it ? id : lsSpot() + id, r.ok);
   lsTried(id, r.ok, r.right && r.mine ? r.right.filter((_, i) => lsDiff(r.mine!, r.right!).b[i]) : r.right || []);
   if (r.ok && st.it) {
     lsMark(st.it.id);
   }
+  if (st.k === "try") {
+    lsMakes([st.w!]);
+  }
   r.show?.();
   if (!r.ok && (st.again || 0) < 2) {
     let end = lsw.s + 1;
-    while (end < lsw.steps.length && lsw.steps[end].k === st.k && (st.g ? lsw.steps[end].g === st.g : lsw.steps[end].s === st.s)) {
+    while (end < lsw.steps.length && !lsw.late.has(lsw.steps[end].key) && lsw.steps[end].k === st.k && (st.g ? lsw.steps[end].g === st.g : lsw.steps[end].s === st.s)) {
       end++;
     }
     lsw.steps.splice(end, 0, { ...st, again: (st.again || 0) + 1 });
@@ -1261,7 +1450,7 @@ function lsTell(box: HTMLElement, st: LsStep, r: LsSaid) {
     box.querySelector(".ls-tiles")?.remove();
   }
   lsNote(r, !!st.again);
-  lsBtnMain(r.ok ? lsOnward() : "Got it", () => lsTo(lsw.s + 1));
+  lsBtnMain(r.ok ? "Next" : "Got it", () => lsTo(lsw.s + 1));
   $("lsq").classList.add("hid");
   lsNav();
   // the footer has grown: the answer stays in view
@@ -1328,7 +1517,7 @@ $("lsmo").onclick = () => {
   const part = lsw.v === "part" ? p : undefined;
   carMenu($("lsmo"), [head,
     lsw.v === "hub" ? null : item("map", ls.l.zy ? "All stops" : "All stops of this lesson", () => lsHub(ls.at)),
-    part?.words?.some(w => ls.cards.has(w)) ? item("keys", "Quiz me on these words", () => void lsQuiz(p.words!)) : null,
+    part?.words?.some(w => ls.cards.has(w)) ? item("keys", "Quiz me on these words", () => void lsQuiz(p.words!, lsPartDone(p))) : null,
     ...(ls.l.zy ? [] : [aid("lsPy", ({ p: "Pinyin", z: "Zhuyin", b: "Pinyin and zhuyin" } as Record<string, string>)[pyMode()], "Above the characters", lsPy()),
     aid("lsEn", "English", "Under the lines", lsEn())])]);
 };

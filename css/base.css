@@ -96,7 +96,7 @@ html,body{min-height:100%}
 body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 "Han",Inter,"Segoe UI",system-ui,-apple-system,Roboto,"Noto Sans",sans-serif}
 .app{max-width:1080px;margin:0 auto;min-height:100vh;min-height:100dvh;padding:0 16px calc(max(16px,env(safe-area-inset-bottom)) + var(--kb,0px));display:flex;flex-direction:column}
 .scr{flex:1;display:flex;flex-direction:column}
-#quiz,#tn,#mw,#done,#imp{width:100%;max-width:640px;margin:0 auto}
+#quiz,#tn,#mw,#imp{width:100%;max-width:640px;margin:0 auto}
 .hid{display:none!important}
 .off{opacity:.45;pointer-events:none}
 .c{text-align:center}
@@ -148,8 +148,6 @@ li{margin:3px 0;font-size:14px}
 .scr:not(.hid){animation:rise .3s var(--ease) both}
 .stg{animation:rise .38s var(--ease) both;animation-delay:calc(min(var(--i,0),12)*38ms)}
 details[open]>:not(summary){animation:rise .28s var(--ease) both}
-.tix{animation:rise .42s var(--ease) both}
-.tix-s svg{animation:stamp .5s .28s var(--ease) both}
 .press{animation:stamp .5s var(--ease) both}
 #thm svg{animation:spin .4s var(--ease)}
 .deck .dk-st{transition:transform .25s var(--ease)}
@@ -161,28 +159,9 @@ input[type=text].ans.r-bad,input[type=text].ans.r-warn{animation:shake .36s ease
 input[type=text].ans.r-ok{animation:pop .3s ease-out}
 .pick button.ok,.topt.ok{animation:pop .32s ease-out}
 .pick button.bad,.topt.bad{animation:shake .36s ease-out}
-/* the finish screen: the ticket arrives, the stamp comes down on it (a 620 ms press: lifted and tilted, it lands at 40%,
-   squashes, settles), the ticket gives a little at the hit, then the 滿分 seal; the rest rises after. Times match FIN in
-   src/session-end.ts. Reduced motion: the stamps fade in, nothing moves. */
-@keyframes press{
-  0%{transform:translate(18px,-46px) scale(1.55) rotate(-10deg);opacity:0;filter:drop-shadow(0 18px 10px rgba(0,0,0,.18))}
-  25%{opacity:1}
-  40%{transform:none;filter:none}
-  52%{transform:scale(.95)}
-  70%{transform:scale(1.02)}
-  100%{transform:none;opacity:1}}
-@keyframes give{
-  0%,100%{transform:none}
-  40%{transform:translateY(3px) scale(.994)}}
-.done .fin-h,.done #dtix{animation:rise .35s var(--ease) both}
-.done #dtix.thud{animation:rise .35s var(--ease) both,give .32s .5s ease-out both}
-.done .dstamp>svg{animation:press .62s .25s cubic-bezier(.3,.6,.4,1) both;transform-origin:50% 55%}
-.done .fin-seal{animation:press .5s .62s cubic-bezier(.3,.6,.4,1) both}
-.done>:is(#dstats,#dnext,#dback,#dnew,#dmiss,.dock){animation:rise .4s var(--ease) both;animation-delay:.75s}
 .bktabs button{transition:background .2s,color .2s,border-color .2s}
 /* less motion: Settings › Reduce motion, or the device's own on Auto, never on Off (html.rm, src/core.ts) */
 .rm *,.rm *::before,.rm *::after{transition:none!important;animation:none!important}
-.rm .done .dstamp>svg,.rm .done .fin-seal{animation:fade .3s .15s both!important}
 html.calm *,html.calm *::before,html.calm *::after{animation:none!important;transition:none!important}
 /* preview copy of the site (src/preview.ts): a construction-yellow 施工中 strip on top, under the status bar, with a black
    and yellow hazard edge. The same in light and dark, and no line uses this yellow with black stripes. */

@@ -1,5 +1,5 @@
-/* The finish screen: the ticket gets its stamp, the 滿分 seal on a perfect ride, the words that come back tomorrow,
-   and the stamp sounds (recorded, cached with the icons). */
+/* The end of a session (src/session-end.ts): what was done as a line on the lesson's screen, the words missed opened inside it, a stamp
+   of its own only for a perfect one; and the stamp sounds (recorded, cached with the icons). Home's ride: ride.test.mjs. */
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { serveApp, openApp, closeBrowser, fixture, seed, startSession } from "./helpers/app.mjs";
@@ -14,13 +14,13 @@ after(async () => {
   await app.close();
 });
 
-/* a ride on Lesson 1; arrive: every word of the lesson learned (its stamp is earned now); back: how many of them come
-   back tomorrow (the rest in 4 days) */
-async function ride({ arrive = true, right = 7, total = 7, back = 3, reducedMotion } = {}) {
-  const o = await openApp(app, { reducedMotion });
+/* a session on Lesson 1 from its book. arrive: every word of the lesson learned (its stamp is earned now); back: how many of them come
+   back tomorrow (the rest in 4 days); missed: the cards missed */
+async function ride({ arrive = true, right = 7, total = 7, back = 3, missed = [], ...opt } = {}) {
+  const o = await openApp(app, opt);
   await seed(o.page, { cards, local: { si: "0", aa: "0", ob: "1" } });
   await startSession(o.page, "p");
-  await o.page.evaluate(async ([arrive, right, total, back]) => {
+  await o.page.evaluate(async ([arrive, right, total, back, missed]) => {
     const g = cur.c.g;
     const m = sess.mk || sess.a;
     prog.m = prog.m || {};
@@ -37,58 +37,61 @@ async function ride({ arrive = true, right = 7, total = 7, back = 3, reducedMoti
       }
     });
     await dbPut("prog", prog);
-    fromHome = true;
-    await finishSession({ right, total, missed: [] });
-  }, [arrive, right, total, back]);
+    await finishSession({ right, total, missed: missed.map((i) => ({ i, c: deck.cards[i] })) });
+  }, [arrive, right, total, back, missed]);
   await o.page.waitForTimeout(200);
   return o;
 }
+const rows = (page) => page.$$eval("#lsm .ls-el>li", (ls) => ls.map((l) => [l.querySelector(":scope>b").textContent, l.querySelector("small")?.textContent || ""]));
 
-test("arriving: the ticket is stamped, 滿分 on a perfect ride, the next station and tomorrow's words", async () => {
+test("every word right: only that gets the teacher's 很棒; new stamps and tomorrow's words are said", async () => {
   const { page, errors } = await ride();
-  assert.match(await page.innerText("#dm"), /到站 You made it/);
-  assert.match(await page.innerText("#dtk"), /Arrived/);
-  assert.match(await page.innerText("#dtt"), /^淡水\s+Tamsui$/, "Book 1 lesson 1 is 淡水");
-  assert.equal(await page.getAttribute("#dstamp", "aria-label"), "Stamp: 淡水 Tamsui");
-  assert.equal(await page.locator("#dstamp .fin-seal").count(), 1, "滿分 seal");
-  assert.match(await page.innerText("#dnext"), /Next station\s+紅樹林\s+Hongshulin\s+紅02/);
-  assert.match(await page.innerText("#dln"), /淡水信義線\s*Tamsui-Xinyi Line\s*紅01/);
-  assert.match(await page.innerText("#dback"), /These 3 come back tomorrow/);
-  assert.equal(await page.locator("#dback .fin-w span").count(), 3);
-  assert.match(await page.innerText("#dstats"), /7\/7\s+right/);
-  assert.equal(await page.locator("#dnew .scell").count(), 0, "the station's stamp isn't repeated below");
-  assert.equal(await page.isVisible("#dgo"), true);
-  assert.equal(await page.innerText("#dgo"), "Ride to 紅樹林");
-  assert.equal(await page.innerText("#again"), "Home");
+  assert.match(await page.innerText("#lsm h2"), /完成\s+Practice done/);
+  const r = await rows(page);
+  assert.deepEqual(r[0], ["7 of 7 words kept", "Every one, first try"]);
+  assert.equal(await page.getAttribute("#lsm .ls-all .ik", "data-k"), "hen");
+  assert.match(r[1][0], /new stamp/);
+  assert.ok(await page.locator("#lsm .ls-st .scell").count() >= 1, "the station's stamp is one of them");
+  assert.deepEqual(r[2], ["3 words back tomorrow", "The rest later, as well as you knew them"]);
+  assert.equal(await page.innerText("#lsnx"), "Back to book");
+  assert.equal(await page.innerText("#lsq"), "Again");
+  await page.click("#lsq");
+  await page.waitForFunction(() => cur_() === "quiz" && cur);
   assert.deepEqual(errors, []);
 });
 
-test("a ride that doesn't reach the station: the day's ride stamp, no seal when a word was missed", async () => {
-  const { page, errors } = await ride({ arrive: false, right: 5, back: 1 });
-  assert.match(await page.innerText("#dtk"), /Toward/);
-  assert.match(await page.innerText("#dts"), /of 7 words learned/);
-  assert.match(await page.getAttribute("#dstamp", "aria-label"), /^Ride stamp/);
-  assert.equal(await page.locator("#dstamp .fin-seal").count(), 0);
-  assert.equal(await page.isVisible("#dnext"), false);
-  assert.match(await page.innerText("#dback"), /This one comes back tomorrow/);
+test("some missed: they open inside the line, four on a phone and the rest a tap away; no stamp", async () => {
+  const { page, errors } = await ride({ arrive: false, right: 1, back: 1, missed: [0, 1, 2, 3, 4, 5], device: "android" });
+  assert.deepEqual((await rows(page))[0], ["1 of 7 words kept", "6 to look at again"]);
+  assert.equal(await page.locator("#lsm .ik").count(), 0);
+  assert.equal(await page.locator("#lsm .ls-mr").count(), 4);
+  assert.match(await page.innerText("#lsm .ls-mr"), /\S+\s+\S+/);
+  assert.equal(await page.innerText("#lsm .ls-more"), "Show 2 more");
+  await page.click("#lsm .ls-more");
+  assert.equal(await page.locator("#lsm .ls-mr").count(), 6);
+  assert.equal(await page.getAttribute("#lsm .ls-more", "aria-expanded"), "true");
+  await page.click("#lsm .ls-more");
+  assert.equal(await page.locator("#lsm .ls-mr").count(), 4);
   assert.deepEqual(errors, []);
 });
 
-test("nothing due tomorrow: no line for it; reduced motion: the stamps fade in, nothing moves", async () => {
-  const { page, errors } = await ride({ back: 0, reducedMotion: "reduce" });
-  assert.equal(await page.isVisible("#dback"), false);
-  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("#dstamp svg")).animationName), "fade");
-  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("#dtix")).animationName), "none");
+test("nothing due tomorrow: no line for it; ×, Escape and back leave like the main button", async () => {
+  const { page, errors } = await ride({ back: 0 });
+  assert.ok(!(await rows(page)).some((r) => /tomorrow/.test(r[0])));
+  await page.click("#lsb");
+  await page.waitForFunction(() => cur_() === "dk");
+  await page.evaluate(() => finishSession({ right: 1, total: 1 }));
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => cur_() === "dk");
   assert.deepEqual(errors, []);
 });
 
-test("drills get no 滿分 seal and no Next station", async () => {
+test("a drill: its own words, no stamps of a ride, and once more", async () => {
   const { page, errors } = await ride();
-  await page.evaluate(() => finishSession({ right: 6, total: 6, kind: "mw", title: "Measure words" }));
+  await page.evaluate(() => finishSession({ right: 6, total: 6, kind: "tone", title: "Tone drill\nNo tone mix-ups" }));
   await page.waitForTimeout(200);
-  assert.equal(await page.locator("#dstamp .fin-seal").count(), 0);
-  assert.equal(await page.isVisible("#dgo"), false);
-  assert.match(await page.innerText("#dsub"), /6 of 6 right/);
+  assert.match(await page.innerText("#lsm"), /Tone drill done\s+No tone mix-ups\s+6 of 6 right/);
+  assert.equal(await page.innerText("#lsq"), "Again");
   assert.deepEqual(errors, []);
 });
 

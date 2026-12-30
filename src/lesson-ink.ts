@@ -25,16 +25,27 @@ function inkPick(all: InkMark[]): InkMark {
 }
 const inkUrl = (f: string) => `url("${new URL("icons/ink/" + f, document.baseURI).href}")`;
 
-/** the stamp of an answer, pressed by the small block, and what it says in words */
-function inkAnswer(ok: boolean, back: boolean): { mark: HTMLElement; says: HTMLElement } {
-  const [f, zh, py, en, w, h] = ok && back ? INK_BACK : inkPick(ok ? INK_OK : INK_NO);
-  const mark = lsEl("span", "ik " + (ok ? "ok" : "bad"), lsEl("i", ""), lsEl("b", "ik-bk", lsEl("u", "")));
+/** a mark, pressed by the small block. still: already on the paper */
+function inkMark([f, , , , w, h]: InkMark, ok: boolean, still = false): HTMLElement {
+  const mark = lsEl("span", "ik " + (ok ? "ok" : "bad"), lsEl("i", ""), ...(still ? [] : [lsEl("b", "ik-bk", lsEl("u", ""))]));
   mark.setAttribute("aria-hidden", "true");
   mark.dataset.k = f;
   mark.style.setProperty("--ik", inkUrl(f + ".webp"));
   mark.style.width = w + "px";
   mark.style.aspectRatio = w + "/" + h;
-  return { mark, says: lsEl("p", "ls-says", lsZhText(zh, "b"), ` ${py}, ${en}`) };
+  return mark;
+}
+/** the stamp of an answer, and what it says in words. back: missed before, right this time */
+function inkAnswer(ok: boolean, back: boolean): { mark: HTMLElement; says: HTMLElement; k: InkMark } {
+  const k = ok && back ? INK_BACK : inkPick(ok ? INK_OK : INK_NO);
+  return { mark: inkMark(k, ok), says: lsEl("p", "ls-says", lsZhText(k[1], "b"), ` ${k[2]}, ${k[3]}`), k };
+}
+
+/** stamps an answer box right or wrong, as in a lesson (once: a new stamp takes the place of the one before). back: missed before
+    in this ride, right this time */
+function inkOn(box: Element, ok: boolean, back = false) {
+  box.querySelector(":scope>.ik")?.remove();
+  box.append(inkMark(ok && back ? INK_BACK : inkPick(ok ? INK_OK : INK_NO), ok));
 }
 
 /* ---------- milestones ---------- */
@@ -85,16 +96,20 @@ function inkBig(k: InkMile, ink: string, name: string, words: InkWords, still = 
 const inkDay = () => today().replace(/-/g, ".");
 
 /** what the answers on this device add up to: right ones, the day of the last one, and how many days in a row */
-interface InkSum { ok: number; d: string; n: number }
+interface InkSum { ok: number; d: string; n: number; /** the day missed last that was forgiven (streakTo, stats.ts) */ f?: number }
 /** counts an answer; gives the small milestones it reached */
 function inkCount(ok: boolean): InkMile[] {
   const was = lsMap("lsMl") as unknown as Partial<InkSum>;
-  const s: InkSum = { ok: (was.ok || 0) + +ok, d: today(), n: was.n || 0 };
+  const s: InkSum = { ok: (was.ok || 0) + +ok, d: today(), n: was.n || 0, ...(was.f ? { f: was.f } : {}) };
   const out: InkMile[] = [];
   if (was.d !== s.d) {
-    const y = new Date();
-    y.setDate(y.getDate() - 1);
-    s.n = was.d === y.toLocaleDateString("sv") ? s.n + 1 : 1;
+    const t = dayNo(s.d);
+    const gap = was.d ? t - dayNo(was.d) : 9;
+    const free = gap === 2 && t - 1 - (was.f || 0) >= 7;
+    s.n = gap === 1 || free ? s.n + 1 : 1;
+    if (free) {
+      s.f = t - 1;
+    }
     if (s.n === 7) {
       out.push("seven");
     }
@@ -116,15 +131,16 @@ function inkMile(k: InkMile): HTMLElement[] {
       : ["var(--ink)", "Your first right answer", "The line starts here.", { foot: inkDay(), y: 917, size: 40 }];
   return [inkBig(k, ink, h, words), lsEl("h2", "", h), lsEl("p", "ls-sub", p)];
 }
-/** the stamp at the end of a lesson: the whole book's when it was the last one left, all right first time, or the lesson's own */
-function inkEnd(still: boolean): { big: HTMLElement; book: boolean; all: boolean } {
+/** the stamp at the end of a lesson: the whole book's when it was the last one left and the book's test is stamped, all right first time, or the lesson's own */
+function inkEnd(still: boolean): { big: HTMLElement; book: boolean } {
   const l = ls.l!;
   const t = lsTryGet();
   const fin = lsMap("lsFin");
   const mine = lsSpot();
   const li = l.book - 1;
   // only the lesson that completes it, not one gone through again later
-  const book = lsw.fresh && lineStops(li).filter(s => s.lesson).every(s => {
+  const last = lineStops(li).find(s => s.plan?.k === "book");
+  const book = lsw.fresh && (!last || !!stampsGot()["S:" + last.code]) && lineStops(li).filter(s => s.lesson).every(s => {
     const g = `B${l.book}L${pad2(s.lesson!)}${s.plan?.half || ""}`;
     return g === mine || !!fin[g];
   });
@@ -133,5 +149,5 @@ function inkEnd(still: boolean): { big: HTMLElement; book: boolean; all: boolean
   const big = book ? inkBig("lesson", "var(--seal)", `Book ${l.book} finished`, { top: `第${zhNum(l.book)}冊全部完成`, foot: inkDay() }, still)
     : all ? inkBig("ten", "var(--seal)", "All right first time", { foot: inkDay(), y: 875, size: 52 }, still)
       : inkBig("lesson", "var(--ln-tx)", `Lesson ${l.n} finished`, { top: l.zh || ls.zh, foot: no + inkDay() }, still);
-  return { big, book, all };
+  return { big, book };
 }

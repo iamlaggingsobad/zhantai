@@ -33,7 +33,7 @@ test("closing Settings without changes doesn't redraw the home screen", async ()
 
   await page.evaluate(() => openSettings());
   await page.waitForTimeout(300);
-  await page.click("#sgp"); // daily goal +
+  await page.evaluate(() => $("nwp").click()); // new words a day +
   await page.evaluate(() => closeSettings());
   await page.waitForTimeout(400);
   assert.equal(await page.evaluate(() => __homeCalls), 1, "a change redraws once");
@@ -321,34 +321,21 @@ test("B17/B19: the phone's bars follow the theme from the first paint, and the m
   assert.equal(m.color_scheme_dark.theme_color, "#131412");
 });
 
-/* the streak in Home's header: a flame filled by today's share of the goal, the goal itself in a small card on a tap */
-test("Home's streak flame opens the daily goal in a small card", async () => {
+/* the streak in Home's header: a flame, filled once today counts */
+test("Home's streak flame is filled once today counts, with no goal to reach", async () => {
   const { page, errors } = await openApp(app, { viewport: { width: 360, height: 760 } });
   await seed(page, { cards });
   await page.waitForSelector("#gset:not(.hid)");
-  assert.equal(await page.isVisible("#gpop"), false, "the goal stays out of the header");
-  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector(".tdf")).getPropertyValue("--p").trim()), "0%");
-  // outline until the goal is reached, then the flame fills in gold (header icons C)
-  const fill = () => page.evaluate(() => getComputedStyle(document.querySelector(".tdf .i+.i")).fill);
-  assert.equal(await fill(), "none", "an outline while the goal is open");
-  await page.evaluate(() => $("gset").classList.add("full"));
-  assert.notEqual(await fill(), "none", "filled once the goal is reached");
-  await page.evaluate(() => $("gset").classList.remove("full"));
-  await page.click("#gset");
-  assert.equal(await page.isVisible("#gpop"), true, "a tap shows the goal");
-  assert.match(await page.textContent("#gpop"), /0 \/ 20 answers/);
-  const r = await page.evaluate(() => document.querySelector("#gpop").getBoundingClientRect().toJSON());
-  assert.ok(r.left >= 0 && r.right <= 360, "the card stays on screen: " + JSON.stringify(r));
-  await page.mouse.click(4, 4);
-  assert.equal(await page.isVisible("#gpop"), false, "a tap elsewhere closes it");
-  await page.click("#gset");
-  await page.click("#gchg");
-  assert.equal(await page.isVisible("#gpop"), false);
-  await page.keyboard.press("Escape");
+  assert.equal(await page.textContent("#tdstk"), "");
+  assert.equal(await page.evaluate(() => $("gset").classList.contains("full")), false);
+  await page.evaluate(() => logBump(today(), 1, 1).then(() => home()));
+  await page.waitForFunction(() => $("gset").classList.contains("full"));
+  assert.equal(await page.textContent("#tdstk"), "1");
+  assert.equal(await page.getAttribute("#gset", "aria-label"), "1-day streak. Today counts. All stats");
   assert.deepEqual(errors, []);
 });
 
-/* sync at a glance: a cloud in Home's header, clear of the streak and goal, its words on hover, a tap opens Settings */
+/* sync at a glance: a cloud in Home's header, clear of the streak, its words on hover, a tap opens Settings */
 test("Home's header shows a sync cloud that opens Settings", async () => {
   const { page, errors } = await openApp(app, { viewport: { width: 360, height: 760 } });
   await seed(page, { cards });
@@ -356,7 +343,7 @@ test("Home's header shows a sync cloud that opens Settings", async () => {
   assert.match(await page.getAttribute("#syc", "title"), /only saved in this browser/);
   assert.equal(await page.evaluate(() => $("syc").classList.contains("warn")), false, "a new learner isn't warned yet");
   const [s, c] = await page.evaluate(() => [".tdh-s", "#syc"].map((q) => document.querySelector(q).getBoundingClientRect()).map((r) => ({ left: r.left, right: r.right })));
-  assert.ok(c.left >= s.right - 0.5 && c.right <= 360, "the cloud sits clear of the goal, on screen: " + JSON.stringify([s, c]));
+  assert.ok(c.left >= s.right - 0.5 && c.right <= 360, "the cloud sits clear of the streak, on screen: " + JSON.stringify([s, c]));
   await page.click("#syc");
   await page.waitForTimeout(400);
   assert.equal(await page.isVisible("#set"), true, "Settings opens");

@@ -323,31 +323,27 @@ function deckStop(d: Deck | null | undefined, g: string | undefined): MetroStop 
   }
   return freeStop(h[0], h[1], k + 1);
 }
-/* how much a day; obPlan -1: another number, set in Settings before setting up again */
-const OB_PLANS = [
-  { t: "Light", n: 5 },
-  { t: "Steady", n: 10 },
-  { t: "Intense", n: 20 },
-];
 let obLine = 0;
+/* which of DAY_PLANS; -1: none picked yet, by someone who had other numbers before there were minutes */
 let obPlan = 1;
 /* the lesson you get on at (1 = the first station); the stations before it stay unstamped */
 let obFrom = 1;
 /* someone new: no books, never finished or skipped the first run, not signed in */
 const obNeed = (books: number) => !books && LS.get("ob", "0") !== "1" && !(typeof clSignedIn === "function" && clSignedIn());
 
-/* the steps, in order: welcome, what to learn first, how much you know (setup.ts); then a beginner gets how much a day and
-   a look at tones, anyone else picks a line, where to get on, and how much a day. "Set up again" leaves the welcome out */
-type ObId = "ob1" | "obq1" | "obq2" | "ob2" | "obon" | "ob3" | "obtn";
-const OB_ALL: ObId[] = ["ob1", "obq1", "obq2", "ob2", "obon", "ob3", "obtn"];
-const obPath = (): ObId[] => [...(obAgain ? [] : ["ob1"] as const), "obq1", "obq2", ...(obKnow ? ["ob2", "obon", "ob3"] as const : ["ob3", "obtn"] as const)];
+/* the steps, in order: welcome, how much you know (setup.ts); then a beginner gets how long a day and a look at tones, anyone
+   else picks a line, where to get on, and how long a day. "Set up again" leaves the welcome out */
+type ObId = "ob1" | "obq2" | "ob2" | "obon" | "ob3" | "obtn";
+const OB_ALL: ObId[] = ["ob1", "obq2", "ob2", "obon", "ob3", "obtn"];
+const obPath = (): ObId[] => [...(obAgain ? [] : ["ob1"] as const), "obq2", ...(obKnow ? ["ob2", "obon", "ob3"] as const : ["ob3", "obtn"] as const)];
 const obAt = () => ($("ob").dataset.step || "ob1") as ObId;
-/* "Step 2 of 4": the welcome isn't counted */
+/* "2 of 2": only what is asked is counted, not the welcome or the look at tones */
 function obCount() {
-  const p: ObId[] = obPath().filter(x => x !== "ob1");
+  const p: ObId[] = obPath().filter(x => x !== "ob1" && x !== "obtn");
   const s = $(obAt()).querySelector(".ob-top small");
   if (s) {
-    s.textContent = "Step " + (p.indexOf(obAt()) + 1) + " of " + p.length;
+    const n = p.indexOf(obAt()) + 1;
+    s.textContent = n ? n + " of " + p.length : "";
   }
 }
 function obStep(id: ObId) {
@@ -360,9 +356,6 @@ function obStep(id: ObId) {
   if (id !== "ob1") {
     h.tabIndex = -1;
     h.focus({ preventScroll: true });
-  }
-  if (id === "obq1") {
-    obTry();
   }
   if (id === "obon") {
     obOn();
@@ -390,7 +383,7 @@ function obShow() {
 function obPaint() {
   obAsk();
   obLs();
-  obOpts($("obplan"), "obp", OB_PLANS.map(p => ({ t: p.t, s: p.n + " new words a day, about " + p.n + " minutes" })), obPlan, i => {
+  obOpts($("obplan"), "obp", DAY_PLANS, obPlan, i => {
     obPlan = i;
     obSet.add("plan");
     obTicket();
@@ -539,7 +532,7 @@ function obOnTags() {
 /* the first ticket (its markup is in index.html, tkFace in home.ts): to the station you get on at, on the line picked, at
    the pace picked */
 function obTicket() {
-  const n = obWords();
+  const p = obDay();
   const sp = metroStopAt(obLine, obFrom)!;
   const box = $("obtk");
   /* setting up again while riding a deck of your own: it has no station here */
@@ -552,8 +545,8 @@ function obTicket() {
   put(".tk-lt", sp.title || "");
   t.querySelector<HTMLElement>(".tk-lt")!.lang = "zh-TW";
   t.querySelector(".tk-ls")!.classList.toggle("hid", !sp.title);
-  put(".tk-ws", n + " new");
-  t.querySelector(".tk-min")!.innerHTML = "<b>" + n + "</b><small>min</small>";
+  put(".tk-ws", "up to " + p.words);
+  t.querySelector(".tk-min")!.innerHTML = "<b>" + p.min + "</b><small>min</small>";
 }
 
 /* own decks locked (OWN_DECKS, core.ts): the places that offer one say it is coming later */

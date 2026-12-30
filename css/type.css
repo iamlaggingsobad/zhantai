@@ -7,8 +7,7 @@
 :root{--tc:"Noto Sans TC","Han",var(--sans);--ui:"Source Sans 3","Noto Sans TC","Han","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;--zh:"Source Sans 3","PingFang TC","Microsoft JhengHei","Noto Sans CJK TC","Noto Sans TC",system-ui,sans-serif;--serif:"Source Serif 4","Noto Serif TC","Han",Georgia,"Times New Roman",serif;--sans:"Source Sans 3","Noto Serif TC","Han","Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
 body{font-family:var(--sans);font-size-adjust:.52}
 /* Source Sans 3 is the companion of Source Serif 4: same skeleton, so the two read as one family; .52 lifts its small x-height to stay readable at caption sizes */
-.done .prompt{font-family:var(--serif);font-size-adjust:none}
-.hd-t b,.hd h1,.nm b,.sec-h h2,.lst-h b,.page h2,.dlg-h b,.tw-h,details>summary,.fh b,.pr b,.gh-row .nm b,.empty b{font-weight:700;letter-spacing:0}
+.hd-t b,.hd h1,.nm b,.sec-h h2,.lst-h b,.page h2,.dlg-h b,details>summary,.fh b,.pr b,.gh-row .nm b,.empty b{font-weight:700;letter-spacing:0}
 .fb .nb,.fb .sy small,.fb .dl,.fb .dtyped,.fb .rbm{font-size-adjust:.52}
 .fb .nb,.fb .sy small,.fb .dl,.fb .dtyped,.fb .rbm{font-family:var(--sans)}
 rt{font-family:var(--sans);font-weight:700}
@@ -19,6 +18,5 @@ rt{font-family:var(--sans);font-weight:700}
 .sec-h h2{font-size:18px}
 /* Source Serif 4 has an optical-size axis: browsers pick the chunky small-text cut at 14–18px.
    Use the sharper display cut for headings and big text, and a crisp text cut for the rest. */
-.done .prompt{font-optical-sizing:none;font-variation-settings:"opsz" 30;letter-spacing:.012em;font-weight:560}
 .prac>summary,.opt>summary{font-size:17px}
 .more>summary{font-size:16px}

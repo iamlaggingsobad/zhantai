@@ -1,0 +1,138 @@
+/* Zhàntái · A review, and the tone drill: the word on the paper, the answers under the thumb, the word before in a strip on top
+   (src/ask.ts, src/tone-drill.ts) */
+.wp{--p1:4px;--p2:8px;--p3:12px;--p4:16px;--r:8px;--f1:.75rem;--f2:.875rem;--f3:1rem;--f4:1.125rem;--f5:1.375rem;--f6:1.75rem;display:none}
+#quiz.asks,#tn{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;max-width:none;margin:0;padding:0;background:var(--paper);color:var(--ink);font:1rem/1.5 var(--sans)}
+#quiz.asks>:not(#qhd,#ask){display:none}
+#quiz.asks #qhd,#tn .car-h{flex:none;width:100%;max-width:640px;margin:0 auto;padding:env(safe-area-inset-top) 16px 0}
+/* the wall of the car goes edge to edge, as #qhd does (train.css) */
+#tn .car-h{border:0;border-image:linear-gradient(var(--car),var(--car)) fill 0//0 100vmax}
+#qbk{margin-left:auto}
+#qbk:not(.hid)+#left{margin-left:0}
+.asks .wp{display:flex;flex:1;flex-direction:column;width:100%;max-width:640px;min-height:0;margin:0 auto;padding:0 var(--p4);overflow:hidden auto;overscroll-behavior:contain}
+.wp:focus-visible{outline:none}
+.wp :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.wp [lang=zh-TW]{font-family:var(--tc)}
+.wp p{margin:0}
+.wp .ls-hero{font-size:4.5rem;line-height:1.1}
+.wp .ls-hero.s{font-size:3rem}
+.wp .ls-hero.long{font-size:2.25rem}
+.wp .ls-hero .ls-py{min-height:1.2em;font-size:var(--f6)}
+.wp .ls-hero:is(.s,.long) .ls-py{font-size:var(--f5)}
+.wp .ls-mean{font-weight:700;font-size:var(--f5);line-height:1.25}
+/* the strip: how the word before went. Its height never changes, so nothing under it moves */
+.wp-s{display:flex;flex:none;align-items:center;gap:10px;min-height:56px;margin:0 calc(var(--p4)*-1);padding:0 var(--p4);overflow:hidden;border-bottom:1px solid var(--rule);color:var(--mut);font-size:var(--f2)}
+.wp-s.on{background:color-mix(in srgb,var(--logo) 13%,var(--paper));color:var(--ink)}
+.wp-s.in>:not(.ik){animation:wp-in .15s var(--ease)}
+@keyframes wp-in{0%{transform:translateY(10px);opacity:0}}
+.wp-s b{font:700 var(--f5)/1.2 var(--tc);white-space:nowrap}
+.wp-s .pyx{font:700 var(--f3)/1.2 var(--sans);white-space:nowrap}
+.wp-s em{margin-left:auto;color:var(--mut);font-style:normal;white-space:nowrap}
+.wp-en{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wp-s .ik{width:44px!important;margin:0;rotate:-6deg}
+/* the question */
+.wp-q{display:flex;flex:1 0 auto;flex-direction:column;align-items:center;justify-content:center;gap:var(--p2);min-height:120px;padding:var(--p2) 0;text-align:center}
+.wp-cap{display:flex;align-items:center;justify-content:center;gap:var(--p2);color:var(--mut)}
+.wp-tag{padding:2px 8px;border-radius:4px;background:var(--rule2);color:var(--mut);font:700 var(--f1)/20px var(--sans);white-space:nowrap}
+.wp-m{font-size:var(--f4);color:var(--mut)}
+.wp-e{font-weight:700;font-size:var(--f6);line-height:1.25}
+.wp-hear{display:flex;align-items:center;gap:var(--p3)}
+.wp-hear .ls-rd.big{width:96px;height:96px}
+.wp-hear .ls-rd .i{width:36px;height:36px}
+.wp-half{min-width:48px;height:44px;padding:0 var(--p3);border:1px solid var(--rule);border-radius:22px;background:var(--card);color:var(--ac-tx);font:700 14px/1 var(--sans);cursor:pointer}
+/* the answers */
+.wp-k{display:grid;flex:none;grid-template-columns:1fr 1fr;gap:var(--p2);padding:var(--p2) 0 0}
+.wp-wide{grid-column:1/-1}
+.wp-k .ls-op{position:relative;justify-content:center;min-width:0;min-height:76px;padding:var(--p2) 10px;border:2px solid var(--rule);border-bottom-width:4px;border-radius:var(--r);line-height:1.2;text-align:center;overflow-wrap:anywhere}
+.wp-k .ls-op:active{background:var(--ac-soft)}
+.wp-k.zh .ls-op{font:700 var(--f6)/1.2 var(--tc)}
+.wp-k .ls-op.ok{border-color:var(--logo);background:color-mix(in srgb,var(--logo) 14%,var(--card))}
+.wp-k .ls-op.bad{border-color:var(--seal);background:color-mix(in srgb,var(--seal) 12%,var(--card))}
+.wp-k .ls-op.dm{color:var(--mut)}
+.wp-k [aria-disabled]{cursor:default}
+.wp-k .ls-sg{position:absolute;right:8px;top:8px}
+.wp-was{display:block;font:700 var(--f4)/1.2 var(--tc)}
+.wp-was .pyx{margin-right:6px;font:700 var(--f2)/1.2 var(--sans)}
+.wp-in .ls-in{min-height:56px;margin:0;border:2px solid var(--ac);font-weight:700;font-size:var(--f5)}
+.wp-in .ls-in.warn{border-color:var(--gold)}
+.wp-t{display:grid;grid-template-columns:repeat(5,1fr);gap:var(--p2);margin-top:var(--p2)}
+.wp-t button{display:flex;align-items:center;justify-content:center;height:44px;padding:0;border:1px solid var(--rule);border-radius:var(--r);background:var(--card);cursor:pointer}
+.wp-t small{display:none}
+.wp-t .tpl{display:block;margin:0;color:var(--ink)}
+html:is([data-tc=p],[data-tc=h]) :is(.wp-t,.wp-pit) .tn1{color:var(--t1)}
+html:is([data-tc=p],[data-tc=h]) :is(.wp-t,.wp-pit) .tn2{color:var(--t2)}
+html:is([data-tc=p],[data-tc=h]) :is(.wp-t,.wp-pit) .tn3{color:var(--t3)}
+html:is([data-tc=p],[data-tc=h]) :is(.wp-t,.wp-pit) .tn4{color:var(--t4)}
+html:is([data-tc=p],[data-tc=h]) :is(.wp-t,.wp-pit) .tn5{color:var(--t5)}
+.wp-am{margin:0 0 var(--p2)!important;padding:10px 14px;border-radius:var(--r);background:color-mix(in srgb,var(--gold) 16%,var(--paper));font-size:var(--f2)}
+/* the tone drill: a word as its tones, and the lines they draw */
+.wp-tn .ls-op{flex-direction:column;gap:2px}
+.wp-tn .pyx,.wp-py .pyx{font:700 var(--f5)/1.2 var(--sans)}
+.wp-py .pyx{font-size:var(--f6)}
+.wp-pit{display:inline-flex;gap:6px}
+.wp-pit .tpl{display:block;width:26px;height:16px;margin:0;color:var(--ink)}
+/* the ways out are quiet */
+.wp-f{display:flex;flex:none;align-items:center;justify-content:center;gap:var(--p2);min-height:60px;padding-bottom:calc(env(safe-area-inset-bottom) + 4px)}
+.wp-f .ls-tx-b{color:var(--mut);font-weight:400}
+.wp-f .ls-tx-b.go{color:var(--ac-tx);font-weight:700}
+.wp-f .btn{flex:1;height:auto;min-height:48px;line-height:1.2}
+.wp-f .btn[disabled]{opacity:.45;filter:none}
+.wp-nt{display:flex;flex:none;align-items:center;justify-content:center;min-height:36px;color:var(--mut);font-size:var(--f2)}
+/* missed: what it was, beside what was picked or typed */
+.wp-n{display:flex;flex:1 0 auto;flex-direction:column;justify-content:center;margin:0 calc(var(--p4)*-1);padding:var(--p4) var(--p4) calc(env(safe-area-inset-bottom) + var(--p4));background:color-mix(in srgb,var(--seal) 13%,var(--paper));animation:ls-up .2s var(--ease)}
+.wp-n .ls-bh{margin:auto 0 var(--p3)}
+.wp-n .ls-bt h3{margin:0;font:700 var(--f5)/1.2 var(--sans)}
+.wp-n .ls-bt p{margin:2px 0 0;font-size:var(--f2);line-height:1.35}
+.wp-n .ls-says{color:var(--mut)}
+.wp-n .ls-why{margin-top:var(--p3)}
+.wp-n .btn{flex:none;width:100%;height:auto;min-height:48px;margin-top:auto}
+.wp-n>:nth-last-child(2):not(.btn){margin-bottom:var(--p3)}
+.wp-ov{align-self:center;color:var(--mut);font-weight:400}
+.wp-c{display:grid;grid-template-columns:1fr 1fr;gap:var(--p3)}
+.wp-c.one{grid-template-columns:1fr}
+.wp-c>div{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:var(--p3) var(--p2);border:2px solid var(--logo);border-radius:14px;background:var(--card);text-align:center}
+.wp-c>.yo{border-color:var(--seal)}
+.wp-c .ls-hero{font-size:2.25rem}
+.wp-c .ls-hero.long{font-size:var(--f5)}
+.wp-c .ls-hero .ls-py{font-size:var(--f4)}
+.wp-c small{font-size:var(--f2);line-height:1.3;color:var(--mut)}
+.wp-c .ls-mean{margin:auto 0;overflow-wrap:anywhere}
+.wp-l{font-weight:700;font-size:var(--f2);color:var(--logo)}
+.yo>.wp-l{color:var(--seal)}
+/* looking back */
+.wp-b{flex:1 0 auto;padding:var(--p3) 0}
+.wp-lk{display:flex;align-items:center;gap:var(--p2);min-height:40px;margin-bottom:var(--p2)!important;color:var(--mut)}
+.wp-lk b{color:var(--ink)}
+.wp-card{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--p1);min-height:148px;padding:var(--p3) var(--p4);border-radius:14px;background:var(--card);box-shadow:var(--sh);text-align:center}
+.wp-card .ls-rd{position:absolute;right:12px;top:12px}
+.wp-x{display:flex;flex-direction:column;gap:var(--p3);margin-top:var(--p3)}
+/* a phone: the word missed is told once, in the panel */
+@media (max-width:1023px){
+  [data-k=no]>.wp-q{display:none}
+  .wp-k kbd{display:none}
+}
+/* a computer: the word on the left, the answers on the right */
+@media (min-width:1024px){
+  #quiz.asks #qhd,#tn .car-h{max-width:1200px}
+  .asks .wp:not([data-k=back]){display:grid;grid-template:56px minmax(0,1fr) auto auto/minmax(0,5fr) minmax(0,4fr);column-gap:48px;max-width:1120px;padding:0 24px}
+  .wp-s{grid-column:1/-1;margin:0;border-radius:0 0 var(--r) var(--r)}
+  .wp-q{grid-row:2/5;grid-column:1;padding:0 0 60px}
+  .wp .wp-q>.ls-hero{font-size:9rem}
+  .wp .wp-q>.ls-hero.s{font-size:6rem}
+  .wp .wp-q>.ls-hero.long{font-size:4rem}
+  .wp .wp-q>.ls-hero .ls-py{font-size:36px}
+  .wp-k{grid-row:2;grid-column:2;grid-template-columns:1fr;align-content:center;padding:24px 0 0}
+  .wp-k .ls-op{justify-content:flex-start;min-height:72px;padding:8px 20px;text-align:start}
+  .wp-k.zh .ls-op{min-height:80px}
+  .wp-k .ls-op kbd{order:-1;width:28px;height:28px;margin:0 16px 0 0}
+  .wp-t button{gap:4px}
+  .wp-t small{display:block;color:var(--mut);font-size:12px}
+  .wp-nt{grid-row:3;grid-column:2}
+  .wp-f{grid-row:4;grid-column:2;padding:0 0 24px}
+  .wp-n{grid-row:2/5;grid-column:2;align-self:center;margin:0;padding:20px;border-radius:14px}
+  .wp-n .btn{margin-top:var(--p3)}
+}
+/* a short phone: the window folds away for work, as in a lesson */
+@media (max-height:700px) and (max-width:1023px){
+  .asks .car-w{height:0;padding:0;opacity:0}
+  .asks .car-n{margin-top:10px}
+}

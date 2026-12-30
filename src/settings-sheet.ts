@@ -222,7 +222,6 @@ function paintSettings() {
   document.querySelectorAll<HTMLInputElement>('#thseg input').forEach(i => i.checked = i.value === t);
   const m = LS.get("motion", "") || "auto";
   document.querySelectorAll<HTMLInputElement>('#mtseg input').forEach(i => i.checked = i.value === m);
-  $("sgv").textContent = LS.get("goal", "20");
   paintReading();
   paintAsks();
   paintSched();
@@ -293,13 +292,6 @@ document.querySelectorAll<HTMLInputElement>('#mtseg input').forEach(i => i.oncha
   }
   paintMotion();
 });
-const goalStep = (d: number) => {
-  const v = Math.max(5, Math.min(500, (+LS.get("goal", "20") || 20) + d));
-  LS.set("goal", String(v));
-  $("sgv").textContent = String(v);
-};
-$("sgm").onclick = () => goalStep(-5);
-$("sgp").onclick = () => goalStep(5);
 
 /* Pinyin and zhuyin: the spelling, with a live sample. What the tones colour is on Tone colours */
 

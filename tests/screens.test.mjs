@@ -58,7 +58,7 @@ test("home: the book, its counts and Start", async () => {
   await context.close();
 });
 
-test("Home's timetable: a departure board, a row a day with what was answered, what comes back and a status; a phone opens it from the flame", async () => {
+test("Home's timetable: a departure board, a row a day with what was answered, what comes back and a status; a phone has it on All stats", async () => {
   const o = await openApp(app, { device: PHONE, clock: NOW, init: SEEDED, reducedMotion: "reduce" });
   const back = { b: 2, d: new Date("2026-12-02T09:00:00").getTime(), s: 2, r: 2, w: 0, t: 1 };
   await seed(o.page, { cards, prog: { m: { h: { 3: back, 4: back } } }, logs: [{ id: "2026-11-29", n: 3, ok: 2 }, { id: "2026-11-30", n: 25, ok: 20 }, { id: "2026-12-01", n: 12, ok: 9 }], local: { si: "0", aa: "0", rb: "0", seenV: "v999.0.0", iosTip: "1" } });
@@ -66,10 +66,9 @@ test("Home's timetable: a departure board, a row a day with what was answered, w
   await settle(page);
   assert.equal(await page.isVisible("#hm"), false, "not on a phone's Home");
   await page.click("#gset");
-  assert.match(await page.innerText("#gpop"), /12 \/ 20 answers/);
-  await page.waitForSelector("#gpop .tt-r");
+  await page.waitForSelector("#sta:not(.hid) #stah .tt-r");
   const rows = () => page.$$eval("#hm .tt-r", (r) => r.map((e) => e.textContent.trim()));
-  assert.deepEqual(await rows(), ["六 28 –休息 Rest", "日 29 3 cards 短程 Short", "一 30 25 cards 到站 Arrived", "二 1 12/20 cards 候車 Boarding", "三 2 2 cards 預定 Planned", "四 3 ––", "五 4 ––"]);
+  assert.deepEqual(await rows(), ["六 28 –休息 Rest", "日 29 3 cards 到站 Arrived", "一 30 25 cards 到站 Arrived", "二 1 12 cards 到站 Arrived", "三 2 2 cards 預定 Planned", "四 3 ––", "五 4 ––"]);
   /* today's row is red, a day ridden bright, a day to come turned low; real text (never drawn as dots), none cut off */
   const lit = (q) => page.$eval(q, (e) => getComputedStyle(e).color);
   assert.deepEqual([await lit(".tt-f.now"), await lit(".tt-f.met"), await lit(".tt-f.fut")], ["rgb(255, 106, 92)", "rgb(255, 181, 46)", "rgb(201, 143, 46)"]);
@@ -99,9 +98,7 @@ test("Home's timetable: a departure board, a row a day with what was answered, w
   await page.setViewportSize({ width: 1280, height: 800 });
   /* a computer has it on Home (it moves a moment after the resize) */
   await page.waitForSelector("#td > #hm .tt-r");
-  await page.click("#gset");
-  assert.equal(await page.isVisible("#gpop"), true);
-  assert.equal(await page.locator("#gpop #hm").count(), 0, "and only the goal in the flame");
+  assert.equal(await page.locator("#stah #hm").count(), 0, "and not on All stats");
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -112,7 +109,7 @@ test("Home's timetable: a new week turns its rows like blocks, a press while the
   const { page, context, errors } = o;
   await settle(page);
   await page.click("#gset");
-  await page.waitForSelector("#gpop .tt-r");
+  await page.waitForSelector("#stah .tt-r");
   /* the presses land in one task, so they come while the rows turn; now: what the sides coming round say */
   const press = (...labels) => page.evaluate((ls) => {
     const hm = document.getElementById("hm");

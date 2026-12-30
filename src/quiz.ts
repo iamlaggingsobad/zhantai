@@ -27,6 +27,10 @@ function next() {
   closePeek(true);
   if (!queue.length) {
     clearTimeout(autoT);
+    if (sess.pile !== undefined) {
+      pileNext();
+      return;
+    }
     void finishSession({ right, total, missed: missed.slice() });
     return;
   }
@@ -36,6 +40,11 @@ function next() {
   checked = false;
   hinted = false;
   playedShow = false;
+  $("quiz").classList.toggle("asks", !!sess.ask);
+  if (sess.ask) {
+    askCard();
+    return;
+  }
   {
     const sl = document.querySelector<HTMLElement>("#quiz .slip")!;
     sl.classList.remove("deal");
@@ -199,7 +208,7 @@ const introsLeft = () => queue.filter(x => x.intro).length;
 /* the card count: this card's number out of the ride's (a missed card comes back, so the ride can grow) */
 function paintScore() {
   const k = sess.k || 1;
-  const n = k + queue.length + introsLeft() + (cur?.intro ? 1 : 0);
+  const n = k + queue.length + introsLeft() + (cur?.intro ? 1 : 0) + (sess.pile || 0);
   $("left").textContent = k + " / " + n;
   $("left").setAttribute("aria-label", "Card " + k + " of " + n + (total ? ", " + right + " of " + total + " right" : ""));
   $("left").title = total ? right + " of " + total + " right so far" : "";
@@ -389,10 +398,14 @@ function useHint() {
    Back again goes further, Return to card brings you to where you were. Looking back changes nothing;
    "Answer it again" on the most recent one is the same as Undo. */
 /* node: a still copy of the card as it was answered; s: the session it belongs to */
-let hist: { card: Item; s: Sess; node: HTMLElement }[] = [];
+let hist: { card: Item; s: Sess; node?: HTMLElement; /** a review's question instead (ask.ts) */ q?: AskQ }[] = [];
 let peekAt = -1;
 
 function snapCard() {
+  if (sess.ask) {
+    askSnap();
+    return;
+  }
   const st = document.querySelector("#quiz .stage");
   if (!st) {
     return;
@@ -411,12 +424,21 @@ function snapCard() {
     hist.shift();
   }
 }
+/** a word looked back at that this ride still asks: missed and back in the queue, or on screen now without its answer. The answer
+    stays covered, or looking back would give it away */
+const peekSoon = (it: Item) => (cur!.i === it.i && !checked) || queue.some(x => x.i === it.i);
+/** in place of its answer. The word is named by what doesn't give it away: its meaning where its characters are asked */
+function peekCover(c: Card): HTMLElement {
+  const name = !sess.a.includes("h") || sess.ask ? lsZhText(c.h) : sess.a.includes("e") ? "This word" : "“" + c.e + "”";
+  return lsEl("div", "pk-cov", lsEl("span", "", lsEl("b", "", name, " is still to come in this ride."), " Its answer stays covered until you’ve answered it."));
+}
 const histNow = () => hist.filter(h => h.s === sess);
 
 function paintBack() {
   const peeking = peekAt >= 0;
   const H = histNow();
   $("bk").classList.toggle("hid", peeking ? peekAt <= 0 : !H.length);
+  $("qbk").classList.toggle("hid", !sess.ask || peeking || !H.length);
   /* Next: one card forward, while looking more than one card back */
   $("pnx").classList.toggle("hid", !peeking || peekAt >= H.length - 1);
 }
@@ -442,6 +464,11 @@ function openPeek(k: number) {
     return;
   }
   clearTimeout(autoT);
+  if (sess.ask) {
+    peekAt = Math.max(0, Math.min(k, H.length - 1));
+    askLook();
+    return;
+  }
   if (peekAt < 0) {
     peekWas = { more: !$("more").classList.contains("hid"), draw: !!drawRun && drawRun.mode === "live", writing: !!wrStep };
   }
@@ -467,8 +494,12 @@ function openPeek(k: number) {
     };
     tag.append(a);
   }
-  p.append(tag, h.node);
-  infoTo(p, h.card);
+  if (peekSoon(h.card)) {
+    p.append(tag, peekCover(h.card.c));
+  } else {
+    p.append(tag, h.node!);
+    infoTo(p, h.card);
+  }
   p.classList.remove("hid");
   document.querySelector("#quiz .stage:not(.peek)")!.classList.add("hid");
   p.classList.remove("in");
@@ -491,6 +522,13 @@ function closePeek(quiet?: boolean) {
   peekAt = -1;
   infoBack();
   drawStop();
+  if (sess.ask) {
+    if (!quiet) {
+      askDraw();
+      paintBack();
+    }
+    return;
+  }
   $("peek").classList.add("hid");
   $("peek").textContent = "";
   document.querySelector("#quiz .stage:not(.peek)")!.classList.remove("hid");
@@ -518,7 +556,7 @@ function closePeek(quiet?: boolean) {
   }
 }
 const peeking = () => peekAt >= 0;
-$("bk").onclick = () => openPeek(peeking() ? peekAt - 1 : histNow().length - 1);
+$("qbk").onclick = $("bk").onclick = () => openPeek(peeking() ? peekAt - 1 : histNow().length - 1);
 $("pret").onclick = () => closePeek();
 $("pnx").onclick = () => {
   if (peeking()) {
@@ -569,7 +607,7 @@ document.addEventListener("keydown", e => {
   void appBack();
 }, true);
 
-/* the card's tag under the instruction: 新 New for a word you haven't learned yet (it stays "new" for the rest of this session), and its lesson */
+/* the card's tag under the instruction: 新 New for a word you haven't met yet (it stays "new" for the rest of this session), and its lesson */
 
 function paintTag() {
   const t = $("qtag");
@@ -583,7 +621,7 @@ function paintTag() {
     sess.newSet.s = sess;
   }
   const r = sess.cl ? null : getRec(prog!, sess.mk || sess.a, cur.i);
-  if (!sess.cl && (cur.intro || !r || !r.s)) {
+  if (!sess.cl && (cur.intro || !r)) {
     sess.newSet.add(cur.i);
   }
   const isNew = sess.newSet.has(cur.i);
@@ -608,7 +646,7 @@ function paintTag() {
    In a Flashcards session you rate yourself: Again (missed), Hard (with effort, back tomorrow), Good, Easy.
    With "Introduce as a flashcard" on, a new word's intro card is a flashcard you flip; you type it later in the session. */
 const fcIntroOn = () => LS.get("fci", "0") === "1";
-const flashNow = () => !!(cur && sess && !sess.cl && !sess.sent && (sess.fc || (cur.intro && fcIntroOn())));
+const flashNow = () => !!(cur && sess && !sess.cl && !sess.sent && !sess.ask && (sess.fc || (cur.intro && fcIntroOn())));
 
 function flashDock() {
   const on = flashNow();
@@ -709,25 +747,7 @@ function rate(g: number) {
   }
   const ok = g > 1;
   const hint = g === 2;
-  const m = sess.mk || sess.a;
-  lastRec = { card: cur!, first: false, done: true, prev: null, m, p: null, r: ok ? "ok" : "bad", h: hint, s: sess, ins: null };
-  if (!seen.has(cur!.i)) {
-    seen.add(cur!.i);
-    total++;
-    if (ok && !hint) {
-      right++;
-    } else {
-      missed.push({ i: cur!.i, c: cur!.c });
-    }
-    lastRec.first = true;
-    lastRec.prev = JSON.stringify(getRec(prog!, m, cur!.i));
-    lastRec.p = record(cur!.i, m, ok, false, hint, g === 4).catch(saveFail);
-  }
-  if (!ok) {
-    const o = { i: cur!.i, c: cur!.c };
-    queue.splice(Math.min(3, queue.length), 0, o);
-    lastRec.ins = o;
-  }
+  answered(ok ? "ok" : "bad", hint, { done: true, easy: g === 4 });
   sfx(ok ? "right" : "wrong", 0);
   buzz(ok ? 10 : [20, 40, 20]);
   $("fcr").classList.add("hid");

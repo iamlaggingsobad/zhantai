@@ -3,7 +3,7 @@
    read the books gets the official test of those lessons, or their grammar points where there is none (Lessons 1–3).
    Only the first try counts, and 80% stamps the stop (S:R25). A test left half way goes on from there. */
 /** a question, with what it goes with: what to do, a text to read, something to hear */
-interface StQ { it: LsItem; ask?: string; read?: string[]; pic?: LsPic; hear?: string | string[] }
+interface StQ { /** the lesson it is about, when that is known */ n?: number; it: LsItem; ask?: string; read?: string[]; pic?: LsPic; hear?: string | string[] }
 interface StRun { code: string; words: Lesson["words"]; qs: StQ[]; at: number; miss: number[]; said: boolean; end: boolean }
 
 const ST_PASS = .8;
@@ -58,17 +58,18 @@ function stAsk(ws: Card[], n: number, pick = lsMix(ws).slice(0, n)): StQ[] {
     const far = lsMix(ws.filter(x => x.e !== c.e));
     const three = (f: (x: Card) => string) => [...new Set(far.map(f))].slice(0, 3);
     const id = "st." + i;
+    const n = lessonNum(c.g || "") || undefined;
     const hs = [c.h, ...three(x => x.h)];
     if (i % 4 === 0 && far.length) {
-      return { ask: "What does it mean?", it: { id, k: "pick", q: c.h, o: [c.e, ...three(x => x.e)] } };
+      return { n, ask: "What does it mean?", it: { id, k: "pick", q: c.h, o: [c.e, ...three(x => x.e)] } };
     }
     if (i % 4 === 1 && far.length) {
-      return { ask: "Which word is it?", it: { id, k: "pick", q: c.e, o: hs } };
+      return { n, ask: "Which word is it?", it: { id, k: "pick", q: c.e, o: hs } };
     }
     if (i % 4 === 2 && far.length && c.a) {
-      return { ask: "Which word do you hear?", hear: c.h, it: { id, k: "pick", o: hs } };
+      return { n, ask: "Which word do you hear?", hear: c.h, it: { id, k: "pick", o: hs } };
     }
-    return { ask: "Type the word.", it: { id, k: "type", q: c.e, a: [c.h, ...same.filter(h => h !== c.h)] } };
+    return { n, ask: "Type the word.", it: { id, k: "type", q: c.e, a: [c.h, ...same.filter(h => h !== c.h)] } };
   });
 }
 
@@ -98,7 +99,7 @@ async function stPick(book: number, no: number, n: number, words: Lesson["words"
   }
   Object.assign(words, l.words);
   const plain = stSets({ ...l, parts: l.parts.filter(x => part.test(x.id)) }).filter(s => !s.pic && !s.read && s.items.every(i => i.k !== "free" && !i.pic && !i.op));
-  return lsMix(plain.flatMap(stFrom)).slice(0, n);
+  return lsMix(plain.flatMap(stFrom)).slice(0, n).map(q => ({ ...q, n: no }));
 }
 
 const stHas = (book: number, n: number) => "caches" in window && !!bpVols()[`b${book}m`]?.sections.some(s => s.n === n);
@@ -180,7 +181,7 @@ async function openStop(code: string, did: string) {
   if (!d || !p || !sp || run !== ls.run) {
     return;
   }
-  Object.assign(ls, { g: "", did, half: undefined, test: stSaid, l: { book: li + 1, n: 0, zh: "", en: "", words: {}, parts: [] }, cards: new Map(d.cards.map(c => [c.h, c])) });
+  Object.assign(ls, { g: "", did, half: undefined, test: stSaid, end: null, l: { book: li + 1, n: 0, zh: "", en: "", words: {}, parts: [] }, cards: new Map(d.cards.map(c => [c.h, c])) });
   setLine($("ls"), li);
   ls.stop = sp;
   ls.zh = sp.zh + " " + stopKind(p).zh;
@@ -285,6 +286,9 @@ function stSaid(ok: boolean) {
     return;
   }
   st.said = true;
+  if (!stOpen(st.qs[st.at])) {
+    lsCount(st.code + "." + st.at, ok);
+  }
   if (!ok) {
     st.miss.push(st.at);
   } else {
@@ -298,8 +302,24 @@ function stSaid(ok: boolean) {
   $("lsnx").textContent = st.at < st.qs.length - 1 ? "Next" : "See the result";
 }
 
+/** the test is the stop of Home's ride: the ride goes on from it */
+const stRiding = () => !!ride?.on && ride.stops[ride.at]?.day?.id === "S:" + st?.code;
+/** the lessons missed most in a test, for the days before its next try; the last ones it covers when that can't be told */
+function stMissed(li: number, p: StopPlan, qs: StQ[], miss: number[]): string[] {
+  const n = new Map<number, number>();
+  miss.forEach(i => qs[i].n && n.set(qs[i].n!, (n.get(qs[i].n!) || 0) + 1));
+  const top = [...n].sort((a, b) => b[1] - a[1]).map(x => x[0]);
+  const all = Array.from({ length: p.b - p.a + 1 }, (_, i) => p.b - i);
+  return [...new Set([...top, ...all])].filter(x => x > 0).slice(0, DAY_RETRY).map(x => `B${li + 1}L${pad2(x)}`);
+}
+
 function stNext() {
   if (!st || st.end) {
+    if (stRiding()) {
+      lsLeave();
+      void rideNext();
+      return;
+    }
     closeLesson();
     return;
   }
@@ -335,6 +355,16 @@ function stDone() {
     void cloudSync(true);
   }
   const sp = stopAtCode(li, code)!;
+  const fails = { ...lsMap("stF") } as unknown as DayFails;
+  delete fails[code];
+  if (!pass && !had) {
+    fails[code] = { d: today(), gs: stMissed(li, sp.plan!, qs, miss) };
+  }
+  LS.set("stF", JSON.stringify(fails));
+  const riding = stRiding();
+  if (riding) {
+    rideOk();
+  }
   const ink = `var(--l${li + 1}-st, var(--l${li + 1}))`;
   const box = lsEl("div", "ls-w ls-end");
   if (pass) {
@@ -342,8 +372,24 @@ function stDone() {
     s.innerHTML = artStamp(sp, ink, 0, () => lmStamp(sp, ink, stopKind(sp.plan!).zh) || stampSVG({ shape: "circle", ink, big: stopKind(sp.plan!).zh, label: sp.zh }));
     box.append(s);
   }
-  const h = lsEl("h2", "", pass ? had ? "Still got it" : "Stamped" : "Not yet");
-  box.append(h, lsEl("p", "", `${n} of ${all} right first try. ${pass ? "" : `${need} stamps it.`}`));
+  const book = pass && !had && sp.plan!.k === "book";
+  const h = lsEl("h2", "", book ? `Book ${li + 1} is done` : pass ? had ? "Still got it" : "Stamped" : "Not yet");
+  if (book) {
+    // the whole book: the teacher's big block, and what the book came to
+    const d = [...ls.cards.values()].filter(c => !c.nm).length;
+    const from = Object.entries(stampsGot()).filter(x => x[0].startsWith("L:") && x[0].includes(`:B${li + 1}L`)).map(x => x[1]).sort()[0];
+    const days = from ? dayNo(today()) - dayNo(from) + 1 : 0;
+    const fact = (k: number, what: string) => lsEl("div", "", lsEl("b", "", k.toLocaleString("en")), lsEl("small", "", what));
+    box.replaceChildren(inkBig("lesson", "var(--seal)", `Book ${li + 1} finished`, { top: `第${zhNum(li + 1)}冊全部完成`, foot: inkDay() }), h,
+      lsEl("p", "ls-sub", `Book test: ${n} of ${all} right first try.`),
+      lsEl("div", "ls-facts", fact(METRO_BOOKS[li].stations.length, "lessons"), fact(d, "words"), ...(days > 1 ? [fact(days, "days")] : [])),
+      lsEl("p", "ls-sub", "Its words stay in the same reviews."));
+  } else {
+    box.append(h, lsEl("p", "", `${n} of ${all} right first try. ${pass ? "" : `${need} stamps it.`}`));
+  }
+  if (!pass && riding) {
+    box.append(lsEl("p", "ls-sub", sp.plan!.k === "book" ? "For three days your ride goes over a lesson you missed. Then the test comes again." : "The ride goes on, and this station comes again in a few days."));
+  }
   if (all < qs.length) {
     box.append(lsEl("p", "ls-note", "Speaking and writing don’t count: you compared those yourself."));
   }
@@ -366,12 +412,19 @@ function stDone() {
       box.append(d);
     });
   }
-  box.append(lsBtn("btn2 ls-q", pass ? "Do it again" : "Try again", () => void openStop(code, ls.did)));
+  if (!riding && !book) {
+    box.append(lsBtn("btn2 ls-q", pass ? "Do it again" : "Try again", () => void openStop(code, ls.did)));
+  }
   stRide(qs.length, qs.length);
   $("lsm").replaceChildren(box);
   $("lsm").scrollTop = 0;
   $("lsnx").classList.remove("hid", "ls-skip");
-  $("lsnx").textContent = "Done";
+  const on = riding ? rideThen() : undefined;
+  $("lsnx").textContent = on ? "Next: " + rideSays(on) : riding ? "Go on" : "Done";
+  $("lsf").classList.toggle("ls-col", !!on);
+  if (on) {
+    lsBtnQuiet("Stop for today", lsStop);
+  }
   h.tabIndex = -1;
   h.focus({ preventScroll: true });
 }

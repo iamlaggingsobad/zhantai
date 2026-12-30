@@ -132,17 +132,28 @@ const logs = async () => {
   return m;
 };
 
-function streak(m: Record<string, LogDay>): number {
+/** a day as a number, one more each day */
+const dayNo = (k: string) => Date.parse(k) / 864e5;
+const dayNos = (m: Record<string, LogDay>) => new Set(Object.keys(m).filter(k => (m[k].n || 0) > 0).map(dayNo));
+/** the days in a row that end at day t, or at the day before it. One missed day in seven is forgiven (filbert's plan, 2026-12-30: a day
+    off doesn't end a habit); it isn't counted, and two in a row end the streak */
+function streakTo(S: Set<number>, t: number): number {
   let n = 0;
-  let d = new Date();
-  if (!(m[d.toLocaleDateString("sv")] || {}).n) {
-    d = new Date(addDays(Date.now(), -1));
+  for (let free = Infinity; ; t--) {
+    if (S.has(t)) {
+      n++;
+    } else if (S.has(t - 1) && free - t >= 7) {
+      free = t;
+    } else {
+      return n;
+    }
   }
-  while ((m[d.toLocaleDateString("sv")] || {}).n) {
-    n++;
-    d = new Date(addDays(d.getTime(), -1));
-  }
-  return n;
+}
+function streak(m: Record<string, LogDay>): number {
+  const S = dayNos(m);
+  const t = dayNo(today());
+  // today isn't over yet
+  return streakTo(S, S.has(t) ? t : t - 1);
 }
 const pct = (a: number, b: number) => b ? Math.round(100 * a / b) + "%" : "–";
 

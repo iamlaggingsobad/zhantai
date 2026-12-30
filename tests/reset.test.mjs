@@ -45,11 +45,12 @@ const state = (page) => page.evaluate(async () => {
   const p = (await dbGet("prog", "d1")) || {};
   const log = await dbAll("log");
   return {
-    words: Object.keys((p.m || {}).h || {}).length, note: ((p.u || {})[0] || {}).t || "", answers: log.reduce((n, l) => n + l.n, 0), streak: streak(await logs()), revs: (await dbAll("revs")).length,
+    // the answered ones; a done lesson's words join the reviews by themselves, five a day (met.ts)
+    words: Object.values((p.m || {}).h || {}).filter((r) => r.r + r.w).length, recs: Object.keys((p.m || {}).h || {}).length, note: ((p.u || {})[0] || {}).t || "", answers: log.reduce((n, l) => n + l.n, 0), streak: streak(await logs()), revs: (await dbAll("revs")).length,
     stamps: Object.keys(stampsGot()).length, lessons: LS.get("lsOk", "{}") + LS.get("lsFin", "{}") + LS.get("lsAt", "{}"), name: LS.get("idName", ""), goal: LS.get("goal", ""),
   };
 });
-const ZERO = { words: 0, note: "my note", answers: 0, streak: 0, revs: 0, stamps: 0, lessons: "{}{}{}", name: "Mei", goal: "35" };
+const ZERO = { words: 0, recs: 0, note: "my note", answers: 0, streak: 0, revs: 0, stamps: 0, lessons: "{}{}{}", name: "Mei", goal: "35" };
 /** an answer, as a ride saves it */
 const answer = (page, i, t = Date.now()) => page.evaluate(async ([i, t]) => {
   const p = (await dbGet("prog", "d1")) || { id: "d1", c: {} };

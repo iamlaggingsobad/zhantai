@@ -42,30 +42,17 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 .tdh-b .ver{display:none}
 .hdi{flex:none;display:flex;align-items:center;margin-left:auto}
 .tdh-s{flex:none;display:flex;flex-direction:row;align-items:center;font-size:14px;color:var(--mut)}
-/* the streak: a flame that fills from the bottom with today's share of the goal (--p), gold once it's full, and the
-   streak's days; a tap opens the goal in a small card under it (2026-12-15) */
+/* the streak: a flame, gold and filled once today counts, and the streak's days; a tap opens All stats */
 .tdg{display:flex;align-items:center;gap:3px;height:40px;padding:0 10px;border:0;background:none;color:var(--ink);font:700 14px/1 var(--sans);font-variant-numeric:tabular-nums;white-space:nowrap;cursor:pointer}
 /* the flame drawn as large as the cloud and the theme (20px), lifted 1px as its round base sits low in its box */
 .tdf{position:relative;display:block;width:20px;height:20px;margin-top:-2px}
 .tdf .i{position:absolute;inset:0;width:20px;height:20px}
 .tdf .i:first-child{color:var(--empty)}
-.tdf .i+.i{color:var(--gold);clip-path:inset(calc(100% - var(--p,0%)) 0 0 0);transition:clip-path .3s var(--ease)}
-/* header icons C (2026-12-15): all outline; the flame's gold outline rises with the goal and fills in only once it's reached */
-.tdg.full .tdf .i+.i{fill:var(--gold)}
+.tdf .i+.i{color:var(--gold);fill:var(--gold);opacity:0;transition:opacity .3s var(--ease)}
+.tdg.full .tdf .i+.i{opacity:1}
 .tdg b:empty{display:none}
 .hdi{position:relative}
-.gpop{position:absolute;z-index:20;top:calc(100% + 6px);right:0;width:min(358px,calc(100vw - 32px));box-sizing:border-box;padding:12px;border:1px solid var(--rule);border-radius:14px;background:var(--card);box-shadow:0 8px 24px rgba(0,0,0,.14);color:var(--mut);font:600 14px/1.3 var(--sans);font-variant-numeric:tabular-nums;white-space:normal}
-.gp-t{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.gp-t>span{display:flex;align-items:center}
-.gp-t b{color:var(--ink);font-weight:700}
-.gp-t .lnk{padding:4px 0;font-size:13px}
-.gpop .gl{display:block;height:6px;margin:8px 0 6px;background:var(--rule);border-radius:3px;overflow:hidden}
-.gpop .gl i{display:block;height:100%;background:var(--ac);border-radius:3px;transition:width .25s var(--ease)}
-.gpop small{font-size:12px;font-weight:500}
-.gpop .mini-st{width:18px;height:18px;font-size:10px;margin-right:6px}
 .tdh .ib,.hdi .ib{width:40px;height:40px;margin-right:-8px;border-color:transparent;background:none;color:var(--mut)}
-.mini-st{position:relative;display:inline-grid;place-items:center;flex:none;width:24px;height:24px;margin-right:6px;color:var(--ink-red);font-size:13px;font-weight:700;line-height:1;transform:rotate(-6deg)}
-.mini-st::before{content:"";position:absolute;inset:0;border:2px solid currentColor;border-radius:4px;filter:url(#ink)}
 
 /* ---------- Home: your card, the ride, the word of the day: one column on a phone; on a computer the card and the word
    on the left, the ride on the right ---------- */
@@ -209,6 +196,19 @@ html.rm .idc>.cd-f,html.rm .idc>.cd-b{transition:none}
 .rl-t b{font-size:18px;font-weight:700}
 .rl-t [lang]{font-family:var(--tc);font-weight:700}
 .rl-m{line-height:24px}
+/* done today: ticked, its circle filled */
+.rl-s.dn .rl-d{background:var(--ln);color:var(--on-ln)}
+.rl-s.dn .rl-m{color:var(--logo);font-weight:700}
+/* a word over the ride: the day is done, or it is good to see you */
+.hm-w{padding:14px 16px;border-radius:14px;background:var(--rule2)}
+.hm-w b{display:block;font:700 22px/1.25 var(--sans)}
+.hm-w p{margin:4px 0 0}
+.hm-w small{font-size:14px}
+.hm-w small:empty{display:none}
+.btn2x{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;padding:0 16px;border:1px solid var(--rule);border-radius:24px;background:var(--card);color:var(--ink);font:700 16px/1.2 var(--sans);cursor:pointer}
+/* the reviews' own button: their whole row presses it, the pill shows it */
+.rl-rv .rl-m{align-self:flex-start;display:inline-flex;align-items:center;min-height:36px;padding:0 16px;border-radius:999px;background:var(--ac-soft);color:var(--ac-tx);font-weight:700}
+.rl-rv>button{padding-bottom:8px}
 .rl-e{align-items:center;font-size:16px}
 .rd-why{margin:0;font-size:14px;color:var(--mut)}
 .rd-why .lnk{min-height:36px;text-decoration:underline;text-underline-offset:3px}
@@ -229,19 +229,7 @@ html.rm .idc>.cd-f,html.rm .idc>.cd-b{transition:none}
 .tc-h .lnk{flex:none;white-space:nowrap;text-decoration:underline;text-underline-offset:3px;min-height:36px}
 
 /* the ticket: the line's colour stub (line, station number), a perforation, the station and what the ride holds */
-.tix{display:grid;grid-template-columns:92px minmax(0,1fr);row-gap:12px}
-.tix-l{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:14px 4px;background:var(--ln);color:var(--on-ln);border-radius:14px 0 0 14px;text-align:center}
-.tix-l::before,.tix-l::after{content:"";position:absolute;right:-9px;width:18px;height:18px;border-radius:50%;background:var(--paper);z-index:1}
-.tix-l::before{top:-9px}
-.tix-l::after{bottom:-9px}
-.tix-z{font:900 20px/1 var(--tc)}
-.tix-l b{font:900 36px/1.05 var(--tc);font-variant-numeric:tabular-nums;margin-top:2px}
-.tix-l small{color:inherit;font-size:12px;font-weight:700;opacity:.92;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tix-m{min-width:0;display:flex;flex-direction:column;justify-content:center;gap:3px;padding:16px 16px 16px 20px;background:var(--card);border-left:2px dashed var(--rule);border-radius:0 14px 14px 0;box-shadow:var(--sh)}
-.tix-k{font-size:14px;color:var(--mut)}
-.tix-k span{font-family:var(--tc)}
 .tk-tt{font:900 30px/1.15 var(--tc);letter-spacing:0;overflow-wrap:anywhere}
-.tix-b{grid-column:1/-1;display:flex;flex-direction:column;gap:8px}
 .btn2{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border:1px solid var(--rule);border-radius:24px;background:var(--card);color:var(--ink);font:700 15.5px/1.2 var(--sans);cursor:pointer}
 .btn2:hover{border-color:var(--ac)}
 
@@ -337,11 +325,9 @@ html.rm .idc>.cd-f,html.rm .idc>.cd-b{transition:none}
 .tag.solo b{font-size:14px}
 .tag.big.solo b{font-size:18px}
 .z2{letter-spacing:-.04em}
-.tix-l .tix-z.z2{font-size:13px}
 .ln-bd.z2{font-size:11px}
 .bk-sq.z2{font-size:10.5px}
 .bkhd .bk-sq.z2{font-size:12px}
-.fin-bd span.z2{font-size:10px}
 /* station names: the Chinese never wraps (a long one is shrunk by --sz, see stopSize), the English moves under it */
 .st-nm{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:6px;min-width:0}
 .st-nm .st-zh{font:700 calc(19px * var(--sz,1))/1.25 var(--tc);white-space:nowrap}
@@ -359,11 +345,6 @@ html.rm .idc>.cd-f,html.rm .idc>.cd-b{transition:none}
 .wd-a{grid-area:a;width:40px;height:40px;border:0;border-radius:50%;background:var(--ac-soft);color:var(--ac-tx)}
 
 /* all done for today */
-.td-done{display:flex;flex-direction:column;align-items:center;gap:8px;padding:28px 12px 18px;text-align:center}
-.td-ds svg{width:150px;height:150px;margin-bottom:10px}
-.td-done b{font-size:26px}
-.td-done p{margin:0;max-width:330px;color:var(--mut);font-size:16px}
-.td-done .btn2{margin-top:14px;border:0;background:var(--ac-soft);color:var(--ac-tx)}
 #today:empty{display:none}
 
 .td-mp{display:none}
@@ -403,14 +384,7 @@ html.rm .idc>.cd-f,html.rm .idc>.cd-b{transition:none}
   .wh-c small{flex-basis:100%;font-size:12px;color:var(--ac-tx);font-weight:600}
   .wh-c .lnk{flex:none;font-size:14px;font-weight:700;color:var(--ac-tx)}
   .wh-c .ib{flex:none;width:30px;height:30px;border:0;background:none;color:var(--mut)}
-  /* the line page's ticket keeps its wide layout */
-  .tix{grid-template-columns:142px minmax(0,1fr) auto}
-  .tix-l b{font-size:56px}
-  .tix-z{font-size:26px}
-  .tix-l small{font-size:13px}
-  .tix-m{padding:24px 26px;border-radius:0;box-shadow:none}
-  .tix-b{grid-column:auto;justify-content:center;padding:0 26px;background:var(--card);border-radius:0 14px 14px 0;min-width:252px}
-  .tix{box-shadow:var(--sh);border-radius:14px}}
+  /* the line page's ticket keeps its wide layout */}
 
 /* ---------- books list ---------- */
 .dk-st{flex:none;width:52px;height:52px;display:grid;place-items:center}
@@ -464,7 +438,6 @@ html.rm .idc>.cd-f,html.rm .idc>.cd-b{transition:none}
 /* Home's timetable: a departure board. The month stands between the arrows, in a row of its own: it takes what width is
    left, so no month moves them. A finger scrolls up and down; sideways is a week (home.ts) */
 #hm{padding:8px 16px 12px;border-radius:14px;box-shadow:inset 0 0 0 1px #34363a;touch-action:pan-y pinch-zoom}
-.gpop #hm{margin:12px -4px 0;padding:4px 12px 8px}
 .tt-b,.tt-w{display:flex;align-items:center}
 .tt-t{flex:1;min-width:0;margin:0;font-size:18px;line-height:36px;white-space:nowrap}
 .tt-now{flex:none;min-height:36px;padding:4px 12px;border-color:currentColor;background:none;color:inherit;font-size:14px}

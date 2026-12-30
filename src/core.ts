@@ -15,17 +15,18 @@ const zhSpan = (t: string) => {
 };
 /* English text with Chinese in it (a What's new line): each run of hanzi in its own zh-TW span */
 const zhRuns = (t: string) => t.split(/([\u3400-\u9fff\uf900-\ufaff][\u3400-\u9fff\uf900-\ufaff\u3000-\u303f\uff01-\uff60]*)/).map((x, i) => i % 2 ? zhSpan(x) : x).filter(x => x !== "");
-/* Depart, or Depart · 淡水: one span inside the button, so a flex button keeps it on one line */
-const departText = (b: HTMLElement, zh: string) => {
+/* Depart · Words 2: what it opens; on: something of the ride is done. One span inside the button, so a flex button keeps
+   it on one line */
+const departText = (b: HTMLElement, what: string, on = false) => {
   const s = document.createElement("span");
-  s.append("Depart", ...(zh ? [" · ", zhSpan(zh)] : []));
+  s.append((on ? "Go on" : "Depart") + (what ? " · " + what : ""));
   b.replaceChildren(s);
 };
 /* the screens; a ride (a session, a drill, its end), the first run and the error screen hide the tab bar */
-const SCREENS = ["home", "trip", "imp", "dk", "quiz", "done", "tn", "mw", "book", "bp", "ls", "ob", "crash"];
-const NO_TABS = ["bp", "ls", "quiz", "done", "tn", "mw", "ob", "crash"];
+const SCREENS = ["home", "sta", "trip", "imp", "dk", "quiz", "tn", "mw", "book", "bp", "ls", "ob", "crash"];
+const NO_TABS = ["bp", "ls", "quiz", "tn", "mw", "ob", "crash"];
 /* which tab a screen belongs to: a book and Add a deck sit under Trip */
-const TAB_OF: Record<string, string> = { home: "home", trip: "trip", dk: "trip", imp: "trip", book: "book" };
+const TAB_OF: Record<string, string> = { home: "home", sta: "home", trip: "trip", dk: "trip", imp: "trip", book: "book" };
 /** how far down each screen was when it was left */
 const scrAt: Record<string, number> = {};
 /* back: from what was opened over it, so the screen is where it was left; otherwise it starts at the top. The screen
@@ -134,7 +135,6 @@ const addDays = (ms: number, n: number) => {
   return d.getTime();
 };
 /** due tomorrow: a review time from the start of tomorrow up to the end of it (not later today) */
-const dueTomorrow = (t: number) => t >= addDays(sod(), 1) && t < addDays(sod(), 2);
 /* calendar days from day a to day b (local dates; rounding absorbs a 23- or 25-hour day in between) */
 const dayDiff = (a: number, b: number) => {
   const x = new Date(a);

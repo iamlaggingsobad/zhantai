@@ -24,7 +24,7 @@ const back = async (page) => {
   await page.waitForTimeout(300);
 };
 
-test("someone new gets the first run: welcome, what to learn, how much you know, a line, how much a day; back steps back", async () => {
+test("someone new gets the first run: welcome, how much you know, a line, how long a day; back steps back", async () => {
   const { page, context, errors } = await openApp(app);
   await page.waitForTimeout(300);
   assert.equal(await scr(page), "ob");
@@ -32,10 +32,9 @@ test("someone new gets the first run: welcome, what to learn, how much you know,
   assert.equal(await page.isVisible("#splash"), false, "the loading screen is gone");
   assert.equal(await page.isVisible("#obcode"), false, "no sync code without accounts");
   await page.click("#obgo");
-  assert.equal(await page.innerText("#obq1 .ob-top small"), "Step 1 of 4");
-  await page.click("#obq1n");
+  assert.equal(await page.innerText("#obq2 .ob-top small"), "1 of 2");
   await page.click("#obknow .ob-o:nth-child(2)");
-  assert.equal(await page.innerText("#obq2 .ob-top small"), "Step 2 of 5", "someone who knows a little also picks a line and a station");
+  assert.equal(await page.innerText("#obq2 .ob-top small"), "1 of 4", "someone who knows a little also picks a line and a station");
   await page.click("#obq2n");
   assert.equal(await page.locator("#oblines .ob-o").count(), 6, "six lines");
   assert.equal(await page.locator("#oblines input:checked").inputValue(), "0", "Book 1 picked");
@@ -54,11 +53,11 @@ test("someone new gets the first run: welcome, what to learn, how much you know,
   assert.match(await page.innerText("#obonn"), /^Get on at \S+$/);
   await page.click("#obonw .ob-o:nth-child(1)");
   await page.click("#obonn");
-  assert.equal(await page.locator("#obplan input:checked").inputValue(), "1", "Steady picked");
-  assert.match(await page.textContent("#obtk .tka"), /單程票 Single.*下一站 Next.*Lesson 綠01.*10 new.*10min/s, "the line page's ticket");
+  assert.equal(await page.locator("#obplan input:checked").inputValue(), "1", "20 minutes picked");
+  assert.match(await page.textContent("#obtk .tka"), /單程票 Single.*下一站 Next.*Lesson 綠01.*up to 15.*20min/s, "the line page's ticket");
   assert.equal(await page.locator("#obtk [id], #obtk button").count(), 0, "a picture of it: no second Depart, no ids twice");
   await page.click("#obplan .ob-o:nth-child(3)");
-  assert.match(await page.textContent("#obtk"), /20 new.*20min/s);
+  assert.match(await page.textContent("#obtk"), /up to 30.*40min/s);
   await back(page);
   assert.equal(await page.isVisible("#obon"), true, "back: the step before");
   await back(page);
@@ -84,7 +83,6 @@ test("first run Depart: the book installs, the pace is kept and the first ride s
   });
   await page.waitForTimeout(300);
   await page.click("#obgo");
-  await page.click("#obq1n");
   await page.click("#obknow .ob-o:nth-child(2)");
   await page.click("#obq2n");
   await page.click("#ob2n");
@@ -103,7 +101,7 @@ test("first run Depart: the book installs, the pace is kept and the first ride s
   }, cards);
   await page.click("#obdep");
   await page.waitForFunction(() => document.documentElement.dataset.scr === "quiz", null, { timeout: 10000 });
-  assert.equal(await page.evaluate(() => [localStorage.getItem("ob"), localStorage.getItem("nwcap"), localStorage.getItem("nn")].join()), "1,5,5");
+  assert.equal(await page.evaluate(() => [localStorage.getItem("ob"), localStorage.getItem("mins"), localStorage.getItem("nwcap"), localStorage.getItem("nn")].join()), "1,10,5,5");
   assert.equal(await page.isVisible("#tabs"), false, "no tabs during a ride");
   assert.deepEqual(errors, []);
   await context.close();
@@ -315,7 +313,7 @@ test("computer: Escape goes back from a line's page, Add a deck, a drill and the
   assert.equal(await esc(), "trip", "Add a deck");
   await page.evaluate(async () => {
     await openDeck("d1");
-    show_("done");
+    await finishSession({ right: 1, total: 1 });
   });
   assert.equal(await esc(), "dk", "a session's end");
   assert.deepEqual(errors, []);

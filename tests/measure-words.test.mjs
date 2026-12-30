@@ -124,8 +124,8 @@ test("a drill asks each noun once, offers only choices that don't fit, and ends 
     }
     await page.waitForTimeout(80);
     assert.equal(await page.evaluate(() => $("mwo").querySelectorAll("button.ok").length), 1, "the right one is marked");
-    assert.equal(await page.evaluate(() => $("mwo").querySelectorAll("button.ok > .mk").length), 1, "with a 對 stamp");
-    assert.equal(await page.evaluate(() => $("mwfb").querySelectorAll(".mk").length), 1, "and the answer box too");
+    assert.equal(await page.evaluate(() => $("mwo").querySelectorAll("button.ok > .ls-sg").length), 1, "with a tick");
+    assert.equal(await page.evaluate(() => $("mwfb").querySelectorAll(":scope > .ik").length), 1, "and a lesson’s stamp on the answer");
     assert.match(await page.innerText("#mwfb"), /一/);
     if (q.left === 1) {
       break;
@@ -136,10 +136,10 @@ test("a drill asks each noun once, offers only choices that don't fit, and ends 
   assert.deepEqual([...asked].sort(), ["人", "咖啡", "書", "朋友", "照片", "茶"].sort(), "every noun, once");
   await page.click("#mwnext");
   await page.waitForTimeout(400);
-  assert.equal(await page.evaluate(() => cur_()), "done");
-  assert.match(await page.innerText("#dsub"), /5 of 6 right/);
-  assert.match(await page.innerText("#dmiss"), /Look at these again \(1\)/);
-  assert.equal(await page.evaluate(() => $("redo").classList.contains("hid")), true, "no typing redo for a choice drill");
+  assert.equal(await page.evaluate(() => cur_()), "ls");
+  assert.match(await page.innerText("#lsm"), /Measure words done[\s\S]*5 of 6 right\s+1 to look at again/);
+  assert.equal(await page.locator("#lsm .ls-mr").count(), 1);
+  assert.deepEqual([await page.innerText("#lsnx"), await page.innerText("#lsq")], ["Back to book", "Again"]);
   const log = await page.evaluate(async () => await dbGet("log", today()));
   assert.equal(log.n, 6);
   assert.equal(log.ok, 5);

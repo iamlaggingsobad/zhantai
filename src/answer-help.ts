@@ -423,7 +423,7 @@ let wrStep: { n: number; i: number; m: number; L: LastRec } | null = null;
 function startWrite() {
   const L = lastRec;
   const c = cur && cur.c;
-  if (!$("wr").checked || !L || !L.first || (L.prev && L.prev !== "null") || sess.sent || sess.cl || !c || !CJK.test(c.h)) {
+  if (!$("wr").checked || !L || !L.first || (JSON.parse(L.prev || "null") as Rec | null)?.s || sess.sent || sess.cl || !c || !CJK.test(c.h)) {
     return false;
   }
   const m = $("more");

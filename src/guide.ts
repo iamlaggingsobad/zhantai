@@ -192,6 +192,33 @@ async function guideRight() {
   await tipShow({ k: "next", at, kick: "First ride, tip 4 of 4", title: t ? "Why " + t + "?" : "Why words come back", body: "Words you get right come back later each time: 1 day, 4 days, 2 weeks, and so on. Words you miss come back sooner." });
 }
 
+/** the same four tips where the app picks the question (ask.ts). right: a word was just answered right */
+async function guideAsk(right = false) {
+  if (tipsOff() || tipOpen() || FR.every(tipHas) || !cur) {
+    return;
+  }
+  const me = cur;
+  await new Promise(r => setTimeout(r, 450));
+  const see = (s: string) => document.querySelector<HTMLElement>("#ask " + s);
+  const still = () => quizOn() && cur === me && !checked && !tipOpen();
+  const show = async (n: number, at: HTMLElement | null, title: string, body: string | Node, go?: string) => {
+    if (!at || !still() || !tipWant(FR[n - 1])) {
+      return still();
+    }
+    return await tipShow({ k: FR[n - 1], at, kick: `First ride, tip ${n} of 4`, title, body, ...(go ? { go } : {}) }) !== "skip" && still();
+  };
+  if (!await show(1, see(".wp-q"), "This is the word", "One word at a time, first what it means. As you get to know it, it is asked by ear, by its pinyin and by its characters.", me.intro ? undefined : "Next tip") || me.intro) {
+    return;
+  }
+  if (!await show(2, see(".wp-k"), "Answer here", tipText("Tap the one that fits. On a computer, the keys ", ["b", "1"], " to ", ["b", "4"], " work too. Right goes straight on."), "Next tip")
+    || !await show(3, see(".wp-f"), "Not sure? Say so", "“I don’t know” shows the answer. The word comes back a few words later, with an easier question.")) {
+    return;
+  }
+  if (right) {
+    await show(4, see(".wp-s"), "Where the word goes", "The word you had right, and when it comes back. Each time you know it, it stays away longer.");
+  }
+}
+
 /* ---------- one-time tips: what Home's ride holds, and what 字 / 拼 / A mean in Change ride ---------- */
 function guideTicket() {
   if (!tipWant("ticket")) {
@@ -203,9 +230,10 @@ function guideTicket() {
     if (!shown || !tipWant("ticket") || !ride?.stops.length) {
       return;
     }
-    const rev = ride.stops[0].k === "warm";
-    const body = rev ? tipText(["b", "To review"], ": words you've met that are due today. They come first, as a warm-up. Then the next part of your lesson and its new words.")
-      : tipText(["b", "New"], ": words you haven't seen yet, from your lesson. Words you've met come back as reviews on later days.");
+    const k = ride.stops[0].k;
+    const body = k === "part" ? tipText(["b", "Your lesson"], " comes first, one part at a time. After it come the words due for review. The lesson’s own words join them from tomorrow. You can stop or go on after each.")
+      : k === "rev" ? tipText(["b", "Reviews"], ": words you've met that are due today. New words come after them.")
+      : tipText(["b", "New words"], ": words you haven't seen yet. Words you've met come back as reviews on later days.");
     void tipShow({ k: "ticket", at: t, kick: "What's on the ride", title: ride.stops[0].zh + " " + ride.stops[0].en, body });
   }, 700);
 }
@@ -215,7 +243,7 @@ function guideModes() {
     return;
   }
   setTimeout(() => {
-    if ($("ride").classList.contains("hid") || $("ride").classList.contains("out") || !tipWant("modes")) {
+    if ($("ride").classList.contains("hid") || $("ride").classList.contains("out") || $("rdkind").classList.contains("hid") || $("rdopt").classList.contains("hid") || !tipWant("modes")) {
       return;
     }
     const body = document.createElement("span");
@@ -236,7 +264,7 @@ const shown = (e: HTMLElement | null) => !!e && !!e.offsetParent && e.getBoundin
 const departBtn = () => shown(document.getElementById("allbtn")) || shown(document.getElementById("start"));
 const TOUR: TourStop[] = [
   { k: "t-home", at: () => shown($("tbhome")), title: "Home", body: "Today’s ride, your ID card and where you are on the map. Come back here each day." },
-  { k: "t-dep", at: departBtn, title: "Press Depart to ride", body: "Reviews come first, then the next part of your lesson and its new words. Each card is one word: type it, then Check." },
+  { k: "t-dep", at: departBtn, title: "Press Depart to ride", body: "The button says what it opens. Your lesson comes first, then the words due for review." },
   { k: "t-trip", at: () => shown($("tbtrip")), title: "Trip", body: "Every book is a metro line, and each lesson a station. Open a line to see its stations and change what you type." },
   { k: "t-book", at: () => shown($("tbbook")), title: "Stamps", body: "Finish a station and its stamp goes in your stamp book. A perfect ride adds the red seal." },
   { k: "t-set", at: () => shown($("tbset")), title: "Settings", body: "Sign in to keep your progress safe. The Beginner’s guide is here too, with how to install the app." },
@@ -343,7 +371,7 @@ const GD = [
   ["Stamps and ID cards", "What you collect"],
   ["Typing pinyin and tones", "Numbers for tones, v for ü"],
   ["Why words come back", "Reviews and spacing"],
-  ["Hanzi, pinyin or English", "Choosing what you type"],
+  ["How words are asked", "Four questions, easiest first"],
   ["Sign in and invites", "Sync code, invite links, backups"],
 ] as const;
 /* "gread2": the chapters changed on 2026-12-28, so the old marks ("gread") no longer match */

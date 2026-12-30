@@ -45,6 +45,10 @@ interface ToneDrill {
   then?: () => void;
   cur?: TnQ;
   opts?: TnOpt[];
+  /** the word before, and its stamp when it was right */
+  was?: { c: Card; mark: InkMark | null };
+  /** when the word came up */
+  t?: number;
 }
 
 function sylParse(s: string): Syl | null {
@@ -138,6 +142,7 @@ function tnStart(o?: { n: number; g: string; then: () => void }) {
     }
     const qs = tshuf(from).sort((a, b) => a.w.length - b.w.length).slice(0, o.n);
     tn = { pool, qs, k: 0, ok: 0, conf: {}, missed: [], answered: true, then: o.then };
+    tnRide++;
     lineRidden(deck!.id);
     show_("tn");
     tnNext();
@@ -154,6 +159,7 @@ function tnStart(o?: { n: number; g: string; then: () => void }) {
   };
   const qs = tshuf(pool).sort((a, b) => +(hard(b) > 0) - +(hard(a) > 0) + (Math.random() - .5) * .6).slice(0, 15);
   tn = { pool, qs, k: 0, ok: 0, conf: {}, missed: [], answered: true };
+  tnRide++;
   lineRidden(deck!.id);
   show_("tn");
   tnNext();
@@ -171,41 +177,61 @@ function tnThen() {
   return true;
 }
 
-function tnNext() {
+/** the drill's header (train.ts): the train rolls on with every word */
+let tnRide = 0;
+function tnHead() {
+  const { k, qs } = tn!;
+  $("tleft").textContent = `${Math.min(k + 1, qs.length)} / ${qs.length}`;
+  carSegs($("tnsg"), Math.min(k + 1, qs.length), qs.length);
+  carIn("tncar");
+  carSet({ key: "t" + tnRide, to: "", from: "", gone: k, left: qs.length - k, red: "聲調", big: "聽一聽", small: "Tone drill", zh: "", en: "" });
+}
+const tnPits = (w: Syl[]) => {
+  const e = lsEl("span", "wp-pit");
+  e.innerHTML = w.map(x => pitchSvg(x.t)).join("");
+  e.setAttribute("aria-hidden", "true");
+  return e;
+};
+/** the word before, in the strip */
+function tnStrip(slide: boolean): HTMLElement {
+  const w = tn!.was;
+  if (!w) {
+    return lsEl("div", "wp-s", lsEl("span", "", tn!.then ? `${plural(tn!.qs.length, "short word")} from your first lesson.` : `${plural(tn!.qs.length, "word")} from your lessons. The tones you mix up come first.`));
+  }
+  const e = lsEl("div", "wp-s" + (w.mark ? " on" : "") + (slide ? " in" : ""), ...(w.mark ? [inkMark(w.mark, true, !slide)] : []), lsZhText(w.c.h, "b"), pyNode(w.c.p), lsEl("span", "wp-en", w.c.e || ""), lsEl("em", "", w.mark ? `${tn!.ok} right` : "missed"));
+  e.setAttribute("role", "status");
+  return e;
+}
+
+function tnNext(slide = false) {
   if (tn!.k >= tn!.qs.length) {
     return tnFinish();
   }
-  {
-    const sl = document.querySelector<HTMLElement>("#tn .slip")!;
-    sl.classList.remove("deal");
-    void sl.offsetWidth;
-    sl.classList.add("deal");
-    sfx("deal");
-  }
+  sfx("deal");
   const q = tn!.cur = tn!.qs[tn!.k];
   tn!.answered = false;
   tn!.opts = tnOptions(q, tn!.pool);
-  $("topts").innerHTML = "";
-  tn!.opts.forEach((o, i) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "topt";
-    b.textContent = wordText(o.w);
-    b.append(pitchRow(wordText(o.w)));
-    b.dataset.i = String(i);
-    const hint = document.createElement("small");
-    hint.textContent = String(i + 1);
-    b.appendChild(hint);
-    b.onclick = () => tnAnswer(i);
-    b.classList.add("stg");
-    b.style.setProperty("--i", i);
-    $("topts").appendChild(b);
-  });
-  $("tfb").className = "fb hid";
-  $("tnext").classList.add("hid");
-  $("tleft").textContent = (tn!.qs.length - tn!.k) + " left";
-  $("tscore").textContent = tn!.ok + " / " + tn!.k + " right";
-  $("tpb").style.width = (100 * tn!.k / tn!.qs.length) + "%";
+  tn!.t = performance.now();
+  const slow = lsBtn("wp-half", "½×", () => void tnPlay(SLOW));
+  slow.id = "tslow";
+  slow.setAttribute("aria-label", "Slowly");
+  const again = askBtn("ls-rd big", "volume", "Hear it again", () => void tnPlay(1));
+  again.id = "tplay";
+  const keys = lsEl("div", "wp-k wp-tn", ...tn!.opts.map((o, i) => {
+    const b = lsBtn("ls-op", "", () => {
+      // a second tap meant for the word before must not answer this one
+      if (performance.now() - tn!.t! > 220) {
+        void tnAnswer(i);
+      }
+    });
+    b.append(pyNode(wordText(o.w)), tnPits(o.w), lsEl("kbd", "", String(i + 1)));
+    return b;
+  }));
+  keys.id = "topts";
+  $("tnask").dataset.k = "t";
+  $("tnask").replaceChildren(tnStrip(slide), lsEl("div", "wp-q", lsEl("p", "wp-cap", "Which tones do you hear?"), lsEl("div", "wp-hear", again, slow)), keys, lsEl("div", "wp-f"));
+  $("tnask").focus({ preventScroll: true });
+  tnHead();
   void tnPlay(1);
 }
 
@@ -243,22 +269,12 @@ async function tnAnswer(i: number) {
   const o = tn!.opts![i];
   const q = tn!.cur!;
   const good = o.ok;
-  sfx(good ? "right" : "wrong");
-  ([...$("topts").children] as HTMLButtonElement[]).forEach((b, j) => {
-    b.disabled = true;
-    if (tn!.opts![j].ok) {
-      b.classList.add("ok");
-      markOn(b, true);
-    } else if (j === i) {
-      b.classList.add("bad");
-      markOn(b, false);
-    }
-  });
+  sfx(good ? "right" : "wrong", good ? .3 : 0);
   tn!.k++;
   if (good) {
     tn!.ok++;
   } else {
-    tn!.missed.push(q!);
+    tn!.missed.push(q);
     const a = tKey(q.w);
     const c = tKey(o.w);
     for (let k = 0; k < a.length; k++) {
@@ -269,47 +285,35 @@ async function tnAnswer(i: number) {
       }
     }
   }
-  const f = $("tfb");
-  f.className = "fb " + (good ? "ok" : "bad");
-  f.textContent = "";
-  const t = document.createElement("div");
-  t.style.cssText = "font-weight:700;margin-bottom:4px";
-  t.textContent = good ? "Right!" : "Not quite. It was:";
-  f.appendChild(t);
-  markOn(f, good);
-  const hz = document.createElement("div");
-  hz.style.fontSize = "30px";
-  hz.style.lineHeight = "1.9";
-  const rb = rubyNode(q.c.h, q.c.p);
-  if (rb) {
-    hz.appendChild(rb);
+  tn!.was = { c: q.c, mark: good ? inkPick(INK_OK) : null };
+  const saved = logBump(today(), 1, good ? 1 : 0).then(() => LS.set("lastEdit", String(Date.now())));
+  if (good) {
+    buzz(12);
+    tnNext(true);
   } else {
-    hz.textContent = q.c.h + "  " + q.c.p;
+    tnNo(q, o);
   }
-  f.appendChild(hz);
-  f.appendChild(pitchRow(q.c.p));
-  if (q.c.e) {
-    const e = document.createElement("div");
-    e.style.cssText = "font-size:16px;color:var(--mut)";
-    e.textContent = q.c.e;
-    f.appendChild(e);
-  }
-  if (!good) {
-    const r = tn!.opts![i].real;
-    if (r) {
-      const e = document.createElement("div");
-      e.style.cssText = "font-size:14px;color:var(--mut);margin-top:6px";
-      e.textContent = "You picked " + wordText(o.w) + (r.e ? "  ·  " + r.e : "");
-      f.appendChild(e);
-    }
-  }
-  $("tscore").textContent = tn!.ok + " / " + tn!.k + " right";
-  $("tpb").style.width = (100 * tn!.k / tn!.qs.length) + "%";
-  $("tnext").textContent = tn!.k >= tn!.qs.length ? (tn!.then ? "On to your first ride" : "Finish") : "Next";
-  $("tnext").classList.remove("hid");
-  $("tnext").focus();
-  await logBump(today(), 1, good ? 1 : 0);
-  LS.set("lastEdit", String(Date.now()));
+  await saved;
+}
+/** a miss: what was said beside what was picked, and which tones differ */
+function tnNo(q: TnQ, o: TnOpt) {
+  const box = $("tnask");
+  const { mark, says } = inkAnswer(false, false);
+  const side = (name: string, w: Syl[], c: Card | undefined, yours: boolean) => lsEl("div", yours ? "yo" : "", lsEl("span", "wp-l", name), lsEl("p", "wp-py", pyNode(wordText(w))), tnPits(w),
+    lsEl("small", "", ...(c ? [lsZhText(c.h), " " + c.e] : ["Not a word in your books"])), c ? askSnd(c, "ls-snd") : "");
+  const why = q.w.flatMap((x, i) => x.t === o.w[i].t ? [] : [[lsEl("b", "", sylMark(x.b, x.t)), ` ${ASK_TONE[x.t % 5]}, `, lsEl("b", "", sylMark(o.w[i].b, o.w[i].t)), " " + ASK_TONE[o.w[i].t % 5]]]);
+  const go = lsBtn("btn", tn!.k < tn!.qs.length ? "Got it" : tn!.then ? "On to your first " + (obLesson() ? "lesson" : "ride") : "Finish", () => tnNext());
+  go.id = "tnext";
+  const panel = lsEl("div", "wp-n", lsEl("div", "ls-bh", mark, lsEl("div", "ls-bt", lsEl("h3", "", "Not yet"), says)),
+    lsEl("div", "wp-c", side("Answer", q.w, q.c, false), side("You picked", o.w, o.real, true)),
+    lsEl("p", "ls-why", ...why.flatMap((x, i) => i ? ["; ", ...x] : x), "."), go);
+  panel.setAttribute("role", "status");
+  box.dataset.k = "no";
+  box.querySelector(".wp-q")!.replaceChildren(lsEl("p", "wp-cap", "You heard"), askHero(q.c, true), lsEl("p", "wp-m", q.c.e));
+  box.querySelector(".wp-k")!.remove();
+  box.querySelector(".wp-f")!.replaceWith(panel);
+  go.focus({ preventScroll: true });
+  void tnPlay(1);
 }
 
 function tnFinish() {
@@ -328,9 +332,6 @@ function tnFinish() {
   void finishSession({ right: t.ok, total: t.qs.length, missed: t.missed.map(q => ({ i: q.i, c: q.c })), kind: "tone", title: msg });
 }
 $("tone").onclick = () => void tnStart();
-$("tplay").onclick = () => tnPlay(1);
-$("tslow").onclick = () => tnPlay(SLOW);
-$("tnext").onclick = () => tnNext();
 $("tq").onclick = () => {
   if (tnThen()) {
     return;
@@ -348,7 +349,7 @@ document.addEventListener("keydown", e => {
     if (tn.opts![+e.key - 1]) {
       void tnAnswer(+e.key - 1);
     }
-  } else if (e.key === "Enter" && tn.answered) {
+  } else if (e.key === "Enter" && tn.answered && (e.target as HTMLElement).id !== "tnext") {
     e.preventDefault();
     tnNext();
   } else if (e.key === " " || e.key === "r") {

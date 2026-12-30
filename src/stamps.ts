@@ -129,22 +129,6 @@ function stampSVG(s: StampLook) {
   const gm = grainMask(id + "g", (s.shape || "") + big + (s.label || "") + (s.date || ""), 100, s.shape !== "square" && !!s.shape);
   return `<svg class="st" viewBox="0 0 100 100" aria-hidden="true"><defs>${gm}</defs><g transform="rotate(${s.rot || 0} 50 50) ${stampFit(s.shape)}"><g mask="url(#${id}g)" opacity=".94"><g stroke="${col}" filter="url(#ink)">${sh}</g><g filter="url(#inkt)">${tx}</g></g></g></svg>`;
 }
-/* a right or wrong answer's mark on the practice screens: a small round stamp like a station's, 對 in green or 錯 in
-   red, tilted, with the same ink and grain. The character sits on its em box's middle (a baseline .37 of its size
-   below the centre), not on "central", which browsers place a little high or low for hanzi. */
-function markSVG(ok: boolean) {
-  const id = "mk" + (++stSeq);
-  const col = ok ? "var(--ok)" : "var(--bad)";
-  const zi = ok ? "對" : "錯";
-  const fs = 52;
-  return `<svg class="mk" viewBox="0 0 100 100" aria-hidden="true"><defs>${grainMask(id, zi, 100, true)}</defs><g transform="rotate(${ok ? -10 : 8} 50 50)"><g mask="url(#${id})" opacity=".94"><g stroke="${col}" fill="none" filter="url(#ink)"><circle cx="50" cy="50" r="45" stroke-width="4.6"/><circle cx="50" cy="50" r="38" stroke-width="1.6"/></g><text x="50" y="${50 + fs * .37}" font-size="${fs}" font-weight="700" text-anchor="middle" fill="${col}" filter="url(#inkt)">${zi}</text></g></g></svg>`;
-}
-/** stamps an answer box or a choice right or wrong (once: a new mark replaces an old one) */
-function markOn(el: Element, ok: boolean) {
-  el.querySelector(":scope>.mk")?.remove();
-  el.insertAdjacentHTML("beforeend", markSVG(ok));
-}
-
 /** a station counts as stamped once earned, and stays stamped (the Stamps tab, Trip, Today, the line page and the finish
     screen all count the same way): its words are learned now, or its stamp was given before */
 const stamped = (o: { ok: boolean; id: string }, got: Record<string, string>) => o.ok || !!got[o.id];
@@ -160,15 +144,12 @@ const stampsGot = (): Record<string, string> => {
 const fmtD = (k: string | undefined) => k ? k.replace(/-/g, "·") : "";
 
 function bestStreak(m: Record<string, LogDay>) {
-  const ks = Object.keys(m).filter(k => (m[k].n || 0) > 0).sort();
+  const S = dayNos(m);
   let best = 0;
-  let run = 0;
-  let prev: number | null = null;
-  for (const k of ks) {
-    const d = new Date(k + "T12:00:00").getTime();
-    run = prev != null && Math.round((d - prev) / DAY) === 1 ? run + 1 : 1;
-    best = Math.max(best, run);
-    prev = d;
+  for (const t of S) {
+    if (!S.has(t + 1)) {
+      best = Math.max(best, streakTo(S, t));
+    }
   }
   return best;
 }

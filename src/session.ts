@@ -458,6 +458,37 @@ function startCloze() {
 /* "Review all due": runs reviews only (no new words, no sentence or fill-the-blank mode), one deck after another */
 let chain: string[] = [];
 
+/** Home's reviews: every book's in one pile, met words first, then the ones due longest. Each book's are asked in a row, and one
+    book leads on to the next without a stop */
+let pile: DueCard[] = [];
+/** what the books of the pile ridden so far came to */
+let pileSum: { right: number; total: number; missed: Item[] } = { right: 0, total: 0, missed: [] };
+/** words picked on All stats, due or not: practice, so it isn't part of the day's plan */
+let pileOwn = false;
+async function runPile() {
+  pileOwn = false;
+  const due = (await dueCards()).sort((a, b) => dueFirst(a.c, a.r, b.c, b.r));
+  const n = new Map<string, number>();
+  for (const x of due) {
+    n.set(x.did, (n.get(x.did) || 0) + 1);
+  }
+  const books = [...n].map(([id, k]) => ({ id, due: k }));
+  const day = ride?.on && ride.en ? dayGet() : null;
+  const take = rideTake(books, day);
+  if (day && dayMins()) {
+    // one number for all books: the first ones of the whole pile
+    pile = due.slice(0, [...take.values()].reduce((a, x) => a + x, 0));
+  } else {
+    pile = due.filter(x => {
+      const k = take.get(x.did)!;
+      take.set(x.did, k - 1);
+      return k > 0;
+    });
+  }
+  pileSum = { right: 0, total: 0, missed: [] };
+  chain = [...new Set(pile.map(x => x.did))];
+  await runChain();
+}
 async function runChain() {
   const id = chain.shift();
   if (!id) {
@@ -465,16 +496,54 @@ async function runChain() {
   }
   await openDeck(id);
   fromHome = true;
-  reviewsOnly();
-  if (ride?.on) {
-    // reviewing another book leaves the ride's own as the one to go on with
-    lineRidden(ride.did);
+  const at = pile.findIndex(x => x.did === id) < 0 ? 0 : pileSum.total;
+  const mine = pile.filter(x => x.did === id).map(({ i, c, did }) => ({ i, c, did }));
+  const a = rideMode(deck!);
+  sess = { a, ao: false, sb: $("sb").checked, sx: $("sx").checked, sent: false, mk: a, ask: askOn(deck), k: at, pile: chain.reduce((k, x) => k + pile.filter(y => y.did === x).length, 0) };
+  queue = mine;
+  reviewAhead = false;
+  total0 = queue.length;
+  right = 0;
+  total = 0;
+  seen = new Set();
+  missed = [];
+  $("qn").classList.add("hid");
+  // reviewing another book leaves the ride's own as the one to go on with
+  lineRidden(ride?.on ? ride.did : id);
+  show_("quiz");
+  next();
+}
+/** the open book's part of the pile is done */
+function pileNext() {
+  pileSum = { right: pileSum.right + right, total: pileSum.total + total, missed: [...pileSum.missed, ...missed.map(x => ({ ...x, did: deck!.id }))] };
+  if (chain.length) {
+    void runChain();
+    return;
   }
+  if (ride?.on && ride.stops[ride.at]?.k === "rev") {
+    rideOk();
+  }
+  void finishSession({ ...pileSum });
+}
+/** a first answer on Home's reviews counts for the day's plan. d: 1, or -1 when it is taken back */
+function dayAns(i: number, ok: boolean, d: 1 | -1 = 1) {
+  if (sess.pile === undefined || pileOwn) {
+    return;
+  }
+  const x = structuredClone(dayGet());
+  const id = deck!.id;
+  x.rv.n[id] = Math.max(0, (x.rv.n[id] || 0) + d);
+  x.rv.ok = Math.max(0, x.rv.ok + (ok ? d : 0));
+  x.rv.miss = x.rv.miss.filter(m => m[0] !== id || m[1] !== i);
+  if (!ok && d > 0) {
+    x.rv.miss.push([id, i]);
+  }
+  dayPut(x);
 }
 /** starts a ride of the open book's reviews, over the whole line */
 function reviewsOnly() {
   const sv = { ln: $("ln").checked, sm: $("sm").checked, cl: $("cl").checked, lln: LS.get("ln", "1"), lsm: LS.get("sm", "0"), lr };
-  /* Home's ride counts every due card in the book, so its reviews ignore the book's lesson filter.
+  /* the line's page counts every due card in the book, so its reviews ignore the book's lesson filter.
      Otherwise "Just Lesson 1" would hide reviews from other lessons and re-drill Lesson 1 instead. */
   lr = null;
   $("ln").checked = false;
@@ -513,8 +582,10 @@ function offerNextLesson(weak: boolean | undefined, fc: boolean) {
     return false;
   }
   /* nextNew() reads the book's saved mode, so save the one picked now first */
-  bookSet("mode", a);
-  const n = nextNew(deck!, prog!, a);
+  if (!askOn(deck)) {
+    bookSet("mode", a);
+  }
+  const n = nextNew(deck!, prog!);
   if (!n || !n.moved || !n.g) {
     return false;
   }
@@ -536,6 +607,13 @@ function offerNextLesson(weak: boolean | undefined, fc: boolean) {
   return true;
 }
 
+/** the order reviews come in: words met in a lesson and never answered (the easiest to lose), the ones missed there first; then
+    the ones due longest */
+function dueFirst(a: Card, r: Rec, b: Card, q: Rec) {
+  const m = isMet(r);
+  return +isMet(q) - +m || (m ? metMiss(b) - metMiss(a) : 0) || r.d - q.d;
+}
+
 /* weak: practise the weak spots */
 function start(weak?: boolean) {
   const fc = fcStart;
@@ -544,7 +622,8 @@ function start(weak?: boolean) {
   rideOn = null;
   /* a lesson's word list (lesson.ts): only those words, this once, and back to the lesson after */
   const only = lsWords;
-  lsWords = null;
+  const met = lsMet;
+  lsWords = lsMet = null;
   if (!only) {
     lsRet = "";
   }
@@ -556,9 +635,12 @@ function start(weak?: boolean) {
   }
   const a = modeKey();
   const ao = $("ao").checked;
+  const ask = askOn(deck) && !ao && !isSent() && !fc && a === rideMode(deck!);
   const now = Date.now();
-  bookSet("mode", a);
-  LS.set("modeT", String(Date.now()));
+  if (!askOn(deck)) {
+    bookSet("mode", a);
+    LS.set("modeT", String(Date.now()));
+  }
   bookSet("n", $("n").value);
   bookSet("nn", $("nn").value);
   LS.set("ao", ao ? "1" : "0");
@@ -587,7 +669,7 @@ function start(weak?: boolean) {
       return;
     }
     reviewAhead = false;
-    sess = { a, ao, sb: $("sb").checked, sx: $("sx").checked, sent, mk };
+    sess = { a, ao, sb: $("sb").checked, sx: $("sx").checked, sent, mk, ask };
     total0 = queue.length;
     right = 0;
     total = 0;
@@ -599,13 +681,13 @@ function start(weak?: boolean) {
     show_("quiz");
     return next();
   }
-  const due = all.filter(x => rec(x) && rec(x)!.d <= now).sort((x, y) => rec(x)!.d - rec(y)!.d).slice(0, n);
+  const due = all.filter(x => rec(x) && rec(x)!.d <= now).sort((x, y) => dueFirst(x.c, rec(x)!, y.c, rec(y)!)).slice(0, n);
   const backlog = $("rf").checked && all.filter(x => rec(x) && rec(x)!.d <= now).length > due.length;
   const cap = newCap();
   const left = cap ? Math.max(0, cap - newCount()) : 1e9;
   const want = Math.min(nn, n - due.length);
   const capped = !backlog && want > left && all.some(x => !rec(x));
-  const fresh = backlog ? [] : namesLast(all.filter(x => !rec(x))).slice(0, Math.min(want, left)).map(x => $("si").checked && !sent && !fc ? { ...x, intro: true } : x);
+  const fresh = backlog ? [] : namesLast(all.filter(x => !rec(x))).slice(0, Math.min(want, left)).map(x => $("si").checked && !sent && !fc && !met?.has(x.c.h) ? { ...x, intro: true } : x);
   queue = [...due, ...fresh];
   reviewAhead = false;
   const pool = $("ln").checked && left > 0 ? all : all.filter(x => rec(x));
@@ -620,9 +702,9 @@ function start(weak?: boolean) {
   if (!queue.length) {
     reviewAhead = true;
     let nl = left;
-    queue = namesLast(pool.slice()).sort((x, y) => (rec(x) ? rec(x)!.d : 1e18) - (rec(y) ? rec(y)!.d : 1e18)).filter(x => rec(x) || nl-- > 0).slice(0, n).map(x => rec(x) || !$("si").checked || sent || fc ? x : { ...x, intro: true });
+    queue = namesLast(pool.slice()).sort((x, y) => (rec(x) ? rec(x)!.d : 1e18) - (rec(y) ? rec(y)!.d : 1e18)).filter(x => rec(x) || nl-- > 0).slice(0, n).map(x => rec(x) || !$("si").checked || sent || fc || met?.has(x.c.h) ? x : { ...x, intro: true });
   }
-  sess = { a, ao, sb: $("sb").checked, sx: $("sx").checked, sent, mk, fc };
+  sess = { a, ao, sb: $("sb").checked, sx: $("sx").checked, sent, mk, fc, ask };
   total0 = queue.length;
   right = 0;
   total = 0;

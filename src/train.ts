@@ -313,7 +313,7 @@ document.querySelectorAll<HTMLElement>(".car-hw").forEach(b => {
   b.onclick = () => carWindow(!carOn());
 });
 /** the board and window go to this screen's header */
-function carIn(host: "qcar" | "lscar") {
+function carIn(host: "qcar" | "lscar" | "tncar") {
   if ($("car").parentElement !== $(host)) {
     $(host).append($("car"));
     car.scrolled = false;

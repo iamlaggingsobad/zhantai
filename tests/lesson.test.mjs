@@ -445,7 +445,7 @@ test("practice: answers put together, typed and picked are checked and kept; the
   await next();
   // done, without the optional questions
   assert.equal(await page.evaluate(() => $("ls").dataset.v), "end");
-  assert.match(await page.innerText("#lsm"), /Lesson 1 is done[\s\S]*3 \/ 4\s*right first time/);
+  assert.match(await page.innerText("#lsm"), /Lesson 1 is done[\s\S]*words?[\s\S]*1\s*dialogue/);
   assert.equal(await page.locator("#lsn .ls-dn").count(), 3);
   assert.equal(await page.innerText("#lsnx"), "Next: Lesson 2");
   assert.equal(await page.evaluate(() => lsMap("lsFin").B1L01), 1, "finished, also when the next lesson is opened straight away");
@@ -472,6 +472,9 @@ test("practice: answers put together, typed and picked are checked and kept; the
   assert.equal(await page.innerText("#lsnx"), "Go on: Dialogue 1");
   await next();
   await next();
+  // its lines to say aloud can be skipped
+  assert.equal(await page.innerText("#lsq"), "Skip speaking");
+  await page.click("#lsq");
   assert.equal(await page.innerText("#lsnx"), "Go on: Practice");
   await next();
   assert.equal(await page.evaluate(() => lsTryGet().n), 0, "first tries are counted anew");
@@ -494,7 +497,7 @@ test("a question left half way through is there again; its missed words are list
     lsw.v = "end";
     lsDraw();
   });
-  assert.match(await page.innerText("#lsm"), /Missed most[\s\S]*來[\s\S]*Practise them now/);
+  assert.match(await page.innerText("#lsm"), /Missed most\. These come first in your reviews\.[\s\S]*來/);
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -519,10 +522,10 @@ test("stamps: another one for each answer, one for a question mended, and each m
       kinds: [new Set(yes).size, new Set(no).size], shared: yes.some((k) => no.includes(k)),
       back: [...new Set(many(true, true))], missed: many(false, true).includes("jin"),
       first: count({}), hundred: count({ ok: 99, d: day(0), n: 1 }), wrong: count({ ok: 100, d: day(0), n: 1 }, false),
-      seven: count({ ok: 50, d: day(1), n: 6 }, false), broken: count({ ok: 50, d: day(2), n: 6 }), eight: count({ ok: 50, d: day(1), n: 7 }),
+      seven: count({ ok: 50, d: day(1), n: 6 }, false), forgiven: count({ ok: 50, d: day(2), n: 6 }), broken: count({ ok: 50, d: day(3), n: 6 }), eight: count({ ok: 50, d: day(1), n: 7 }),
     };
   });
-  assert.deepEqual(r, { twice: false, kinds: [5, 4], shared: false, back: ["jin"], missed: false, first: ["start"], hundred: ["km"], wrong: [], seven: ["seven"], broken: [], eight: [] });
+  assert.deepEqual(r, { twice: false, kinds: [5, 4], shared: false, back: ["jin"], missed: false, first: ["start"], hundred: ["km"], wrong: [], seven: ["seven"], forgiven: ["seven"], broken: [], eight: [] });
   await go(page, 2, 1);
   await page.evaluate(() => LS.set("lsMl", JSON.stringify({ ok: 99, d: today(), n: 1 })));
   await page.locator("#lsm .ls-op").filter({ hasNotText: "不" }).click();
@@ -540,7 +543,9 @@ test("stamps: another one for each answer, one for a question mended, and each m
     if (f === "ten") {
       LS.set("lsTry", JSON.stringify({ B1L01: { n: 12, ok: 12, miss: {} } }));
     }
-    if (f === "book" || f === "again") {
+    const test = lineStops(0).find((s) => s.plan?.k === "book");
+    LS.set("stamps", JSON.stringify(f === "test" || f === "again" ? { ["S:" + test.code]: today() } : {}));
+    if (["book", "test", "again"].includes(f)) {
       LS.set("lsFin", JSON.stringify(Object.fromEntries(lineStops(0).filter((s) => s.lesson).map((s) => ["B1L" + pad2(s.lesson) + (s.plan.half || ""), 1]).filter((x) => x[0] !== "B1L01"))));
     }
     lsw.fresh = f !== "again";
@@ -554,7 +559,8 @@ test("stamps: another one for each answer, one for a question mended, and each m
   }, set);
   assert.deepEqual(await end(""), ["lesson", "Stamp: Lesson 1 finished", true, false], "pressed once, then only its ink");
   assert.deepEqual((await end("ten")).slice(0, 2), ["ten", "Stamp: All right first time"]);
-  assert.deepEqual((await end("book")).slice(0, 2), ["lesson", "Stamp: Book 1 finished"]);
+  assert.deepEqual((await end("book")).slice(0, 2), ["lesson", "Stamp: Lesson 1 finished"], "the book's test is still to come");
+  assert.deepEqual((await end("test")).slice(0, 2), ["lesson", "Stamp: Book 1 finished"]);
   assert.equal((await end("again"))[1], "Stamp: Lesson 1 finished", "a lesson gone through again doesn't finish the book again");
   assert.deepEqual(errors, []);
   await context.close();

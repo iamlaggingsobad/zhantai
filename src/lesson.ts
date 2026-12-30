@@ -43,9 +43,10 @@ interface LsItem {
 }
 /** half: of a long lesson over two stops, 1 when it goes with the first; opt: extra practice a finished lesson doesn't need;
     vid: the publisher's animation of it, a YouTube id; hear: as an item's, for all its questions */
-/** a line of a dialogue or a text. w: when each of its words starts in the recording, in seconds; not there: the line only is marked */
-interface LsTalk { who: string; zh: string; en: string; au?: LsAu; w?: number[] }
 interface LsSet { zh?: string; en: string; vol?: string; page?: number; half?: 1; opt?: 1; vid?: string; hear?: string | string[]; au?: LsAu; say?: string[]; text?: string[]; ex?: [string, string, LsAu?][]; read?: string | string[]; ask?: string; pic?: LsPic; items: LsItem[] }
+/** a line of a dialogue or a text; zh with a space between its words. w: when each of its words starts in the recording, in seconds;
+    not there: the line only is marked */
+interface LsSay { who: string; zh: string; en: string; au?: LsAu; w?: number[] }
 interface LsPart {
   id: string;
   type: "text" | "vocab" | "sets" | "zy";
@@ -54,7 +55,7 @@ interface LsPart {
   vol?: string;
   page?: number;
   pic?: LsPic;
-  lines?: LsTalk[];
+  lines?: LsSay[];
   words?: string[];
   sets?: LsSet[];
   /** a stop of the zhuyin branch (zhuyin.ts) */
@@ -65,6 +66,8 @@ interface Lesson { book: number; n: number; to?: number; zh: string; en: string;
 
 /** the words the next session keeps to, and the lesson it goes back to (start() in session.ts) */
 let lsWords: Set<string> | null = null;
+/** the ones of them met in the lesson already: asked straight away, without a "New word" card first */
+let lsMet: Set<string> | null = null;
 let lsRet = "";
 
 const ls = {
@@ -74,6 +77,8 @@ const ls = {
   half: undefined as 1 | 2 | undefined,
   /** a stop's test is open (stop.ts): told of each answer; nothing is kept as done */
   test: null as ((ok: boolean) => void) | null,
+  /** the end of a ride or of practice is shown (session-end.ts): where its × leads */
+  end: null as (() => void) | null,
   /** the installed book, for its word audio and practice */
   did: "",
   l: null as Lesson | null,
@@ -83,6 +88,8 @@ const ls = {
   zh: "",
   en: "",
   cards: new Map<string, Card>(),
+  /** its words answered in reviews before (met.ts) */
+  known: new Set<string>(),
   run: 0,
 };
 
@@ -123,8 +130,9 @@ function lsFit(l: Lesson, half?: 1 | 2): Lesson {
   const x = half ? lsHalf(l, half) : l;
   return bpVols()[`b${l.book}a`] ? x : { ...x, parts: x.parts.filter(p => !p.id.endsWith(".h")) };
 }
-const lsPy = () => LS.get("lsPy", "1") === "1";
-const lsEn = () => LS.get("lsEn", "0") === "1";
+/* neither on the last reading of a lesson's dialogues (lesson-steps.ts) */
+const lsPy = () => LS.get("lsPy", "1") === "1" && lsw.v !== "again";
+const lsEn = () => LS.get("lsEn", "0") === "1" && lsw.v !== "again";
 /** how fast the recordings play. lsSlow: the switch there was before */
 const LS_RATES = [1, .75, .6, 1.25];
 const lsRate = () => {
@@ -182,7 +190,8 @@ async function lsFetch(vol: string, page: number): Promise<Blob> {
 }
 
 /** opens a lesson, "B1L01", of the installed book did, at the part last read; half: only that stop's part of it */
-async function openLesson(g: string, did: string, half?: 1 | 2) {
+/** part: open it at this part of its file */
+async function openLesson(g: string, did: string, half?: 1 | 2, part?: number) {
   const m = /^B(\d+)L(\d+)$/.exec(g);
   if (!m || !lsHas(g)) {
     return;
@@ -197,6 +206,7 @@ async function openLesson(g: string, did: string, half?: 1 | 2) {
   ls.did = did;
   ls.half = half;
   ls.test = null;
+  ls.end = null;
   ls.l = null;
   const li = +m[1] - 1;
   setLine($("ls"), li);
@@ -214,6 +224,7 @@ async function openLesson(g: string, did: string, half?: 1 | 2) {
   try {
     const l = JSON.parse(await (await lsPage(`b${+m[1]}m`, +m[2])).text()) as Lesson;
     const d = await dbGet("decks", did);
+    const known = d ? metKnown(d, await progNow(did) || { id: did, c: {} }) : new Set<string>();
     if (run !== ls.run) {
       return;
     }
@@ -223,9 +234,13 @@ async function openLesson(g: string, did: string, half?: 1 | 2) {
         ls.cards.set(c.h, c);
       }
     }
+    ls.known = new Set(Object.keys(l.words).filter(w => {
+      const c = ls.cards.get(l.words[w][3] || w);
+      return c && known.has(metKey(c));
+    }));
     ls.l = lsFit(l, half);
     ls.en = `Lesson ${l.n}${half ? ", part " + half : ""} · ${l.en}`;
-    lsOpen();
+    lsOpen(part);
     void lsAhead(run);
   }
   catch (e) {
@@ -235,7 +250,7 @@ async function openLesson(g: string, did: string, half?: 1 | 2) {
     const p = document.createElement("p");
     p.className = "ls-msg";
     p.textContent = navigator.onLine ? "Couldn’t load this lesson: " + (e as Error).message + "." : "You’re offline, and this lesson isn’t on this device yet.";
-    const b = lsBtn("btn2", "Try again", () => void openLesson(g, did, half));
+    const b = lsBtn("btn2", "Try again", () => void openLesson(g, did, half, part));
     $("lsm").replaceChildren(p, b);
   }
 }
@@ -249,8 +264,15 @@ function lsLeave() {
   lsTracks.clear();
   $("lsm").replaceChildren();
   ls.test = null;
+  ls.end = null;
 }
 function closeLesson() {
+  const { end } = ls;
+  if (end) {
+    lsLeave();
+    end();
+    return;
+  }
   lsLeave();
   if (ride?.on) {
     // left midway: Home plans the ride again from what is done
@@ -731,14 +753,15 @@ function lsLine(zh: string, en: string, au?: LsAu) {
   return d;
 }
 
-/** the existing practice, on these words only */
-async function lsQuiz(ws: string[]) {
+/** the existing practice, on these words only. met: they were met in the lesson */
+async function lsQuiz(ws: string[], met: boolean) {
   const g = ls.g;
   lsHush();
   await openDeck(ls.did);
   // words, not sentences, this once
   $("sm").checked = false;
   lsWords = new Set(ws);
+  lsMet = met ? lsWords : null;
   lsRet = g;
   // this lesson's cards, for these words only: the lesson picked on the book stays as it is
   const picked = lr;

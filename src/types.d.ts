@@ -177,7 +177,11 @@ interface NoteGroup {
 interface Item {
   i: number;
   c: Card;
+  /** its book, where a list goes over several */
+  did?: string;
   intro?: boolean;
+  /** a missed review comes back with this, easier, question (ask.ts) */
+  k?: AskK;
 }
 
 /** a session's options. a: the fields typed ("h", "pe"…); ao: audio only; mk: the progress key (mode, "s:" for
@@ -191,8 +195,12 @@ interface Sess {
   mk?: string;
   fc?: boolean;
   cl?: boolean;
+  /** the app picks each word's question (ask.ts) */
+  ask?: boolean;
   /** the 3-word ride at the end of setting up (setup.ts) */
   first?: boolean;
+  /** Home's reviews (runPile): how many more wait in the books after this one */
+  pile?: number;
   /** cards dealt so far this session (the practice screen's "7 / 17") */
   k?: number;
   /** where it rides to: its lesson and station, all its stops, which ride it is (quiz.ts) */
@@ -210,6 +218,8 @@ interface LastRec {
   /** the card's record before the answer, as JSON */
   prev: string | null;
   m: string;
+  /** the kind of question, when the review log keeps another than the schedule's (ask.ts) */
+  lm?: string;
   /** saving the answer: its review-log record */
   p: Promise<Rev | null | void> | null;
   r: string;

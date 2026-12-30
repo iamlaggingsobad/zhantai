@@ -75,7 +75,7 @@ test("Skip tips turns every tip off", async () => {
 test("one-time tips: what the ride holds, and what 字 / 拼 / A mean in Change ride", async () => {
   const { page, context, errors } = await fresh({ colorScheme: "dark" }, { tips: TOUR });
   assert.equal(await tip(page, "ticket"), "ticket");
-  assert.match(await page.innerText("#tipl"), /New: words you haven't seen yet/);
+  assert.match(await page.innerText("#tipl"), /New words: words you haven't seen yet/);
   await page.click("#tipgo");
   await page.reload();
   await page.waitForFunction(() => typeof appReady === "undefined" || appReady);

@@ -176,11 +176,13 @@ export async function openApp(app, { cloud = { api: "", googleClientId: "" }, co
   return { page, context, errors };
 }
 
-/** Puts a deck (and optional progress / settings) into the page's storage, then reloads. */
+/** Puts a deck (and optional progress / settings) into the page's storage, then reloads. The app doesn't pick the questions (ask.ts),
+    so a review is asked in one kind on the practice screen, unless local has ask4: "1". */
 export async function seed(page, { cards, name = "ACICC_Book1", prog = null, logs = [], local = {} }) {
   await page.evaluate(
     async ([cards, name, prog, logs, local]) => {
       localStorage.clear();
+      localStorage.setItem("ask4", "0");
       for (const k in local) localStorage.setItem(k, local[k]);
       await dbPut("decks", { id: "d1", name, cards });
       if (prog) await dbPut("prog", { id: "d1", c: {}, ...prog });

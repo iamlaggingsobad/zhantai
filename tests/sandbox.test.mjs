@@ -220,7 +220,7 @@ test("every preset runs; tutorials, removing books and the save check work", asy
   await seed(page, { cards, local: ALL });
   await openPanel(page);
   const ids = await page.$$eval("#sbx [data-p]", (bs) => bs.map((b) => b.dataset.p));
-  assert.ok(ids.length >= 18, "an extensive list: " + ids.length);
+  assert.ok(ids.length >= 17, "an extensive list: " + ids.length);
   let first = true;
   const got = {};
   for (const id of ids.filter((x) => x !== "fresh" && x !== "two" && x !== "master")) {

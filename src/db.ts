@@ -367,7 +367,8 @@ const revPut = (r: Rev) => dbKeep("revs", r);
 const revGet = (id: string) => dbGet("revs", id);
 const revInt = (v: unknown) => Math.max(0, Math.round(Number.isFinite(+(v as number)) ? +(v as number) : 0));
 const REV_ID = /^[A-Za-z0-9_-]{8,40}$/;
-const REV_MODE = /^(c|(s:)?[hpe]{1,3})$/;
+/* l: a word only heard (ask.ts) */
+const REV_MODE = /^(c|l|(s:)?[hpe]{1,3})$/;
 /* r: an answer from anywhere (this device, the server, a backup file): checked before it is used */
 const revOk = (r: Partial<Rev> | null | undefined): r is Rev => !!r && typeof r.id === "string" && REV_ID.test(r.id) && typeof r.deck === "string" && r.deck.length >= 1 && r.deck.length <= 300 && typeof r.card === "string" && r.card.length >= 1 && r.card.length <= 600 && typeof r.mode === "string" && REV_MODE.test(r.mode) && revInt(r.t) > 0 && [1, 2, 3, 4].includes(+r.g!);
 /* a review as it is synced, saved in a backup or read back from one: plain numbers only, within the server's limits

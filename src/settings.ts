@@ -167,13 +167,17 @@ $("del").onclick = async () => {
     (e.target as HTMLInputElement).checked = true;
   }
   bookSet("mode", modeKey());
+  if (id[0] === "m") {
+    // a kind picked by hand is asked as picked
+    LS.set("ask4", "0");
+  }
   LS.set("ao", $("ao").checked ? "1" : "0");
   if (deck) {
     renderDeck();
   }
 }));
 document.addEventListener("keydown", e => {
-  if (e.key === "Enter" && !e.defaultPrevented && !e.ctrlKey && checked && !$("quiz").classList.contains("hid") && document.activeElement !== $("go") && !(document.activeElement && document.activeElement.closest && document.activeElement.closest("#more"))) {
+  if (e.key === "Enter" && !e.defaultPrevented && !e.ctrlKey && checked && !sess.ask && !$("quiz").classList.contains("hid") && document.activeElement !== $("go") && !(document.activeElement && document.activeElement.closest && document.activeElement.closest("#more"))) {
     next();
   }
 });

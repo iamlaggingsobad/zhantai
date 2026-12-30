@@ -41,9 +41,8 @@ test("right: a quiet line with when the word comes back", async () => {
   await page.keyboard.press("Enter");
   await page.waitForSelector("#fb.ok");
   assert.match(await page.innerText("#fb"), /^Right/);
-  /* a green 對 stamp, never the line's colour (on the red line red would read as wrong) */
-  await page.waitForSelector("#fb.ok > svg.mk");
-  assert.equal(await page.textContent("#fb > svg.mk text"), "對");
+  /* the lessons' green stamp, never the line's colour (on the red line red would read as wrong) */
+  await page.waitForFunction(() => INK_OK.some((k) => k[0] === document.querySelector("#fb.ok > .ik.ok")?.dataset.k));
   const [okc, green] = await page.evaluate(() => {
     const i = document.createElement("i");
     i.style.color = "var(--logo)";
@@ -67,7 +66,7 @@ test("wrong tone: names the character, shows the answer and how the tone sounds"
   await page.keyboard.press("Enter");
   await page.waitForSelector("#fb.bad");
   const t = await page.innerText("#fb");
-  assert.equal(await page.textContent("#fb > svg.mk text"), "錯", "a red 錯 stamp");
+  assert.ok(await page.evaluate(() => INK_NO.some((k) => k[0] === document.querySelector("#fb > .ik.bad")?.dataset.k)), "a red 訂正 stamp or another of its kind");
   assert.match(t, /Almost: check the tone on 美/);
   assert.match(t, /Answer\s+chén yuè měi/);
   assert.match(t, /Tone 3 dips low, then rises\. You typed tone 2\./);

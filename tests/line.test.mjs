@@ -405,19 +405,24 @@ test("a line of your own with no lessons: no strip, the whole deck's ticket, and
   await context.close();
 });
 
-test("Change ride holds every ride option; Escape and back close it; Depart starts the ride", async () => {
-  const { page, context, errors } = await line();
+test("Change ride on a deck of your own: its numbers and what you type; Escape closes it; Depart starts the ride", async () => {
+  const { page, context, errors } = await openApp(app, { device: "android" });
+  await seed(page, { cards, name: "My words", local: { si: "0", ob: "1" } });
+  await page.evaluate(() => openDeck("d1"));
   await page.click("#dcr");
   await page.waitForTimeout(400);
   for (const id of ["#m_h", "#m_p", "#m_e"]) {
     assert.ok(await page.locator("#seg label:has(" + id + ")").isVisible(), id);
   }
-  for (const id of ["#lf", "#lt", "#lq1", "#lqa", "#nm", "#np", "#nnm", "#nnp", "#rdgo", "#rdrst"]) {
+  for (const id of ["#nm", "#np", "#nnm", "#nnp", "#rdgo", "#rdrst"]) {
     assert.ok(await page.isVisible(id), id + " in the sheet");
   }
-  await page.click("#rdlen button[data-n='40']");
-  assert.equal(await page.evaluate(() => $("n").value), "40");
-  assert.equal(await page.evaluate(() => localStorage.getItem("n@d1")), "40");
+  assert.equal(await page.isVisible("#rdday"), false, "no minutes: there is no lesson to plan");
+  assert.equal(await page.isVisible("#rdautor"), false);
+  assert.equal(await txt(page, "#rdgo"), "Depart · 30 words");
+  await page.click("#np");
+  assert.equal(await page.evaluate(() => localStorage.getItem("n@d1")), "25");
+  assert.equal(await txt(page, "#rdgo"), "Depart · 35 words");
   await page.click("#seg label:has(#m_p)");
   assert.equal(await page.evaluate(() => modeKey()), "hp");
   await page.keyboard.press("Escape");
@@ -432,6 +437,38 @@ test("Change ride holds every ride option; Escape and back close it; Depart star
   await page.waitForTimeout(500);
   assert.equal(await page.evaluate(() => cur_()), "quiz");
   assert.ok(await page.isHidden("#ride"));
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("Change ride on a book: minutes a day, with what each takes; what is asked and the stations wait under More", async () => {
+  const { page, context, errors } = await openApp(app, { device: "android" });
+  await seed(page, { cards, local: { si: "0", ob: "1", ask4: "1", mins: "20" } });
+  await page.evaluate(() => openDeck("d1"));
+  await page.click("#dcr");
+  await page.waitForFunction(() => /new words/.test($("rdmin").textContent));
+  const rows = () => page.evaluate(() => [...document.querySelectorAll("#rdmin .mn")].map((b) => [...b.querySelectorAll("b,small")].map((x) => x.textContent).join("|") + (b.getAttribute("aria-checked") === "true" ? " on" : "")));
+  assert.deepEqual(await rows(), ["10|5 new words|A lesson in 2 to 3 weeks", "20|10 new words|A lesson a week on", "40|20 new words|A lesson in 4 days"]);
+  assert.match(await txt(page, "#rdnote"), /^It counts from this ride on\. No review dates move\.$/);
+  assert.equal(await page.isVisible("#rdopt"), false);
+  assert.equal(await page.isVisible("#rdnum"), false, "no numbers to set");
+  await page.click("#rdmin .mn:nth-child(3)");
+  await page.waitForFunction(() => LS.get("nn@d1", "") === "20");
+  assert.deepEqual(await page.evaluate(() => [LS.get("mins", ""), LS.get("nwcap", ""), $("nn").value]), ["40", "20", "20"]);
+  await page.waitForFunction(() => document.querySelector("#rdmin .mn:nth-child(3)").getAttribute("aria-checked") === "true");
+  await page.click("#rdmore");
+  for (const id of ["#rdautor", "#lf", "#lt", "#lq1", "#lqa"]) {
+    assert.ok(await page.isVisible(id), id);
+  }
+  assert.equal(await page.isVisible("#seg"), false, "the app picks the question");
+  await page.click("#rdauto");
+  assert.ok(await page.isVisible("#seg"));
+  assert.equal(await page.evaluate(() => askOn(deck)), false);
+  await page.click("#rdauto");
+  assert.equal(await page.evaluate(() => askOn(deck)), true);
+  await page.click("#rdgo");
+  await page.waitForFunction(() => cur_() === "quiz");
+  assert.equal(await page.evaluate(() => sess.ask), true);
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -511,7 +548,7 @@ test("import: fields, a free line picked (lessons shown as its stations), then t
   await context.close();
 });
 
-test("the trickiest words open from the ⋯ menu, once some were missed, in the app's sans fonts", async () => {
+test("the trickiest words open from the ⋯ menu, once some were missed, in the app's fonts", async () => {
   const { page, context, errors } = await line();
   await page.click("#dmo");
   assert.ok(await page.isHidden("#dtrk"), "none missed yet");
@@ -523,8 +560,8 @@ test("the trickiest words open from the ⋯ menu, once some were missed, in the 
   await page.waitForSelector("#trk:not(.hid)");
   await page.waitForTimeout(350);
   const f = (s) => page.evaluate((s) => getComputedStyle(document.querySelector(s)).fontFamily, s);
-  assert.match(await f("#dw .tw-h"), /^"?Noto Sans TC/);
-  assert.match(await f("#dw .tw-e"), /^"?Source Sans 3/);
+  assert.match(await f("#dw .trk-r > b"), /^"?Noto Sans TC/);
+  assert.match(await f("#dw .trk-r small"), /^"?Source Sans 3/);
   await page.keyboard.press("Escape");
   await page.waitForTimeout(500);
   assert.ok(await page.isHidden("#trk"));

@@ -1,6 +1,8 @@
-/* LearnTW · End-of-session screen */
+/* ---------- The end of a ride, of one stop on it, of practice and of a drill ----------
+   One screen for all (filbert's pick, 2026-12-30): what was done as one line, like Home's: the lesson, the words kept with the
+   missed ones opened inside it, and tomorrow. No stamp on a normal day, so the big one still means something; only a perfect
+   one gets the teacher's 很棒. It is drawn on the lesson's screen (#ls), header and all. */
 
-/* ================= end of a session ================= */
 let missed: Item[] = [];
 
 /** how a session went. kind: "tone" or "mw" for the drills (picked from choices, not typed) */
@@ -12,324 +14,309 @@ interface SessionResult {
   title?: string;
 }
 
-/* the stamp moment: the stamp comes down onto the ticket, lands (sound, a buzz, the ticket gives a little), then the
-   滿分 seal on a perfect ride. Reduced motion: the stamps fade in, nothing moves. Times in seconds from the screen
-   opening; HIT is when the stamp touches the paper (40% into the press animation). */
-const FIN = { at: .25, hit: .25, seal: .62 };
+/** a word missed: its card and the book it is in, for its sound */
+type EndMiss = [did: string, c: Card];
+interface EndShow {
+  /** the board over it: red, then Chinese and English */
+  led: [string, string, string];
+  zh: string;
+  h: string;
+  /** how long it took */
+  t?: string;
+  note?: string;
+  rows: (HTMLElement | null)[];
+  /** the way on, and the quiet one under it. ×, Escape and a phone's back do the last of out */
+  a: [string, () => void];
+  b?: [string, () => void] | null;
+  out: () => void;
+}
+/** the end shown last: what comes late is only for that one */
+let endRun = 0;
 
-/** the words of this ride that come back tomorrow (their next review falls on tomorrow) */
-function backTomorrow(): Card[] {
-  if (!deck || !prog) {
-    return [];
+/** a row of the line. cls: "nx" for what is still to come */
+function endRow(b: string, small: string, cls = "", ...more: HTMLElement[]) {
+  return lsEl("li", cls, lsEl("b", "", b), ...(small ? [lsEl("small", "", small)] : []), ...more);
+}
+/** a word with its pinyin, meaning and sound */
+function endWord([did, c]: EndMiss) {
+  const snd = lsBtn("ls-snd", "", () => {
+    Object.assign(ls, { did, cards: new Map([[c.h, c]]) });
+    void lsSay(c.h);
+  });
+  snd.innerHTML = ic("volume");
+  snd.setAttribute("aria-label", "Hear " + c.h);
+  return lsEl("div", "ls-mr", lsZhText(c.h, "b"), lsEl("span", "", pyNode(c.p), lsEl("small", "", c.e)), snd);
+}
+/** the words kept, and the missed ones: a few, and the rest a tap away */
+function endKept(ok: number, n: number, miss: EndMiss[], what = "words kept"): HTMLElement {
+  const all = n > 0 && ok >= n;
+  const li = endRow(`${ok} of ${n} ${what}`, all ? "Every one, first try" : `${miss.length} to look at again`);
+  if (all) {
+    li.classList.add("ls-all");
+    li.prepend(inkMark(INK_OK[4], true));
   }
-  const m = sess.mk || sess.a;
-  const out: Card[] = [];
-  for (const i of seen) {
-    const r = typeof i === "number" ? getRec(prog, m, i) : null;
-    if (r && dueTomorrow(r.d) && deck.cards[i]) {
-      out.push(deck.cards[i]);
+  if (miss.length) {
+    const few = lpWide.matches ? 6 : 4;
+    const box = lsEl("div", "ls-w3", ...miss.slice(0, few).map(endWord));
+    li.append(box);
+    if (miss.length > few) {
+      let open = false;
+      const more = lsBtn("ls-more", "", () => paint(!open));
+      const paint = (on: boolean) => {
+        open = on;
+        box.replaceChildren(...(on ? miss : miss.slice(0, few)).map(endWord));
+        more.textContent = on ? "Show fewer" : `Show ${miss.length - few} more`;
+        more.setAttribute("aria-expanded", String(on));
+      };
+      paint(false);
+      li.append(more);
     }
   }
-  return out;
+  return li;
+}
+/** stamps earned just now, pressed one after the other */
+function endStamps(nw: Stamp[]): HTMLElement | null {
+  if (!nw.length) {
+    return null;
+  }
+  const got = stampsGot();
+  const li = endRow(nw.length === 1 ? "A new stamp" : nw.length + " new stamps", "");
+  const box = lsEl("div", "ls-st");
+  nw.slice(0, 6).forEach((x, k) => {
+    /* a station's stamp is its ring stamp in the line's colour, as in the Stamps tab */
+    const stn = isStop(x);
+    const c = stampCell({ ...x, ok: true, date: got[x.id] || today(), ...(stn ? { shape: "circle", ink: "var(--ln)", big: stationBig(x.num || 0), rot: hashRot(x.id) } : {}) });
+    if (stn) {
+      c.querySelector("b")!.textContent = (x.label || "").replace(/^Book \d+ · /, "");
+    }
+    c.querySelector("small")!.textContent = "";
+    (c.firstChild as SVGSVGElement).classList.add("press");
+    (c.firstChild as SVGSVGElement).style.animationDelay = (.5 + k * .28) + "s";
+    box.append(c);
+    /* each stamp lands with a tap; the last one also gets the two notes */
+    sfx(k === Math.min(nw.length, 6) - 1 ? "newst" : "newtap", .5 + k * .28 + .27);
+  });
+  if (nw.length > 6) {
+    box.append(lsEl("p", "ls-sub", "+" + (nw.length - 6) + " more in Stamps"));
+  }
+  li.append(box);
+  return li;
 }
 
+/** draws an end on the lesson's screen. d: the book, for the line's colour. Gives its run (endRun) */
+function endShow(x: EndShow, d: Deck | null = deck): number {
+  const run = ++endRun;
+  lsLeave();
+  Object.assign(ls, { g: "", l: null, end: x.out, stop: null, zh: x.zh, en: x.h });
+  if (d) {
+    setLine($("ls"), deckLines.get(d.id) ?? lineOf(d, [d]));
+  }
+  lsBare();
+  lsShut();
+  $("lsn").replaceChildren();
+  $("ls").dataset.v = "end";
+  $("lsct").textContent = "";
+  carIn("lscar");
+  carSet({ key: "end" + run, to: "", from: "", gone: 1, left: 1, red: x.led[0], big: x.led[1], small: x.led[2], zh: "", en: "" });
+  const h = lsEl("h2", "", lsZhText(x.zh), " ", lsEl("span", "e", x.h));
+  h.tabIndex = -1;
+  const box = lsEl("div", "ls-w ls-in-w ls-fin", lsEl("div", "ls-eh", h, lsEl("em", "", x.t || "")));
+  if (x.note) {
+    box.append(lsEl("p", "ls-sub", x.note));
+  }
+  box.append(lsEl("ol", "ls-el", ...x.rows.filter((r): r is HTMLElement => !!r)));
+  $("lsm").replaceChildren(box);
+  $("lsm").scrollTop = 0;
+  if (ride?.stops.some(s => s.day)) {
+    $("lsl").append(lsEl("h3", "", "Today"), dayLine());
+  }
+  $("lsf").classList.add("ls-col");
+  lsBtnMain(...x.a);
+  if (x.b) {
+    lsBtnQuiet(...x.b);
+  }
+  show_("ls");
+  h.focus({ preventScroll: true });
+  void cloudSync(true);
+  // a line just begun: its stamps
+  void artSync();
+  return run;
+}
+/** tomorrow, once it is worked out: the last row of the end shown in run */
+function endTomorrow(run: number, did: string, note = "") {
+  void dayNext(did).then(([t, more]) => {
+    if (run === endRun && ls.end) {
+      $("lsm").querySelector(".ls-el")?.append(endRow("Tomorrow: " + t, [more, note].filter(Boolean).join(", "), "nx"));
+    }
+  }, () => undefined);
+}
+/** the day's stops down their line, for the side on a computer and between two of them. now: the one that comes next */
+function dayLine(now = ride?.stops.find(s => !s.done)) {
+  const ol = lsEl("ol", "ls-line lp-pts");
+  let up = false;
+  const add = (done: boolean, on: boolean, icon: string, ...kids: (Node | string)[]) => {
+    const sign = lsEl("span", "lp-ci");
+    sign.setAttribute("aria-hidden", "true");
+    sign.innerHTML = ic(done ? "check" : icon);
+    ol.append(lsEl("li", (done ? "done dn" : "to") + (on ? " next" : "") + (up ? " up" : ""), lsEl("div", "lp-pt", sign, ...kids)));
+    up = done;
+  };
+  for (const s of ride?.stops || []) {
+    add(!!s.done, s === now, RIDE_IC[s.k], lsZhText(s.zh, "b"), lsEl("small", "", s.en), lsEl("em", "", s.done ? "✓ Done" : s.sub));
+  }
+  add(!now, !now, "check", lsZhText("終點", "b"), lsEl("small", "", "Done for today"));
+  return ol;
+}
+
+/* ---------- the end of a session ---------- */
 async function finishSession(o: SessionResult) {
-  show_("done");
   const tot = o.total || 0;
-  /* the tone and measure word drills pick from choices: no "Practise again" (that types the words), no 滿分 seal */
+  /* the tone and measure word drills pick from choices: no 滿分 seal */
   const drill = o.kind === "tone" || o.kind === "mw";
-  const r = tot ? o.right / tot : 1;
-  const perfect = !drill && tot >= 5 && o.right === tot;
   if (tot >= 10 && o.right === tot && !drill) {
     award("perfect");
   }
   if (o.kind === "tone" && tot && o.right === tot) {
     award("tone");
   }
-  /* which station: the lesson of the ride's last card; arrived when its lesson stamp is new this ride */
   const d = deck;
   const g = (!drill && cur && cur.c.g) || "";
-  const num = lessonNum(g);
-  const li = d ? (deckLines.get(d.id) ?? lineOf(d, [d])) : 0;
-  setLine($("done"), li);
   /* a perfect ride on a station: its stamp in the Stamps tab carries the 滿分 seal */
-  if (perfect && d && g) {
+  if (!drill && tot >= 5 && o.right === tot && d && g) {
     award("M:" + d.name + ":" + g);
   }
-  /* the last stop of Home's ride: its lesson part is done, so the lesson may be too */
   const rode = !!ride?.on && fromHome;
-  const then = rode ? rideThen() : undefined;
-  const nw = rode && !then && !chain.length ? await rideDone() : await checkStamps();
-  const lid = d && g ? "L:" + d.name + ":" + g : "";
-  /* a long lesson over two stops: its first half has a stamp of its own */
-  const half = nw.some(x => x.id === lid) ? undefined : nw.find(x => x.plan?.half === 1 && x.g === g);
-  const arrived = !!lid && (!!half || nw.some(x => x.id === lid));
-  const ls = d && prog ? lineStamps(d, prog) : [];
-  const sp = drill ? null : half ? stampStop(d, half) : deckStop(d, g);
-  const here = ls.find(x => x.g === g && (!sp || !x.code || x.code === sp.code));
-  const stn = (g && lessonName(g, d)) || (d ? prettyDeck(d.name) : "");
-  /* the station on the map (an ACICC book): the ticket gets the line strip, the code tag and the station's name */
-  /* the heading and the ticket */
-  const h = $("dm");
-  h.textContent = "";
-  const zh = document.createElement("span");
-  zh.lang = "zh-TW";
-  zh.className = "zh";
-  const big = arrived ? "到站" : r >= .9 ? "優" : r >= .7 ? "好" : "加油";
-  zh.textContent = big;
-  h.append(zh, " " + (arrived ? "You made it" : drill ? (o.title || "Drill done") : r >= .9 ? "Excellent" : r >= .7 ? "Good work" : "Keep going"));
-  /* the 3-word ride at the end of setting up: a warmer word, and one way on, to Home and its tour */
-  const first = !!sess.first && !drill;
-  if (first && !arrived) {
-    h.replaceChildren(zhSpan("好的開始"), " A good start");
-    (h.firstChild as HTMLElement).className = "zh";
+  const miss = (o.missed || []).map((x): EndMiss => [x.did || d?.id || "", x.c]);
+  if (rode) {
+    const was = ride!.sum;
+    ride!.sum = { right: was.right + o.right, total: was.total + tot, miss: [...was.miss, ...miss] };
+    ride!.stops[ride!.at].done = true;
+    if (!rideThen()) {
+      await dayEnd();
+      return;
+    }
   }
-  $("dsub").textContent = first && !arrived ? "Your first " + plural(tot, "word") + ", and a stamp for today." : drill ? (tot ? o.right + " of " + tot + " right first try" : "")
-    : arrived ? (perfect ? "Every word right. Ticket stamped, plus the 滿分 seal." : "Your ticket got its stamp.")
-    : perfect ? "Every word right: the 滿分 seal." : "Ride done. " + (num ? "Keep riding to stamp " + (sp ? sp.zh : stn) + "." : "");
-  $("dtix").classList.toggle("met", !!sp);
-  const lnb = $("dln");
-  lnb.textContent = "";
-  if (sp) {
-    const l = OB_LINES[li];
-    lnb.innerHTML = '<b lang="zh-TW"></b><span></span><i lang="zh-TW"></i>';
-    lnb.querySelector("b")!.textContent = l.zh;
-    lnb.querySelector("span")!.textContent = l.en;
-    lnb.querySelector("i")!.textContent = sp.no;
-  }
-  const stub = $("dstub");
-  if (sp) {
-    stub.innerHTML = stopTag(sp, "big" + (arrived ? " ok" : ""));
-  } else {
-    stub.innerHTML = '<span class="tix-z" lang="zh-TW"></span><b></b><small></small>';
-    ziSet(stub.querySelector(".tix-z")!, li);
-    stub.querySelector("b")!.textContent = num ? pad2(num) : drill ? (o.kind === "tone" ? "聲" : "量") : "—";
-    stub.querySelector("small")!.textContent = num ? "Lesson " + num : d ? prettyDeck(d.name) : "";
-  }
-  $("dtk").innerHTML = arrived ? 'Arrived <span lang="zh-TW">到站</span>' : drill ? 'Side trip <span lang="zh-TW">支線</span>' : 'Toward <span lang="zh-TW">往</span>';
-  const tt = $("dtt");
-  tt.classList.toggle("st-nm", !!sp);
-  if (sp) {
-    stopName(tt, sp, "");
-  } else {
-    tt.textContent = drill ? (o.kind === "tone" ? "Tone drill" : "Measure words") : stn;
-  }
-  const ds_ = $("dts");
-  ds_.textContent = drill ? (o.title || "") : arrived ? (num ? "Lesson " + num + (half ? ", part 1" : "") + " done" : "Station done") + (sp ? " · " + fmtD(today()) : "")
-    : first && here && here.prog ? tot + " of " + here.prog.n + " words started" : here && here.prog ? here.prog.l + " of " + here.prog.n + " words learned" : tot ? o.right + " of " + tot + " right first try" : "";
-  if (sp && sp.title) {
-    const ti = document.createElement("span");
-    ti.className = "fin-ti";
-    ti.lang = "zh-TW";
-    ti.textContent = sp.title;
-    ds_.prepend(ti);
-  }
-  /* the stamp: the station's landmark stamp in the line's colour on arrival (its 第N站 ring stamp while it has no drawing), else the day's
-     ride stamp in ink; the 滿分 seal on top on a perfect ride */
-  const ds = $("dstamp");
-  const stInk = sp && sp.li < METRO_LINES.length ? "var(--l" + (sp.li + 1) + "-st, var(--l" + (sp.li + 1) + "))" : "var(--ln)";
-  ds.className = "dstamp" + (arrived ? " arr" : "");
-  ds.innerHTML = arrived
-    ? artStamp(sp, stInk, -8, () => lmStamp(sp, stInk, stationBig(num || 0), -8) || stampSVG({ shape: "circle", ink: stInk, big: stationBig(num || 0), label: sp ? sp.zh : stn, date: fmtD(today()), rot: -8 }))
-    : stampSVG({ shape: "circle", ink: "var(--ink)", big: "乘", label: "Zhàntái", date: fmtD(today()), rot: -6 });
-  if (perfect) {
-    const sl = document.createElement("span");
-    sl.className = "fin-seal";
-    sl.setAttribute("role", "img");
-    sl.setAttribute("aria-label", "滿分, every word right");
-    sl.innerHTML = '<span lang="zh-TW">滿</span><span lang="zh-TW">分</span>';
-    ds.appendChild(sl);
-  }
-  ds.setAttribute("role", "img");
-  ds.setAttribute("aria-label", arrived ? "Stamp: " + (sp ? sp.zh + " " + sp.en : stn) : "Ride stamp, " + fmtD(today()));
-  const tix = $("dtix");
-  tix.classList.remove("thud");
-  void tix.offsetWidth;
-  tix.classList.add("thud");
-  if (r >= .7) {
+  const nw = await checkStamps();
+  if (tot && o.right / tot >= .7) {
     sfx("good");
   }
-  sfx("ticket", FIN.at + FIN.hit);
-  setTimeout(() => buzz(arrived ? [22, 40, 14] : 14), (FIN.at + FIN.hit) * 1000);
-  if (perfect) {
-    sfx("seal", FIN.seal + FIN.hit * .8);
-    setTimeout(() => buzz(12), (FIN.seal + FIN.hit * .8) * 1000);
+  const kept = endKept(o.right, tot, miss, drill ? "right" : undefined);
+  if (rode) {
+    // the reviews were ridden first: the lesson is still there
+    const s = rideThen()!;
+    endShow({
+      led: ["下一站", s.zh, s.en], zh: "複習完成", h: "Reviews done", rows: [kept, endStamps(nw), endRow("Next: " + s.en, `${s.sub}, ${s.min} min`, "nx")],
+      a: ["Next: " + rideSays(s), () => void rideNext()], b: ["Stop for today", () => void dayEnd()], out: () => void home(),
+    }, d);
+    return;
   }
-  /* right, and the line's stamps so far */
-  const st = $("dstats");
-  st.innerHTML = '<div class="fin-n"><b></b><small>right</small></div>' + (ls.length ? '<div class="fin-n"><b></b><small></small></div>' : "");
-  st.querySelector("b")!.textContent = tot ? o.right + "/" + tot : "—";
-  if (ls.length) {
-    const nb = st.querySelectorAll("b")[1];
-    const gt0 = stampsGot();
-    nb.textContent = ls.filter(x => stamped(x, gt0)).length + "/" + ls.length;
-    st.querySelectorAll("small")[1].innerHTML = '<span lang="zh-TW"></span> stamps';
-    st.querySelector("small span")!.textContent = OB_LINES[li].zh;
+  /* the 3-word ride at the end of setting up: a warmer word, and one way on, to Home and its tour */
+  const first = !!sess.first && !drill;
+  const back = drill ? 0 : backTomorrow();
+  const on = drill || fromHome || !rideThenGo ? null : lpOnTo();
+  const again = rideThenGo || (() => start());
+  endShow({
+    led: drill ? ["支線", o.kind === "tone" ? "聲調" : "量詞", o.kind === "tone" ? "Tone drill" : "Measure words"] : ["到了", d ? prettyDeck(d.name) : "", ""],
+    zh: first ? "好的開始" : "完成", h: first ? "A good start" : drill ? (o.kind === "tone" ? "Tone drill done" : "Measure words done") : "Practice done",
+    note: first ? `Your first ${plural(tot, "word")}. Today counts.` : drill ? (o.title || "").split("\n").slice(1).join(" ") : "",
+    rows: [tot ? kept : null, endStamps(nw), back ? endRow(plural(back, "word") + " back tomorrow", "The rest later, as well as you knew them", "nx") : null],
+    ...(on ? { a: [on.t, again], b: ["Back to book", backFromSession] } : {
+      a: [first ? "On to Home" : fromHome ? "Home" : lsRet ? "Back to the lesson" : "Back to book", backFromSession],
+      b: first || fromHome || lsRet ? null : ["Again", drill ? () => void (o.kind === "tone" ? tnStart() : mwStart()) : again],
+    }),
+    out: backFromSession,
+  }, d);
+}
+/** how many words of this session come back tomorrow */
+function backTomorrow(): number {
+  if (!deck || !prog) {
+    return 0;
   }
-  /* the next station, after an arrival */
-  const nx = $("dnext");
-  const nn = !drill && d && prog ? nextNew(d, prog, LS.get("mode", "h")) : null;
-  const ng = half ? g : nn && nn.g !== g ? nn.g : "";
-  nx.classList.toggle("hid", !arrived || !ng);
-  const sn = ng ? deckStop(d, ng) : null;
-  if (arrived && ng && sn) {
-    // the next station's tag, its name, and its number with the lesson's title
-    nx.innerHTML = stopTag(sn) + '<div><small><span lang="zh-TW">下一站</span> Next station</small><span class="st-nm fin-nn"></span><small class="fin-nl"></small></div>';
-    stopName(nx.querySelector(".fin-nn")!, sn, "");
-    const nl = nx.querySelector(".fin-nl")!;
-    const t = document.createElement("span");
-    t.lang = "zh-TW";
-    t.textContent = sn.title;
-    nl.append(sn.no + (sn.title ? " · " : ""), t);
-  } else if (arrived && ng) {
-    const n2 = lessonNum(ng);
-    nx.innerHTML = '<span class="fin-bd"><span lang="zh-TW"></span><b></b></span><div><small>Next station</small><b class="fin-nn"></b></div>';
-    ziSet(nx.querySelector(".fin-bd span")!, li);
-    nx.querySelector(".fin-bd b")!.textContent = n2 ? pad2(n2) : "";
-    nx.querySelector(".fin-nn")!.textContent = lessonName(ng, d) || "";
+  const m = sess.mk || sess.a;
+  return [...seen].filter(i => {
+    const r = typeof i === "number" ? getRec(prog!, m, i) : null;
+    // a missed one is due at once, and asked again tomorrow
+    return r && r.d < addDays(sod(), 2);
+  }).length;
+}
+
+/* ---------- the end of Home's ride, whole or not ---------- */
+/** what today's lesson pieces came to: "11 new words, 1 dialogue" */
+function daySays(stops: DayStop[]) {
+  const n = (k: DayStop["k"]) => stops.filter(s => s.k === k && !s.again).reduce((a, s) => a + (k === "t" ? 1 : s.n), 0);
+  const sta = stops.some(s => s.k === "s");
+  const again = stops.some(s => s.again);
+  return [n("w") && plural(n("w"), "new word"), n("t") && plural(n("t"), "dialogue"), n("q") && plural(n("q"), "question"), sta && "a review station", again && "a dialogue again"].filter(Boolean).join(", ");
+}
+/** the ride is over, or is stopped for today */
+async function dayEnd() {
+  const r = ride!;
+  const whole = rideOver(r);
+  const was = LS.get("rideD", "") === today();
+  const nw = whole ? await rideDone() : await checkStamps();
+  const d = (await dbGet("decks", r.did))!;
+  const day = dayGet();
+  const done = day.stops.filter(dayDone);
+  const next = r.stops.find(s => !s.done);
+  const rev = r.stops.find(s => s.k === "rev" && !s.done);
+  /* a ride with a lesson counts the day's reviews, over every ride of it; one of words only, what it asked */
+  const n = r.en ? dayRevs(day) : r.sum.total;
+  const ok = r.en ? day.rv.ok : r.sum.right;
+  const miss = r.en ? await dayMissed(day) : r.sum.miss;
+  const min = Math.round(daySum(done) + n / 4);
+  const num = lessonNum(r.g);
+  const left = r.parts?.filter(p => lsPartDone(p) || r.known!.has(p.id)).length || 0;
+  const part = next?.day && r.les && next.day.g === r.les.g ? next.day.n - dayAhead(next.day, r.les) : 0;
+  let les: HTMLElement | null = null;
+  if (done.length) {
+    const { g, k, id, zh } = done.at(-1)!;
+    les = endRow(daySays(done), k === "s" ? stampsGot()[id] ? `${zh} is stamped` : `${zh} comes again in a few days` : g !== r.g || lsMap("lsFin")[r.g + (r.half || "")] ? `Lesson ${lessonNum(g)}${g === r.g && r.half ? ", part " + r.half : ""} is done` : `Lesson ${num}: ${left} of ${r.parts!.length} stops done`);
+  } else if (part) {
+    les = endRow(plural(part, next!.day!.k === "w" ? "new word" : "question"), `${next!.en} waits where you stopped`);
   }
-  /* the words that come back tomorrow */
-  const bk = drill ? [] : backTomorrow();
-  const bt = $("dback");
-  bt.classList.toggle("hid", !bk.length);
-  bt.textContent = "";
-  if (bk.length) {
-    const t = document.createElement("b");
-    t.textContent = bk.length === 1 ? "This one comes back tomorrow" : "These " + bk.length + " come back tomorrow";
-    const w = document.createElement("div");
-    w.className = "fin-w";
-    bk.slice(0, 12).forEach(c => {
-      const s = document.createElement("span");
-      s.lang = "zh-TW";
-      s.textContent = c.h;
-      s.title = [c.p, c.e].filter(Boolean).join(" · ");
-      w.appendChild(s);
-    });
-    if (bk.length > 12) {
-      const s = document.createElement("span");
-      s.className = "more";
-      s.textContent = "+" + (bk.length - 12);
-      w.appendChild(s);
-    }
-    bt.append(t, w);
+  const kept = n ? endKept(ok, n, miss) : null;
+  if (whole ? !n || ok / n >= .7 : n > 0) {
+    sfx("good");
   }
-  const ms = $("dmiss");
-  ms.textContent = "";
-  const mm = o.missed || [];
-  if (mm.length) {
-    const h = document.createElement("div");
-    h.className = "lbl";
-    h.textContent = (o.kind === "tone" ? "Listen to these again" : o.kind === "mw" ? "Look at these again" : "Words to look at again") + " (" + mm.length + ")";
-    ms.appendChild(h);
-    mm.forEach((x, mi) => {
-      const c = x.c;
-      const row = document.createElement("div");
-      row.className = "miss stg";
-      row.style.setProperty("--i", mi + 4);
-      const pb = document.createElement("button");
-      pb.type = "button";
-      pb.className = "round";
-      pb.innerHTML = ic("volume");
-      pb.setAttribute("aria-label", "Play");
-      pb.disabled = !c.a;
-      pb.onclick = async () => {
-        try {
-          const u = await getUrl(c.a!);
-          if (u) {
-            aud.pause();
-            aud.src = u;
-            aud.playbackRate = 1;
-            await aud.play();
-          }
-        }
-        catch (e) {
-        }
-      };
-      const hz = document.createElement("div");
-      hz.className = "mh";
-      hz.lang = "zh-TW";
-      hz.appendChild(rubyNode(c.h, c.p) || document.createTextNode(c.h + (c.p ? "  " + c.p : "")));
-      const en = document.createElement("div");
-      en.className = "me";
-      en.textContent = c.e || "";
-      row.append(pb, hz, en);
-      ms.appendChild(row);
-    });
-  }
-  const rd = $("redo");
-  rd.classList.toggle("hid", !mm.length || drill);
-  rd.innerHTML = '<span class="zi" lang="zh-TW">再</span>' + (mm.length === 1 ? "Practise this word again" : "Practise these " + mm.length + " again");
-  rd.onclick = () => {
-    queue = mm.map(x => ({ i: x.i, c: x.c }));
-    total0 = queue.length;
-    right = 0;
-    total = 0;
-    seen = new Set();
-    missed = [];
-    reviewAhead = false;
-    $("qn").classList.add("hid");
-    show_("quiz");
-    next();
+  const back = () => void home();
+  const on = () => {
+    r.at = r.stops.indexOf(next!);
+    void rideStep();
   };
-  {
-    $("again").textContent = fromHome ? "Home" : "Back to book";
-    const nb = $("nxt");
-    nb.classList.toggle("hid", !chain.length);
-    nb.innerHTML = ic("arrow") + "<span>Next book (" + chain.length + " left)</span>";
-    /* mid-ride: on to the next stop. Next station: Home works out the next ride; ride it when there is one, else stay */
-    const go = $("dgo");
-    $("again").classList.toggle("hid", first);
-    go.classList.toggle("hid", drill || !!chain.length);
-    // one text node: a span would be its own flex item in the button and break the line
-    go.textContent = then ? "Next: " + then.en : first ? "On to Home" : arrived && sn ? "Ride to " + sn.zh : "Next station";
-    go.onclick = async () => {
-      if (first) {
-        backFromSession();
-        return;
-      }
-      if (then) {
-        fromHome = false;
-        await rideNext();
-        return;
-      }
-      if (!fromHome) {
-        (rideThenGo || start)();
-        return;
-      }
-      fromHome = false;
-      await home();
-      await depart();
-    };
+  if (whole) {
+    // more taken after the day was done
+    const more = done.filter(s => s.more);
+    const extra = was && more.length > 0;
+    const hard = !extra && n >= 5 && ok < n * .6;
+    const run = endShow({
+      led: ["終點", "今天完成", "Done for today"], zh: extra ? "多坐一站" : "終點", h: extra ? "One more done" : "Done for today", t: min && !extra ? min + " min" : "",
+      note: extra ? "Today was already done. This was extra." : hard ? `A hard day. The ${miss.length} you missed come back tomorrow.` : "",
+      rows: [extra ? endRow(daySays(more), "") : les, extra ? null : kept, endStamps(nw)],
+      a: ["Finish", back], b: hard || !r.en ? null : ["One more piece", () => void dayExtra(r.did)], out: back,
+    }, d);
+    endTomorrow(run, r.did, hard ? "the missed ones first" : "");
+    return;
   }
-  const dn = $("dnew");
-  dn.textContent = "";
-  /* other new stamps (milestones, a whole book); the station's own is the big one on the ticket */
-  const all = nw.filter(x => x.id !== lid && x !== half);
-  const gt = stampsGot();
-  if (all.length) {
-    const t0 = perfect ? FIN.seal + .5 : FIN.at + .6;
-    all.slice(0, 6).forEach((x, k) => {
-      /* a station's stamp is its ring stamp in the line's colour, as in the Stamps tab */
-      const stn_ = isStop(x);
-      const c = stampCell({ ...x, ok: true, date: gt[x.id] || today(), ...(stn_ ? { shape: "circle", ink: "var(--ln)", big: stationBig(x.num || 0), rot: hashRot(x.id) } : {}) });
-      if (stn_) {
-        c.querySelector("b")!.textContent = (x.label || "").replace(/^Book \d+ · /, "");
-      }
-      c.querySelector("small")!.textContent = "New stamp!";
-      (c.firstChild as SVGSVGElement).classList.add("press");
-      (c.firstChild as SVGSVGElement).style.animationDelay = (t0 + k * .28) + "s";
-      dn.appendChild(c);
-      /* each stamp lands with a tap; the last one also gets the two notes */
-      sfx(k === Math.min(all.length, 6) - 1 ? "newst" : "newtap", t0 + k * .28 + .27);
-    });
-    if (all.length > 6) {
-      const m = document.createElement("div");
-      m.className = "scell";
-      m.textContent = "+" + (all.length - 6) + " more in Stamps";
-      dn.appendChild(m);
-    }
+  const wait = next === rev && done.length > 0;
+  const any = n > 0 || done.length > 0 || ((await dbGet("log", today()))?.n || 0) > 0;
+  const run = endShow({
+    led: wait ? ["下一站", "複習", "Reviews"] : ["下一站", next!.zh, next!.en], zh: wait ? "課文完成" : "先到這裡", h: wait ? "Today’s lesson is done" : "A short one", t: min ? min + " min" : "",
+    note: any ? "Today counts for your streak." : "",
+    rows: [les, kept, endStamps(nw), wait ? endRow(plural(rev!.n!, "review") + (rev!.n === 1 ? " is waiting" : " are waiting"), rev!.min + " min, tonight or tomorrow", "nx") : endRow(next!.en + (part ? " from where you stopped" : " is next"), "Nothing is added on top tomorrow", "nx")],
+    a: ["Finish", back], b: [wait ? "Do the " + plural(rev!.n!, "review") : "Go on: " + rideSays(next!), on], out: back,
+  }, d);
+  if (wait) {
+    endTomorrow(run, r.did);
   }
-  void cloudSync(true);
-  // a line just begun: its stamps
-  void artSync();
+}
+/** the words missed in today's reviews */
+async function dayMissed(day: Day): Promise<EndMiss[]> {
+  const books = new Map<string, Deck | undefined>();
+  for (const id of new Set(day.rv.miss.map(m => m[0]))) {
+    books.set(id, await dbGet("decks", id));
+  }
+  return day.rv.miss.flatMap(([id, i]): EndMiss[] => {
+    const c = books.get(id)?.cards[i];
+    return c ? [[id, c]] : [];
+  });
 }

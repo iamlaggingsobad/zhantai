@@ -1,6 +1,5 @@
-/* Setting up (src/setup.ts): what to learn first with a word to try, how much you know, a beginner's look at tones and a
-   short drill, the 3-word first ride and its finish, then the tour; what each Skip leaves; Set up again and Cards ask for
-   in Settings. The book's download is tested elsewhere (deck-list, preview smoke): here it arrives at once. */
+/* Setting up (src/setup.ts): how much you know, how long a day, a beginner's look at tones and a short drill, the 3-word first
+   ride where there is no lesson to open and its finish, then the tour; what each Skip leaves; Set up again and Cards ask for in Settings. The book's download is tested elsewhere (deck-list, preview smoke): here it arrives at once. */
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { serveApp, openApp, closeBrowser, fixture, seed } from "./helpers/app.mjs";
@@ -36,6 +35,11 @@ async function fresh(opts = {}) {
 /* answers the card on screen rightly and goes on */
 async function answer(page) {
   await page.waitForTimeout(750);
+  if (await page.evaluate(() => !!sess.ask)) {
+    // the app picks the question: shown first, then its meaning
+    await page.evaluate(() => (cur.intro ? document.querySelector("#ask .btn") : document.querySelectorAll("#ask .ls-op")[ask.o.indexOf(cur.c)]).click());
+    return;
+  }
   const { m, c } = await page.evaluate(() => ({ m: sess.a, c: { h: cur.c.h, p: cur.c.p, e: cur.c.e } }));
   if (await page.locator("#ansbox .pick").count()) {
     await page.click(`#ansbox .pick button[data-v="${c.h}"]`);
@@ -49,35 +53,34 @@ async function answer(page) {
   }
 }
 
-for (const [n, m, asks] of [[1, "h", "Pick the hanzi"], [2, "p", "Type the pinyin"], [3, "e", "Type the English"]]) {
-  test(`a beginner, ${m}: tones, five by ear, three words asked that way, the finish, then Home`, async () => {
+for (const [n, min, words] of [[1, "10", "5"], [2, "20", "10"]]) {
+  test(`a beginner, ${min} minutes a day: tones, five by ear, three words, the finish, then Home`, async () => {
     const { page, context, errors } = await fresh({ device: n === 1 ? "android" : null, colorScheme: n === 2 ? "dark" : "light" });
     await page.click("#obgo");
-    await pick(page, "obmode", n);
-    assert.equal(await page.innerText("#obtryl"), asks);
-    await page.click("#obq1n");
+    assert.equal(await count(page, "obq2"), "1 of 2");
     await page.click("#obq2n");
-    assert.equal(await count(page, "ob3"), "Step 3 of 4");
-    await pick(page, "obplan", 1);
+    assert.equal(await count(page, "ob3"), "2 of 2");
+    assert.match(await page.innerText("#obplan"), /20 minutes\s+A lesson a week, Book 1 in about 4 months/);
+    await pick(page, "obplan", n);
     await page.click("#obdep");
     assert.equal(await page.locator("#obtng .gd-tn li").count(), 5, "the guide's five tones");
     await page.click("#obtry5");
     await scr(page, "tn");
     for (let i = 0; i < 5; i++) {
-      await page.locator("#topts button").nth(await page.evaluate(() => tn.opts.findIndex((o) => o.ok))).click();
-      if (i === 4) assert.equal(await page.innerText("#tnext"), "On to your first ride");
-      await page.click("#tnext");
+      await page.waitForTimeout(230);
+      // right goes straight on; a miss is told first
+      await page.locator("#topts button").nth(await page.evaluate((i) => tn.opts.findIndex((o) => o.ok === (i < 4)), i)).click();
     }
+    assert.equal(await page.innerText("#tnext"), "On to your first ride");
+    await page.click("#tnext");
     await scr(page, "quiz");
-    assert.deepEqual(await ls(page, "mode", "mode@d1", "nwcap", "nn", "ob", "pk"), [m, m, "5", "5", "1", m === "h" ? "1" : null]);
+    assert.deepEqual(await ls(page, "mode", "mode@d1", "mins", "nwcap", "nn", "ob", "pk"), ["h", null, min, words, words, "1", "1"]);
     for (let i = 0; i < 6; i++) await answer(page);
-    await scr(page, "done");
-    await page.waitForFunction(() => $("dm").textContent);
-    assert.match(await page.innerText("#dm"), /好的開始\s*A good start/);
-    assert.equal(await page.innerText("#dsub"), "Your first 3 words, and a stamp for today.");
-    assert.equal(await page.isVisible("#again"), false, "one way on");
-    assert.deepEqual(await page.evaluate(async (m) => [Object.keys((await dbGet("prog", "d1")).m[m]).length, (await dbAll("revs")).length, newCount()], m), [3, 3, 3], "they count like any others");
-    await page.click("#dgo");
+    await scr(page, "ls");
+    assert.match(await page.innerText("#lsm"), /好的開始\s*A good start\s+Your first 3 words\. Today counts\./);
+    assert.equal(await page.isVisible("#lsq"), false, "one way on");
+    assert.deepEqual(await page.evaluate(async () => [Object.keys((await dbGet("prog", "d1")).m.h).length, (await dbAll("revs")).length, newCount()]), [3, 3, 3], "they count like any others");
+    await page.click("#lsnx");
     await scr(page, "home");
     assert.deepEqual(errors, []);
     await context.close();
@@ -87,53 +90,30 @@ for (const [n, m, asks] of [[1, "h", "Pick the hanzi"], [2, "p", "Type the pinyi
 test("the tour comes after the first ride", async () => {
   const { page, context, errors } = await fresh({ tips: true });
   await page.click("#obgo");
-  await page.click("#obq1n");
   await page.click("#obq2n");
   await page.click("#obdep");
   await page.click("#obtns");
   await scr(page, "quiz");
   await page.waitForSelector('#tipl[data-tip="card"]');
+  assert.match(await page.innerText("#tipl"), /One word at a time/);
   await page.click("#tipgo");
-  await page.waitForSelector('#tipl[data-tip="type"]');
-  assert.match(await page.innerText("#tipl"), /Pick the characters/);
-  await page.click("#tipgo");
+  await page.waitForTimeout(100);
   await page.evaluate(() => $("quit").click());
   await page.waitForSelector('#tipl[data-tip="t-home"]', { timeout: 8000 });
   assert.deepEqual(errors, []);
   await context.close();
 });
 
-test("Try it: right, almost and wrong are said in words, and nothing is counted", async () => {
+test("every Skip: characters, Book 1 from lesson 1, 20 minutes a day", async () => {
   const { page, context, errors } = await fresh();
   await page.click("#obgo");
-  await page.click("#obtrya button:nth-child(1)");
-  assert.match(await page.innerText("#obtryf"), /Not quite/);
-  await page.click("#obtrya button:nth-child(2)");
-  assert.match(await page.innerText("#obtryf"), /Right: 茶 is tea/);
-  await pick(page, "obmode", 2);
-  await page.fill("#obtrya input", "cha");
-  await page.keyboard.press("Enter");
-  assert.match(await page.innerText("#obtryf"), /add the tone/);
-  await page.fill("#obtrya input", "cha2");
-  await page.keyboard.press("Enter");
-  assert.match(await page.innerText("#obtryf"), /Right/);
-  assert.equal(await page.evaluate(async () => (await dbAll("log")).length), 0);
-  assert.deepEqual(errors, []);
-  await context.close();
-});
-
-test("every Skip: characters, Book 1 from lesson 1, 10 words a day", async () => {
-  const { page, context, errors } = await fresh();
-  await page.click("#obgo");
-  await pick(page, "obmode", 3);
-  await page.click("#obq1s");
   await pick(page, "obknow", 3);
   await page.click("#obq2s");
   await pick(page, "obplan", 3);
   await page.click("#ob3s");
   await page.click("#obtns");
   await scr(page, "quiz");
-  assert.deepEqual(await ls(page, "mode", "pk", "nwcap", "oblv", "lastDeck"), ["h", "1", "10", "0", "d1"]);
+  assert.deepEqual(await ls(page, "mode", "pk", "mins", "nwcap", "oblv", "lastDeck"), ["h", "1", "20", "10", "0", "d1"]);
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -142,21 +122,20 @@ test("offline: the tones still show, Skip for now keeps the choices; Skip setup 
   const a = await fresh();
   await a.page.evaluate(() => window.noBook = true);
   await a.page.click("#obgo");
-  await pick(a.page, "obmode", 3);
-  await a.page.click("#obq1n");
   await a.page.click("#obq2n");
+  await pick(a.page, "obplan", 3);
   await a.page.click("#obdep");
   await a.page.waitForFunction(() => /Couldn’t get the book/.test($("obst2").textContent));
   assert.equal(await a.page.innerText("#obtry5"), "Try again");
   await a.page.click("#obtns");
   await scr(a.page, "trip");
-  assert.deepEqual(await ls(a.page, "mode", "ob"), ["e", "1"]);
+  assert.deepEqual(await ls(a.page, "mins", "ob"), ["40", "1"]);
   assert.deepEqual(a.errors, []);
   await a.context.close();
   const b = await fresh();
   await b.page.click("#obnone");
   await scr(b.page, "home");
-  assert.deepEqual(await ls(b.page, "mode", "nwcap", "ob"), ["h", "10", "1"]);
+  assert.deepEqual(await ls(b.page, "mode", "mins", "ob"), ["h", "20", "1"]);
   await b.context.close();
 });
 
@@ -170,20 +149,21 @@ test("people with progress never get the first run, and Set up again changes onl
   await page.click("#tbset");
   await page.click('#sp-main [data-go="plan"]');
   await page.click("#obagain");
-  assert.equal(await count(page, "obq1"), "Step 1 of 5", "no welcome");
-  assert.equal(await page.locator("#obmode input:checked").inputValue(), "1", "what they have now");
-  for (const b of ["#obq1n", "#obq2n", "#ob2n", "#obonn", "#obdep"]) await page.click(b);
+  assert.equal(await count(page, "obq2"), "1 of 4", "no welcome");
+  assert.equal(await page.locator("#obplan input:checked").count(), 0, "their own numbers stay until minutes are picked");
+  for (const b of ["#obq2n", "#ob2n", "#obonn", "#obdep"]) await page.click(b);
   await scr(page, "quiz");
-  assert.deepEqual(await ls(page, "mode", "mode@d1", "nwcap", "nn@d1", "pk"), ["p", "p", "15", "15", null]);
+  assert.deepEqual(await ls(page, "mode", "mode@d1", "mins", "nwcap", "nn@d1", "pk"), ["p", "p", null, "15", "15", null]);
   await page.click("#quit");
   await scr(page, "home");
   await page.click("#tbset");
   await page.click('#sp-main [data-go="plan"]');
   await page.click("#obagain");
-  await pick(page, "obmode", 1);
-  for (const b of ["#obq1n", "#obq2n", "#ob2n", "#obonn", "#obdep"]) await page.click(b);
+  for (const b of ["#obq2n", "#ob2n", "#obonn"]) await page.click(b);
+  await pick(page, "obplan", 3);
+  await page.click("#obdep");
   await scr(page, "quiz");
-  assert.deepEqual(await ls(page, "mode", "mode@d1", "nwcap", "pk"), ["h", "h", "15", "1"]);
+  assert.deepEqual(await ls(page, "mode", "mode@d1", "mins", "nwcap", "pk"), ["p", "p", "40", "20", null]);
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -194,7 +174,7 @@ test("Settings, Cards and answers: Cards ask for sets every book; none is marked
   await page.click("#tbset");
   await page.click('#sp-main [data-go="card"]');
   assert.equal(await page.locator("#rkseg input:checked").count(), 0);
-  await page.click("#rkseg label:nth-child(3)");
+  await page.click("#rkseg label:nth-child(4)");
   await page.waitForFunction(() => localStorage.getItem("mode@d1") === "e");
   assert.deepEqual(await ls(page, "mode"), ["e"]);
   assert.deepEqual(errors, []);
@@ -211,13 +191,12 @@ test("computer: Enter goes on with the first run, Escape goes one step back", as
     return at();
   };
   assert.equal(await press("Escape"), "ob1", "nothing before the welcome");
-  assert.equal(await press("Enter"), "obq1");
-  assert.equal(await press("Enter"), "obq2", "what is picked already is kept");
+  assert.equal(await press("Enter"), "obq2");
   await page.focus("#obknow input");
   const next = await press("Enter");
   assert.notEqual(next, "obq2", "on a choice too");
   assert.equal(await press("Escape"), "obq2");
-  assert.equal(await press("Escape"), "obq1");
+  assert.equal(await press("Escape"), "ob1");
   assert.deepEqual(errors, []);
   await context.close();
 });

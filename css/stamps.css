@@ -613,73 +613,10 @@
   .trw:has(.tmap.hid){grid-template-columns:minmax(0,1fr)}
   .trw:has(.tmap.hid) .trl{grid-column:1}}
 
-/* ---------- end of a ride: the ticket gets its stamp ---------- */
-.done{gap:14px;width:100%;max-width:560px;margin:0 auto;padding-top:22px;text-align:left;overflow-x:clip}
-.fin-h{padding:0 4px}
-#dm{margin:0;font:600 22px/1.2 var(--sans)}
-#dm .zh{font:900 34px/1 var(--tc);margin-right:2px}
-.dsub{color:var(--mut);font-size:16px;white-space:pre-line;margin:6px 0 0}
-.fin-tix{position:relative;margin-top:68px}
-.fin-tix .tix-m{padding-right:120px}
-.fin-t{font:900 30px/1.15 var(--tc);overflow-wrap:anywhere}
-.fin-s{color:var(--mut);font-size:15px}
-/* a station on the map (MT7-Finish): one card with the line strip on top (line, its number for the station), the
-   station's code tag beside its name, the lesson's title, and the stamp on the right */
-.fin-ln:empty{display:none}
-.fin-tix.met{grid-template-columns:auto minmax(0,1fr);row-gap:0;margin-top:0;background:var(--card);border-radius:16px;box-shadow:var(--sh)}
-.fin-tix.met .fin-ln{grid-column:1/-1;display:flex;align-items:baseline;gap:8px;padding:10px 16px;background:var(--ln);color:var(--on-ln);border-radius:16px 16px 0 0}
-.fin-ln b{font:900 16px/1.2 var(--tc)}
-.fin-ln span{min-width:0;font-size:13px;font-weight:700;opacity:.9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fin-ln i{margin-left:auto;font:900 15px/1.2 var(--tc);font-style:normal}
-.fin-tix.met .tix-l{align-self:start;padding:42px 0 16px 16px;background:none;color:var(--ln-tx);border-radius:0}
-.fin-tix.met .tix-l::before,.fin-tix.met .tix-l::after{display:none}
-.fin-tix.met .tix-m{justify-content:flex-start;padding:16px 128px 18px 12px;background:none;border-left:0;border-radius:0;box-shadow:none}
-.fin-tix.met .tix-k{font-size:13px;font-weight:700;color:var(--ln-tx)}
-.fin-tix.met #dtt{flex-direction:column;align-items:flex-start;row-gap:0}
-.fin-tix.met #dtt .st-zh{font:900 calc(38px * var(--sz,1))/1.1 var(--tc)}
-.fin-tix.met #dtt .st-en{font-size:17px}
-.fin-ti{display:block;margin:6px 0 1px;font:15px/1.4 var(--tc);color:var(--ink)}
-.fin-tix.met .dstamp{top:52px;width:116px;height:116px}
-.fin-next .st-nm .st-zh{font-size:calc(19px * var(--sz,1))}
-.fin-nl{display:block;color:var(--mut);font-size:13px}
-.fin-nl span{font-family:var(--tc)}
-.dstamp{position:absolute;right:10px;top:-58px;width:132px;height:132px;pointer-events:none;z-index:2}
-.dstamp>svg{width:100%;height:100%}
-.dstamp:not(.arr){width:118px;height:118px;top:-45px;opacity:.88}
+/* the 滿分 seal beside a stamp in the sandbox's stamp tester (src/sandbox.ts) */
 .fin-seal{position:absolute;right:-8px;top:-10px;display:grid;width:42px;height:42px;padding:3px;border-radius:3px;background:var(--seal);color:var(--paper);
   box-shadow:inset 0 0 0 2.5px var(--seal),inset 0 0 0 3.5px var(--paper);font:900 15px/1 "Noto Serif TC",var(--tc);place-items:center;rotate:6deg}
 .fin-seal span{line-height:1}
-.fin-stats{display:flex;gap:10px}
-.fin-n{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px;background:var(--card);border-radius:12px;box-shadow:var(--sh)}
-.fin-n b{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
-.fin-n small{color:var(--mut);font-size:14px}
-.fin-n small span{font-family:var(--tc)}
-.fin-next{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--card);border-radius:12px;box-shadow:var(--sh)}
-.fin-bd{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;width:44px;height:44px;border-radius:8px;background:var(--ln);color:var(--on-ln);font:900 12px/1 var(--tc)}
-.fin-bd b{font-size:18px;font-variant-numeric:tabular-nums}
-.fin-next small{display:block;color:var(--mut);font-size:14px}
-.fin-nn{font:700 18px/1.25 var(--tc)}
-.fin-back{padding:12px 14px;background:var(--card);border-radius:12px;box-shadow:var(--sh)}
-.fin-back>b{display:block;font-size:15.5px}
-.fin-w{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.fin-w span{padding:3px 10px;border-radius:999px;background:var(--ac-soft);font:700 17px/1.5 var(--tc)}
-.fin-w .more{font:600 14px/1.9 var(--sans);color:var(--mut);background:none}
-#dnew{display:flex;flex-wrap:wrap;justify-content:center;gap:14px}
-#dnew:empty{display:none}
-#dnew .scell svg{width:100px;height:100px}
-#dnew .scell b{color:var(--ln-tx)}
-#dmiss{width:100%;text-align:left}
-#dmiss:empty{display:none}
-.miss{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--rule2)}
-.miss .round{flex:none}
-.miss .mh{font-size:22px;line-height:1.8;min-width:0}
-.miss .me{flex:1;font-size:14px;color:var(--mut);text-align:right}
-.done .dock{width:100%;display:flex;flex-direction:column;align-items:stretch;gap:10px;margin-top:auto;padding-top:6px;background:none}
-.done .dock .btn{flex:none;width:100%}
-.done .dock .btn.alt{height:48px;font-size:16px}
-.fin-btns{display:flex;gap:10px}
-.done .dock .fin-btns>*{flex:1 0 auto;width:auto;height:48px;padding:0 16px;border-radius:24px;font-size:16px;white-space:nowrap}
-.done .dock .fin-btns>.btn{flex:2}
 
 /* ---------- Trip map: the switch between the maps, the city maps' changes, and 全台 (MT6-Taiwan, MT13) ---------- */
 .mm-sw{position:absolute;left:10px;top:10px;display:flex;padding:3px;border:1px solid var(--rule);border-radius:9px;background:var(--paper)}

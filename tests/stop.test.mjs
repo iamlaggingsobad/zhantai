@@ -330,6 +330,7 @@ test("with the books, a review is the official test; it goes on where it was lef
   await page.click("#lsnx");
   assert.match(await page.innerText("#lsm"), /Stamped\s+4 of 5/, "saying it doesn’t count");
   assert.match(await page.innerText("#lsm"), /don’t count/);
+  assert.deepEqual(await page.evaluate(async () => { const l = await dbGet("log", today()); return [l.n, l.ok]; }), [5, 4], "the graded first tries are the day's answers");
   assert.deepEqual(errors, []);
   await context.close();
 });

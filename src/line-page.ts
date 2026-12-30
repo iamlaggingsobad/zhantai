@@ -177,6 +177,15 @@ const lpAccess = (g: string) => ({ les: lsHas(g), pages: bpHas(g), lock: !lsHas(
 /** the zhuyin branch leaves the line here: Book 1's first lesson */
 const lpZy = (s: LpStop) => s.g === "B1L01" && s.half !== 2;
 
+/** a lesson can be opened here and isn't done: it comes before the station's words (filbert, 2026-12-30) */
+function lpLesson(s: LpStop): boolean {
+  if (!lpIsLes(s) || !lpAccess(s.g).les) {
+    return false;
+  }
+  const p = lpParts(s);
+  return p ? p.d < p.n : !lsMap("lsFin")[s.g + (s.half || "")];
+}
+
 function lpList(s: LpStop): LpPart[] {
   const o: LpPart[] = [];
   if (lpIsTest(s)) {
@@ -189,9 +198,9 @@ function lpList(s: LpStop): LpPart[] {
     o.push({ do: "words", ic: "keys", t: "Words", d: fresh === w ? plural(w, "new word") : s.l === w ? `All ${w} learned` : `${s.l} of ${w} learned` + (fresh ? "" : ", the rest come back as reviews"), done: !fresh });
     const can = lpAccess(s.g);
     const p = lpParts(s);
-    const all = p ? p.d >= p.n : !!lsMap("lsFin")[s.g + (s.half || "")];
+    const all = !lpLesson(s);
     if (can.les) {
-      o.push({ do: "lesson", ic: "volume", t: "Lesson", d: all ? p ? `All ${p.n} parts done` : "Done" : p && p.d ? `${p.d} of ${p.n} parts done` : (p ? p.n + " parts: " : "") + (s.half === 1 ? "dialogue, grammar" : "dialogue" + (s.half ? "" : "s") + ", grammar, listening, practice"), done: all });
+      o.unshift({ do: "lesson", ic: "volume", t: "Lesson", d: all ? p ? `All ${p.n} parts done` : "Done" : p && p.d ? `${p.d} of ${p.n} parts done` : (p ? p.n + " parts: " : "") + (s.half === 1 ? "dialogue, grammar" : "dialogue" + (s.half ? "" : "s") + ", grammar, listening, practice"), done: all });
     } else if (can.lock) {
       o.push({ do: "lock", ic: "lock", t: "Lesson", d: "Needs book access" });
     }
@@ -254,20 +263,17 @@ function lpMain(i: number): { do: LpDo; t: string; d: string } {
   }
   const w = lpWords(s);
   const go: LpDo = s.k === "deck" ? "deck" : "words";
+  const L = "lesson" + (s.n ? " " + s.n : "");
+  if (lpLesson(s)) {
+    const p = lpParts(s);
+    return { do: "lesson", t: (p?.d || rideBegun(s.g) ? "Go on with " : "Start ") + L, d: p ? `Part ${p.d + 1} of ${p.n}` : lpKind(s) };
+  }
   if (w.nw) {
     const min = rideMin(w.due, w.nw);
     return { do: go, t: "Learn " + plural(w.nw, "word"), d: (w.fresh === s.cards.length ? w.fresh + "" : w.fresh + " left") + (s.k === "deck" ? " in this deck" : " at this station") + (w.due ? `, and ${w.due} to review` : "") + `, about ${min} min` };
   }
-  if (lpAccess(s.g).les) {
-    const p = lpParts(s);
-    const L = "lesson" + (s.n ? " " + s.n : "");
-    const begun = p ? p.d : Object.keys(lsMap("lsOk")).some(x => x.startsWith(s.g.toLowerCase().replace("l", ".l") + "."));
-    if (p ? p.d < p.n : !lsMap("lsFin")[s.g + (s.half || "")]) {
-      return { do: "lesson", t: begun ? "Go on with " + L : "Start " + L, d: p ? `Part ${p.d + 1} of ${p.n}` : lpKind(s) };
-    }
-    if (!w.due) {
-      return { do: "lesson", t: "Repeat " + L, d: s.ok ? "Already stamped, so just for practice" : "Every part is done" };
-    }
+  if (lpAccess(s.g).les && !w.due) {
+    return { do: "lesson", t: "Repeat " + L, d: s.ok ? "Already stamped, so just for practice" : "Every part is done" };
   }
   if (w.due) {
     return { do: go, t: "Review " + plural(w.due, "word"), d: "Due today at this station" };
@@ -308,17 +314,27 @@ function lpRide(i: number) {
     lr = was;
   }
 }
-/** "Next station" at the end of that ride: the first station, from this one on, with new words left */
-async function lpOnward() {
+/** where the button at the end of that ride leads: the first station, from this one on, with its lesson not done or new words
+    left; and what it says there */
+function lpOnTo(): { i: number; do: LpDo; t: string } | null {
+  lpS = lpStops(deck!, prog!);
   const from = cur?.c.g || "";
-  await openDeck(deck!.id);
-  const i = lpFresh(Math.max(0, lpS.findIndex(s => s.g >= from)));
+  const at = Math.max(0, lpS.findIndex(s => s.g >= from));
+  const i = lpS.findIndex((s, k) => k >= at && lpIsLes(s) && (lpLesson(s) || lpWords(s).nw > 0));
   if (i < 0) {
-    start();
-    return;
+    return null;
   }
   lpSel = i === lpNext() ? "" : lpS[i].id;
-  lpRide(i);
+  return { i, ...lpMain(i) };
+}
+async function lpOnward() {
+  await openDeck(deck!.id);
+  const to = lpOnTo();
+  if (to) {
+    lpGo(to.do, to.i);
+  } else {
+    start();
+  }
 }
 /** a ride over the whole line, whatever Change ride has picked */
 function lpLineRide(f: () => void) {
@@ -869,7 +885,7 @@ function lpLook(d: Deck, p: Prog, is: (s: LpStop) => boolean): { face: TicketFac
   const set = [modeKey(), $("n").value, $("nn").value, $("ln").checked, $("rf").checked] as const;
   [deck, prog, lr] = [d, p, null];
   try {
-    setModeChecks(bookGet("mode", "h"));
+    setModeChecks(rideMode(d));
     $("n").value = bookGet("n", "20");
     $("nn").value = bookGet("nn", "10");
     $("ln").checked = LS.get("ln", "1") === "1";
@@ -1084,40 +1100,7 @@ $("lplsb").addEventListener("keydown", e => {
   }
 });
 
-/* ---------- the words missed most, from the ⋯ menu ---------- */
-/** the words missed in the way of answering picked, the most missed first */
-function lpMissed(): [Card, Rec][] {
-  const m = modeKey();
-  return deck!.cards.map((c, i) => [c, getRec(prog!, m, i)] as [Card, Rec | null]).filter((x): x is [Card, Rec] => !!x[1] && x[1].w > 0).sort((x, y) => y[1].w - x[1].w);
-}
-function openTrickiest() {
-  const w = lpMissed();
-  $("trkm").textContent = w.length + " missed";
-  $("dw").replaceChildren(...w.slice(0, 60).map(([k, c]) => {
-    const r = document.createElement("div");
-    r.className = "tw";
-    const h = document.createElement("span");
-    h.className = "tw-h";
-    h.lang = "zh-TW";
-    h.appendChild(rubyNode(k.h, k.p) || document.createTextNode(k.h));
-    const e = document.createElement("span");
-    e.className = "tw-e";
-    e.lang = "en";
-    e.textContent = (rubyNode(k.h, k.p) ? "" : k.p + "  ") + k.e;
-    const n = document.createElement("span");
-    n.className = "tw-c";
-    n.title = "Missed " + c.w + "×" + (c.tw ? " (" + c.tw + " for tones)" : "") + (c.w >= LEECH ? ". Leech: paused for 3 days" : "");
-    n.innerHTML = (c.w >= LEECH ? '<span class="lc" lang="zh-TW" aria-label="leech">難</span>' : '<span class="zi" lang="zh-TW">錯</span>') + "<span>" + c.w + "×</span>";
-    r.append(h, e, n);
-    return r;
-  }));
-  setLine($("trk"), dkLine());
-  sheetOpen($("trk"), $("trkx"));
-}
-const closeTrickiest = () => sheetShut($("trk"), $("dmo"));
-$("dtrk").onclick = () => openTrickiest();
-$("trkx").onclick = () => closeTrickiest();
+/* the words missed most, from the ⋯ menu (all-stats.ts) */
+$("dtrk").onclick = () => openTrickiest(saWords([[deck!, prog!]]), dkLine());
 modalKeys($("lpls"), () => closeStations());
-modalKeys($("trk"), () => closeTrickiest());
 dragClose($("lpls"), () => closeStations());
-dragClose($("trk"), () => closeTrickiest());

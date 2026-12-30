@@ -3,8 +3,8 @@
 .top{display:flex;align-items:center;gap:12px;padding:max(14px,env(safe-area-inset-top)) 0 10px}
 .bar{flex:1;height:6px;background:var(--rule);border-radius:3px;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:var(--ac);transition:width .3s}
-#left,#tleft{font-size:14px;font-weight:600;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
-#score,#tscore{display:none}
+#left{font-size:14px;font-weight:600;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
+#score{display:none}
 .stage{flex:1;display:flex;flex-direction:column;justify-content:flex-start;gap:14px;padding:6px 0 16px}
 .stage .lbl{margin:0}
 #qn{margin:0 0 4px}
@@ -130,7 +130,6 @@ rt{font-family:Inter,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;font-s
 .topt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,var(--page))}
 .topt.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 13%,var(--page))}
 .topt small{display:block;font-size:12px;color:var(--mut);font-weight:400;margin-top:2px}
-#tn .slip-h{justify-content:space-between}
 
 /* measure word drill: the noun's pinyin and meaning under the prompt, the choices two by two */
 .mwn{margin:2px 0 14px;font-size:16px;text-align:center;color:var(--mut)}
@@ -171,6 +170,10 @@ html[data-py=b] .prompt .rb{line-height:1.2}
 .pk-tag{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;color:var(--mut)}
 .pk-tag .zi{font-size:12px}
 .pk-tag .lnk{margin-left:auto;font-size:14px}
+/* a word still to come in the ride: its answer is covered */
+.pk-cov{margin-top:var(--sp-3);padding:20px var(--sp-4);border-radius:var(--r-lg);background:repeating-linear-gradient(135deg,var(--rule2) 0 10px,var(--rule) 10px 20px);font-size:var(--fs-md);text-align:center}
+.pk-cov>span{display:inline-block;max-width:300px;padding:10px 14px;border-radius:var(--r-md);background:var(--card)}
+.pk-cov b{font-weight:700}
 .peek input:disabled,.peek button:disabled{pointer-events:none}
 .peekhid{display:none!important}
 #pret{flex:1}
@@ -229,16 +232,19 @@ html[data-py=b] .prompt .rb{line-height:1.2}
 /* ================= the practice screen (style guide: PR-Practice, PR-Right, PR-Wrong, PC-Practice) =================
    The ride's header (line badge, "Toward" the station, a track that ends at the station's stamp ring), one white card
    with the word in bold sans, the answer box with what to type over it, then Hint and Check. Right is a quiet line in
-   green with a 對 stamp; wrong is a soft red box with a 錯 stamp, with the answer and, for a tone, the tone's shape. */
-/* right and wrong keep their own colours on every line (green and red), each with a stamp, 對 or 錯 (stamps.ts markSVG),
+   green, wrong a soft red box, each with a stamp of the lessons' own (lesson-ink.ts), with the answer and, for a tone, the
+   tone's shape. */
+/* right and wrong keep their own colours on every line (green and red), each with a stamp and a sign on the choice,
    so the red line's red never reads as a mistake */
-.mk{position:absolute;top:50%;pointer-events:none;overflow:visible;animation:stamp .42s var(--ease) both}
-.mk text{font-family:var(--tc);stroke:none}
-.fb>.mk{right:8px;width:46px;height:46px;margin-top:-23px}
+.fb>.ik{position:absolute;right:6px;top:50%;margin:0;translate:0 -50%}
+.fb>.ik.ok{width:54px!important}
+.fb>.ik.bad{width:84px!important}
+/* its longer stamp keeps clear of the words */
+:is(#quiz,#mw) .fb.bad{padding-right:104px}
+#mw .fb.bad{text-align:start}
 .topt{position:relative}
-.topt>.mk{right:10px;width:34px;height:34px;margin-top:-17px}
-.topt.ok,.topt.bad{padding-inline:50px}
-:is(#quiz,#tn,#mw) :is(.prompt,.fb,.qex,.intro,.al,.topt,.info){font-family:var(--zh);font-size-adjust:none}
+.topt>.ls-sg{position:absolute;right:10px;top:50%;margin-top:-12px}
+:is(#quiz,#mw) :is(.prompt,.fb,.qex,.intro,.al,.topt,.info){font-family:var(--zh);font-size-adjust:none}
 #quiz .stage{gap:12px}
 #quiz .slip{flex:1 0 auto;min-height:240px;gap:10px;background:var(--card);border:0;border-radius:16px;padding:16px 16px 22px;box-shadow:var(--sh)}
 #quiz .slip-h{min-height:0}

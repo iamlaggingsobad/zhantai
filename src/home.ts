@@ -3,10 +3,10 @@
 /* ---------- the timetable 時刻表: a station's departure board, a row a day (the board: .led-b, home.css) ---------- */
 const pad2 = (n: number) => String(n).padStart(2, "0");
 const dkey = (y: number, mo: number, d: number) => y + "-" + pad2(mo + 1) + "-" + pad2(d);
-/** a day of the timetable: run says how it went ("now" today, "fut" to come, "met" goal reached, "lo" some answers,
-    "off" none), n the cards answered or coming back, st its status */
+/** a day of the timetable: run says how it went ("now" today, "fut" to come, "met" ridden, "off" not), n the cards answered
+    or coming back, st its status. A day with any answer is a day ridden: there is no daily goal (filbert, 2026-12-30) */
 interface TtRow {
-  run: "now" | "fut" | "met" | "lo" | "off";
+  run: "now" | "fut" | "met" | "off";
   wd: string;
   d: number;
   n: string;
@@ -17,29 +17,28 @@ let ttAt = 0;
 let ttRows: TtRow[] = [];
 
 /** the timetable's days. due: how many words come back on a day, by its key */
-function ttDays(L: Record<string, LogDay>, goal: number, due: Record<string, number>): TtRow[] {
+function ttDays(L: Record<string, LogDay>, due: Record<string, number>): TtRow[] {
   const tk = today();
   return [-3, -2, -1, 0, 1, 2, 3].map(i => {
     const dt = new Date(addDays(sod(), ttAt * 7 + i));
     const k = dkey(dt.getFullYear(), dt.getMonth(), dt.getDate());
     const n = L[k]?.n || 0;
-    const met = n >= Math.max(1, goal);
     const o = { wd: "日一二三四五六"[dt.getDay()], d: dt.getDate() };
     if (k === tk) {
-      return { ...o, run: "now", n: n + "/" + goal, st: met ? ["到站", "Arrived"] : ["候車", "Boarding"] };
+      return { ...o, run: "now", n: n ? String(n) : "", st: n ? ["到站", "Arrived"] : ["候車", "Boarding"] };
     }
     if (k > tk) {
       const r = due[k] || 0;
       return { ...o, run: "fut", n: r ? String(r) : "", st: r ? ["預定", "Planned"] : ["", ""] };
     }
-    return { ...o, run: met ? "met" : n ? "lo" : "off", n: n ? String(n) : "", st: met ? ["到站", "Arrived"] : n ? ["短程", "Short"] : ["休息", "Rest"] };
+    return { ...o, run: n ? "met" : "off", n: n ? String(n) : "", st: n ? ["到站", "Arrived"] : ["休息", "Rest"] };
   });
 }
 
-/* a computer has it under your card; on a phone it opens from the streak flame, so Home stays short (2026-12-28) */
+/* a computer has it under your card; on a phone it is on All stats, behind the streak flame, so Home stays short (2026-12-28) */
 {
   const pc = matchMedia("(min-width:1024px)");
-  const place = () => pc.matches ? $("td").append($("hm")) : $("gpop").append($("hm"));
+  const place = () => pc.matches ? $("td").append($("hm")) : $("stah").append($("hm"));
   pc.addEventListener("change", place);
   place();
 }
@@ -102,11 +101,11 @@ function ttTurn(dir: number) {
 /** the timetable, with ‹ › a week at a time; dir: which way it just moved (1 on, -1 back, 0 drawn afresh) */
 let ttDraw = (_dir: number) => {
 };
-function paintTimetable(L: Record<string, LogDay>, goal: number, due: Record<string, number>) {
+function paintTimetable(L: Record<string, LogDay>, due: Record<string, number>) {
   ttDraw = dir => {
     const el = $("hm");
     const still = !dir || lessMotion() || !el.offsetWidth;
-    ttRows = ttDays(L, goal, due);
+    ttRows = ttDays(L, due);
     const [zh, en] = ttMonth();
     const m = (ttZh(zh) + en).replaceAll("–", "<i>–</i>");
     const mo = el.querySelector<HTMLElement>(".tt-m")!;
@@ -237,20 +236,22 @@ function lineRow(d: Deck, li: number, s: ReturnType<typeof stats>, rides: MapLin
     more.innerHTML = rowLesson(x ? stopTitle(x) : "", x ? stopSays(x) : "") + '<button class="btn lb-go" type="button">Depart</button>';
     const nw = fresh ? fresh + " new today" : "";
     const small = more.querySelector("small")!;
+    /* a station's main button: its lesson first, then its words (lpMain in line-page.ts) */
+    const look = ml && x ? lpLook(ml.d, ml.p, atStop(x)) : null;
     if (x) {
-      small.textContent = [due, nw].filter(Boolean).join(", ");
+      small.textContent = (look?.main === "lesson" ? [look.t, due] : [due, nw]).filter(Boolean).join(", ");
     } else {
       // no next stop (the line is done, or a deck without lessons): the row itself says how far and what's due
       small.textContent = nw || (s.due ? "Ride it to review" : "Nothing due: ride ahead to review early");
     }
     const go = more.querySelector<HTMLButtonElement>(".lb-go")!;
-    go.setAttribute("aria-label", "Depart, " + (st ? st.en : prettyDeck(d.name)));
+    go.setAttribute("aria-label", "Depart, " + (look ? look.t + ", " : "") + (st ? st.en : prettyDeck(d.name)));
     go.onclick = e => {
       // the second click of a double click on a row that just slid up under the mouse isn't meant for Depart
       if (e.detail && performance.now() - rowAt < 350) {
         return;
       }
-      void (ml && x ? goStop(ml, x) : openDeck(d.id).then(() => start()));
+      void (ml && x ? look?.main === "lesson" ? stationGo("lesson", ml, x) : goStop(ml, x) : openDeck(d.id).then(() => start()));
     };
     return more;
   }, () => {
@@ -329,7 +330,7 @@ function paintWord(d: Deck, p: Prog) {
 }
 
 /** the words that come back tomorrow, over every book */
-const dueTom = (ds: Deck[], P: Map<string, Prog>) => ds.reduce((a, d) => a + Object.values((P.get(d.id)!.m || {})[rideMode(d)] || {}).filter(r => dueTomorrow(r.d)).length, 0);
+const dueTom = (ds: Deck[], P: Map<string, Prog>) => ds.reduce((a, d) => a + Object.values((P.get(d.id)!.m || {})[rideMode(d)] || {}).filter(r => r.d < addDays(sod(), 2)).length, 0);
 
 let homeRun = 0;
 /** ends when Home, as last asked for, is drawn */
@@ -362,51 +363,14 @@ async function drawHome(to?: "trip") {
   }
   const m = await logs();
   const t = m[today()] || { n: 0, ok: 0 };
-  const mk = LS.get("mode", "h");
-  const goal = Math.max(1, +LS.get("goal", "20") || 20);
   const sk = streak(m);
   {
-    const pc = Math.min(100, 100 * t.n / goal);
-    const g = $("gset"), pop = $("gpop");
-    /* the streak's days by a flame that fills with today's share of the goal; a tap shows the goal under it */
+    /* the streak's days by a flame, filled once today counts. A tap opens All stats */
+    const g = $("gset");
     $("tdstk").textContent = sk ? String(sk) : "";
-    (g.firstElementChild as HTMLElement).style.setProperty("--p", pc + "%");
     g.classList.toggle("hid", !ds.length);
-    g.classList.toggle("full", t.n >= goal);
-    g.title = g.ariaLabel = (sk ? sk + "-day streak. " : "") + t.n + " of " + goal + " answers today" + (t.n >= goal ? ". Goal reached" : "");
-    $("tdgb").style.width = pc + "%";
-    $("tdgt").innerHTML = (t.n >= goal ? '<span class="mini-st">達</span>' : "") + "<span><b>" + t.n + "</b> / " + goal + " answers</span>";
-    $("tdgr").textContent = t.n ? pct(t.ok, t.n) + " right today" : "No answers yet today";
-    const shut = (e?: Event) => {
-      if (e && e.type === "keydown" && (e as KeyboardEvent).key !== "Escape") {
-        return;
-      }
-      if (e && e.type === "pointerdown" && (pop.contains(e.target as Node) || g.contains(e.target as Node))) {
-        return;
-      }
-      pop.classList.add("hid");
-      g.ariaExpanded = "false";
-      document.removeEventListener("pointerdown", shut, true);
-      document.removeEventListener("keydown", shut);
-    };
-    g.onclick = () => {
-      if (!pop.classList.contains("hid")) {
-        return shut();
-      }
-      pop.classList.remove("hid");
-      g.ariaExpanded = "true";
-      document.addEventListener("pointerdown", shut, true);
-      document.addEventListener("keydown", shut);
-    };
-    $("gchg").onclick = async () => {
-      shut();
-      const r = await uiPrompt("Daily goal", "How many answers a day? Reaching it earns the 達 stamp.", goal, { type: "number", zi: "達" });
-      const v = Math.round(+r!);
-      if (r != null && v > 0) {
-        LS.set("goal", String(v));
-        void home();
-      }
-    };
+    g.classList.toggle("full", !!t.n);
+    g.title = g.ariaLabel = (sk ? sk + "-day streak. " : "") + (t.n ? "Today counts. " : "One answer today counts. ") + "All stats";
   }
   $("hm").classList.toggle("hid", !ds.length);
   $("decks").innerHTML = "";
@@ -427,10 +391,13 @@ async function drawHome(to?: "trip") {
       void ghNewDecks();
     }
   }, 50);
+  await metQ;
   const P = new Map((await Promise.all(ds.map(d => dbGet("prog", d.id)))).map((x, i) => [ds[i].id, x || { id: ds[i].id, c: {} }]));
   /* the days to come on the timetable: how many words come back on each */
   const due: Record<string, number> = {};
   for (const d of ds) {
+    askLearn(P.get(d.id));
+    metAdopt(d, P.get(d.id)!);
     for (const c of Object.values((P.get(d.id)!.m || {})[rideMode(d)] || {})) {
       if (c.d >= addDays(sod(), 1) && c.d < 8e15) {
         const k = new Date(c.d).toLocaleDateString("sv");
@@ -438,7 +405,7 @@ async function drawHome(to?: "trip") {
       }
     }
   }
-  paintTimetable(m, goal, due);
+  paintTimetable(m, due);
   const pre = { m, ds, P };
   const gotS = stampsGot();
   const mapL = new Map<number, MapLine>();
@@ -450,10 +417,9 @@ async function drawHome(to?: "trip") {
   const curId = ds.some(x => x.id === lastId) ? lastId : ds.length ? ds[0].id : "";
   const board: { el: HTMLElement; k: number }[] = [];
   for (const d of ds) {
-    const mkd = LS.get("mode@" + d.id, mk);
     const p = P.get(d.id)!;
     const dueAt = new Set<number>();
-    const s = stats(d, p, /^[hpe]{1,3}$/.test(mkd) ? mkd : "h", undefined, undefined, dueAt);
+    const s = stats(d, p, rideMode(d), undefined, undefined, dueAt);
     const fresh = newLeft(d.id, s.n);
     if (s.due > 0) {
       dueList.push({ id: d.id, due: s.due });
@@ -547,17 +513,17 @@ async function drawHome(to?: "trip") {
     paintTripMap([...mapL.values()], lastD.id === lastId && nextLine >= 0 ? nextLine : deckLines.get(lastD.id) ?? 0);
   }
   const stampsReady = LS.get("stampsInit", "0") === "1" ? Promise.resolve() : checkStamps(pre).then(() => LS.set("stampsInit", "1"));
-  const N = dueList.reduce((a, x) => a + x.due, 0);
   const cap = newCap();
   // Learn new words off (Settings): the ride has reviews, and a lesson's parts to read or answer
   const lnOn = LS.get("ln", "1") === "1";
   const leftNew = !lnOn ? 0 : cap ? Math.max(0, cap - newCount()) : 1e9;
   const last = ds.find(d => d.id === lastId && newN[d.id] > 0) || ds.find(d => newN[d.id] > 0);
   $("today").textContent = "";
+  $("tdw").classList.add("hid");
   /* no book yet: one column, so the welcome sits in the middle of a computer's screen */
   $("td").classList.toggle("td-0", !ds.length);
   if (!ds.length) {
-    (["idc", "tkln", "tdl", "rdwhy", "allbtn", "tdwd", "tdmp"] as const).forEach(id => $(id).classList.add("hid"));
+    (["idc", "tkln", "tdl", "tdrv", "rdwhy", "allbtn", "tdwd", "tdmp"] as const).forEach(id => $(id).classList.add("hid"));
     $("home").removeAttribute("style");
     delete $("home").dataset.ln;
     ["--ln", "--ln-tx", "--on-ln", "--ln-soft", "--ln-bt", "--on-ln-bt"].forEach(k => document.documentElement.style.removeProperty(k));
@@ -570,7 +536,9 @@ async function drawHome(to?: "trip") {
   }
   /* the book ridden last, while it has new words or lessons left; else the next one with new words */
   const mine = ds.find(d => d.id === lastId);
-  const go = async (d: Deck) => planRide(dueList, d, P.get(d.id)!, leftNew);
+  const dueNow = await dueBooks();
+  const N = dueNow.reduce((a, x) => a + x.due, 0);
+  const go = async (d: Deck) => planRide(dueNow, d, P.get(d.id)!, leftNew);
   let rideD = mine || last || ds[0];
   const paint = () => {
     const li = lineOf(rideD, ds);
@@ -591,9 +559,18 @@ async function drawHome(to?: "trip") {
   });
   /* a lesson's text may still have to come from the server: the rest of the screen is there meanwhile */
   let r = await go(rideD);
-  if (last && last !== rideD && !r.stops.some(x => x.k !== "warm")) {
+  if (last && last !== rideD && !r.stops.some(x => x.k !== "rev")) {
     rideD = last;
     r = await go(last);
+  }
+  // this book is done to its last station: the next one, when it is here
+  const next = r.all ? ds.find(d => acicc(d) === acicc(rideD) + 1) : undefined;
+  if (next) {
+    const x = await go(next);
+    if (x.en) {
+      rideD = next;
+      r = x;
+    }
   }
   await stampsReady;
   if (run !== homeRun) {
@@ -601,38 +578,58 @@ async function drawHome(to?: "trip") {
     return;
   }
   ride = r;
+  void metJoin(ds, r.met ? { did: r.did, g: r.g, words: r.met } : null, N, dayPlanOf(rideD.id).revs);
   const li = paint();
-  const over = !r.stops.length || (N === 0 && !!r.en && LS.get("rideD", "") === today());
-  drawRide(rideD, li, over);
+  // done here, or on another device (the pick is synced); one more piece asked for opens it again
+  const over = rideOver(r) || (!!r.en && LS.get("rideD", "") === today() && !r.stops.some(s => s.day?.more && !s.done));
+  const tom = dueTom(ds, P);
+  drawRide(rideD, li, over, tom);
   carAhead(deckStop(rideD, ride!.g));
   $("tdmp").classList.remove("hid");
   /* trip.js may not have run yet on the first paint: its size watcher draws the map then */
   if (typeof paintWhere === "function") {
     paintWhere();
   }
+  if (!over && r.back) {
+    const { due, now, days } = r.back;
+    const days_ = Object.keys(m).filter(k => m[k].n > 0 && k < today()).sort().at(-1);
+    homeSays(days_ && dayNo(today()) - dayNo(days_) < 3 ? "No new words today" : "Good to see you", `${plural(due, "word")} ${due === 1 ? "is" : "are"} waiting. ${now} today, and you’re clear ${daySpan(days)}.`, "");
+  }
   if (!over) {
     void guideHome();
     return;
   }
-  /* all done: the last stamp earned, when the next train is, and the way on for anyone who wants more */
-  const got = stampsGot();
-  const lst = lessonStamps(rideD, P.get(rideD.id)!).filter(o => stamped(o, got)).pop();
-  const tom = dueTom(ds, P);
-  const more = r.stops.length ? "Ride on: " + r.stops[0].en : last && lnOn ? "Ride 5 extra new words" : "";
-  $("today").innerHTML = '<div class="td-done"><span class="td-ds"></span><b>All done for today</b><p></p>' + (more ? '<button class="btn2" id="tdx" type="button"></button>' : "") + "</div>";
-  $("today").querySelector(".td-ds")!.innerHTML = lst ? stampSVG({ shape: "circle", ink: "var(--ln-tx)", rot: hashRot(lst.id), big: zhNum(lst.num || 0) }) : stampSVG({ shape: "circle", ink: "var(--ln)", rot: -6, big: "到" });
-  $("today").querySelector("p")!.textContent = (tom ? "Next train tomorrow: " + plural(tom, "word") + " to review." : "Next train tomorrow.") + (more ? " Want more now?" : "");
-  if (more) {
-    $("tdx")!.textContent = more;
-    $("tdx")!.onclick = async () => {
-      if (!r.stops.length) {
-        const [d, x] = LS.get("nwx", "").split("|");
-        LS.set("nwx", today() + "|" + ((d === today() ? +x || 0 : 0) + 5));
-        await home();
-      }
-      await depart();
-    };
+  /* all done: what it came to, what tomorrow holds, and the way on for anyone who wants more */
+  const day = dayGet();
+  const done = [daySays(day.stops.filter(dayDone)), dayRevs(day) && plural(dayRevs(day), "review")].filter(Boolean).join(", ");
+  const w = homeSays("Done for today", done ? done + "." : "Nothing is due now.", tom && !r.en ? `Tomorrow: ${plural(tom, "review")}.` : "");
+  if (r.en) {
+    // worked out from the lesson's text: it comes a moment later
+    void dayNext(r.did).then(([t, more]) => w.querySelector("small")!.textContent = `Tomorrow: ${[t, more].filter(Boolean).join(", ")}.`, () => undefined);
   }
+  const more = r.en ? "One more piece" : last && lnOn ? "Ride 5 extra new words" : "";
+  if (!more) {
+    return;
+  }
+  const b = lsBtn("btn2x", more, () => void (async () => {
+    if (r.en) {
+      await dayExtra(r.did);
+      return;
+    }
+    const [d, x] = LS.get("nwx", "").split("|");
+    LS.set("nwx", today() + "|" + ((d === today() ? +x || 0 : 0) + 5));
+    await home();
+    await depart();
+  })());
+  b.id = "tdx";
+  $("today").replaceChildren(b);
+}
+/** a word over the ride: the day is done, or it is good to see you */
+function homeSays(t: string, p: string, small: string): HTMLElement {
+  const w = $("tdw");
+  w.replaceChildren(lsEl("b", "", t), lsEl("p", "", p), lsEl("small", "", small));
+  w.classList.remove("hid");
+  return w;
 }
 
 /** the line you ride (first on Your lines, Home's ticket): a ride, practice or lesson on it makes it so, looking doesn't */
@@ -654,7 +651,10 @@ async function openDeck(id: string, back?: boolean) {
     }).catch(() => {
     });
   }
+  await metQ;
   prog = (await dbGet("prog", id)) || { id, c: {} };
+  askLearn(prog);
+  metAdopt(deck, prog);
   logM = await logs();
   if (!deckLines.has(id)) {
     const ds = await dbAll("decks");
@@ -665,7 +665,7 @@ async function openDeck(id: string, back?: boolean) {
   const at = cur_() === "dk" ? scrollY : back && scrAt.dk || 0;
   show_("dk", back);
   $("dt").textContent = prettyDeck(deck!.name);
-  setModeChecks(bookGet("mode", "h"));
+  setModeChecks(rideMode(deck!));
   $("n").value = bookGet("n", "20");
   $("nn").value = bookGet("nn", "10");
   $("ao").checked = LS.get("ao", "0") === "1";
@@ -694,6 +694,7 @@ async function deckSynced() {
     const [p, l] = await Promise.all([dbGet("prog", id), logs()]);
     if (rideOpen() && deck?.id === id) {
       prog = p || { id, c: {} };
+      metAdopt(deck, prog);
       logM = l;
       renderDeck();
     }
@@ -710,7 +711,7 @@ function renderDeck() {
   $("mcap").textContent = modeLabel(m, $("ao").checked) + (sent ? (s.tot ? "  ·  sentences" : "  ·  no sentences found: re-import this deck so its sentences, translations and pinyin load (your progress is kept)") : "");
   mwPaint();
   paintLineHead();
-  $("dtrk").classList.toggle("hid", !lpMissed().length);
+  $("dtrk").classList.toggle("hid", !saWords([[deck!, prog!]]).length);
   lpPaint();
   bdLine();
 }
@@ -718,10 +719,9 @@ function renderDeck() {
 /* where the next new word comes from. If the lessons picked on that book have none left, the next lesson that has some
    (so "Just Lesson 1" moves on to Lesson 2 once Lesson 1 is all started). */
 
-function nextNew(d: Deck, p: Prog, mk: string): { g: string; moved: false } | { g: string; moved: true; a: string; b: string } | null {
+function nextNew(d: Deck, p: Prog): { g: string; moved: false } | { g: string; moved: true; a: string; b: string } | null {
   try {
-    const mkd = LS.get("mode@" + d.id, mk);
-    const m = /^[hpe]{1,3}$/.test(mkd) ? mkd : "h";
+    const m = rideMode(d);
     const r = LS.get("lr_" + d.id, "").split("|");
     const a = r[0] || "";
     const b = r[1] || a;
@@ -746,13 +746,12 @@ function nextNew(d: Deck, p: Prog, mk: string): { g: string; moved: false } | { 
 /* how many new words Depart can take from this book: those in the stations the ride covers (the picked stations, or
    the next one when they have none left, as Depart moves on), all of them when no station is picked. The line's
    ticket counts the same way. */
-function newInRide(d: Deck, p: Prog, mk: string) {
-  const mkd = LS.get("mode@" + d.id, mk);
-  const m = /^[hpe]{1,3}$/.test(mkd) ? mkd : "h";
+function newInRide(d: Deck, p: Prog) {
+  const m = rideMode(d);
   const r = LS.get("lr_" + d.id, "").split("|");
   let a = r[0] || "";
   let b = r[1] || a;
-  const n = nextNew(d, p, mk);
+  const n = nextNew(d, p);
   if (n && n.moved && n.g) {
     a = n.a === n.b ? n.g : n.a;
     b = n.g;
@@ -760,17 +759,16 @@ function newInRide(d: Deck, p: Prog, mk: string) {
   return d.cards.filter((c, i) => usable(c, m, false) && wordOn(c, m, false, false) && !getRec(p, m, i) && (!a || !c.g || (c.g >= a && c.g <= b))).length;
 }
 
-function nextLesson(d: Deck, p: Prog, mk: string) {
-  const n = nextNew(d, p, mk);
+function nextLesson(d: Deck, p: Prog) {
+  const n = nextNew(d, p);
   const ln = n && lessonName(n.g, d);
   return ln ? ", " + ln : "";
 }
 
 /* the lessons ("B1L01"...) that have reviews due in this book */
 
-function dueGroups(d: Deck, p: Prog, mk: string) {
-  const mkd = LS.get("mode@" + d.id, mk);
-  const m = /^[hpe]{1,3}$/.test(mkd) ? mkd : "h";
+function dueGroups(d: Deck, p: Prog) {
+  const m = rideMode(d);
   const now = Date.now();
   const gs = new Set<string>();
   d.cards.forEach((k, i) => {
@@ -810,7 +808,7 @@ function lessonSpan(gs: (string | undefined)[], d: Deck) {
 }
 
 /* ---------- the line page: header, station map, ticket, side trips, this week; options in the ⋯ menu; the ride's
-   settings in the Change ride sheet ---------- */
+   settings in the Change ride sheet (change-ride.ts) ---------- */
 /* round buttons, one per line, as a radio group: the six books' lines for an ACICC book, the free lines for any other deck */
 const lineChoices = (d: Deck) => acicc(d) >= 0 ? OB_LINES.slice(0, BOOK_LINES).map((_, i) => i) : FREE_LINES.map((_, i) => BOOK_LINES + i);
 function swatches(box: HTMLElement, cur: number, pick: (i: number) => void, lis: number[] = OB_LINES.map((_, i) => i)) {
@@ -929,94 +927,6 @@ $("dmenu").addEventListener("click", e => {
     dmenu(false);
   }
 });
-
-/* Change ride: what you type, which stations, how long, how many new words */
-function paintRideLen() {
-  const n = +$("n").value;
-  $("rdlen").querySelectorAll<HTMLElement>("button").forEach(b => b.setAttribute("aria-checked", String(+b.dataset.n! === n)));
-}
-function openRide() {
-  const r = $("ride");
-  if (!r.classList.contains("hid") || !deck) {
-    return;
-  }
-  dmenu(false);
-  paintRideLen();
-  r.className = "sheet ride";
-  sfx("sopen");
-  document.documentElement.classList.add("noscroll");
-  setTimeout(() => $("rdx").focus(), 60);
-  guideModes();
-}
-function closeRide(now?: boolean) {
-  const r = $("ride");
-  if (r.classList.contains("hid")) {
-    return;
-  }
-  document.documentElement.classList.remove("noscroll");
-  const end = () => {
-    r.className = "sheet ride hid";
-    lpPaint();
-  };
-  if (now) {
-    end();
-    return;
-  }
-  r.classList.add("out");
-  sfx("sclose");
-  setTimeout(() => {
-    end();
-    $("dcr").focus();
-  }, 220);
-}
-const rideOpen = () => !$("ride").classList.contains("hid");
-$("dcr").onclick = () => openRide();
-$("rdx").onclick = () => closeRide();
-dragClose($("ride"), () => closeRide());
-$("ride").addEventListener("click", e => {
-  if ((e.target as Element).id === "ride") {
-    closeRide();
-  }
-});
-document.addEventListener("keydown", e => {
-  if (e.key !== "Escape" || !$("dlg").classList.contains("hid")) {
-    return;
-  }
-  if (rideOpen()) {
-    e.preventDefault();
-    closeRide();
-  } else if (!$("dmenu").classList.contains("hid")) {
-    dmenu(false);
-    $("dmo").focus();
-  }
-});
-$("rdlen").querySelectorAll<HTMLElement>("button").forEach(b => b.onclick = () => {
-  $("n").value = b.dataset.n!;
-  syncSt();
-  bookSet("n", b.dataset.n!);
-  paintRideLen();
-});
-(["nm", "np"] as const).forEach(id => $(id).addEventListener("click", paintRideLen));
-$("rdrst").onclick = () => {
-  setModeChecks("h");
-  bookSet("mode", "h");
-  $("n").value = "20";
-  $("nn").value = "10";
-  bookSet("n", "20");
-  bookSet("nn", "10");
-  syncSt();
-  if (!$("lrow").classList.contains("hid")) {
-    $("lqa").click();
-  } else {
-    renderDeck();
-  }
-  paintRideLen();
-  toast("Ride reset: hanzi, all stations, 20 words, 10 new");
-};
-$("rdgo").onclick = () => {
-  closeRide(true);
-  start();
-};
 
 /* ---------- import: name the line and pick its line, then the new line ---------- */
 let imCol = 0;

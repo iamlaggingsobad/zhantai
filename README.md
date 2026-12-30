@@ -46,6 +46,8 @@ The free lines, with their own city maps, are for decks of your own. Importing t
 
 ## Features
 
+- **The app picks the question:** in the six books a review starts with a word's meaning, then asks it by ear, by its pinyin and
+  by its characters, as it is known better. Missed, it comes back a little later with an easier question.
 - **Three directions:** type the hanzi, the pinyin or the English, with progress kept for each; a sentence mode too.
 - **Forgiving grading:** synonyms, small typos, pinyin syllable by syllable, zhuyin.
 - **Spaced repetition:** FSRS-5 or a simple step ladder, a daily limit, undo, lessons by tag, leech handling.
@@ -112,7 +114,9 @@ css/              styles, loaded in this order
   forms.css         switches, steppers, chips
   deck.css          deck screen, statistics panels, import screen
   line.css          the line page, its sheets, and the tickets
-  quiz.css          question card, answers, pinyin over hanzi, tone drill
+  quiz.css          question card, answers, pinyin over hanzi
+  ask.css           a review and the tone drill: the word, the answers, the strip with the word before
+  stats.css         All stats and the trickiest words
   page-turn.css     a book whose pages turn
   stamps.css        stamps, Stamps tab, Trip map, end-of-session screen
   overlays.css      stroke order, dialogs, toasts, Settings pages, beginner tips and guide
@@ -157,13 +161,14 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   ticket-art.ts     five of the tickets, drawn here (no photos, no real logos)
   trip.ts           the Trip tab's map: the Taipei Metro (pan, zoom, a line's panel, with the ticket and next step of the
                     station picked), each free line's city map, and 全台 for all of Taiwan
-  session-end.ts    end-of-session screen
+  session-end.ts    the end of a ride, of one stop on it, of practice and of a drill
   answer-help.ts    answer breakdown, pick-the-hanzi, practice modes, note drawer
   session.ts        starting a session: lessons, pinyin over hanzi, theme, strokes, examples
   train.ts          the train window: the LED board (下一站 …) and the view outside, by Taipei's clock and weather
   tone-drill.ts     tone ear drill
   measure-words.ts  measure word drill (一＿書 → 本), and which measure words go with which of the books' nouns
   quiz.ts           showing cards, the help button
+  ask.ts            the reviews of the six books: the app picks each word's question (meaning, listening, pinyin, writing); one switch, ASK4, turns it off
   grading.ts        checking answers
   answer.ts         recording answers, showing the result
   draw.ts           "Draw after the answer": the ungraded stroke pad (and its stroke order) under each answer
@@ -180,7 +185,9 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   lesson-steps.ts   the lesson on screen, stop by stop: its line, a word, a check, the dialogue, a rule, a question, the end
   zhuyin.ts         the zhuyin branch: bopomofo in ten optional stops on the lesson screen (symbols, what to watch for, typing on the Taiwanese keyboard)
   stop.ts           Stop: a review, the side trip or the book review, as a test that stamps the station
-  ride.ts           Home's ride: what Depart does, stop by stop (warm-up, the next lesson part, its new words)
+  ride.ts           Home's ride: what Depart does, stop by stop (today's pieces of the lesson, then the reviews due)
+  day.ts            the day's plan: minutes in, a list of lesson pieces and a number of reviews out; kept for the day
+  met.ts            words met in a lesson become review cards, due the next day; five a day of lessons done before
   book-pages.ts     Book pages: a lesson's book pages, for accounts the admin allowed or invited; kept offline once opened; two pages on a wide screen, fit width, go to page, magnifier, highlights (on this device only)
   book-audio.ts     Book audio: a play button at each recording's mark on a book page, a player (skip, a bar to drag, speed, repeat, lock screen) that goes on through page turns, and "Download this book" (every recording of a book, for offline)
   feedback.ts       Settings › Send feedback (message, screenshot, app details; waits offline, sent to the server's /feedback) and Help with my account (which account, how to answer, up to 3 pictures; sent to /help)
@@ -191,7 +198,9 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   ios-tip.ts        on an iPhone's browser, a one-time tip to add the app to the Home Screen (Safari can delete
                     a site's data after about a week without a visit)
   shell.ts          tabs (Home, Trip, Stamps, Settings), banners, loading and error screens, first run
-  setup.ts          setting up: what to learn first (with a word to try), how much you know, a look at tones and a short
+  change-ride.ts    the Change ride sheet: minutes a day, what is asked, stations; a deck of your own sets its numbers
+  all-stats.ts      All stats, behind the flame: minutes a day, each skill, the trickiest words and a ride of them
+  setup.ts          setting up: how much you know, how long a day, a look at tones and a short
                     tone drill, the 3-word first ride, Settings › Set up again
   guide.ts          beginner's guide: welcome tour of the tabs and Depart, first-ride tips with a spotlight, one-time tips (Home's ride, Change ride), Settings › Beginner's guide chapters (install, tabs, rides, stamps, typing, sign-in) with Show me
   main.ts           start-up
@@ -286,7 +295,7 @@ run's `screenshots-chromium-N` / `screenshots-webkit-N` artifacts (one per test 
 | `tests/setup.test.mjs` | Setting up: the two questions and Try it, the defaults of every Skip, tones and the short drill, the 3-word first ride, Set up again, Settings › Cards ask for |
 | `tests/shell.test.mjs` | Tabs and the PC sidebar, back from a tab, the first run (its steps, pick a line, pace, Depart), banners, the error screen |
 | `tests/study.test.mjs` | Sessions, FSRS and Simple scheduling, undo, Back, lesson tags, the daily limit, flashcards, moving on to the next lesson |
-| `tests/ride.test.mjs` | Home's ride through a lesson: warm-up, the next part, its new words, done for today, leaving midway, the stamp once every part is done |
+| `tests/ride.test.mjs` | Home's ride: the lesson first (which one, where you stopped), then reviews, then new words; done for today, leaving midway, a lesson's end, many reviews piled up, back after a week, no lesson to open and why, the first run, a station's button, the stamp once every part is done |
 | `tests/review-log.test.mjs` | Every answer is logged with grade, timing and FSRS state; Undo, Mark correct, flashcards, backup and restore |
 | `tests/measure-words.test.mjs` | Measure word drill: the noun list matches the books, only lessons so far are used, no wrong choice that also fits |
 | `tests/settings-and-backup.test.mjs` | Settings redraws, tone colours and zhuyin, saving and restoring a backup file |

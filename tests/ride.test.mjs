@@ -1,4 +1,4 @@
-/* Home's ride through a lesson (src/ride.ts): the warm-up, the next lesson part, its new words, and what is done after.
+/* Home's ride (src/ride.ts): the lesson first, then the reviews due, in the pieces of the day's plan (src/day.ts); what is done after.
    The lesson here is made up, never the book's own; the server's side of lessons is in lesson.test.mjs. */
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -42,6 +42,31 @@ async function open(h = {}, local = {}) {
   }, LESSON);
   return o;
 }
+/** the made-up lesson as number n, with its own ids */
+const lesson = (n) => {
+  const l = JSON.parse(JSON.stringify({ ...LESSON, n, en: "Test lesson " + n }).replaceAll("b1.l01.", `b1.l0${n}.`).replaceAll("w.1", `w${n}.1`));
+  // its word lists are its own cards'
+  const ws = cards.filter((c) => c.g === "B1L0" + n);
+  if (n > 1 && ws.length) {
+    Object.assign(l.words, Object.fromEntries(ws.map((c) => [c.h, [c.p, c.e, "N"]])));
+    [l.parts[1].words, l.parts[3].words] = [ws.slice(0, 2), ws.slice(2)].map((x) => x.map((c) => c.h));
+  }
+  return l;
+};
+/** Home with lessons 1 to n open, and the words each one has done typed or not (h) */
+async function many(n, h = {}, local = {}) {
+  const o = await open(h, local);
+  await o.page.evaluate((ls_) => {
+    window.bpVols = () => ({ b1m: { rev: "a", pages: ls_.length, sections: ls_.map((l) => ({ n: l.n, from: l.n, to: l.n })) } });
+    window.lsPage = async (_, k) => new Blob([JSON.stringify(ls_.find((l) => l.n === k))]);
+    return home();
+  }, Array.from({ length: n }, (_, i) => lesson(i + 1)));
+  return o;
+}
+const parts = (n, ...ids) => Object.fromEntries(ids.map((x) => [`b1.l0${n}.${x}`, 1]));
+/** what Depart says it opens, and the first stop */
+const says = async (page) => [await page.innerText("#allbtn"), (await stops(page))[0]];
+const why = (page) => page.evaluate(() => $("rdwhy").classList.contains("hid") ? "" : $("rdwhy").textContent.trim());
 const stops = (page) => page.$$eval("#tdl button b", (bs) => bs.map((b) => b.innerText.trim()));
 const screen = (page) => page.evaluate(() => cur_());
 /** every word in the session answered, and its end */
@@ -53,51 +78,264 @@ const finish = (page) => page.evaluate(async (ok) => {
     prog.m.h[x.i] = ok;
   }
   await dbPut("prog", prog);
-  await finishSession({ right: n, total: n });
+  [cur, ...queue].forEach((x) => dayAns(x.i, true));
+  right = total = n;
+  queue = [];
+  checked = false;
+  next();
 }, OK);
 
-test("Depart rides the warm-up, the lesson part and its words; then today is done, and Ride on goes on", async () => {
+/** the end of a ride or of practice is shown */
+const ended = (page) => page.waitForFunction(() => cur_() === "ls" && ls.end && $("lsm").querySelector(".ls-el"));
+
+/* a first day is five minutes of lesson: here Words 1 and Dialogue 1 */
+const FIRST = ["生詞一 Words 1", "對話一 Dialogue 1"];
+test("Depart opens today's pieces of the lesson, then the reviews; then today is done, and one more piece is there to take", async () => {
   const { page, errors } = await open({ 3: DUE });
-  assert.deepEqual(await stops(page), ["暖身 Warm-up", "對話一 Dialogue 1", "生詞一 New words 1"]);
-  assert.match(await page.innerText("#tkln"), /歡迎你來臺灣！\s+Lesson 1 · Test lesson/);
+  assert.deepEqual(await stops(page), [...FIRST, "複習 Reviews"]);
+  assert.match(await page.innerText("#tkln"), /歡迎你來臺灣！\s+Lesson 1/);
+  assert.equal(await page.innerText("#allbtn"), "Depart · Words 1");
   await page.click("#allbtn");
-  await page.waitForFunction(() => cur_() === "quiz");
-  await finish(page);
-  assert.equal(await page.innerText("#dgo"), "Next: Dialogue 1");
-  await page.click("#dgo");
-  await page.waitForSelector("#lsm .ls-say");
+  await page.waitForSelector("#lsm h2");
+  assert.equal(await page.getAttribute("#lsn [aria-current]", "aria-label"), "1. 生詞一 Words 1");
+  assert.equal(await page.innerText("#lsnx"), "Next word");
+  await page.evaluate(() => lsPast());
+  assert.match(await page.innerText("#lsm"), /Words 1 is done\s+These 2 come back tomorrow\. You won’t meet them as new words again\./);
+  assert.deepEqual(await page.$$eval("#lsm .ls-tile", (e) => e.length), 2, "its words, to hear again");
+  assert.equal(await page.innerText("#lsnx"), "Next: Dialogue 1");
+  assert.equal(await page.innerText("#lsq"), "Stop for today");
+  await page.click("#lsnx");
   assert.equal(await page.getAttribute("#lsn [aria-current]", "aria-label"), "2. 對話一 Dialogue 1");
-  assert.equal(await page.innerText("#lsnx"), "Next: New words 1");
+  await page.evaluate(() => lsPast());
+  assert.match(await page.innerText("#lsm"), /Today’s lesson is done\s+1 word is due, about 1 min\./);
+  assert.equal(await page.innerText("#lsnx"), "Next: 1 review");
   await page.click("#lsnx");
   await page.waitForFunction(() => cur_() === "quiz" && cur);
-  assert.deepEqual(await page.evaluate(() => [cur, ...queue].filter((x, i, a) => a.indexOf(x) === i).map((x) => x.c.h)), ["來"], "only that part's new words");
+  assert.deepEqual(await page.evaluate(() => [cur, ...queue].map((x) => x.i)), [3], "the word due");
   await finish(page);
-  assert.equal(await page.innerText("#dgo"), "Next station");
-  await page.click("#again");
+  await ended(page);
+  assert.match(await page.innerText("#lsm"), /終點 Done for today\s*\d+ min\s+2 new words, 1 dialogue\s+Lesson 1: 2 of 5 stops done\s+1 of 1 words kept\s+Every one, first try/);
+  await page.waitForFunction(() => /Tomorrow: Words 2/.test($("lsm").textContent));
+  assert.equal(await page.innerText("#lsq"), "One more piece");
+  await page.click("#lsnx");
   await page.waitForSelector("#tdx");
-  assert.match(await page.innerText("#today"), /All done for today/);
+  await page.waitForFunction(() => /Tomorrow/.test($("tdw").textContent));
+  assert.match(await page.innerText("#tdw"), /Done for today\s+2 new words, 1 dialogue, 1 review\.\s+Tomorrow: Words 2/);
   assert.equal(await page.isVisible("#allbtn"), false);
-  assert.equal(await page.innerText("#tdx"), "Ride on: Dialogue 2");
+  assert.equal(await page.innerText("#tdx"), "One more piece");
   await page.click("#tdx");
-  await page.waitForSelector("#lsm .ls-say");
-  assert.equal(await page.getAttribute("#lsn [aria-current]", "aria-label"), "4. 對話二 Dialogue 2");
+  await page.waitForFunction(() => cur_() === "ls" && ls.l);
+  assert.equal(await page.getAttribute("#lsn [aria-current]", "aria-label"), "3. 生詞二 Words 2");
   assert.deepEqual(errors, []);
 });
 
-test("leaving midway: back Home, with the ride at the part not done yet", async () => {
-  const { page, errors } = await open();
-  assert.deepEqual(await stops(page), ["對話一 Dialogue 1", "生詞一 New words 1"], "nothing due: no warm-up");
+test("a stop tapped on Home is ridden first; the ones before it come after, and a done one is only looked at", async () => {
+  const { page, errors } = await open({ 3: DUE });
+  await page.click(".rl-rv button");
+  await page.waitForFunction(() => cur_() === "quiz" && cur);
+  await finish(page);
+  await ended(page);
+  assert.equal(await page.innerText("#lsnx"), "Next: Words 1");
+  await page.click("#lsnx");
+  await page.waitForFunction(() => cur_() === "ls" && ls.l && lsw.v === "part");
+  await page.evaluate(() => lsPast());
+  await page.click("#lsq");
+  await ended(page);
+  assert.match(await page.innerText("#lsm"), /A short one[\s\S]*2 new words\s+Lesson 1: 1 of 5 stops done[\s\S]*Dialogue 1 is next/, "left early: what it came to");
+  assert.equal(await page.innerText("#lsq"), "Go on: Dialogue 1");
+  await page.click("#lsnx");
+  await page.waitForFunction(() => cur_() === "home" && !ride?.on && $("tdl").querySelectorAll(".dn").length === 2);
+  assert.deepEqual(await page.$$eval("#tdl .dn .rl-m", (e) => e.map((x) => x.textContent)), ["Done", "Done"]);
+  await page.click("#tdl button");
+  await page.waitForFunction(() => cur_() === "ls" && ls.l);
+  assert.deepEqual(await page.evaluate(() => [ls.at, ride.on]), [1, false]);
+  assert.deepEqual(errors, []);
+});
+
+test("nothing due: the lesson's pieces, then the ride arrives", async () => {
+  const { page, errors } = await open({}, { ln: "0" });
+  assert.deepEqual(await stops(page), FIRST);
   await page.click("#allbtn");
   await page.waitForSelector("#lsm h2");
+  await page.evaluate(() => lsPast());
+  await page.click("#lsnx");
+  await page.evaluate(() => lsPast());
+  await ended(page);
+  assert.match(await page.innerText("#lsm"), /Done for today/, "nothing else to ride: straight to its end");
+  await page.click("#lsnx");
+  await page.waitForSelector("#tdx");
+  assert.match(await page.innerText("#tdw"), /Done for today/);
+  assert.deepEqual(errors, []);
+});
+
+test("the end of a lesson: the reviews, the stamp, and the next lesson for one more piece", async () => {
+  const got = { ...parts(1, "v1", "t1", "v2", "t2"), "w1.1": 1 };
+  const { page, errors } = await many(2, { 3: DUE }, { lsOk: JSON.stringify({ ...got, "w1.1": undefined }) });
+  assert.deepEqual(await says(page), ["Depart · Practice", "練習 Practice"]);
+  await page.click("#allbtn");
+  await page.waitForSelector("#lsm h2");
+  await page.evaluate(() => {
+    lsMark("w1.1");
+    lsPast();
+  });
+  // its two dialogues once more, without pinyin or English, then the stamp
+  for (const zh of ["你來。", "是你。"]) {
+    assert.match(await page.innerText("#lsm"), /Once more, now without pinyin or English/);
+    assert.equal((await page.$eval("#lsm .ls-zh", (e) => e.textContent)).replace(/\s/g, ""), zh);
+    await page.click("#lsnx");
+  }
+  assert.match(await page.innerText("#lsm"), /Lesson 1 is done/);
+  assert.equal(await page.innerText("#lsnx"), "Next: 1 review");
+  assert.equal(await page.innerText("#lsq"), "Stop for today");
+  await page.click("#lsnx");
+  await page.waitForFunction(() => cur_() === "quiz" && cur);
+  await finish(page);
+  await ended(page);
+  assert.match(await page.innerText("#lsm"), /Lesson 1 is done/);
+  assert.equal(await page.locator("#lsm .ls-st .scell").count(), 1, "the station's new stamp");
+  await page.click("#lsnx");
+  await page.waitForSelector("#tdx");
+  assert.ok(await page.evaluate(() => stampsGot()["L:ACICC_Book1:B1L01"]), "its station is stamped");
+  assert.match(await page.innerText("#tkln"), /Lesson 2/, "a finished lesson moves Home on");
+  await page.click("#tdx");
+  await page.waitForFunction(() => ls.g === "B1L02" && ls.l);
+  assert.deepEqual(errors, []);
+});
+
+test("a lesson opened from its station offers the reviews after a part too", async () => {
+  const { page, errors } = await open({ 3: DUE });
+  await page.evaluate(() => openDeck("d1").then(() => openLesson("B1L01", "d1")));
+  await page.waitForFunction(() => ls.l && lsw.due.length);
+  await page.click("#lsnx");
+  await page.evaluate(() => lsPast());
+  assert.equal(await page.innerText("#lsnx"), "Next: 1 review");
+  await page.click("#lsnx");
+  await page.waitForFunction(() => cur_() === "quiz" && cur);
+  await finish(page);
+  await ended(page);
+  assert.equal(await page.innerText("#lsnx"), "Home");
+  assert.deepEqual(errors, []);
+});
+
+test("leaving midway: back Home, with the ride where you stopped", async () => {
+  const { page, errors } = await open();
+  assert.deepEqual(await stops(page), FIRST, "nothing due: no stop for it");
+  assert.equal(await page.innerText("#tdrv"), "No reviews due now.", "but Home says so");
+  await page.click("#allbtn");
+  await page.waitForSelector("#lsm h2");
+  await page.click("#lsnx");
   await page.click("#lsb");
   await page.waitForFunction(() => cur_() === "home");
-  await page.waitForFunction(() => !ride?.on);
-  assert.deepEqual(await stops(page), ["對話一 Dialogue 1", "生詞一 New words 1"]);
-  /* another part, picked by hand in the lesson, isn't the ride's: its button is the lesson's own */
+  await page.waitForFunction(() => !ride?.on && ride?.stops.length);
+  assert.match(await page.textContent("#tdl li:first-child small"), /^2 words$/);
   await page.click("#allbtn");
   await page.waitForSelector("#lsm h2");
-  await page.click("#lsn button:nth-child(4)");
+  assert.equal(await page.evaluate(() => lsw.s), 1, "at the same word");
+  /* another part picked by hand: today's own piece of the ride when it is one, else just that part */
+  await page.click("#lsn button:nth-child(2)");
   assert.equal(await page.innerText("#lsnx"), "Next");
+  assert.deepEqual(await page.evaluate(() => [ride.at, !!rideHere()]), [1, true]);
+  await page.click("#lsn button:nth-child(5)");
+  assert.deepEqual(await page.evaluate(() => [ride.at, !!rideHere()]), [1, false]);
+  assert.deepEqual(errors, []);
+});
+
+test("which lesson: the one stopped in, else the next one, also when its words were never reviewed", async () => {
+  const at = (o) => ({ lsAt: JSON.stringify(Object.fromEntries(Object.keys(o).map((g) => [g, 0]))), pickT: JSON.stringify(Object.fromEntries(Object.entries(o).map(([g, t]) => ["at:" + g, t]))) });
+  const all = ["t1", "v1", "t2", "v2"];
+  // lesson 1 finished, none of its words reviewed: on to lesson 2
+  const a = await many(3, {}, { ...at({ B1L01: 5 }), lsOk: JSON.stringify({ ...parts(1, ...all), "w1.1": 1 }) });
+  assert.deepEqual(await says(a.page), ["Depart · Words 1", "生詞一 Words 1"]);
+  // stopped in lesson 2 after a look at lesson 3 that did nothing
+  const b = await many(3, {}, { ...at({ B1L01: 5, B1L02: 6, B1L03: 7 }), lsOk: JSON.stringify({ ...parts(1, ...all), "w1.1": 1, ...parts(2, "v1") }) });
+  assert.deepEqual(await says(b.page), ["Depart · Dialogue 1", "對話一 Dialogue 1"]);
+  // the last one done, an earlier one not
+  const c = await many(2, {}, { ...at({ B1L02: 6 }), lsOk: JSON.stringify({ ...parts(2, ...all), "w2.1": 1 }) });
+  assert.deepEqual(await says(c.page), ["Depart · Words 1", "生詞一 Words 1"]);
+  assert.deepEqual(await Promise.all([a, b, c].map(async (o) => /Lesson \d/.exec(await o.page.innerText("#tkln"))[0])), ["Lesson 2", "Lesson 2", "Lesson 1"]);
+  // words typed ahead of the lessons, before lessons came first: on from there, as before
+  const typed = Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((i) => [i, OK]));
+  const d = await many(3, typed);
+  assert.match(await d.page.innerText("#tkln"), /Lesson 2/);
+  assert.deepEqual([...a.errors, ...b.errors, ...c.errors, ...d.errors], []);
+});
+
+test("every lesson done: Depart opens words, and Home says why", async () => {
+  const { page, errors } = await many(1, { 3: DUE }, { lsFin: JSON.stringify({ B1L01: 1 }) });
+  assert.deepEqual(await says(page), ["Depart · 1 review", "複習 Reviews"]);
+  assert.equal(await why(page), "Every lesson of Book 1 is done, so Depart opens words. Get Book 2");
+  assert.deepEqual(errors, []);
+});
+
+test("a deck of your own: Depart opens its words, and Home says why", async () => {
+  const { page, errors } = await open();
+  await page.evaluate(async () => {
+    const d = await dbGet("decks", "d1");
+    await dbDel("decks", "d1");
+    await dbPut("decks", { ...d, id: "own", name: "My words", cards: d.cards.map((c) => ({ ...c, g: "" })) });
+    localStorage.setItem("lastDeck", "own");
+    await home();
+  });
+  assert.match(await page.innerText("#allbtn"), /^Depart · \d+ new words$/);
+  assert.equal(await why(page), "This deck has no lessons, so Depart opens its words.");
+  assert.deepEqual(errors, []);
+});
+
+test("many reviews piled up: Home says how many and what one ride takes; the lesson still comes first", async () => {
+  const due = Object.fromEntries([7, 8, 9].map((i) => [i, DUE]));
+  const { page, errors } = await open(due, { "n@d1": "2" });
+  assert.deepEqual(await stops(page), [...FIRST, "複習 Reviews"]);
+  assert.equal(await page.textContent(".rl-rv small"), "2 of 3, 1 min");
+  assert.equal(await page.textContent(".rl-rv .rl-m"), "Review");
+  await page.click(".rl-rv button");
+  await page.waitForFunction(() => cur_() === "quiz" && cur);
+  assert.equal(await page.evaluate(() => queue.length + 1), 2, "straight to the reviews, without the lesson");
+  assert.deepEqual(errors, []);
+});
+
+test("back after a week: the lesson stopped at first, with everything due beside it", async () => {
+  const week = Date.now() - 7 * 864e5;
+  const { page, errors } = await many(2, { 0: { ...DUE, d: week }, 1: { ...DUE, d: week } }, { lsOk: JSON.stringify(parts(1, "v1")), lsAt: JSON.stringify({ B1L01: 0 }), pickT: JSON.stringify({ "at:B1L01": week }), rideD: "2020-01-01" });
+  assert.deepEqual(await says(page), ["Depart · Dialogue 1", "對話一 Dialogue 1"]);
+  assert.match(await page.textContent(".rl-rv small"), /^2 due, 1 min$/);
+  assert.deepEqual(errors, []);
+});
+
+test("setting up ends in the lesson when there is one to open", async () => {
+  const { page, errors } = await open();
+  await page.evaluate(async () => {
+    obStart();
+    await firstRide(await dbGet("decks", "d1"));
+  });
+  await page.waitForSelector("#lsm h2");
+  assert.equal(await page.getAttribute("#lsn [aria-current]", "aria-label"), "1. 生詞一 Words 1");
+  await page.click("#lsb");
+  await page.waitForFunction(() => cur_() === "home" && !ride?.on);
+  assert.deepEqual(errors, []);
+});
+
+test("a station and its row in Your lines put the lesson before the words", async () => {
+  const { page, errors } = await open();
+  await page.evaluate(() => openDeck("d1"));
+  assert.equal(await page.innerText("#start"), "Start lesson 1");
+  assert.deepEqual((await page.$$eval("#lppts b", (b) => b.map((x) => x.textContent))).slice(0, 2), ["Lesson", "Words"]);
+  await page.evaluate(() => trip());
+  await page.waitForSelector(".lb-go", { state: "attached" });
+  assert.match(await page.textContent(".lb-x"), /Start lesson 1/);
+  await page.evaluate(() => document.querySelector(".lb-go").click());
+  await page.waitForSelector("#lsm h2");
+  assert.deepEqual(errors, []);
+});
+
+test("the Sandbox's New user: the lesson first", async () => {
+  const { page, errors } = await open({ 3: DUE }, { sbx: "1" });
+  await page.evaluate(async () => {
+    await sbxWipe();
+    const ds = sbxLines(await dbAll("decks"));
+    await sbxPreset("newu").run(ds[0], ds);
+    await home();
+  });
+  assert.deepEqual(await says(page), ["Depart · Words 1", "生詞一 Words 1"]);
   assert.deepEqual(errors, []);
 });
 
@@ -110,8 +348,12 @@ test("words already known count: the ride skips their stop; the last part done s
   await page.locator("#lsm .ls-op").filter({ hasNotText: "不" }).click();
   // nothing of the lesson is left: its stamp first
   await page.click("#lsnx");
+  await page.click("#lsnx");
+  await page.click("#lsnx");
   assert.match(await page.innerText("#lsm"), /Lesson 1 is done/);
-  assert.equal(await page.innerText("#lsnx"), "Arrive");
+  assert.equal(await page.innerText("#lsnx"), "Go on");
+  await page.click("#lsnx");
+  await ended(page);
   await page.click("#lsnx");
   await page.waitForFunction(() => cur_() === "home" && !ride?.on);
   assert.ok(await page.evaluate(() => stampsGot()["L:ACICC_Book1:B1L01"]), "stamped");
@@ -119,9 +361,9 @@ test("words already known count: the ride skips their stop; the last part done s
   assert.deepEqual(errors, []);
 });
 
-test("today's limit on new words reached: the next part to read, without typing", async () => {
+test("today's limit on new words reached: the lesson goes on, without typing", async () => {
   const { page, errors } = await open({}, { nwcap: "5", nwd: JSON.stringify({ d: new Date().toLocaleDateString("sv"), n: 5 }), lsOk: JSON.stringify({ "b1.l01.t1": 1 }) });
-  assert.deepEqual(await stops(page), ["對話二 Dialogue 2"]);
+  assert.deepEqual((await stops(page))[0], "生詞一 Words 1", "a lesson's words are met whatever the limit: it is for typing new ones");
   assert.deepEqual(errors, []);
 });
 
@@ -134,6 +376,7 @@ test("a lesson that can't be loaded: the ride keeps to words", async () => {
     return home();
   });
   assert.deepEqual(await stops(page), ["生詞 New words"]);
+  assert.equal(await why(page), "The lesson didn’t load, so Depart opens words.");
   assert.deepEqual(errors, []);
 });
 
@@ -148,7 +391,7 @@ test("a ride without the lesson says why, with Sign in where that helps", async 
     window.bpVols = () => ({});
     CL.api = "http://accounts.invalid";
   });
-  assert.match(await why(), /Until you sign in, this ride is words only\. Sign in Request full access$/);
+  assert.match(await why(), /Until you sign in, Depart opens words\.\s+Sign in\s+Request full access$/);
   await page.click("#rdwhy button");
   await page.waitForSelector("#sp-sync", { state: "visible" });
   await page.keyboard.press("Escape");
@@ -178,33 +421,38 @@ test("a weak signal: words only after the wait, and the lesson once it is here",
   await page.evaluate(() => {
     window.arrive();
   });
-  await page.waitForFunction(() => /Dialogue 1/.test($("tdl").textContent));
+  await page.waitForFunction(() => /Words 1/.test($("tdl").textContent));
   assert.deepEqual(errors, []);
 });
 
 test("Learn new words off: the ride has no stop for new words, nor an offer of extra ones", async () => {
   const { page, errors } = await open({ 3: DUE }, { ln: "0" });
-  assert.deepEqual(await stops(page), ["暖身 Warm-up", "對話一 Dialogue 1"]);
+  assert.deepEqual(await stops(page), [...FIRST, "複習 Reviews"]);
   await page.evaluate(() => {
     window.lsPage = async () => {
       throw new Error("offline");
     };
-    return dbPut("prog", { id: "d1", m: { h: { 3: { b: 2, d: 9e12, s: 2, r: 2, w: 0, t: 1 } } } }).then(() => home());
+    return dbPut("prog", { id: "d1", c: {}, m: { h: { 3: { b: 2, d: 9e12, s: 2, r: 2, w: 0, t: 1 } } } }).then(() => home());
   });
-  assert.match(await page.innerText("#today"), /All done for today/);
+  assert.match(await page.innerText("#tdw"), /Done for today/);
   assert.equal(await page.evaluate(() => !!$("tdx")), false, "no extra new words");
   assert.deepEqual(errors, []);
 });
 
-test("Reviews first: no new words while more reviews wait than the warm-up takes", async () => {
+test("Reviews before new words: no new words while more reviews wait than one ride takes", async () => {
   const due = { 7: DUE, 8: DUE, 9: DUE };
   const { page, errors } = await open(due, { "n@d1": "2" });
-  assert.deepEqual(await stops(page), ["暖身 Warm-up", "對話一 Dialogue 1"]);
+  // without lessons to open: that is where Depart brings new words
+  await page.evaluate(() => {
+    window.bpVols = () => ({});
+    return home();
+  });
+  assert.deepEqual(await stops(page), ["複習 Reviews"]);
   await page.evaluate(() => {
     localStorage.setItem("rf", "0");
     return home();
   });
-  assert.deepEqual(await stops(page), ["暖身 Warm-up", "對話一 Dialogue 1", "生詞一 New words 1"], "switched off: both");
+  assert.deepEqual(await stops(page), ["複習 Reviews", "生詞 New words"], "switched off: both");
   assert.deepEqual(errors, []);
 });
 
@@ -215,11 +463,11 @@ test("Depart tapped while Home is drawn again still leaves, and a second tap cha
     await Promise.all([depart(), depart()]);
     return [cur_(), ride?.on, ride?.at, chain.length];
   });
-  assert.deepEqual(r, ["quiz", true, 0, 0]);
+  assert.deepEqual(r, ["ls", true, 0, 0]);
   assert.deepEqual(errors, []);
 });
 
-test("a warm-up after listening practice still has every review, also words without a recording", async () => {
+test("the reviews after listening practice still has every review, also words without a recording", async () => {
   const { page, context, errors } = await open({ 0: DUE, 1: DUE, 2: DUE });
   await page.evaluate(async () => {
     const d = await dbGet("decks", "d1");
@@ -230,9 +478,8 @@ test("a warm-up after listening practice still has every review, also words with
   });
   assert.deepEqual(await page.evaluate(() => [cur_(), sess.ao, cur.i]), ["quiz", true, 1], "listening: the word with a recording");
   await page.evaluate(() => home());
-  await page.waitForSelector("#tdl button");
-  assert.match((await stops(page))[0], /Warm-up/);
-  await page.evaluate(() => depart());
+  await page.waitForSelector(".rl-rv button");
+  await page.click(".rl-rv button");
   await page.waitForFunction(() => cur_() === "quiz" && !sess.ao);
   assert.equal(await page.evaluate(() => queue.length + 1), 3);
   assert.deepEqual(errors, []);

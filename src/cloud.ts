@@ -277,7 +277,8 @@ async function clChanges() {
         const r = modes[m][i];
         /* for…in gives the card indexes as strings; d.cards[i] reads them as numbers */
         const k = d.cards[i as unknown as number];
-        if (!r || !k || !(r.s || r.t)) {
+        // one without answers but with a day is a word met in a lesson (met.ts)
+        if (!r || !k || !(r.s || r.t || r.d)) {
           continue;
         }
         add("cards", dk + "|" + m + "|" + kk(k), { deck: dk, mode: m, card: kk(k), rec: cleanRec(r) });
@@ -588,8 +589,8 @@ async function clPull(): Promise<number | { reset: number }> {
       }
     }
     for (const c of got[id].cards) {
-      /* the deck was reset on this device after this answer: it stays reset */
-      if (num(p.rs) && c.v.t <= num(p.rs)) {
+      /* the deck was reset on this device after this answer: it stays reset. A word only met in a lesson has no time: its day says it */
+      if (num(p.rs) && (isMet(c.v) ? c.v.d : c.v.t) <= num(p.rs)) {
         continue;
       }
       const box = c.mode === "c" ? (p.c || (p.c = {})) : ((p.m || (p.m = {}))[c.mode] || (p.m![c.mode] = {}));
@@ -714,6 +715,12 @@ async function revsMerge(list: SyncReview[]) {
 }
 
 async function clPullRevs() {
+  /* a version from before v1.13.0 left out the answers of words only heard ("l"), and won't ask for them again: once, the whole
+     log is read anew */
+  if (LS.get("revL", "") !== "1") {
+    LS.set("clRevSince", "0");
+    LS.set("revL", "1");
+  }
   const since = num(LS.get("clRevSince", "0"));
   let after: string | null = null;
   let now = 0;

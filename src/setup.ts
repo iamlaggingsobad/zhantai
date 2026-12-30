@@ -1,33 +1,34 @@
-/* Zhàntái · Setting up: the first run's questions (what to learn first, how much you know), a look at tones for a
-   beginner, and a first ride of 3 words; "Set up again" in Settings. The steps and the line, station and pace choices are
-   in shell.ts.
+/* Zhàntái · Setting up: the first run's two questions (how much you know, how long a day), a look at tones for a beginner,
+   and a first ride: the first lesson, or 3 words where there is none to open; "Set up again" in Settings. The steps and the
+   line and station choices are in shell.ts, the minutes in day.ts.
 
-   What to learn first is the card mode the app already has (Change ride's 字 拼 A): characters = "h" with Pick the hanzi,
-   speaking = "p", meaning = "e". Skipping a step keeps its default: characters, nothing yet (Book 1, lesson 1), 10 words
-   a day. Nothing here needs an account; only getting the book needs the internet, once.
+   What to learn first isn't asked (filbert, 2026-12-30): a beginner can't judge it. Someone new starts with characters, picked
+   from four. Skipping a step keeps its default: nothing yet (Book 1, lesson 1), 20 minutes a day. Nothing here needs an
+   account; only getting the book needs the internet, once.
    LS "oblv": how much they said they know (0 nothing yet, 1 a little, 2 some). */
 
 type AskMode = "h" | "p" | "e";
 /** what each step holds before it is touched, for its Skip */
-interface ObInit { mode: AskMode; know: number; line: number; from: number; plan: number }
+interface ObInit { know: number; line: number; from: number; plan: number }
 
 /* setting up again, from Settings */
 let obAgain = false;
 /* nothing of theirs to keep: the first run, or setting up again without a book */
 let obFresh = true;
 /* the choices made by hand. Setting up again changes only these */
-const obSet = new Set<"mode" | "know" | "line" | "from" | "plan">();
-let obMode: AskMode = "h";
+const obSet = new Set<"know" | "line" | "from" | "plan">();
 let obKnow = 0;
-let obInit: ObInit = { mode: "h", know: 0, line: 0, from: 1, plan: 1 };
+let obInit: ObInit = { know: 0, line: 0, from: 1, plan: 1 };
 /* setting up again while riding a deck of their own: it stays unless they pick a line */
 let obOwn = "";
 /* the book is on its way: no step back meanwhile */
 let obBusy = false;
 let obGot: Promise<Deck | null> | null = null;
 
-/** new words a day, as picked; else what Settings has */
-const obWords = () => obPlan >= 0 ? OB_PLANS[obPlan].n : +LS.get("nwcap", "0") || +LS.get("nn", "10") || 10;
+/** the day as picked; else the one they have, from numbers set before there were minutes */
+const obDay = (): DayPlan => DAY_PLANS[obPlan] || dayPlanOf(LS.get("lastDeck", ""));
+/** new words a day to type, where there are no lessons: by the minutes picked */
+const OB_TYPE: Record<number, number> = { 10: 5, 20: 10, 40: 20 };
 
 /** progress on this device without a book (one they deleted): not someone new, so no first run */
 async function obBeen() {
@@ -41,31 +42,24 @@ function obStart() {
   obGot = null;
   obFresh = !obAgain || !allDecks.length;
   obOwn = "";
-  obInit = { mode: "h", know: 0, line: 0, from: 1, plan: 1 };
+  obInit = { know: 0, line: 0, from: 1, plan: 1 };
   if (!obFresh) {
     const d = allDecks.find(x => x.id === LS.get("lastDeck", "")) || allDecks[0];
     const li = acicc(d);
     const n = lessonNum(LS.get("lr_" + d.id, "").split("|")[0]) || 1;
     obOwn = li < 0 ? d.id : "";
-    obInit.mode = rideMode(d)[0] as AskMode;
     obInit.line = Math.max(0, li);
     obInit.from = li >= 0 && n <= METRO_BOOKS[li].stations.length ? n : 1;
     obInit.know = Math.max(+LS.get("oblv", "1") || 0, li !== 0 || obInit.from > 1 ? 1 : 0);
-    obInit.plan = OB_PLANS.findIndex(p => p.n === +LS.get("nwcap", "0"));
+    obInit.plan = DAY_PLANS.findIndex(p => p.min === dayMins());
   }
-  obMode = obInit.mode;
   obKnow = obInit.know;
   obLine = obInit.line;
   obFrom = obInit.from;
   obPlan = obInit.plan;
 }
 
-/* ---------- the two questions ---------- */
-const OB_ASK: { m: AskMode; zi: string; t: string; s: string }[] = [
-  { m: "h", zi: "字", t: "Reading characters", s: "See chá, tea. Pick 茶." },
-  { m: "p", zi: "拼", t: "Speaking, with pinyin", s: "See 茶, tea. Type its sound, cha2." },
-  { m: "e", zi: "A", t: "Understanding the meaning", s: "See 茶, chá. Type tea." },
-];
+/* ---------- the two questions: how much you know, and how long a day (day.ts) ---------- */
 const OB_KNOW = [
   { t: "Nothing yet", s: "Start at Book 1, after a short look at tones" },
   { t: "A little", s: "Pick the lesson to start from" },
@@ -75,11 +69,6 @@ const OB_KNOW = [
 const obLineFor = () => obFresh ? (obKnow === 2 ? 1 : 0) : obInit.line;
 
 function obAsk() {
-  obOpts($("obmode"), "obm", OB_ASK.map(a => ({ t: a.t, s: a.s, bd: { zi: a.zi, c: "var(--ac-soft)", on: "var(--ac-tx)" } })), OB_ASK.findIndex(a => a.m === obMode), i => {
-    obMode = OB_ASK[i].m;
-    obSet.add("mode");
-    obTry();
-  });
   obOpts($("obknow"), "obk", OB_KNOW, obKnow, i => {
     obKnow = i;
     obSet.add("know");
@@ -102,87 +91,6 @@ function obKnew() {
   obLs();
 }
 
-/* ---------- Try it: one word, 茶, asked the way the picked choice asks. Nothing is counted ---------- */
-const OB_WORD = { h: "茶", p: "chá", e: "tea" };
-const OB_PICK = ["花", "茶", "菜", "草"];
-
-function obTry() {
-  const m = obMode;
-  $("obtryl").textContent = { h: "Pick the hanzi", p: "Type the pinyin", e: "Type the English" }[m];
-  const q = $("obtryq");
-  q.textContent = "";
-  const line = (cls: string, ...x: (Node | string)[]) => {
-    const d = document.createElement("div");
-    d.className = cls;
-    d.append(...x);
-    q.append(d);
-  };
-  line("ob-tyw", m === "h" ? pyNode(OB_WORD.p) : m === "p" ? zhSpan(OB_WORD.h) : rubyNode(OB_WORD.h, OB_WORD.p) || zhSpan(OB_WORD.h));
-  if (m !== "e") {
-    line("ob-tye", OB_WORD.e);
-  }
-  const f = $("obtryf");
-  f.className = "ob-tyf";
-  f.textContent = m === "p" ? "Add the tone as a number: cha2 becomes chá." : "";
-  const box = $("obtrya");
-  box.textContent = "";
-  box.lang = m === "h" ? "zh-TW" : "";
-  /* the same marks as a ride: a tick or a cross with the words, never colour alone */
-  const say = (r: Res, t: string) => {
-    f.className = "ob-tyf " + r;
-    f.innerHTML = ic(r === "ok" ? "check" : r === "warn" ? "bulb" : "x");
-    /* one box: the line is a flex row, and loose words in it would wrap one by one */
-    const s = document.createElement("span");
-    s.append(...zhRuns(t));
-    f.append(s);
-    sfx(r === "ok" ? "right" : r === "warn" ? "almost" : "wrong");
-  };
-  if (m === "h") {
-    const g = document.createElement("div");
-    g.className = "pick";
-    OB_PICK.forEach(z => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.textContent = z;
-      b.onclick = () => {
-        const ok = z === OB_WORD.h;
-        g.querySelectorAll("button").forEach(x => x.className = x === b ? (ok ? "ok" : "bad") : "");
-        say(ok ? "ok" : "bad", ok ? "Right: 茶 is tea." : "Not quite. Tea is 茶.");
-      };
-      g.append(b);
-    });
-    box.append(g);
-    return;
-  }
-  const row = document.createElement("form");
-  row.className = "ob-tyr";
-  const inp = document.createElement("input");
-  inp.type = "text";
-  inp.className = "ans";
-  inp.autocomplete = "off";
-  inp.autocapitalize = "off";
-  inp.setAttribute("autocorrect", "off");
-  inp.spellcheck = false;
-  inp.setAttribute("aria-label", m === "p" ? "Pinyin for tea" : "English for chá");
-  inp.placeholder = m === "p" ? "cha2" : "tea";
-  const go = document.createElement("button");
-  go.className = "btn2";
-  go.textContent = "Check";
-  row.onsubmit = e => {
-    e.preventDefault();
-    if (!inp.value.trim()) {
-      inp.focus();
-      return;
-    }
-    const r: Res = m === "p" ? (ZYRE.test(inp.value) ? zyGrade(inp.value, OB_WORD.p) : pyGrade(inp.value, OB_WORD.p, OB_WORD.h)) : meaningOk(inp.value, OB_WORD.e, OB_WORD.h) ? "ok" : "bad";
-    inp.classList.remove("r-ok", "r-warn", "r-bad");
-    inp.classList.add("r-" + r);
-    say(r, r === "ok" ? "Right: 茶 is " + (m === "p" ? "chá." : "tea.") : r === "warn" ? "Almost: add the tone, cha2." : "Not quite. Type " + (m === "p" ? "cha2." : "tea."));
-  };
-  row.append(inp, go);
-  box.append(row);
-}
-
 /* ---------- a beginner's look at tones: the guide's own chapter, then its drill, while the book downloads ---------- */
 function obTones() {
   const g = $("obtng");
@@ -194,7 +102,7 @@ let obBad = false;
 function obTonesBtn(bad: boolean) {
   obBad = bad;
   $("obtry5").textContent = bad ? "Try again" : "Try 5 by ear";
-  $("obtns").textContent = bad ? "Skip for now" : "Skip to your first ride";
+  $("obtns").textContent = bad ? "Skip for now" : "Skip to your first " + (obLesson() ? "lesson" : "ride");
 }
 async function obTonesGo(drill: boolean) {
   if (obBad) {
@@ -225,7 +133,7 @@ async function obTonesGo(drill: boolean) {
 }
 
 /* ---------- saving the choices, and the book ---------- */
-/** what every book's cards ask for (Settings › Cards and answers, and the first question) */
+/** what every book's cards ask for (Settings › Cards and answers) */
 async function setAsk(m: AskMode) {
   LS.set("mode", m);
   LS.set("modeT", String(Date.now()));
@@ -236,21 +144,15 @@ async function setAsk(m: AskMode) {
 }
 /* setting up again writes only what was picked; someone new gets the defaults too */
 async function obSave() {
-  if (obFresh || obSet.has("mode")) {
-    /* characters are picked from four: a beginner has no Chinese keyboard yet. Someone who typed them already goes on */
-    if (obMode === "h" && (obFresh || obInit.mode !== "h")) {
-      LS.set("pk", "1");
-      $("pk").checked = true;
-    }
-    await setAsk(obMode);
+  if (obFresh) {
+    /* characters are picked from four: a beginner has no Chinese keyboard yet */
+    LS.set("pk", "1");
+    $("pk").checked = true;
+    await setAsk("h");
   }
   if (obFresh || obSet.has("plan")) {
-    const n = String(obWords());
-    LS.set("nwcap", n);
-    LS.set("nn", n);
-    for (const d of await dbAll("decks")) {
-      LS.set("nn@" + d.id, n);
-    }
+    const { min } = DAY_PLANS[obPlan];
+    await daySet(min);
   }
   if (obFresh || obSet.has("know")) {
     LS.set("oblv", String(obKnow));
@@ -313,7 +215,8 @@ async function obLeave(to: () => Promise<void> = trip) {
   await to();
 }
 
-/* ---------- the first ride: 3 new words from the book, asked as picked; they count like any others ---------- */
+/* ---------- the first ride: the lesson (ride.ts). Without one to open (signed out, no access, offline), 3 new words from the
+   book; they count like any others ---------- */
 /** the open book's next new words, up to n: from one lesson, people's names last, within today's limit */
 function obFirst(n = 3) {
   const m = modeKey();
@@ -324,7 +227,21 @@ function obFirst(n = 3) {
   const w = namesLast(deck!.cards.map((c, i) => ({ c, i })).filter(x => usable(x.c, m, false) && inL(x.c, deck) && wordOn(x.c, m, false, false) && !getRec(prog!, m, x.i)));
   return w.filter(x => x.c.g === w[0].c.g).slice(0, Math.min(n, left));
 }
+/** the book's own first lesson can be opened: setting up ends in it */
+const obLesson = () => lsHas("B" + (obLine + 1) + "L01");
 async function firstRide(d: Deck) {
+  if (obLesson()) {
+    const st = [$("obst"), $("obst2")];
+    st.forEach(x => x.textContent = "Getting your lesson…");
+    const r = await rideNow(d);
+    st.forEach(x => x.textContent = "");
+    if (r.stops[r.at]?.day) {
+      rideLine(lineOf(d, await dbAll("decks")));
+      ride = r;
+      await depart();
+      return;
+    }
+  }
   await openDeck(d.id);
   // the book just picked is yours, also with no words left to ride today
   lineRidden(d.id);
@@ -357,15 +274,9 @@ async function firstRide(d: Deck) {
 }
 
 /* ---------- the buttons ---------- */
-$("obgo").onclick = $("obq1n").onclick = $("obq2n").onclick = $("ob2n").onclick = $("obonn").onclick = obNext;
-(["obq1b", "obq2b", "ob2b", "obonb", "ob3b", "obtnb"] as const).forEach(id => $(id).onclick = () => obBack());
+$("obgo").onclick = $("obq2n").onclick = $("ob2n").onclick = $("obonn").onclick = obNext;
+(["obq2b", "ob2b", "obonb", "ob3b", "obtnb"] as const).forEach(id => $(id).onclick = () => obBack());
 /* Skip: the step goes back to its default and on to the next one */
-$("obq1s").onclick = () => {
-  obSet.delete("mode");
-  obMode = obInit.mode;
-  obAsk();
-  obNext();
-};
 $("obq2s").onclick = () => {
   obSet.delete("know");
   obSet.delete("line");
@@ -430,12 +341,19 @@ $("obtry5").onclick = () => void obTonesGo(true);
 $("obtns").onclick = () => void obTonesGo(false);
 
 /* ---------- Settings ---------- */
-/* Cards and answers › Cards ask for: every book's mode, when they agree; Change ride can still set one book */
+/* Cards and answers › Cards ask for: the app picks (ask.ts), or every deck's kind, when they agree; Change ride can still set one */
 function paintAsks() {
-  const ms = new Set(allDecks.length ? allDecks.map(rideMode) : [LS.get("mode", "h")]);
+  const auto = ASK4 && LS.get("ask4", "1") === "1";
+  $("rkauto").classList.toggle("hid", !ASK4);
+  const ms = new Set(auto ? ["a"] : allDecks.length ? allDecks.map(rideMode) : [LS.get("mode", "h")]);
   document.querySelectorAll<HTMLInputElement>("#rkseg input").forEach(i => i.checked = ms.size === 1 && ms.has(i.value));
 }
-document.querySelectorAll<HTMLInputElement>("#rkseg input").forEach(i => i.onchange = () => void setAsk(i.value as AskMode));
+document.querySelectorAll<HTMLInputElement>("#rkseg input").forEach(i => i.onchange = () => {
+  LS.set("ask4", i.value === "a" ? "1" : "0");
+  if (i.value !== "a") {
+    void setAsk(i.value as AskMode);
+  }
+});
 $("obagain").onclick = () => {
   aud.pause();
   drawStop();

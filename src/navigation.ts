@@ -3,7 +3,7 @@
 /* ================= system back button (Android, browser back) ================= */
 
 /* one extra history entry acts as a guard: back pops it, the app steps back one screen and puts the guard back */
-const cur_ = () => ["bp", "ls", "quiz", "tn", "mw", "done", "book", "dk", "imp", "trip", "ob", "crash", "home"].find(x => !$(x)!.classList.contains("hid"));
+const cur_ = () => ["bp", "ls", "quiz", "tn", "mw", "book", "dk", "imp", "trip", "sta", "ob", "crash", "home"].find(x => !$(x)!.classList.contains("hid"));
 let exitArm = 0;
 
 function toast(t: string, ms?: number) {
@@ -60,10 +60,6 @@ async function appBack() {
     closePeek();
     return true;
   }
-  if (!$("gpop").classList.contains("hid")) {
-    $("gset").click();
-    return true;
-  }
   switch (cur_()) {
     case "quiz":
       await endRide();
@@ -82,11 +78,11 @@ async function appBack() {
     case "mw":
       $("mwq").click();
       return true;
-    case "done":
-      $("again").click();
-      return true;
     case "book":
       $("bb").click();
+      return true;
+    case "sta":
+      closeAllStats();
       return true;
     case "dk":
       $("db").click();
@@ -133,14 +129,14 @@ addEventListener("keydown", e => {
     obBack();
   }
 });
-/* Escape on a computer goes back from a line's page, Add a deck, a drill, a session's end and a stamp book opened from a
+/* Escape on a computer goes back from a line's page, All stats, Add a deck, a drill, a session's end and a stamp book opened from a
    line, as the back arrow does, and closes a line's panel on the Trip map. The lesson, the ride and everything that opens over a screen have their own */
 addEventListener("keydown", e => {
-  if (e.key !== "Escape" || e.isComposing || e.repeat || document.querySelector(".dlg:not(.hid),.sheet:not(.hid),.tipl,#dmenu:not(.hid),#gpop:not(.hid),#carmn")) {
+  if (e.key !== "Escape" || e.isComposing || e.repeat || document.querySelector(".dlg:not(.hid),.sheet:not(.hid),.tipl,#dmenu:not(.hid),#carmn")) {
     return;
   }
   const s = cur_() || "";
-  if ((e.target as Element).closest?.("input[type=text],select,textarea") || !(["dk", "imp", "tn", "mw", "done"].includes(s) || s === "book" && !$("bb").classList.contains("hid") || s === "trip" && !$("tpan").classList.contains("hid"))) {
+  if ((e.target as Element).closest?.("input[type=text],select,textarea") || !(["sta", "dk", "imp", "tn", "mw"].includes(s) || s === "book" && !$("bb").classList.contains("hid") || s === "trip" && !$("tpan").classList.contains("hid"))) {
     return;
   }
   e.preventDefault();
@@ -180,11 +176,10 @@ const backFromSession = () => {
     void openDeck(deck!.id);
   }
 };
-$("again").onclick = backFromSession;
-$("nxt").onclick = () => runChain();
 /** ×, Escape and a phone's back: asks first, unless nothing is typed or answered yet */
 async function endRide() {
-  if (total || checked || hinted || ins().some(i => i.value)) {
+  // a review is kept the moment it is answered, and Home goes on from there: nothing to ask
+  if (!sess.ask && (total || checked || hinted || ins().some(i => i.value))) {
     // the next word doesn't come up behind the question
     clearTimeout(autoT);
     if (!await uiConfirm("End this session?", "Answers so far are saved.", { ok: "End session", cancel: "Keep going", zi: "止" })) {

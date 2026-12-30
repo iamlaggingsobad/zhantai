@@ -105,6 +105,31 @@ test("Back shows the card before without changing anything", async () => {
   assert.deepEqual(errors, []);
 });
 
+test("Back covers a word that is still to come in the ride; answered, it shows again", async () => {
+  const { page, errors } = await fresh();
+  await startSession(page, "p");
+  const [h, p] = await page.evaluate(() => [cur.c.h, cur.c.p]);
+  await answer(page, "wrong");
+  await page.click("#go");
+  await page.waitForTimeout(300);
+  await page.click("#bk");
+  let t = await page.textContent("#peek");
+  assert.ok(t.includes(h + " is still to come in this ride. Its answer stays covered"), t);
+  assert.ok(!t.includes(p));
+  await page.click("#pret");
+  // up to its second time, and answered then
+  while (await page.evaluate((h) => cur.c.h !== h, h)) {
+    await answer(page, await page.evaluate(() => cur.c.p));
+    await page.click("#go");
+  }
+  await answer(page, p);
+  await page.click("#bk");
+  await page.evaluate(() => { while (peekAt > 0) openPeek(peekAt - 1); });
+  t = await page.textContent("#peek");
+  assert.doesNotMatch(t, /still to come/);
+  assert.deepEqual(errors, []);
+});
+
 test("new words are tagged with their lesson; the daily limit caps new words", async () => {
   const { page, errors } = await fresh({ nwcap: "3" });
   await startSession(page, "h");
@@ -141,7 +166,7 @@ test("flashcards: flip, rate, and Again brings the card back", async () => {
 test("a finished lesson moves Home's ride on to the next lesson", async () => {
   const done = Object.fromEntries([...Array(7).keys()].map((i) => [i, { b: 2, d: 9e12, s: 2, r: 2, w: 0, t: 1 }]));
   const { page, errors } = await fresh({ "lr_d1": "B1L01|B1L01", "mode@d1": "h" }, { m: { h: done } });
-  assert.deepEqual(await stops(page), ["生詞 New words 7 new words to type 7 min"]);
+  assert.deepEqual(await stops(page), ["生詞 New words 7 to type 7 min"]);
   assert.match(await page.innerText("#tkln"), /R\s*27[\s\S]*Lesson 2 · 紅樹林 Hongshulin[\s\S]*7 min/);
   await page.click("#allbtn");
   await page.waitForTimeout(600);
@@ -159,22 +184,22 @@ const lessonOneDone = ({ dueL1 = false, dueL2 = false } = {}) => {
   return { m: { h: m } };
 };
 
-test("Home's ride: the reviews as a warm-up, then the next lesson's new words; each stop leads to the next", async () => {
+test("Home's ride without a lesson to open: the reviews, then the next lesson's new words; each stop leads to the next", async () => {
   const { page, errors } = await fresh({ "lr_d1": "B1L01|B1L01", "mode@d1": "h" }, lessonOneDone({ dueL1: true }));
-  assert.deepEqual(await stops(page), ["暖身 Warm-up 7 words to review 2 min", "生詞 New words 7 new words to type 7 min"]);
+  assert.deepEqual(await stops(page), ["複習 Reviews 7 due, 2 min Review", "生詞 New words 7 to type 7 min"]);
   await page.click("#allbtn");
   await page.waitForTimeout(600);
   assert.deepEqual(await page.evaluate(() => [...new Set(queue.map((x) => x.c.g))]), ["B1L01"], "reviews only");
   await page.evaluate(() => finishSession({ right: 7, total: 7 }));
   await page.waitForTimeout(300);
-  assert.equal(await page.innerText("#dgo"), "Next: New words");
-  await page.click("#dgo");
+  assert.equal(await page.innerText("#lsnx"), "Next: 7 new words");
+  await page.click("#lsnx");
   await page.waitForTimeout(600);
   assert.equal(await page.evaluate(() => cur.c.g), "B1L02");
   assert.deepEqual(errors, []);
 });
 
-test("Home's ride: a tap on a later stop starts there, so the warm-up can be skipped", async () => {
+test("Home's ride: a tap on a later stop starts there, so the reviews can be skipped", async () => {
   const { page, errors } = await fresh({ "lr_d1": "B1L01|B1L01", "mode@d1": "h" }, lessonOneDone({ dueL1: true }));
   await page.click("#tdl li:nth-child(2) button");
   await page.waitForTimeout(600);
@@ -190,7 +215,7 @@ test("Home: your card, the word of the day, and all done with a few extra words"
     return home();
   });
   assert.equal(await page.isVisible("#allbtn"), false, "today's limit is reached and nothing is due: no ride");
-  assert.match(await page.innerText("#today"), /All done for today/);
+  assert.match(await page.innerText("#tdw"), /Done for today/);
   assert.match(await page.textContent("#idc .cd-f"), /憂遊卡.*乘客 Passenger/s);
   assert.match(await page.textContent("#idc .cd-b"), /Streak0 days.*Stamps1 \/ 136/s);
   assert.ok((await page.innerText("#tdwd .wd-h")).length > 0, "a word of the day");
@@ -204,7 +229,7 @@ test("Home: your card, the word of the day, and all done with a few extra words"
 test("reviews from Home ignore the book's lesson filter", async () => {
   // only a Lesson 2 card is due, but the book is set to "Just Lesson 1": the old code re-drilled Lesson 1 instead
   const { page, errors } = await fresh({ "lr_d1": "B1L01|B1L01", "mode@d1": "h" }, lessonOneDone({ dueL2: true }));
-  assert.match((await stops(page))[0], /^暖身 Warm-up 1 word to review/);
+  assert.match((await stops(page))[0], /^複習 Reviews 1 due/);
   await page.click("#allbtn");
   await page.waitForTimeout(600);
   assert.equal(await page.evaluate(() => cur.c.g), "B1L02");
@@ -215,14 +240,14 @@ test("reviews from Home ignore the book's lesson filter", async () => {
 
 test("B15: a session from Home's ride ends back on Home", async () => {
   const { page, errors } = await fresh({ "lr_d1": "B1L01|B1L01", "mode@d1": "h" }, lessonOneDone({ dueL2: true }));
-  const screen = () => page.evaluate(() => ["home", "dk", "quiz", "done"].find((x) => !$(x).classList.contains("hid")));
+  const screen = () => page.evaluate(() => ["home", "dk", "quiz", "ls"].find((x) => !$(x).classList.contains("hid")));
   await page.click("#allbtn");
   await page.waitForTimeout(600);
   assert.equal(await screen(), "quiz");
   await page.evaluate(() => finishSession({ right: 1, total: 1 }));
   await page.waitForTimeout(300);
-  assert.equal(await page.innerText("#again"), "Home");
-  await page.click("#again");
+  assert.equal(await page.innerText("#lsnx"), "Next: 6 new words", "the ride's next stop");
+  await page.click("#lsb");
   await page.waitForTimeout(400);
   assert.equal(await screen(), "home", "Back from its session goes Home");
   await page.click("#allbtn");
@@ -235,13 +260,13 @@ test("B15: a session from Home's ride ends back on Home", async () => {
 
 test("B15: a session from the book ends back on the book", async () => {
   const { page, errors } = await fresh();
-  const screen = () => page.evaluate(() => ["home", "dk", "quiz", "done"].find((x) => !$(x).classList.contains("hid")));
+  const screen = () => page.evaluate(() => ["home", "dk", "quiz", "ls"].find((x) => !$(x).classList.contains("hid")));
   await startSession(page, "h");
   assert.equal(await screen(), "quiz");
   await page.evaluate(() => finishSession({ right: 1, total: 1 }));
   await page.waitForTimeout(300);
-  assert.equal(await page.innerText("#again"), "Back to book");
-  await page.click("#again");
+  assert.equal(await page.innerText("#lsnx"), "Back to book");
+  await page.click("#lsnx");
   await page.waitForTimeout(400);
   assert.equal(await screen(), "dk", "from the book it stays the book");
   await startSession(page, "h");

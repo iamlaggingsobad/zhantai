@@ -251,7 +251,8 @@ test("a sync leaves Change ride open as it is, and the ride it starts has the pu
     openRide();
   });
   await A.page.waitForTimeout(300);
-  await A.page.click("#nnp");
+  await A.page.click("#rdmin .mn:nth-child(3)");
+  await A.page.waitForFunction(() => LS.get("nn@" + deck.id, "") === "20");
   const nn = await A.page.inputValue("#nn");
   const res = await sync(A.page);
   assert.ok(res.pulled > 0);

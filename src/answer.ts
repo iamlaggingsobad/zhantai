@@ -1,8 +1,9 @@
 /* LearnTW · Recording answers and showing the result */
 
 /* was: when an answer is changed afterwards ("Mark correct", a poor handwriting step), its review-log record, which is
-   then updated instead of a second one being added. Returns the review-log record. */
-async function record(i: number, m: string, ok: boolean, fix: boolean, hint: boolean, easy?: boolean, was?: Rev | null | void): Promise<Rev | null> {
+   then updated instead of a second one being added. lm: the kind of question for the review log, when it isn't the
+   schedule's own (ask.ts). Returns the review-log record. */
+async function record(i: number, m: string, ok: boolean, fix: boolean, hint: boolean, easy?: boolean, was?: Rev | null | void, lm = m): Promise<Rev | null> {
   const now = Date.now();
   const g = ok ? (hint ? 2 : easy ? 4 : 3) : 1;
   LS.set("lastEdit", String(now));
@@ -49,7 +50,7 @@ async function record(i: number, m: string, ok: boolean, fix: boolean, hint: boo
   }
   await dbKeep("prog", prog!);
   await logBump(today(), fix ? 0 : 1, ok && !hint ? 1 : 0);
-  return revLog(i, m, g, c, now, t0, fs ? st0 : null, fs, fix, was);
+  return revLog(i, lm, g, c, now, t0, fs ? st0 : null, fs, fix, was);
 }
 
 /* the answer's record in the review log (db.js). A changed answer keeps its id and time, and counts one more edit. */
@@ -119,6 +120,39 @@ function newLeft(id: string, fresh: number) {
   return Math.min(fresh, Math.max(0, pace - newCount()));
 }
 
+/** keeps an answer to the card on screen: its record and the day's log (its first answer of the ride only), the ride's score, and a
+    missed card's place three cards on. done: it can't be marked correct afterwards; easy: a flashcard's own; lm: record(); again: what
+    it is asked when it comes back (ask.ts) */
+function answered(r: Res, hint: boolean, o: { done?: boolean; easy?: boolean; lm?: string; again?: AskK } = {}) {
+  const ok = r === "ok";
+  const m = sess.mk || sess.a;
+  const { i, c } = cur!;
+  lastRec = { card: cur!, first: false, done: !!o.done, prev: null, m, lm: o.lm, p: null, r, h: hint, s: sess, ins: null };
+  if (!seen.has(i)) {
+    seen.add(i);
+    total++;
+    if (ok && !hint) {
+      right++;
+    } else {
+      missed.push({ i, c });
+    }
+    dayAns(i, ok && !hint);
+    lastRec.first = true;
+    lastRec.prev = JSON.stringify(getRec(prog!, m, i));
+    lastRec.p = sess.cl ? Promise.resolve() : record(i, m, ok, false, hint, o.easy, null, o.lm).catch(saveFail);
+  }
+  if (!ok) {
+    const it: Item = { i, c, ...(o.again ? { k: o.again } : {}) };
+    queue.splice(Math.min(3, queue.length), 0, it);
+    lastRec.ins = it;
+  }
+}
+/** missed so often, with the answer just kept, that it rests (record): how often. 0: not now */
+function leechNow() {
+  const w = lastRec?.first && !sess.cl && lastRec.r !== "ok" ? (getRec(prog!, lastRec.m, lastRec.card.i) || {} as Partial<Rec>).w || 0 : 0;
+  return w % LEECH ? 0 : w;
+}
+
 function reveal(r: Res, skip: boolean, res: Record<string, Res>) {
   checked = true;
   res = res || {};
@@ -147,9 +181,10 @@ function reveal(r: Res, skip: boolean, res: Record<string, Res>) {
   const L = [...sess.a];
   f.className = "fb " + (r === "ok" ? "ok" : r === "warn" ? "warn" : "bad");
   f.textContent = "";
-  /* the mark goes in once the title is first (the title is styled as the first child); none for "tones missing" */
+  /* the stamp goes in once the title is first (the title is styled as the first child); none for "tones missing" */
   if (r !== "warn") {
-    queueMicrotask(() => markOn(f, r === "ok"));
+    const back = seen.has(cur!.i);
+    queueMicrotask(() => inkOn(f, r === "ok", back));
   }
   const hd = document.createElement("div");
   if (r === "ok" && litHit && L.includes("e")) {
@@ -244,20 +279,10 @@ function reveal(r: Res, skip: boolean, res: Record<string, Res>) {
       f.appendChild(n2);
     }
   }
-  lastRec = { card: cur!, first: false, done: false, prev: null, m: sess.mk || sess.a, p: null, r, h: hinted, s: sess, ins: null };
-  if (!seen.has(cur!.i)) {
-    seen.add(cur!.i);
-    total++;
-    if (r === "ok" && !hinted) {
-      right++;
-    } else {
-      missed.push({ i: cur!.i, c: cur!.c });
-    }
-    lastRec.first = true;
-    lastRec.prev = JSON.stringify(getRec(prog!, sess.mk || sess.a, cur!.i));
-    lastRec.p = sess.cl ? Promise.resolve() : record(cur!.i, sess.mk || sess.a, r === "ok", false, hinted).catch(saveFail);
-    const w = sess.cl ? 0 : (getRec(prog!, sess.mk || sess.a, cur!.i) || {} as Partial<Rec>).w;
-    if (r !== "ok" && w && w % LEECH === 0) {
+  answered(r, hinted);
+  {
+    const w = leechNow();
+    if (w) {
       const t = document.createElement("div");
       t.className = "note";
       t.textContent = "Leech: you’ve missed this card " + w + "×, so it’s paused for 3 days. Try a mnemonic and add it to the card’s notes.";
@@ -268,11 +293,6 @@ function reveal(r: Res, skip: boolean, res: Record<string, Res>) {
   $("hint").classList.add("hid");
   if (c.a && $("ap").checked && !playedShow) {
     void play();
-  }
-  if (r !== "ok") {
-    const o = { i: cur!.i, c: cur!.c };
-    queue.splice(Math.min(3, queue.length), 0, o);
-    lastRec.ins = o;
   }
   paintUndo();
   paintBack();
@@ -384,7 +404,9 @@ async function override() {
       delete R[L.card.i];
     }
     right++;
-    L.p = record(L.card.i, L.m, true, true, false, false, was);
+    dayAns(L.card.i, false, -1);
+    dayAns(L.card.i, true);
+    L.p = record(L.card.i, L.m, true, true, false, false, was, L.lm);
     await L.p;
   }
   const fb = $("fb");
@@ -393,7 +415,7 @@ async function override() {
   const b = document.createElement("b");
   b.textContent = L.card.c.h + (L.card.c.p ? "  (" + L.card.c.p + ")" : "") + "  " + L.card.c.e;
   fb.appendChild(b);
-  markOn(fb, true);
+  inkOn(fb, true);
   L.r = "ok";
   L.h = false;
   L.ins = null;
@@ -419,6 +441,7 @@ async function undo() {
   }
   if (L.first) {
     seen.delete(L.card.i);
+    dayAns(L.card.i, L.r === "ok" && !L.h, -1);
     total = Math.max(0, total - 1);
     if (L.r === "ok" && !L.h) {
       right = Math.max(0, right - 1);

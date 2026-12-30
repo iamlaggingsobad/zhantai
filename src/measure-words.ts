@@ -369,12 +369,12 @@ async function mwAnswer(i: number) {
   sfx(good ? "right" : "wrong");
   ([...$("mwo").children] as HTMLButtonElement[]).forEach((b, j) => {
     b.disabled = true;
-    if (mw!.opts![j].ok) {
-      b.classList.add("ok");
-      markOn(b, true);
-    } else if (j === i) {
-      b.classList.add("bad");
-      markOn(b, false);
+    const ok = mw!.opts![j].ok;
+    if (ok || j === i) {
+      b.classList.add(ok ? "ok" : "bad");
+      const sign = lsEl("span", "ls-sg");
+      sign.innerHTML = ic(ok ? "check" : "x");
+      b.append(sign);
     }
   });
   mw!.k++;
@@ -391,7 +391,7 @@ async function mwAnswer(i: number) {
   t.style.cssText = "font-weight:700;margin-bottom:4px";
   t.textContent = good ? "Right!" : "Not quite. It’s:";
   f.appendChild(t);
-  markOn(f, good);
+  inkOn(f, good);
   const ph = mwPhrase(q.m, q.noun);
   const hz = document.createElement("div");
   hz.style.fontSize = "30px";

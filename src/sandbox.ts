@@ -201,7 +201,7 @@ async function sbxBulk(d: Deck, n: number) {
     const k = d.cards[i % d.cards.length];
     const t = addDays(now, -Math.floor(i * 30 / n)) - (i % 50) * 6e4;
     const g = i % 7 === 0 ? 1 : 3;
-    revs.push({ id: newId(), deck: deckKey(d), card: kk(k), mode: sbxMode(d), t, g, v: 0, el: 3 * DAY, iv: g === 1 ? 0 : 3, ms: 3000 + (i % 9) * 700, q: 1 });
+    revs.push({ id: newId(), deck: deckKey(d), card: kk(k), mode: rideMode(d), t, g, v: 0, el: 3 * DAY, iv: g === 1 ? 0 : 3, ms: 3000 + (i % 9) * 700, q: 1 });
     const id = new Date(t).toLocaleDateString("sv");
     days[id] = [(days[id] ? days[id][0] : 0) + 1, (days[id] ? days[id][1] : 0) + (g > 1 ? 1 : 0)];
   }
@@ -485,10 +485,6 @@ async function sbxLinkTest(raw: string) {
 
 /* ---------- making states ---------- */
 
-const sbxMode = (d: Deck) => {
-  const m = LS.get("mode@" + d.id, LS.get("mode", "h"));
-  return /^[hpe]{1,3}$/.test(m) ? m : "h";
-};
 /* the books that ride the Taipei Metro (lesson tags), else any */
 const sbxLines = (ds: Deck[]) => {
   const l = ds.filter(d => d.pre !== false && d.cards.some(k => k.g)).sort((a, b) => a.name.localeCompare(b.name));
@@ -538,7 +534,7 @@ async function sbxSetBook(d: Deck, learned: number, due: number | ((n: number) =
   sbxOrder(d).slice(0, Math.max(0, learned)).forEach((i, n) => {
     R[i] = sbxRec(now, i, k(n));
   });
-  await dbPut("prog", { id: d.id, c: {}, m: { [sbxMode(d)]: R }, ...(old && old.u ? { u: old.u } : {}) });
+  await dbPut("prog", { id: d.id, c: {}, m: { [rideMode(d)]: R }, ...(old && old.u ? { u: old.u } : {}) });
 }
 
 /* the day log: one day per entry, [days ago, answers] (8 of 10 right) */
@@ -668,13 +664,9 @@ const SBX_PRESETS: Record<string, Record<string, SbxPreset>> = {
       await sbxSetBook(d, d.cards.length, 20);
       await sbxStreak(99, false);
     } },
-    broke: { label: "Streak just broke", hint: "10 days, ending the day before yesterday", run: async d => {
+    broke: { label: "Streak just broke", hint: "10 days, then two missed", run: async d => {
       await sbxSetBook(d, sbxBefore(d, sbxLesson(d, 2)), 6);
-      await sbxStreak(10, false, 1);
-    } },
-    goal: { label: "Goal almost met", hint: "One answer short of today's goal", run: async d => {
-      await sbxSetBook(d, sbxBefore(d, sbxLesson(d, 2)), 6);
-      await sbxLog([[0, Math.max(1, (+LS.get("goal", "20") || 20) - 1)], [1, 20]]);
+      await sbxStreak(10, false, 2);
     } },
     a99: { label: "99 answers", hint: "One answer to the 100-answers stamp", run: async d => {
       await sbxSetBook(d, sbxBefore(d, sbxLesson(d, 1)), 4);
@@ -722,7 +714,7 @@ async function sbxCount(): Promise<SbxCount> {
       continue;
     }
     learned += learnedSet(p).size;
-    const R = (p.m || {})[sbxMode(d)] || {};
+    const R = (p.m || {})[rideMode(d)] || {};
     for (const i in R) {
       if (R[i].d <= now) {
         due++;
@@ -916,6 +908,13 @@ const SBX_CSS = `
 .sbx-p .sbx-o{color:var(--tx);font-size:12px;word-break:break-word}
 .sbx-stg{position:relative;display:grid;place-items:center;width:180px;height:180px;margin:6px auto;border-radius:10px;background:var(--page);overflow:hidden}
 .sbx-stg>svg{width:150px;height:150px}
+@keyframes press{
+  0%{transform:translate(18px,-46px) scale(1.55) rotate(-10deg);opacity:0}
+  25%{opacity:1}
+  40%{transform:none}
+  52%{transform:scale(.95)}
+  70%{transform:scale(1.02)}
+  100%{transform:none;opacity:1}}
 .sbx-stg.go>svg{animation:press .62s cubic-bezier(.3,.6,.4,1) both;transform-origin:50% 55%}
 .sbx-stg.go>.fin-seal{animation:press .5s .37s cubic-bezier(.3,.6,.4,1) both}
 .sbx-stg>.fin-seal{right:12px;top:12px}
@@ -1075,7 +1074,7 @@ async function sbxOpen() {
     q("#sbxst2").innerHTML = sbxStops(d).map((s, i) => opt(String(i), s.label)).join("");
     let l = 0;
     let due = 0;
-    const m = sbxMode(d);
+    const m = rideMode(d);
     d.cards.forEach((k, i) => {
       const r = p ? getRec(p, m, i) : null;
       if (r && r.b >= 2) {
@@ -1105,9 +1104,10 @@ async function sbxOpen() {
     if (go) {
       void g.offsetWidth;
       g.classList.add("go");
-      sfx("ticket", FIN.hit);
+      // as each touches the paper
+      sfx("ticket", .25);
       if (seal) {
-        sfx("seal", FIN.seal - FIN.at + FIN.hit * .8);
+        sfx("seal", .57);
       }
     }
   };
