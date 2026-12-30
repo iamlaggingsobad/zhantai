@@ -365,11 +365,10 @@ function stDone() {
   if (riding) {
     rideOk();
   }
-  const ink = `var(--l${li + 1}-st, var(--l${li + 1}))`;
   const box = lsEl("div", "ls-w ls-end");
   if (pass) {
     const s = lsEl("div", "ls-stamp");
-    s.innerHTML = artStamp(sp, ink, 0, () => lmStamp(sp, ink, stopKind(sp.plan!).zh) || stampSVG({ shape: "circle", ink, big: stopKind(sp.plan!).zh, label: sp.zh }));
+    s.innerHTML = artStamp(sp, li);
     box.append(s);
   }
   const book = pass && !had && sp.plan!.k === "book";

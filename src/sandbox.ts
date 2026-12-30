@@ -323,11 +323,9 @@ const sbxStopOf = (p: SbxPage, o: Stamp) => p.li == null || !isStop(o) ? null : 
 function sbxStampArt(p: SbxPage, o: Stamp) {
   const sp = sbxStopOf(p, o);
   if (!sp) {
-    return stampSVG({ ...o, label: "", date: o.shape === "circle" ? fmtD(today()) : "" });
+    return isStop(o) ? artStamp(null, p.li!, -8, o.num) : ownStamp(o.art!, o.ink!);
   }
-  const ink = "var(--l" + (p.li! + 1) + "-st, var(--l" + (p.li! + 1) + "))";
-  const big = o.num ? stationBig(o.num) : o.big || stationBig(0);
-  return artStamp(sp, ink, -8, () => lmStamp(sp, ink, big, -8) || stampSVG({ shape: "circle", ink, big, label: sp.zh, rot: -8 }));
+  return artStamp(sp, p.li!, -8, o.num);
 }
 
 /* everything the sandbox owns goes: progress, the day log, the review log, marks in the books and settings (books stay installed) */

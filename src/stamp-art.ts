@@ -2,7 +2,7 @@
    For everyone, signed in or not (server/src/art.ts, GET /art; not in the public repo). Only what is needed is downloaded
    (all 136 are 4.6 MB): the lines being studied, and any other stamp when it is drawn on a screen (artStamp). Kept offline
    in the Cache Storage "zt-art" and shown through blob: URLs, one per station code (stamps/R28). Until one is in, the
-   app's own drawing shows (landmarks.ts), and is swapped for it. */
+   line's blank frame shows with the station's code (waitStamp), and is swapped for it. */
 const ART_CACHE = "zt-art";
 /** stamps/R28 → a blob: URL of its image */
 const artUrls = new Map<string, string>();
@@ -25,9 +25,11 @@ function artRepaint() {
   }
 }
 
-/** a station's real stamp in the line's ink. Not on this device yet: what alt draws, while it is fetched and then swapped in */
-function artStamp(sp: MetroStop | null, ink: string, rot: number | undefined, alt: () => string) {
+/** a station's real stamp in its line's ink (or ink). Not on this device yet: its line's frame with its code, or the lesson's
+    number n, while it is fetched and then swapped in */
+function artStamp(sp: MetroStop | null, li: number, rot = 0, n?: number, ink = lineInk(li)) {
   const s = realStamp(sp, ink, rot);
+  const alt = () => waitStamp(li, ink, sp?.code || (n ? pad2(n) : ""), rot);
   if (s || !sp || sp.li >= METRO_LINES.length || !artOk() || !clOn()) {
     return s || alt();
   }
@@ -79,7 +81,7 @@ async function artRead() {
     }
   }
   catch (e) {
-    // no cache here: the drawings stay, or what is needed comes from the server
+    // no cache here: the frames stay, or what is needed comes from the server
   }
 }
 
@@ -213,7 +215,7 @@ const artFits = new Map(ART_FIT.trim().split(" ").map(t => {
   const [code, at] = t.split(":");
   return [code, at.split(",").map(n => +n / 10)] as const;
 }));
-/** a round stamp's size in its 96-unit box; the other shapes match its area (stampSVG and lmStamp too) */
+/** a round stamp's size in its 96-unit box; the other shapes match its area */
 const STAMP_D = 82;
 
 /** a station's real stamp in the line's ink, with the stamp grain; "" when this device has no art for it.

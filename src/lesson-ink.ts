@@ -75,14 +75,18 @@ function inkText({ top = "", foot = "", y, size = 50 }: InkWords): string {
 /** a big stamp, pressed by its wooden one: the grip for a lesson, all right and a book, the knob for the rest. still: already
     pressed, only its ink */
 function inkBig(k: InkMile, ink: string, name: string, words: InkWords, still = false): HTMLElement {
+  return inkPress(k, inkUrl(k + ".webp"), ink, name, k === "seven", k === "lesson" || k === "ten" ? "grip" : "knob", words, still);
+}
+/** a milestone's or a whole book's stamp at the end of a ride, pressed by the knob */
+const inkOwn = (art: string, ink: string, name: string, shape?: string) => inkPress(art, `url("${ownUrl(art)}")`, ink, name, shape === "square", "knob", {}, false);
+function inkPress(k: string, url: string, ink: string, name: string, square: boolean, hand: string, words: InkWords, still: boolean): HTMLElement {
   const box = lsEl("div", "ik-big" + (still ? " still" : ""));
   box.dataset.k = k;
   box.setAttribute("role", "img");
   box.setAttribute("aria-label", "Stamp: " + name);
-  box.style.setProperty("--ik", inkUrl(k + ".webp"));
+  box.style.setProperty("--ik", url);
   box.style.setProperty("--ik-c", ink);
-  const shape = k === "seven" ? "square" : "round";
-  const hand = k === "lesson" || k === "ten" ? "grip" : "knob";
+  const shape = square ? "square" : "round";
   const img = (f: string) => Object.assign(document.createElement("img"), { src: `icons/ink/${f}-${shape}.svg`, alt: "" });
   const text = lsEl("span", "ik-tx");
   text.innerHTML = words.top || words.foot ? inkText(words) : "";

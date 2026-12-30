@@ -224,6 +224,12 @@
 .ls-mr small{display:block;font:400 var(--f2)/1.3 var(--sans);color:var(--mut)}
 .ls-more{display:block;width:100%;min-height:44px;padding:0;border:0;border-top:1px solid var(--rule);background:none;color:var(--ac-tx);font:700 var(--f3)/1.2 var(--sans);text-align:start;cursor:pointer}
 .ls-st{display:flex;flex-wrap:wrap;gap:var(--p3);margin-top:var(--p2)}
+/* a milestone or a whole book, pressed big; its name and day under it */
+.ls-own{flex:0 0 100%;display:flex;flex-direction:column;align-items:flex-start}
+.ls-own .ik-big{width:min(180px,56%);margin:28px 0 var(--p2);rotate:none}
+.ls-own.bk .ik-big{width:min(230px,72%)}
+.ls-own b{font:700 var(--f4)/1.3 var(--sans)}
+.ls-own small{font:400 var(--f2)/1.4 var(--sans);color:var(--mut)}
 /* ---------- the zhuyin branch (src/zhuyin.ts) ---------- */
 /* a syllable in a column beside its character: the mark at the last symbol's upper right, the light tone's dot on top */
 .zw{display:inline-flex;gap:var(--p2);font-family:var(--tc)}

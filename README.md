@@ -142,7 +142,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   metro-map.ts      the Taipei Metro map's layout, traced from the official map (lines, bends, tags, name spots)
   metro.ts          the metro data: the six Taipei Metro lines the books ride (stations, codes, colours, the
                     station of each lesson), the free lines other decks ride with their city maps, Taiwan's outline
-  landmarks.ts      landmark stamps: our own drawing for each lesson station
+  own-stamps.ts     the app's own stamps (icons/stamps): the milestones, a whole book, a deck you added; the book, a lesson and the end of a ride draw the same ones
   card-art.ts       the cards themselves: parodies of real metro cards, drawn here (no real logos)
   card-pics.ts      the pictures for the card's back: mascots, animals, food and things, all drawn here
   idcard.ts         your card on Home: it turns over, cards earned by studying, Edit card (Home, or Settings › Your things)

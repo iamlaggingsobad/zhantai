@@ -25,7 +25,7 @@
   --l7-tx:#6e3a98;--l8-tx:#4f6b0f;--l9-tx:#c2094f;--l10-tx:#8a6400;--l11-tx:#b4500a;
   --land:#ece7da;--land-e:#d6d1c4;--twg:#ada694;
   --l1-tx:#c8102e;--l2-tx:#007a50;--l3-tx:#005fa3;--l4-tx:#8f5f00;--l5-tx:#7a5e00;--l6-tx:#8a5e10;--on-dk:#fff;--on-lt:#24231f;--outl:#fff;
-  --focus:#2a5d8f;--ink-black:#2e2d2a;
+  --focus:#2a5d8f;
   /* the head of the Trip board (Your lines): dark in both modes, with its text */
   --brd:#2e2d2a;--on-brd:#fff;
   /* a filled button keeps its line's light colour and text in dark mode too (canvas MT5 Today dark, MT7 finish dark):
@@ -34,8 +34,8 @@
   --l1-bt:#e3002c;--l2-bt:#008659;--l3-bt:#0070bd;--l4-bt:#f8b61c;--l5-bt:#ffdb00;--l6-bt:#c48c31;
   --l7-bt:#8246af;--l8-bt:#8ec31f;--l9-bt:#e20b65;--l10-bt:#fabf00;--l11-bt:#e46c15;--on-bt-dk:#fff;--on-bt-lt:#24231f;
   --ln-bt:#24231f;--on-ln-bt:#fff;
-  /* stamp ink for the two yellow lines, deeper on white paper; --lm-t is what a landmark drawing's light fill mixes with */
-  --l4-st:#e39b00;--l5-st:#d9b100;--lm-t:var(--card);
+  /* stamp ink for the two yellow lines, deeper on white paper */
+  --l4-st:#e39b00;--l5-st:#d9b100;
   --seal:#b23a2c;--gold:#8a6414;--admin:#2e2d2a;--seal-bg:var(--ink);--seal-fg:var(--paper);
   --logo:#3a7765;--ln:#24231f;--ln-soft:#ebe8e0;--on-ln:#fff;--ln-tx:#24231f;
   --t1:var(--vl-1,#3b41c9);--t2:var(--vl-2,#637500);--t3:var(--vl-3,#783400);--t4:var(--vl-4,#a51d8e);--t5:var(--vl-5,#736e64);
@@ -46,8 +46,8 @@
   --l7-tx:#b892dc;--l8-tx:#a6d84a;--l9-tx:#f26a9f;--l10-tx:#fabf00;--l11-tx:#f49a55;
   --land:#24261f;--land-e:#3a3c35;--twg:#5c5e55;
   --l1-tx:#ff5468;--l2-tx:#2bb583;--l3-tx:#4da3e8;--l4-tx:#f8b61c;--l5-tx:#ffdb00;--l6-tx:#e0b060;--on-dk:#131412;--on-lt:#131412;--outl:#000;
-  --focus:#7fa8d6;--ink-black:#c9c4b8;--brd:#2c2e28;--on-brd:#ece9e1;
-  --l4-st:var(--l4);--l5-st:var(--l5);--lm-t:#a3a097;
+  --focus:#7fa8d6;--brd:#2c2e28;--on-brd:#ece9e1;
+  --l4-st:var(--l4);--l5-st:var(--l5);
   --seal:#e0695a;--gold:#d9ad55;--admin:#c9c4b8;--seal-bg:var(--ink);--seal-fg:var(--paper);
   --logo:#6fb39c;--ln:#ece9e1;--ln-soft:#2a2c27;--on-ln:#131412;--ln-tx:#ece9e1;--ln-bt:#ece9e1;--on-ln-bt:#131412;
   --t1:var(--vd-1,#8f9bff);--t2:var(--vd-2,#d6e65a);--t3:var(--vd-3,#ec9a5e);--t4:var(--vd-4,#ff9ae8);--t5:var(--vd-5,#8f8a80);
@@ -59,8 +59,8 @@
   --l7-tx:#b892dc;--l8-tx:#a6d84a;--l9-tx:#f26a9f;--l10-tx:#fabf00;--l11-tx:#f49a55;
   --land:#24261f;--land-e:#3a3c35;--twg:#5c5e55;
   --l1-tx:#ff5468;--l2-tx:#2bb583;--l3-tx:#4da3e8;--l4-tx:#f8b61c;--l5-tx:#ffdb00;--l6-tx:#e0b060;--on-dk:#131412;--on-lt:#131412;--outl:#000;
-  --focus:#7fa8d6;--ink-black:#c9c4b8;--brd:#2c2e28;--on-brd:#ece9e1;
-  --l4-st:var(--l4);--l5-st:var(--l5);--lm-t:#a3a097;
+  --focus:#7fa8d6;--brd:#2c2e28;--on-brd:#ece9e1;
+  --l4-st:var(--l4);--l5-st:var(--l5);
   --seal:#e0695a;--gold:#d9ad55;--admin:#c9c4b8;--seal-bg:var(--ink);--seal-fg:var(--paper);
   --logo:#6fb39c;--ln:#ece9e1;--ln-soft:#2a2c27;--on-ln:#131412;--ln-tx:#ece9e1;--ln-bt:#ece9e1;--on-ln-bt:#131412;
   --t1:var(--vd-1,#8f9bff);--t2:var(--vd-2,#d6e65a);--t3:var(--vd-3,#ec9a5e);--t4:var(--vd-4,#ff9ae8);--t5:var(--vd-5,#8f8a80);
@@ -83,7 +83,6 @@
 /* older names used across the style sheets, mapped onto the tokens above (retire them as each screen is rebuilt) */
 :root{--bg:var(--paper);--page:var(--card);--tx:var(--ink);--pencil:var(--empty);--bd:var(--rule);
   --ok:var(--logo);--bad:var(--seal);--warn:var(--gold);
-  --ink-red:var(--seal);--ink-gold:var(--gold);--ink-indigo:var(--ink-black);--ink-plum:var(--seal);--ink-ochre:var(--gold);
   --ease:cubic-bezier(.2,.75,.2,1)}
 /* spacing and corners (design/DESIGN-RULES.md, 4 and 5): screens move onto them as they are reworked */
 :root{--sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--sp-6:32px;--sp-7:48px;--r-sm:4px;--r-md:8px;--r-lg:14px;--r-pill:999px}

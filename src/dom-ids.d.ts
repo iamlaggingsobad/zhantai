@@ -2,8 +2,6 @@
    Every element id in the page, with its type, for $() in core.ts. */
 interface DomIds {
   "fcss": HTMLElementTagNameMap["link"];
-  "ink": SVGElementTagNameMap["filter"];
-  "inkt": SVGElementTagNameMap["filter"];
   "i-back": SVGElementTagNameMap["symbol"];
   "i-lock": SVGElementTagNameMap["symbol"];
   "i-x": SVGElementTagNameMap["symbol"];

@@ -1,7 +1,6 @@
 /* LearnTW · Stamps and the Stamps tab */
 
 /* ================= stamps 集章 ================= */
-const INK = { red: "var(--ink-red)", indigo: "var(--ink-black)", jade: "var(--ink-black)", plum: "var(--ink-red)", ochre: "var(--ink-gold)", black: "var(--ink-black)", gold: "var(--ink-gold)" };
 const ZN = "〇一二三四五六七八九";
 const zhNum = (n: number) => n <= 0 ? "〇" : n < 10 ? ZN[n] : n === 10 ? "十" : n < 20 ? "十" + ZN[n - 10] : n < 100 ? ZN[Math.floor(n / 10)] + "十" + (n % 10 ? ZN[n % 10] : "") : String(n);
 const hashRot = (id: string) => {
@@ -11,30 +10,26 @@ const hashRot = (id: string) => {
   }
   return Math.abs(h) % 15 - 7;
 };
-let stSeq = 0;
 
-/* one stamp as SVG. s={shape:circle|square|oval|octa, ink, big, label, date, rot, empty, fill} */
-interface StampLook {
-  shape?: string;
-  /** a name in INK, or a colour */
-  ink?: string;
-  big?: string;
-  label?: string;
-  date?: string;
-  rot?: number;
-  /** not earned yet: a pencil outline */
-  empty?: boolean;
-  fill?: boolean;
-}
-
-/** a stamp in the stamp book. grp: its page; prog: l of n done so far; num: the lesson's number */
-interface Stamp extends StampLook {
+/** a stamp in the stamp book. grp: its page; prog: l of n done so far */
+interface Stamp {
   id: string;
   label: string;
   ok: boolean;
+  /** a milestone's or a whole book's: its drawing (own-stamps.ts), its ink, and its blank's shape (none: its line's) with what stands in it */
+  art?: string;
+  ink?: string;
+  shape?: string;
+  big?: string;
+  date?: string;
+  rot?: number;
   grp?: string;
   hint?: string;
   prog?: { l: number; n: number };
+  /** its deck, and the line that rides */
+  dk?: Deck;
+  li?: number;
+  /** the lesson's number */
   num?: number;
   /** a station of a book that fills its line: its code (R25) and what it is */
   code?: string;
@@ -84,51 +79,11 @@ function grainDots(seed: string, box: number, round: boolean) {
   }
   return o;
 }
-/** a mask with the grain's holes, for an SVG of size `box`; use it as mask="url(#id)" */
-const grainMask = (id: string, seed: string, box: number, round: boolean) => `<mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="${box}" height="${box}"><rect width="${box}" height="${box}" fill="#fff"/><g fill="#000">${grainDots(seed, box, round)}</g></mask>`;
+/** a mask with the grain's holes, for an SVG of size `box`; use it as mask="url(#id)". over: how far past the box it lets ink through */
+const grainMask = (id: string, seed: string, box: number, round: boolean, over = 0) => `<mask id="${id}" maskUnits="userSpaceOnUse" x="${-over}" y="${-over}" width="${box + 2 * over}" height="${box + 2 * over}"><rect x="${-over}" y="${-over}" width="${box + 2 * over}" height="${box + 2 * over}" fill="#fff"/><g fill="#000">${grainDots(seed, box, round)}</g></mask>`;
 
-/* every shape looks the same size as a real station stamp (stamp-art.ts STAMP_D): the same area, round the middle of the box */
-const STAMP_K: Record<string, number> = { circle: .912, oval: 1.02, octa: .924, square: .829 };
-const stampFit = (shape?: string) => `translate(50 50) scale(${STAMP_K[shape || "square"] || STAMP_K.square}) translate(-50 -50)`;
-
-function stampSVG(s: StampLook) {
-  const id = "st" + (++stSeq);
-  const col = s.empty ? "var(--pencil)" : (INK[s.ink as keyof typeof INK] || s.ink);
-  const big = s.big || "";
-  const n = [...big].length;
-  const fs = n <= 1 ? 40 : n === 2 ? 29 : n === 3 ? 22 : 18;
-  const paper = "var(--card)";
-  const tc = s.fill ? paper : col;
-  const dash = s.empty ? ' stroke-dasharray="3 3.5"' : "";
-  const T = (t: string, y: number, sz: number, w?: number) => `<text x="50" y="${y}" font-size="${sz}" font-weight="${w || 700}" text-anchor="middle" dominant-baseline="central" fill="${tc}">${escH(t)}</text>`;
-  let sh: string;
-  let tx: string;
-  if (s.shape === "circle") {
-    sh = `<circle cx="50" cy="50" r="45" fill="${s.fill ? col : "none"}" stroke-width="3.6"${dash}/>` + (s.empty ? "" : `<circle cx="50" cy="50" r="38.5" fill="none" stroke-width="1.3" stroke="${s.fill ? paper : col}"/>`);
-    tx = `<defs><path id="${id}a" d="M 19 50 A 31 31 0 0 1 81 50"/><path id="${id}b" d="M 13 50 A 37 37 0 0 0 87 50"/></defs>` + T(big, 50, n <= 2 ? fs * .9 : fs * .78)
-      + (s.label ? `<text font-size="8.6" font-weight="600" fill="${tc}"><textPath href="#${id}a" startOffset="50%" text-anchor="middle">${escH(s.label)}</textPath></text>` : "")
-      + (s.date ? `<text font-size="7.6" fill="${tc}"><textPath href="#${id}b" startOffset="50%" text-anchor="middle">${escH(s.date)}</textPath></text>` : "");
-  } else if (s.shape === "oval") {
-    sh = `<ellipse cx="50" cy="50" rx="46" ry="35" fill="${s.fill ? col : "none"}" stroke-width="3.4"${dash}/>` + (s.empty ? "" : `<ellipse cx="50" cy="50" rx="40" ry="29" fill="none" stroke-width="1.2" stroke="${s.fill ? paper : col}"/>`);
-    tx = T(big, 45, Math.min(fs, 26)) + (s.label ? T(s.label, 66, 8.4, 600) : "") + (s.date ? T(s.date, 75, 6.6, 500) : "");
-  } else if (s.shape === "octa") {
-    const P = (r: number) => [...Array(8)].map((_, k) => {
-      const a = Math.PI / 8 + k * Math.PI / 4;
-      return (50 + r * Math.cos(a)).toFixed(1) + "," + (50 + r * Math.sin(a)).toFixed(1);
-    }).join(" ");
-    sh = `<polygon points="${P(47)}" fill="${s.fill ? col : "none"}" stroke-width="3.4"${dash}/>` + (s.empty ? "" : `<polygon points="${P(40)}" fill="none" stroke-width="1.2" stroke="${s.fill ? paper : col}"/>`);
-    tx = T(big, 45, fs) + (s.label ? T(s.label, 68, 8, 600) : "") + (s.date ? T(s.date, 77, 6.6, 500) : "");
-  } else {
-    sh = `<rect x="6" y="6" width="88" height="88" rx="8" fill="${s.fill ? col : "none"}" stroke-width="3.6"${dash}/>` + (s.empty ? "" : `<rect x="13" y="13" width="74" height="74" rx="3" fill="none" stroke-width="1.3" stroke="${s.fill ? paper : col}"/>`);
-    tx = T(big, s.label ? 44 : 50, s.label ? fs : fs * 1.25) + (s.label ? T(s.label, 71, 8.4, 600) : "") + (s.date ? T(s.date, 80, 6.6, 500) : "");
-  }
-  if (s.empty) {
-    sh = sh.replace(/stroke-width="[\d.]+"/g, 'stroke-width="1.6"');
-    return `<svg class="st" viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(${s.rot || 0} 50 50) ${stampFit(s.shape)}"><g stroke="${col}" opacity=".9">${sh}</g></g><text x="50" y="50" font-size="${Math.min(fs, 26)}" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="var(--pencil)" opacity=".55">${escH(big)}</text></svg>`;
-  }
-  const gm = grainMask(id + "g", (s.shape || "") + big + (s.label || "") + (s.date || ""), 100, s.shape !== "square" && !!s.shape);
-  return `<svg class="st" viewBox="0 0 100 100" aria-hidden="true"><defs>${gm}</defs><g transform="rotate(${s.rot || 0} 50 50) ${stampFit(s.shape)}"><g mask="url(#${id}g)" opacity=".94"><g stroke="${col}" filter="url(#ink)">${sh}</g><g filter="url(#inkt)">${tx}</g></g></g></svg>`;
-}
+/** a line's stamp ink: its colour, a deeper shade for the two yellow lines on white paper (--l4-st, --l5-st) */
+const lineInk = (li: number) => "var(--l" + (li + 1) + "-st, var(--l" + (li + 1) + "))";
 /** a station counts as stamped once earned, and stays stamped (the Stamps tab, Trip, Today, the line page and the finish
     screen all count the same way): its words are learned now, or its stamp was given before */
 const stamped = (o: { ok: boolean; id: string }, got: Record<string, string>) => o.ok || !!got[o.id];
@@ -141,7 +96,6 @@ const stampsGot = (): Record<string, string> => {
     return {};
   }
 };
-const fmtD = (k: string | undefined) => k ? k.replace(/-/g, "·") : "";
 
 function bestStreak(m: Record<string, LogDay>) {
   const S = dayNos(m);
@@ -190,7 +144,7 @@ function lessonStamps(d: Deck, p: Pick<Prog, "c" | "m">) {
     const ln = +(/L(\d+)/.exec(g) || [0, 0])[1];
     const bk = (/^B(\d+)/.exec(g) || [0, ""])[1];
     const x = gs[g];
-    return { id: "L:" + d.name + ":" + g, shape: "oval", ink: "indigo", big: zhNum(ln) + "課", label: (books.size > 1 ? "Book " + bk + " · " : "") + "Lesson " + ln, ok: x.n > 0 && x.l >= x.n, prog: x, num: ln, g };
+    return { id: "L:" + d.name + ":" + g, label: (books.size > 1 ? "Book " + bk + " · " : "") + "Lesson " + ln, ok: x.n > 0 && x.l >= x.n, prog: x, num: ln, g };
   });
 }
 
@@ -222,7 +176,7 @@ function lineStampsOf(d: Deck, p: Pick<Prog, "c" | "m">): (Stamp & { g: string }
         continue;
       }
       const k = stopKind(plan);
-      out.push({ id, code, plan, g: "", shape: "circle", ink: "", big: k.zh, label: METRO_STATIONS[st].zh, ok: false, hint: k.en + " · " + stopSpan(plan) });
+      out.push({ id, code, plan, g: "", label: METRO_STATIONS[st].zh, ok: false, hint: k.en + " · " + stopSpan(plan) });
       continue;
     }
     const o = ls.find(x => x.num === plan.a);
@@ -262,20 +216,28 @@ async function stampCatalog(pre?: StampPre) {
   const bs = Math.max(bestStreak(m), streak(m));
   const add = (grp: string, o: Stamp) => {
     o.grp = grp;
-    o.rot = hashRot(o.id);
+    // a milestone leans a little, a whole book stands straight
+    o.rot = o.id.startsWith("D:") ? 0 : o.art ? Math.trunc(hashRot(o.id) / 2) : hashRot(o.id);
     out.push(o);
   };
-  add("Milestones", { id: "first", shape: "square", ink: "red", big: "初", label: "First session", ok: total > 0 });
-  ([[3, "三日"], [7, "七日"], [14, "十四日"], [30, "三十日"], [100, "百日"], [365, "一年"]] as [number, string][]).forEach(([n, b], i) => add("Milestones", { id: "streak:" + n, shape: "circle", ink: i % 2 ? "indigo" : "red", big: b, label: n + "-day streak", ok: bs >= n, prog: { l: Math.min(bs, n), n } }));
-  ([[100, "百"], [500, "五百"], [1000, "千"], [5000, "五千"], [10000, "萬"]] as [number, string][]).forEach(([n, b]) => add("Milestones", { id: "ans:" + n, shape: "octa", ink: "ochre", big: b, label: n.toLocaleString("en") + " answers", ok: total >= n, prog: { l: Math.min(total, n), n } }));
-  add("Milestones", { id: "perfect", shape: "square", ink: "plum", big: "全對", label: "Perfect session", ok: !!got.perfect, hint: "10+ cards, all right first try" });
-  add("Milestones", { id: "tone", shape: "circle", ink: "ochre", big: "聲", label: "Perfect tone drill", ok: !!got.tone, hint: "15 of 15 in the tone drill" });
+  /* streaks in blue, answers in green, a perfect session in the seals' red */
+  add("Milestones", { id: "first", art: "first", shape: "round", ink: "var(--ink)", label: "First session", ok: total > 0 });
+  [3, 7, 14, 30, 100, 365].forEach(n => add("Milestones", { id: "streak:" + n, art: "streak-" + n, shape: "square", ink: "var(--l3-tx)", big: String(n), label: n + "-day streak", ok: bs >= n, prog: { l: Math.min(bs, n), n } }));
+  [100, 500, 1000, 5000, 10000].forEach(n => add("Milestones", { id: "ans:" + n, art: "ans-" + n, shape: "burst", ink: "var(--l2-tx)", big: n.toLocaleString("en"), label: n.toLocaleString("en") + " answers", ok: total >= n, prog: { l: Math.min(total, n), n } }));
+  add("Milestones", { id: "perfect", art: "perfect", shape: "round", ink: "var(--seal)", big: "滿分", label: "Perfect session", ok: !!got.perfect, hint: "10+ cards, all right first try" });
+  add("Milestones", { id: "tone", art: "tone", shape: "round", ink: "var(--gold)", big: "聲調", label: "Perfect tone drill", ok: !!got.tone, hint: "15 of 15 in the tone drill" });
   for (const d of ds.slice().sort((a, b) => a.name.localeCompare(b.name))) {
     const p = (pre && pre.P && pre.P.get(d.id)) || (await dbGet("prog", d.id)) || { c: {} };
-    lineStamps(d, p).forEach(o => add(d.name, o));
+    const li = deckLines.get(d.id) ?? lineOf(d, ds);
+    lineStamps(d, p).forEach(o => add(d.name, { ...o, dk: d, li }));
+    // every word of it learned: a book has its own stamp, a deck you added the one they all share
     const all = d.cards.length;
     const l = learnedSet(p).size;
-    add(d.name, { id: "D:" + d.name, shape: "square", ink: "plum", big: "全冊", label: "Whole deck", ok: all > 0 && l >= all, prog: { n: all, l } });
+    const bk = acicc(d);
+    add(d.name, {
+      id: "D:" + d.name, dk: d, li, ink: lineInk(li), ok: all > 0 && l >= all, prog: { n: all, l },
+      ...(bk >= 0 ? { art: "book-" + (bk + 1), big: "第" + zhNum(bk + 1) + "冊", label: "Book " + (bk + 1) + " complete" } : { art: "deck", shape: "round", big: "終點", label: "Deck complete" }),
+    });
   }
   out.forEach(o => {
     o.date = got[o.id] || "";
@@ -328,50 +290,18 @@ const buzz = (p: number | number[]) => {
   }
 };
 
-function stampCell(o: Stamp, big?: boolean) {
-  const d = document.createElement("div");
-  d.className = "scell" + (o.ok ? "" : " no");
-  d.innerHTML = stampSVG({ ...o, label: "", empty: !o.ok, date: o.ok && o.shape === "circle" ? fmtD(o.date) : "" }) + `<b></b><small></small>`;
-  d.querySelector("b")!.textContent = o.label;
-  d.querySelector("small")!.textContent = o.ok ? (o.date ? fmtD(o.date) : "") : o.hint || (o.prog ? (o.prog.l + " / " + o.prog.n + (o.id.startsWith("streak") ? " days" : o.id.startsWith("ans") ? "" : " learned")) : "Not yet");
-  return d;
-}
-
 /* ---------- the Stamps tab 紀念章: a stamp book 集章冊 (A, 2026-12-28) ----------
    A real book: its cloth cover shut the first time, then the latest stamps and the contents, then the lines' pages one
    after the other, turned like paper (page-turn.ts). It is as big on every page. A bookmark for the contents, each of the
    six lines, your own decks' lines and the milestones sticks out at the top. A phone shows a page of six stamps, a
    computer two pages of nine side by side. A line shows every one of its stations (lineStops: 136 over the
    six lines), in ride order, also before its book is added; a station with no lesson yet stays an empty frame. A station's
-   stamp is its real stamp (stamp-art.ts) when this account has the art, else its landmark drawing in the line's colour
-   (the 第N站 ring stamp while it has none), with the red 滿分 seal when a ride on it got every word right (stamp id
-   "M:<book>:<lesson>"). A station not stamped yet is a blank frame in its line's own shape with its code (R15). Nothing
+   stamp is its real stamp (stamp-art.ts), and its line's own frame with its code while that isn't on the device, with the red 滿分 seal when a ride on it got every word right (stamp id
+   "M:<book>:<lesson>"). A line ends with a page of its own for the stamp of its whole book. A station not stamped yet is a blank frame in its line's own shape with its code (R15). Nothing
    earned at all: the empty book, with a way to the first station. */
 const fmtShort = (k: string | undefined) => k ? new Date(k + "T12:00:00").toLocaleDateString("en", { month: "short", day: "numeric" }) : "";
-const stationBig = (n: number) => n ? (n <= 10 ? "第" + zhNum(n) + "站" : zhNum(n) + "站") : "到站";
-
-/* a stamp not earned yet that isn't a station (a milestone, a whole book): like a station's slot, a dashed outline, here
-   in its stamp's shape, with its number in the line badges' type and an arc in its ink for how far along it is
-   (Milestones B). next: the closest one, outlined in its ink like the next stop */
-function msSlot(o: Stamp) {
-  const ink = INK[o.ink as keyof typeof INK] || o.ink || "var(--pencil)";
-  let sh = `<circle cx="50" cy="50" r="45" transform="rotate(-90 50 50)" pathLength="100"/>`;
-  if (o.shape === "octa") {
-    const P = [...Array(8)].map((_, k) => {
-      const a = -Math.PI / 2 + Math.PI / 8 + k * Math.PI / 4;
-      return (50 + 46 * Math.cos(a)).toFixed(1) + "," + (50 + 46 * Math.sin(a)).toFixed(1);
-    });
-    sh = `<polygon points="${P.join(" ")}" pathLength="100"/>`;
-  } else if (o.shape === "square") {
-    sh = `<rect x="7" y="7" width="86" height="86" rx="9" pathLength="100"/>`;
-  }
-  // even a first step shows: never less than 2% of the way round
-  const f = o.prog && o.prog.l > 0 ? Math.max(2, Math.min(100, 100 * o.prog.l / o.prog.n)) : 0;
-  const big = o.big || "";
-  return `<span class="ms-sl" style="--c:${ink}"><svg viewBox="0 0 100 100" aria-hidden="true"><g transform="${stampFit(o.shape)}"><g class="ms-tr">${sh}</g>`
-    + (f ? `<g class="ms-arc" stroke-dasharray="${f.toFixed(1)} 100">${sh}</g>` : "")
-    + `</g></svg><span lang="zh-TW"${[...big].length > 2 ? ' class="z3"' : ""}>${escH(big)}</span></span>`;
-}
+/** a milestone's day, which may be years back */
+const fmtDay = (k: string | undefined) => k ? new Date(k + "T12:00:00").toLocaleDateString("en", { month: "short", day: "numeric", year: "numeric" }) : "";
 
 /* the blank frame of a station not stamped yet: a shape for each line, as big as its stamps (82 of the 96 box) */
 const BK_FRAMES = [
@@ -382,6 +312,8 @@ const BK_FRAMES = [
   '<circle cx="48" cy="48" r="41"/><circle cx="48" cy="48" r="36"/>',
   '<rect x="18" y="3" width="60" height="90" rx="5"/>',
 ];
+/** a station's stamp while its real one isn't on this device (a deck you added has none): the line's frame in its ink, with its code */
+const waitStamp = (li: number, ink: string, code: string, rot = 0) => `<svg class="st st-wait" viewBox="0 0 96 96" aria-hidden="true"><g transform="rotate(${rot} 48 48)"><g style="stroke:${ink};fill:color-mix(in srgb,${ink} 10%,transparent)">${BK_FRAMES[li] || BK_FRAMES[0]}</g><text x="48" y="54" text-anchor="middle" style="fill:${ink}">${escH(code)}</text></g></svg>`;
 const bkFrame = (li: number) => `<svg viewBox="0 0 96 96" aria-hidden="true">${BK_FRAMES[li] || BK_FRAMES[0]}</svg><span></span>`;
 
 /* one cell of a page. o: the stamp; li: its line (stations only); got: the days stamps were earned */
@@ -398,11 +330,7 @@ function bkCell(o: Stamp, li: number | null, got: Record<string, string>, i: num
   if (own) {
     d.innerHTML = '<span class="bk-im"></span>';
     const st = d.firstElementChild as HTMLElement;
-    // the line's stamp ink: its colour, a deeper shade for the two yellow lines on white paper (--l4-st, --l5-st)
-    const ink = "var(--l" + (li! + 1) + "-st, var(--l" + (li! + 1) + "))";
-    st.innerHTML = station
-      ? artStamp(sp, ink, o.rot, () => lmStamp(sp, ink, o.num ? stationBig(o.num) : o.big || stationBig(0), o.rot) || stampSVG({ shape: "circle", ink, big: o.num ? stationBig(o.num) : o.big || stationBig(0), label: name, rot: o.rot }))
-      : stampSVG({ ...o, label: "", date: o.shape === "circle" ? fmtD(got[o.id] || o.date) : "" });
+    st.innerHTML = station ? artStamp(sp, li!, o.rot, o.num) : ownStamp(o.art!, o.ink!, o.rot);
     if (seal) {
       st.insertAdjacentHTML("beforeend", '<span class="bk-seal" aria-hidden="true"><span lang="zh-TW">滿</span><span lang="zh-TW">分</span></span>');
     }
@@ -412,13 +340,13 @@ function bkCell(o: Stamp, li: number | null, got: Record<string, string>, i: num
       d.firstElementChild!.innerHTML = bkFrame(li!);
       d.querySelector(".bk-slot span")!.textContent = sp ? sp.code : pad2(o.num || i + 1);
     } else {
-      d.firstElementChild!.innerHTML = msSlot(o);
+      d.firstElementChild!.innerHTML = ownSlot(o);
     }
   }
   d.insertAdjacentHTML("beforeend", "<b></b><small></small>");
   d.querySelector("b")!.textContent = name;
   const day = got[o.id] || o.date;
-  d.querySelector("small")!.textContent = own ? fmtShort(day) + (seal ? " · " : "") : sp ? (next ? "Next stop" : o.num ? "Lesson " + o.num : o.hint || "No lesson yet") : (next && !station ? "Next · " : "") + (o.hint || (o.prog && (o.prog.l || next) ? o.prog.l + " of " + o.prog.n + (o.id.startsWith("streak") ? " days" : o.id.startsWith("ans") ? "" : " learned") : station ? "" : "Not yet"));
+  d.querySelector("small")!.textContent = own ? (station ? fmtShort(day) + (seal ? " · " : "") : fmtDay(day)) : sp ? (next ? "Next stop" : o.num ? "Lesson " + o.num : o.hint || "No lesson yet") : (next && !station ? "Next · " : "") + (o.hint || (o.prog && (o.prog.l || next) ? o.prog.l.toLocaleString("en") + " of " + o.prog.n.toLocaleString("en") + (o.id.startsWith("streak") ? " days" : o.id.startsWith("ans") ? "" : station ? " learned" : " words learned") : station ? "" : "Not yet"));
   if (seal) {
     d.querySelector("small")!.append(zhSpan("滿分"));
   }
@@ -426,7 +354,7 @@ function bkCell(o: Stamp, li: number | null, got: Record<string, string>, i: num
   if (sp) {
     d.querySelector("b")!.lang = "zh-TW";
   }
-  d.setAttribute("aria-label", (station ? (o.num ? "Station " + o.num : "Stop " + (sp ? sp.code : i + 1)) + ", " : "") + (sp ? sp.zh + " " + sp.en : name) + (own ? ": stamped " + fmtShort(day) + (seal ? ", with the 滿分 seal" : "") : ": not yet" + (o.prog && o.prog.l ? ", " + o.prog.l + " of " + o.prog.n : "")));
+  d.setAttribute("aria-label", (station ? (o.num ? "Station " + o.num : "Stop " + (sp ? sp.code : i + 1)) + ", " : "") + (sp ? sp.zh + " " + sp.en : name) + (own ? ": stamped " + (station ? fmtShort : fmtDay)(day) + (seal ? ", with the 滿分 seal" : "") : ": not yet" + (o.prog && o.prog.l ? ", " + o.prog.l + " of " + o.prog.n : "")));
   return d;
 }
 
@@ -442,7 +370,7 @@ function lineSeq(items: Stamp[], d: Deck | undefined, li: number | null): Stamp[
   const ls = items.filter(isStop);
   return [
     ...lineStops(li).map(p => ls.find(o => o.code ? o.code === p.code : p.lesson && o.num === p.lesson)
-      || { id: "S:" + p.code, shape: "circle", ink: "", label: METRO_STATIONS[p.st].zh, ok: false, num: p.lesson || undefined } as Stamp),
+      || { id: "S:" + p.code, label: METRO_STATIONS[p.st].zh, ok: false, num: p.lesson || undefined } as Stamp),
     ...items.filter(o => !isStop(o)),
   ];
 }
@@ -466,6 +394,13 @@ const bkWide = matchMedia("(min-width:1024px)");
 const perView = () => bkWide.matches ? 18 : 6;
 
 interface BkTab { key: string; d?: Deck; li: number | null; items: Stamp[] }
+/** the stamp of a line's whole book, on a page of its own after its stations */
+const bkLast = (t: BkTab) => t.items.find(o => o.id.startsWith("D:"));
+const bkRest = (t: BkTab) => t.items.filter(o => !o.id.startsWith("D:"));
+/** how many times a tab's pages turn: its stamps' pages, then the whole book's, two at a time on a computer */
+const bkViews = (t: BkTab) => bkWide.matches ? Math.ceil((Math.ceil(bkRest(t).length / 9) + (bkLast(t) ? 1 : 0)) / 2) : Math.ceil(bkRest(t).length / 6) + (bkLast(t) ? 1 : 0);
+/** the view a stamp is on */
+const bkAt = (t: BkTab, o: Stamp) => o === bkLast(t) ? bkViews(t) - 1 : Math.floor(bkRest(t).indexOf(o) / perView());
 
 /** the book's stamps, tab by tab; gives the covers they have earned */
 async function bookFacts() {
@@ -629,7 +564,7 @@ async function openBook(target?: string | null) {
   };
   const leaf = (t: BkTab, n: number) => {
     const xs = counted(t), nx = nextOf(t), per = perView();
-    const cells = t.items.slice(n * per, (n + 1) * per).map((o, i) => bkCell(o, t.li, got, n * per + i, o === nx, t.d));
+    const cells = bkRest(t).slice(n * per, (n + 1) * per).map((o, i) => bkCell(o, t.li, got, n * per + i, o === nx, t.d));
     const a = page(t);
     a.innerHTML = '<div class="bkhd"><span class="bk-sq" aria-hidden="true"></span><div class="bk-t"><h2></h2><small></small></div><b class="bkhd-n"></b></div>';
     square(t, a.querySelector(".bk-sq")!);
@@ -643,26 +578,37 @@ async function openBook(target?: string | null) {
       p.innerHTML = '<span class="bk-seal" role="img" aria-label="The red 滿分 seal"><span lang="zh-TW">滿</span><span lang="zh-TW">分</span></span><span>Every word right on a station adds this seal.</span>';
       return t.li == null ? [] : [p];
     };
+    /* the whole book's stamp, alone on its page: the first one free after the stations */
+    const whole = n === bkViews(t) - 1 && bkLast(t);
+    const last = () => {
+      const o = whole as Stamp, c = bkCell(o, t.li, got, 0, false, t.d), w = document.createElement("div");
+      w.className = "bkend";
+      if (own(o)) {
+        c.querySelector("small")!.append(" · " + plural(o.prog!.n, "word") + (isBook(t) ? ", " + plural(xs.length, "station") : ""));
+      }
+      w.append(c);
+      return w;
+    };
     if (!bkWide.matches) {
-      a.append(...sn(), grid(cells));
+      a.append(...(whole ? [last()] : [...sn(), grid(cells)]));
       return [a];
     }
     const b = page(t);
-    a.append(grid(cells.slice(0, per / 2)));
-    b.append(...sn(), grid(cells.slice(per / 2)));
+    a.append(cells.length ? grid(cells.slice(0, per / 2)) : last());
+    b.append(...(whole ? cells.length ? [last()] : [] : [...sn(), grid(cells.slice(per / 2))]));
     return [a, b];
   };
   /* the book from cover to cover: each view's bookmark and page */
-  const seq = () => [["cover", 0], ["contents", 0], ...tabs.flatMap(t => [...Array(Math.ceil(t.items.length / perView())).keys()].map(p => [t.key, p])), ["back", 0]] as [string, number][];
+  const seq = () => [["cover", 0], ["contents", 0], ...tabs.flatMap(t => [...Array(bkViews(t)).keys()].map(p => [t.key, p])), ["back", 0]] as [string, number][];
   /** where bkSel and bkPage are in it; settles a page still to be worked out */
   const place = () => {
     const t = tabs.find(x => x.key === bkSel);
     if (t) {
-      const pages = Math.ceil(t.items.length / perView());
+      const pages = bkViews(t);
       if (bkPage < 0) {
         // a line opens at its next stop, or the first one not stamped; a full one at its start
         const nx = nextOf(t) || t.items.find(o => !own(o));
-        bkPage = nx ? Math.floor(t.items.indexOf(nx) / perView()) : 0;
+        bkPage = nx ? bkAt(t, nx) : 0;
       }
       bkPage = Math.min(pages - 1, bkPage);
     } else {

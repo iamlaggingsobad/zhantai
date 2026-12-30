@@ -108,22 +108,27 @@ function endStamps(nw: Stamp[]): HTMLElement | null {
   const got = stampsGot();
   const li = endRow(nw.length === 1 ? "A new stamp" : nw.length + " new stamps", "");
   const box = lsEl("div", "ls-st");
-  nw.slice(0, 6).forEach((x, k) => {
-    /* a station's stamp is its ring stamp in the line's colour, as in the Stamps tab */
-    const stn = isStop(x);
-    const c = stampCell({ ...x, ok: true, date: got[x.id] || today(), ...(stn ? { shape: "circle", ink: "var(--ln)", big: stationBig(x.num || 0), rot: hashRot(x.id) } : {}) });
-    if (stn) {
-      c.querySelector("b")!.textContent = (x.label || "").replace(/^Book \d+ · /, "");
-    }
-    c.querySelector("small")!.textContent = "";
-    (c.firstChild as SVGSVGElement).classList.add("press");
-    (c.firstChild as SVGSVGElement).style.animationDelay = (.5 + k * .28) + "s";
+  /* a whole book, or a milestone that comes alone, is pressed big; the rest follow it, small */
+  const top = nw.find(o => o.id.startsWith("D:")) || (nw.length === 1 && nw[0].art ? nw[0] : null);
+  if (top) {
+    box.append(lsEl("div", "ls-own" + (top.id.startsWith("D:") ? " bk" : ""), inkOwn(top.art!, top.ink!, top.label, top.shape), lsEl("b", "", top.label), lsEl("small", "", fmtDay(got[top.id] || today()))));
+  }
+  const rest = nw.filter(o => o !== top);
+  rest.slice(0, 6).forEach((o, k) => {
+    const sp = isStop(o) && o.dk ? stampStop(o.dk, o) : null;
+    const c = lsEl("div", "scell");
+    // the press is on the span, so a real stamp that comes in late lands with it
+    const ink = lsEl("span", "press");
+    ink.innerHTML = o.art ? ownStamp(o.art, o.ink!, o.rot) : artStamp(sp, o.li ?? 0, o.rot, o.num);
+    c.append(ink, lsEl("b", "", sp ? zhSpan(sp.zh) : o.label.replace(/^Book \d+ · /, "")));
+    const at = (top ? 1.3 : .5) + k * .28;
+    ink.style.animationDelay = at + "s";
     box.append(c);
     /* each stamp lands with a tap; the last one also gets the two notes */
-    sfx(k === Math.min(nw.length, 6) - 1 ? "newst" : "newtap", .5 + k * .28 + .27);
+    sfx(k === Math.min(rest.length, 6) - 1 && !top ? "newst" : "newtap", at + .27);
   });
-  if (nw.length > 6) {
-    box.append(lsEl("p", "ls-sub", "+" + (nw.length - 6) + " more in Stamps"));
+  if (rest.length > 6) {
+    box.append(lsEl("p", "ls-sub", "+" + (rest.length - 6) + " more in Stamps"));
   }
   li.append(box);
   return li;

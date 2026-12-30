@@ -2,7 +2,11 @@
 /* ---------- stamps ---------- */
 .st{display:block;overflow:visible}
 .st text{stroke:none}
+/* a station's stamp until its real one is in: its line's frame, with its code */
+.st-wait>g{stroke-width:2.6}
+.st-wait text{font:700 17px var(--sans);font-variant-numeric:tabular-nums}
 .scell{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;font-size:13px;line-height:1.3}
+.scell .press{display:block;width:94px;height:94px}
 .scell svg{width:94px;height:94px}
 .scell b{font-weight:600;font-size:13.5px}
 .scell small{font-size:12px}
@@ -114,20 +118,23 @@
 .bkpg .ob{min-height:44px}
 .bkpg .ib:disabled{opacity:.3}
 #bknx svg{transform:rotate(180deg)}
-/* a milestone or whole book not earned yet: the station slot's dashed outline in its stamp's shape, an arc in its ink for how far along */
-.ms-sl{position:relative;width:100%;height:100%;display:grid;place-items:center}
-.ms-sl>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.ms-sl .ms-tr>*{fill:none;stroke:var(--empty);stroke-width:2;stroke-dasharray:2.4 1.9}
-.ms-sl .ms-arc>*{fill:none;stroke:var(--c);stroke-width:3.2;stroke-linecap:round}
-.ms-sl>span{position:relative;font:900 22px/1 var(--tc);color:var(--empty);letter-spacing:.02em}
-.ms-sl>span.z3{font-size:17px}
-.bkcell.mnx .ms-tr>*{stroke:var(--c);stroke-width:3;opacity:.55}
-.bkcell.mnx .ms-sl>span{color:var(--c)}
+/* a milestone or whole book not earned yet: its stamp's shape in dashes with its number, an arc for how far along */
+.ms-sl,.ms-sl>svg{display:block;width:100%;height:100%;overflow:visible}
+.ms-sl{color:var(--c)}
+.ms-sl .ms-tr>*{fill:none;stroke:currentColor;stroke-width:1.5;stroke-dasharray:2.4 2;opacity:.55}
+.ms-sl .ms-arc>*{fill:none;stroke:currentColor;stroke-width:3.2;stroke-linecap:round}
+.ms-sl text{stroke:none;fill:currentColor;font-family:var(--sans),var(--tc);font-weight:700}
+.bkcell.mnx .ms-tr>*{stroke-width:2.6}
 .bkcell.mnx small{font-weight:700;color:var(--tx)}
 .bkcell b{max-width:100%;margin-top:4px;font:700 1rem/1.25 var(--tc);word-break:keep-all;overflow-wrap:anywhere}
 .bkcell.no b{color:var(--mut)}
 .bkcell small{min-height:18px;color:var(--mut);font:400 .875rem/1.3 var(--sans),var(--tc);text-wrap:balance}
 .bkcell.nx small,.bkcell.mnx small{font-weight:700}
+/* the stamp of a whole book, alone on its line's last page */
+.bkend{flex:1;display:grid;place-items:center}
+.bkend .bk-im{width:calc(var(--st)*2.35)}
+.bkend .bkcell b{margin-top:12px;font-size:1.375rem;font-family:var(--sans)}
+.bkend .bkcell small{font-size:1rem}
 .bk-seal{position:absolute;right:-4px;top:-2px;display:grid;width:32px;height:32px;padding:2px;border-radius:2px;background:var(--seal);color:var(--paper);
   box-shadow:inset 0 0 0 2px var(--seal),inset 0 0 0 2.8px var(--paper);font:900 12px/1 "Noto Serif TC",var(--tc);place-items:center;rotate:6deg}
 .bk-seal span{line-height:1}

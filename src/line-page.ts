@@ -141,7 +141,7 @@ function lpAskText() {
 const lpHalf = (s: LpStop) => s.half ? `, part ${s.half} of 2` : "";
 const lpKind = (s: LpStop) => s.k === "les" ? s.label + lpHalf(s) : s.k === "deck" ? s.label : s.k === "book" ? "Review of the whole book"
   : s.k === "side" ? `Side trip, ${s.plan!.hear ? "listening" : "tones"} (optional)` : "Review of " + stopSpan(s.plan!);
-const lpShort = (s: LpStop) => s.k === "les" ? s.label : s.k === "deck" ? "Whole deck" : stopKind(s.plan!).en;
+const lpShort = (s: LpStop) => s.k === "les" || s.k === "deck" ? s.label : stopKind(s.plan!).en;
 /** the hanzi in its circle or stamp; a lesson has its number */
 const lpZi = (s: LpStop) => s.k === "side" ? "支" : s.k === "book" ? "總" : "複";
 const lpStampZi = (s: LpStop) => s.k === "les" && s.n ? zhNum(s.n) : s.k === "les" || s.k === "deck" || s.k === "book" ? "全" : lpZi(s);
