@@ -60,6 +60,28 @@ test("the marker: straight where the lines aren't known, over whole lines where 
   await context.close();
 });
 
+test("a phone: a finger that starts a little before a line, or under it, still means that line; along a row it takes the number too", async () => {
+  const { page, context, errors } = await reader(app, api, "finger", { device: PHONE });
+  await openBook(page, 1);
+  await page.click("#bph");
+  await page.waitForFunction(() => mkLinesOf("b1t/3").length === 4);
+  const w = await page.evaluate(() => bpCell(bp.at).getBoundingClientRect().width);
+  const h = await page.evaluate(() => bpCell(bp.at).getBoundingClientRect().height);
+  // 20 px before the first line and 8 px above it
+  await drag(page, [[0.1 - 20 / w, 0.2 - 8 / h], [0.5, 0.2]]);
+  assert.ok(near((await marks(page))[0].look.b.flat(), [0.096, 0.2, 0.404, 0.02], 0.004), JSON.stringify(await marks(page)));
+  // between two columns: the one it goes to, not the one it leaves
+  await drag(page, [[0.725, 0.25], [0.85, 0.25]]);
+  assert.ok(near((await marks(page))[1].look.b.flat(), [0.746, 0.24, 0.104, 0.02], 0.004), JSON.stringify(await marks(page)));
+  assert.deepEqual(await page.evaluate(() => {
+    const L = [[0.1, 0.2, 0.02, 0.02, 0], [0.2, 0.201, 0.5, 0.02, 1], [0.2, 0.24, 0.5, 0.02, 1], [0.8, 0.2, 0.1, 0.02, 2]];
+    // the number and its sentence; a little over the end of a line isn't the next column yet
+    return [mkBoxes(L, 0, 0.1, 0, 0.5).length, mkBoxes(L, 1, 0.3, 1, 0.82).length];
+  }), [2, 1]);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("zoomed, marks stay on their place; the eraser takes whole marks; undo and redo step through it all", async () => {
   const { page, context, errors } = await reader(app, api, "undo", { device: "desktop" });
   await openBook(page);

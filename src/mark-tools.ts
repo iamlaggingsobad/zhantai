@@ -271,6 +271,10 @@ function mkToggle(on = !mk.on) {
   if (on && bp.tool) {
     bpTool(bp.tool);
   }
+  if (on) {
+    // when they weren't there yet as the book opened, or didn't come
+    mkLineLoad();
+  }
   mkLeave();
   mkTool()?.end?.();
   mk.on = on;
@@ -325,16 +329,19 @@ const mkLinesOf = (page: string): MkLine[] => {
   const [vol, n] = page.split("/");
   return mkLineVols.get(vol)?.[n] || [];
 };
-/** the line at a point, or in its own column the one nearest to it; -1: none */
-function mkLineAt(L: MkLine[], x: number, y: number, col?: number) {
+/** The line at a point, or in its own column the one nearest to it; -1: none. page: how large it is on screen, as a finger that
+    starts a little before a line or under it means that line, however small the page is. */
+function mkLineAt(L: MkLine[], x: number, y: number, col?: number, page?: DOMRect) {
   let best = -1;
-  let far = col === undefined ? .012 : 9;
+  let far = 9;
+  const dx = Math.max(.03, 28 / (page?.width || 1e4)), dy = Math.max(.012, 14 / (page?.height || 1e4));
   L.forEach((l, i) => {
-    if (col === undefined ? x < l[0] - .03 || x > l[0] + l[2] + .03 : l[4] !== col) {
+    const up = Math.max(l[1] - y, y - l[1] - l[3], 0), side = Math.max(l[0] - x, x - l[0] - l[2], 0);
+    if (col === undefined ? side > dx || up > dy : l[4] !== col) {
       return;
     }
     // of two beside each other, the one under the hand
-    const d = Math.max(l[1] - y, y - l[1] - l[3], 0) + Math.max(l[0] - x, x - l[0] - l[2], 0) / 1000;
+    const d = up + side / (col === undefined ? 4 : 1000);
     if (d < far) {
       best = i;
       far = d;
@@ -344,11 +351,21 @@ function mkLineAt(L: MkLine[], x: number, y: number, col?: number) {
 }
 const r4 = (n: number) => Math.round(Math.min(1, Math.max(0, n)) * 1e4) / 1e4;
 /** the boxes over the text from x0 on line i to x1 on line j, whichever comes first */
-function mkBoxes(L: MkLine[], i: number, x0: number, j: number, x1: number) {
+function mkBoxes(L: MkLine[], i: number, x0: number, j: number, x1: number): [number, number, number, number][] {
   if (j < i || i === j && x1 < x0) {
     [i, x0, j, x1] = [j, x1, i, x0];
   }
   const out: [number, number, number, number][] = [];
+  if (i === j) {
+    // along one row: also what is beside it in a column of its own (a number and its sentence, a table), once the stroke is well over it
+    const m = L[i];
+    const over = (l: MkLine) => Math.min(l[0] + l[2], x1) - Math.max(l[0], x0);
+    const row = L.filter(l => Math.min(l[1] + l[3], m[1] + m[3]) - Math.max(l[1], m[1]) > Math.min(l[3], m[3]) / 2 && (l === m ? over(l) > .004 : over(l) > Math.min(.03, l[2] * .6)));
+    return row.sort((a, b) => a[0] - b[0]).slice(0, 60).map(l => {
+      const a = Math.max(l[0] - .004, x0), b = Math.min(l[0] + l[2] + .004, x1);
+      return [r4(a), r4(l[1]), r4(b - a), r4(l[3])];
+    });
+  }
   for (let n = i; n <= j; n++) {
     const [x, y, w, h, col] = L[n];
     // a column can hold two halves side by side, under one wide line: what is beside both ends isn't meant
@@ -389,11 +406,15 @@ mkAdd({
   more: mkPens,
   draw: (at) => {
     const L = mkLinesOf(at.page);
-    const i = mkLineAt(L, at.x, at.y);
+    const page = at.cell.getBoundingClientRect();
+    const on = L.some(l => at.x >= l[0] && at.x <= l[0] + l[2] && at.y >= l[1] && at.y <= l[1] + l[3]);
     const r: BookMark = { id: newId(), page: at.page, k: "h", look: { c: mk.c, b: [] }, t: 0, p: 0 };
     return {
       move: (x, y) => {
         /* over text it covers whole lines from here to there; elsewhere it is a straight stroke, as high as a line */
+        // begun beside the text, it means the line it goes to, not one it leaves
+        const reach = on ? 0 : 28 / page.width;
+        const i = mkLineAt(L, Math.max(at.x - reach, Math.min(at.x + reach, x)), at.y, undefined, page);
         const j = i < 0 ? -1 : mkLineAt(L, x, y, L[i][4]);
         r.look = { c: mk.c, b: i < 0 ? [[r4(Math.min(at.x, x)), r4(at.y - .012), r4(Math.abs(x - at.x)), .024]] : mkBoxes(L, i, at.x, j, x) };
         mk.as.set(r.id, r.look.b!.length ? r : mkGone(r));

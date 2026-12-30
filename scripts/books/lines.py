@@ -17,6 +17,9 @@ import pymupdf
 
 from pages import FILES
 
+# the same pages with a text layer, where the file the pages were made from has none
+TEXT = {"b4t": "*4/A Course in Contemporary Chinese-4 (1000w) OCR.pdf"}
+
 
 def lines(page):
     """the page's lines, in columns from left to right"""
@@ -79,7 +82,7 @@ def main():
         os.makedirs(to, exist_ok=True)
         said = []
         for i, kind in enumerate("tw", 1):
-            hit = glob.glob(os.path.join(src, *FILES[f"b{n}{kind}"].split("/")))
+            hit = glob.glob(os.path.join(src, *(FILES | TEXT)[f"b{n}{kind}"].split("/")))
             if len(hit) != 1:
                 raise SystemExit(f"b{n}{kind}: expected one file, found {len(hit)}")
             doc = pymupdf.open(hit[0])
