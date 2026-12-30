@@ -78,6 +78,8 @@ test("Home's timetable: a departure board, a row a day with what was answered, w
      moves the arrows or makes the board wider or taller */
   const month = () => page.innerText("#hm .tt-m");
   const boxes = () => page.$$eval("#hm, #hm .tt-n", (l) => l.map((e) => JSON.stringify(e.getBoundingClientRect())));
+  // it stands low on All stats: scrolled to now, so the first press doesn't move the page
+  await page.locator("#hm .tt-f").last().scrollIntoViewIfNeeded();
   const at = await boxes();
   assert.equal(await month(), "11月–12月 Nov–Dec");
   assert.equal(await page.isVisible("#hm .tt-now"), false, "no Today on this week");

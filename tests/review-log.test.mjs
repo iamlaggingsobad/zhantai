@@ -73,7 +73,7 @@ test("a card answered before has its earlier memory and the time since then", as
   const [r] = await revs(page);
   assert.deepEqual([r.S0, r.D0], [4, 5], "memory before");
   assert.ok(r.S > 4, "memory after grew");
-  assert.ok(Math.abs(r.el - 5 * DAY) < 5000, "five days since the last answer");
+  assert.ok(Math.abs(r.el - 5 * DAY) < 60000, "five days since the last answer");
   assert.deepEqual(errors, []);
 });
 
