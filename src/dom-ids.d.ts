@@ -663,6 +663,7 @@ interface DomIds {
   "carout": HTMLElementTagNameMap["div"];
   "carwx": HTMLElementTagNameMap["div"];
   "carpf": HTMLElementTagNameMap["div"];
+  "carpd": HTMLElementTagNameMap["div"];
   "carpz": HTMLElementTagNameMap["b"];
   "carpe": HTMLElementTagNameMap["i"];
   "carlt": HTMLElementTagNameMap["div"];

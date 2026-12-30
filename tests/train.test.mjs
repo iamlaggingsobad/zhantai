@@ -51,6 +51,7 @@ test("the train rides on after a right answer, waits after a wrong one, and arri
   await page.waitForFunction(() => !car.raf);
   assert.equal(await page.isVisible("#carpf"), true, "the platform");
   assert.equal(await page.innerText("#carpz"), "淡水");
+  assert.ok(await page.evaluate(() => $("carpf").classList.contains("in") && document.querySelectorAll("#carpd .car-dl").length >= 2), "the gates open");
   assert.deepEqual(errors, []);
   await context.close();
 });

@@ -122,10 +122,12 @@ function carPal(h: number, w: string): CarPal {
   const grey = (c: string) => carDark(h) ? carMix(c, "#10152b", .72) : w === "storm" ? carMix(c, "#2c3540", .4) : c;
   return Object.fromEntries(Object.keys(CAR_PAL.day).map(k => [k, carMix(carMix(CAR_PAL[a][k], CAR_PAL[b][k], (h - t0) / (t1 - t0)), grey(CAR_PAL.grey[k]), CAR_GREY[w][0])]));
 }
+/** 0 by day, 1 at night, in between at dawn and dusk */
+const carNight = (h: number) => h < 5.5 || h >= 18.3 ? 1 : h < 8 ? (8 - h) / 2.5 : h > 16 ? (h - 16) / 2.3 : 0;
 /** a drawing in the colours of now, as a picture for CSS */
 function carInk(pal: [string, string][] = []) {
   const { h, w } = carNow();
-  const night = h < 5.5 || h >= 18.3 ? 1 : h < 8 ? (8 - h) / 2.5 : h > 16 ? (h - 16) / 2.3 : 0;
+  const night = carNight(h);
   const c: Record<string, string | number> = { ...carPal(h, w), on: carDark(h) ? 1 : w === "rain" || w === "storm" ? .5 : 0 };
   pal.forEach(([day, dark], i) => {
     c[i] = carMix(carMix(day, dark, night), carDark(h) ? "#1a2038" : "#8d999f", CAR_GREY[w][1]);
@@ -338,11 +340,60 @@ function carPlace() {
   };
   put(car.a, car.at, k >= 1 ? 0 : 1);
   put(car.b, car.at - all, k * k * (3 - 2 * k));
-  const far = (all - car.at) * (w + 80);
-  $("carpf").style.display = far > w ? "none" : "";
-  $("carpf").style.transform = `translate3d(${far.toFixed(1)}px,0,0)`;
+  const far = (all - car.at) * (w + 140);
+  const pf = $("carpf");
+  pf.style.display = far > w + 60 ? "none" : "";
+  pf.style.transform = `translate3d(${far.toFixed(1)}px,0,0)`;
+  // the gates open once the train stands still
+  pf.classList.toggle("in", car.at === all);
+  if (far <= w + 60) {
+    carDock(w);
+  }
   carFeel();
 }
+/** the platform for a window this wide, in the light of the hour: columns, people, floor, and the gates at its edge */
+function carDock(w: number) {
+  const { h, w: sky } = carNow();
+  const box = $("carpd");
+  const key = [w, h, sky].join();
+  if (box.dataset.key === key) {
+    return;
+  }
+  box.dataset.key = key;
+  const n = carNight(h);
+  const c = (day: string, dark: string) => carMix(day, dark, n);
+  const wide = w > 500;
+  const at = (l: number[]) => l.map(k => Math.round(k * w));
+  const rect = (x: number, y: number, a: number, b: number, fill: string, more = "") => `<rect x="${x}" y="${y}" width="${a}" height="${b}" fill="${fill}" ${more}/>`;
+  const doors = at(wide ? [.22, .93] : [.37]);
+  const roof = w / 2;
+  const columns = [-40, ...at(wide ? [.13, .31, .47] : [.25, .47])].map(x => rect(x - 5, 30, 10, 48, c("#c9cbc9", "#8a8d99")) + rect(x - 5, 30, 3, 48, c("#e4e5e2", "#a9abb4")) + rect(x + 3, 30, 2, 48, c("#a5a8a7", "#666a79")) + rect(x - 6.5, 74, 13, 4, c("#8f9391", "#5a5e6c")));
+  const shirts = [["#c5674f", "#8f4f4a"], ["#4f78a8", "#415f8c"], ["#e3b95c", "#a98a56"], ["#6b8f71", "#51705f"], ["#f0ede4", "#a9a8b0"], ["#8a6fa0", "#66567f"], ["#5a9aa0", "#46737f"]];
+  const people = at(wide ? [.04, .075, .212, .235, .37, .4, .925] : [.05, .13, .36]).map((x, i) => {
+    const [hair, skin, leg] = [c(i % 3 === 1 ? "#6a4a36" : "#2e2a2a", "#1f1d28"), c("#e8bd9a", "#b08d80"), c(i % 2 ? "#39424a" : "#5a6572", "#262c3a")];
+    const y = i % 3 === 1 ? 3 : 0;
+    return `<g transform="translate(${x} ${y})">${rect(-3.2, 65, 2.8, 14 - y, leg)}${rect(.4, 65, 2.8, 14 - y, leg)}${rect(-4.2, 54, 8.4, 13, c(shirts[i][0], shirts[i][1]), 'rx="2.5"')}<circle cy="49.5" r="3.5" fill="${skin}"/><path d="M-3.7 50a3.7 3.9 0 0 1 7.4 0l-1.2-1.4h-5z${i % 3 === 1 ? "M-3.7 49h1.6v5h-1.6zM2.1 49h1.6v5h-1.6z" : ""}" fill="${hair}"/>${i % 2 ? rect(-6, 57, 3, 7, c("#7a5a48", "#4f404a"), 'rx="1"') : ""}</g>`;
+  });
+  // one pane of a gate: rail, glass, foot
+  const [rail, glass, foot] = [c("#d3d6d6", "#9297a5"), c("#dff0f2", "#8fa3c4"), c("#b4b9ba", "#747a8a")];
+  const pane = (x: number, a: number) => rect(x, 63, a, 21, glass, 'fill-opacity=".22"') + rect(x, 61, a, 2.5, rail) + rect(x, 84, a, 6, foot) + rect(x, 61, 2, 29, rail) + rect(x + a - 2, 61, 2, 29, rail);
+  let gates = "";
+  let from = -60;
+  [...doors, w + 83].forEach(d => {
+    const long = d - 23 - from;
+    const k = Math.max(1, Math.round(long / 62));
+    for (let i = 0; i < k; i++) {
+      gates += pane(from + i * long / k, long / k);
+    }
+    from = d + 23;
+  });
+  const lamp = `<linearGradient id="g" x2="0" y2="1"><stop stop-color="#ffe9b8" stop-opacity="${(.3 * n).toFixed(2)}"/><stop offset="1" stop-color="#ffe9b8" stop-opacity="${(.06 * n).toFixed(2)}"/></linearGradient>`;
+  const floor = rect(-60, 76, w + 120, 16, c("#d8d3c7", "#8b8890")) + rect(-60, 76, w + 120, 1.5, c("#b5b0a4", "#6b6976")) + rect(-60, 82, w + 120, 2, c("#e8c65a", "#a8924f"));
+  box.style.backgroundImage = carUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-60 0 ${w + 120} 92">${lamp}${rect(-60, 0, roof + 62, 5, c("#8b908f", "#3d4152"))}${rect(-60, 32, roof + 62, 46, "url(#g)")}${columns.join("")}${floor}${people.join("")}${rect(-60, 32, roof + 62, 2, c("#f4f3ec", "#fff3cf"))}${gates}</svg>`);
+  const leaf = carUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 61 23 29">${pane(0, 23)}${rect(4, 66, 15, 3, c("#e8c65a", "#a8924f"))}</svg>`);
+  box.replaceChildren(...doors.flatMap(d => [["", d - 23], [" r", d]].map(([k, x]) => carBox("car-dl" + k, { left: +x + 60 + "px", backgroundImage: leaf }))));
+}
+
 /** what makes it a ride (filbert, 2026-12-31): two small dips a stop, a car's two wheel sets over a rail joint */
 function carFeel() {
   const v = Math.min(1, Math.abs(car.vel) / .8);

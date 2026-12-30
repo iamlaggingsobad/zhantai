@@ -128,13 +128,17 @@
 /* reflections on the glass, and the post in the middle */
 .car-g{background:linear-gradient(115deg,transparent 12%,rgba(255,255,255,.15) 12% 20%,transparent 20% 24%,rgba(255,255,255,.1) 24% 27%,transparent 27%)}
 .car-g::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:6px;margin-left:-3px;background:var(--car-f)}
-/* the platform: roof, floor, two pillars and the name sign on the left; the right half stays free for the station itself */
-.car-pf{left:-30px;right:-30px;top:0;bottom:0;--p:#b9b5aa;--q:#8f8b80}
-.car-pf::before{content:"";position:absolute;inset:0;background:linear-gradient(var(--q) 6px,var(--ln) 6px 8px,transparent 8px calc(100% - 13px),var(--p) calc(100% - 13px) calc(100% - 10px),rgba(255,255,255,.75) calc(100% - 10px) calc(100% - 8px),var(--p) calc(100% - 8px))}
-.car-pf::after{content:"";position:absolute;left:40px;right:36px;top:8px;bottom:13px;border:solid var(--p);border-width:0 8px}
-.car-pf span{left:78px;top:20px;width:max-content;min-width:96px;max-width:108px;padding:3px 8px 6px;border-bottom:4px solid var(--ln);border-radius:3px;background:#fff;color:#24231f;font:400 10px/1.1 var(--sans);text-align:center;text-wrap:balance}
-.car-pf span *{position:static;display:block}
-.car-pf span b{font:900 15px/1.2 var(--tc)}
+/* the platform, after Yuanshan's: a roof beam in the line's colour with the name on it, round columns, people waiting,
+   glass gates at the edge that open once you stand still. The roof ends at the window's middle post: the right half
+   stays free for the station itself */
+.car-pf{left:-60px;right:-60px;top:0;bottom:0}
+.car-pd{inset:0}
+.car-pf span{left:0;width:calc(50% + 2px);top:5px;height:27px;padding:2px 8px 0 60px;background:linear-gradient(var(--ln) 24px,color-mix(in srgb,var(--ln) 72%,#000) 24px);color:var(--on-ln);font:400 10px/1 var(--sans);text-align:center;white-space:nowrap}
+.car-pf span *{position:static;display:block;font-style:normal}
+.car-pf span b{font:700 13px/13px var(--tc);letter-spacing:.12em}
+.car-dl{top:61px;width:23px;height:29px;background:0 0/100% 100% no-repeat;transition:transform .7s .25s var(--ease)}
+.car-pf.in .car-dl{transform:translateX(-20px)}
+.car-pf.in .car-dl.r{transform:translateX(20px)}
 /* small movements, played once (.go) */
 .car-m.go{animation-timing-function:ease-in-out;animation-fill-mode:both}
 .car-m.sway{transform-origin:50% 100%}
