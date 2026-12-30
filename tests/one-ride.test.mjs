@@ -202,7 +202,7 @@ const wordsDone = async (page) => {
     await page.click("#lsnx");
   }
 };
-const OLD = { b: 3, d: Date.now() + 9 * 864e5, s: 4, r: 4, w: 0, t: Date.now() - 864e5 };
+const OLD = { b: 3, d: new Date().setHours(1, 0, 0, 0) + 9 * 864e5, s: 4, r: 4, w: 0, t: Date.now() - 864e5 };
 
 test("a word checked in its lesson has a card for tomorrow; one practised before is known, and its day doesn't move", async () => {
   const { page, errors } = await open({ h: { 3: OLD } });
@@ -376,7 +376,7 @@ test("after a dialogue, three of its lines aloud: skippable, never graded, the m
   await page.click("#allbtn");
   await onLesson(page);
   await page.evaluate(() => {
-    navigator.mediaDevices = { getUserMedia: () => Promise.reject(new DOMException("no", "NotAllowedError")) };
+    Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia: () => Promise.reject(new DOMException("no", "NotAllowedError")) } });
     window.MediaRecorder = class {};
     lsTo(1);
   });

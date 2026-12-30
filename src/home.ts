@@ -583,7 +583,7 @@ async function drawHome(to?: "trip") {
   // done here, or on another device (the pick is synced); one more piece asked for opens it again
   const over = rideOver(r) || (!!r.en && LS.get("rideD", "") === today() && !r.stops.some(s => s.day?.more && !s.done));
   const tom = dueTom(ds, P);
-  drawRide(rideD, li, over, tom);
+  drawRide(rideD, li, over, tom, N);
   carAhead(deckStop(rideD, ride!.g));
   $("tdmp").classList.remove("hid");
   /* trip.js may not have run yet on the first paint: its size watcher draws the map then */

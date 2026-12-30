@@ -418,8 +418,8 @@ function rideWhy(g: string, d?: Deck, all?: boolean): [string, "" | "sign" | "re
 }
 
 /** the lesson, its stops down the line and Depart. done: today's ride is over, or there is nothing to ride; tom: the words
-    that come back tomorrow */
-function drawRide(d: Deck, li: number, done: boolean, tom = 0) {
+    that come back tomorrow; wait: the reviews still due once the day is done */
+function drawRide(d: Deck, li: number, done: boolean, tom = 0, wait = 0) {
   const r = ride!;
   const sp = r.sta && !r.sta.g ? r.sta.sp : deckStop(d, r.g || deckGroups(d).filter(g => lsHas(g || "")).at(-1));
   const min = r.stops.reduce((a, s) => a + s.min, 0);
@@ -463,8 +463,16 @@ function drawRide(d: Deck, li: number, done: boolean, tom = 0) {
   ol.classList.toggle("hid", done);
   /* none due is said too, so the reviews are never out of sight */
   const none = !done && !r.stops.some(s => s.k === "rev");
-  $("tdrv").classList.toggle("hid", !none);
+  $("tdrv").classList.toggle("hid", !none && !(done && wait));
   $("tdrv").textContent = none ? "No reviews due now" + (tom ? ", " + tom + " tomorrow." : ".") : "";
+  if (done && wait) {
+    // more than a day takes: they come first tomorrow, and can be done now
+    const b = lsBtn("lnk", "Review more now", () => {
+      ride = null;
+      void runPile();
+    });
+    $("tdrv").append(`${plural(wait, "more review")} ${wait === 1 ? "is" : "are"} waiting. `, b);
+  }
   const [why, help] = done || r.en ? ["", ""] : rideWhy(r.g, d, r.all);
   const n = $("rdwhy");
   n.replaceChildren(why);

@@ -380,7 +380,8 @@ function nextNote() {
   return n;
 }
 function dueIn(d: number) {
-  const days = Math.round((d - Date.now()) / 864e5);
+  // by the calendar: the start of tomorrow is "tomorrow" in the afternoon too
+  const days = dayDiff(Date.now(), d);
   return days < 1 ? "later today" : days === 1 ? "tomorrow" : "in " + days + " days";
 }
 

@@ -98,6 +98,7 @@ test("missed: both words side by side, back three cards on as an easier question
   const { page } = await open({ h: { 來: R(1), 你: R(0, 4, { d: Date.now() - 5e6 }), 是: R(0, 4, { d: Date.now() - 4e6 }), 我: R(0, 4, { d: Date.now() - 3e6 }) } });
   await go(page);
   assert.equal((await see(page)).k, "l");
+  await page.waitForFunction(() => said.length);
   assert.equal(await page.evaluate(() => said.length), 1, "a listening question says its word, also with sounds after answers off");
   await pick(page, false);
   const t = await page.textContent(".wp-n");

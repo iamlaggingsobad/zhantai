@@ -486,6 +486,16 @@ async function runPile() {
     });
   }
   pileSum = { right: 0, total: 0, missed: [] };
+  if (!pile.length) {
+    // answered on another device since the stop was drawn: on with the ride, never an empty screen
+    if (ride?.on) {
+      rideOk();
+      await rideNext();
+    } else {
+      await home();
+    }
+    return;
+  }
   chain = [...new Set(pile.map(x => x.did))];
   await runChain();
 }
