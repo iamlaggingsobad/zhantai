@@ -148,3 +148,33 @@ test("the header's button hides the window and brings it back; the progress keep
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test("between answers the place outside stays alive, and nothing runs when it is folded, switched off or motion is reduced", async () => {
+  const { page, context, errors } = await ride();
+  await page.waitForSelector("#carout .car-s", { state: "attached" });
+  const sky = (h, w) => page.evaluate(([h, w]) => {
+    // the clock and the weather as told
+    carNow = () => ({ h, w });
+    carSky();
+    return [...document.querySelectorAll("#carsky *, #carwx *")].filter((e) => e.getAnimations().some((a) => a.playState === "running")).map((e) => e.classList.item(e.classList.length - 1)).sort();
+  }, [h, w]);
+  assert.deepEqual(await sky(12, "clear"), ["car-fly", "drift"], "day");
+  assert.deepEqual(await sky(22, "clear"), ["car-fly", "car-pl", "twinkle"], "night");
+  assert.deepEqual(await sky(12, "rain"), ["car-rn", "drift"], "rain");
+  const moving = () => page.$$eval("#carout .car-m", (e) => e.filter((x) => x.getAnimations().some((a) => a.playState === "running")).length);
+  assert.equal(await moving(), 0);
+  await page.evaluate(() => carPlay(true));
+  assert.ok(await moving() > 0, "the view's own movement, without an answer");
+  assert.equal(await page.evaluate(() => car.at), 0, "the train itself waits");
+  await page.evaluate(() => carWindow(false));
+  assert.equal(await page.evaluate(() => document.querySelector(".car-w").getAnimations({ subtree: true }).filter((a) => a.animationName && a.playState === "running").length), 0, "switched off");
+  assert.deepEqual(errors, []);
+  await context.close();
+  const calm = await ride(2, { reducedMotion: "reduce" });
+  await calm.page.waitForSelector("#carout .car-s", { state: "attached" });
+  assert.equal(await calm.page.evaluate(() => {
+    carPlay(true);
+    return document.querySelector(".car-w").getAnimations({ subtree: true }).length;
+  }), 0, "reduced motion");
+  await calm.context.close();
+});

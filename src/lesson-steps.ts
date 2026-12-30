@@ -272,6 +272,24 @@ function lsRoute(now: number): HTMLElement {
 }
 const lsZhText = (t: string, tag = "span") => Object.assign(lsEl(tag, "", t), { lang: "zh-TW" });
 
+/** how far the open part is walked, 0 to 1: the bar and the train both go by it */
+const lsFar = () => (lsw.s + +lsw.told) / lsw.steps.length;
+/** a part's end is worth this many steps of the train: finishing one is the bigger ride */
+const LS_LONG = 2;
+/** where the train is and how long the lesson's ride is, in steps: every step moves it */
+function lsWay(o: number[]): { gone: number; all: number } {
+  const size = (i: number) => lsCuts(ls.l!.parts[i]).length;
+  const long = (is: number[]) => is.reduce((n, i) => n + size(i) + LS_LONG, 0);
+  const all = long(o);
+  if (lsw.v === "end") {
+    return { gone: all, all };
+  }
+  const here = long(o.slice(0, o.indexOf(ls.at)));
+  const done = lsw.v === "hand" && lsPartDone(ls.l!.parts[ls.at]);
+  const gone = lsw.v === "again" ? all : lsw.v === "hub" ? here : here + (done ? size(ls.at) + LS_LONG : size(ls.at) * lsFar());
+  // the platform is for the lesson's end alone
+  return { gone: Math.min(gone, all - LS_LONG), all };
+}
 /** the header: the parts as segments, the one open filled as far as it is walked */
 function lsNav() {
   const parts = ls.l!.parts;
@@ -279,18 +297,19 @@ function lsNav() {
   const at = lsw.v === "end" ? o.length - 1 : o.indexOf(ls.at);
   const now = parts[ls.at];
   if (lsw.v === "part") {
-    lsRide(now.zh, now.en, at, o.length);
+    lsRide(now.zh, now.en, at, o.length, false, lsWay(o));
   } else {
-    lsRide(ls.zh, ls.en, at, o.length, lsw.v === "end");
+    lsRide(ls.zh, ls.en, at, o.length, lsw.v === "end", lsWay(o));
   }
   $("lsn").replaceChildren(...o.map((i, k) => {
     const p = parts[i];
-    const here = lsw.v === "part" && i === ls.at;
     const done = lsPartDone(p);
+    // today's piece of a part is over: the bar stays where it was left
+    const here = i === ls.at && (lsw.v === "part" || (lsw.v === "hand" && !done));
     const b = lsBtn(here ? "one" : done || lsw.v === "end" ? "on" : "", "", () => lsGo(i));
     b.classList.toggle("ls-dn", done);
     if (here) {
-      b.style.setProperty("--k", Math.round(100 * (lsw.s + +lsw.told) / lsw.steps.length) + "%");
+      b.style.setProperty("--k", Math.round(100 * lsFar()) + "%");
       b.setAttribute("aria-current", "step");
     }
     b.setAttribute("aria-label", `${k + 1}. ${p.zh} ${p.en}${done ? ", done" : ""}`);

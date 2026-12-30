@@ -720,13 +720,14 @@ const lsBook = (vol: string, page: number) => {
 
 const lsOkSet = (s: LsSet) => s.items.filter(i => lsDone(i.id)).length;
 
-/** the header (train.ts): the board says the station, then zh and en; stop at of n, done: that one is finished */
-function lsRide(zh: string, en: string, at: number, n: number, done = false) {
+/** the header (train.ts): the board says the station, then zh and en; stop at of n, done: that one is finished.
+    way: how far the train is, when it moves in smaller steps than the stops */
+function lsRide(zh: string, en: string, at: number, n: number, done = false, way = { gone: at + +done, all: Math.max(n, 1) }) {
   const s = ls.stop;
   $("lsct").textContent = n ? `${Math.min(at + 1, n)} / ${n}` : "";
   carIn("lscar");
   carSet({
-    key: `l${ls.run}.${n}`, part: at, to: n && s ? s.id : "", from: n && s ? carFrom(s) : "", gone: at + +done, left: Math.max(n, 1) - at - +done,
+    key: `l${ls.run}.${n}`, part: at, to: n && s ? s.id : "", from: n && s ? carFrom(s) : "", gone: way.gone, left: way.all - way.gone,
     red: ls.l?.zy ? "注音" : s?.zh || "", big: zh, small: en, zh: s?.zh || "", en: s?.en || "",
   }, done);
 }

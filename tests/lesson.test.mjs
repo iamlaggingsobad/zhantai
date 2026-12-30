@@ -220,6 +220,50 @@ const signs = () => {
 };
 const signRests = (page) => page.waitForFunction(() => !document.querySelector("#car .led-old"));
 
+test("the train moves at every step of a lesson, further when a part is finished, and is at the platform only at the end", async () => {
+  const { page, context, errors } = await open("way");
+  await page.click("#lsnx");
+  const now = () => page.evaluate(() => ({ to: car.to, left: car.ride.left, k: parseFloat($("lsn").querySelector(".one")?.style.getPropertyValue("--k")) || 0 }));
+  const first = await page.evaluate(() => lsOrder(ls.l.parts)[0]);
+  await go(page, first);
+  const n = await page.evaluate(() => lsw.steps.length);
+  let was = await now();
+  assert.equal(was.to, 0);
+  for (let i = 1; i < n; i++) {
+    await go(page, first, i);
+    const is = await now();
+    assert.ok(is.to - was.to > .9, `step ${i}: ${was.to} to ${is.to}`);
+    assert.ok(is.k > was.k, "and so does the bar");
+    was = is;
+  }
+  await page.waitForFunction(() => !car.raf && car.at === car.to);
+  // a missed question comes back at the end: the train never rolls back for it
+  const miss = await page.evaluate(() => {
+    const at = car.to;
+    lsw.steps.push({ ...lsw.steps.at(-1), again: 1 });
+    lsNav();
+    return car.to - at;
+  });
+  assert.equal(miss, 0);
+  await page.evaluate(() => {
+    lsw.s = lsw.steps.length - 1;
+    lsw.told = true;
+    lsNav();
+  });
+  const end = await now();
+  await page.evaluate(() => lsPast());
+  const next = await now();
+  assert.equal(next.to - end.to, 2, "a part finished: two steps more");
+  assert.ok(next.left > 2, "not there yet");
+  await page.evaluate(() => {
+    lsw.v = "end";
+    lsNav();
+  });
+  assert.equal((await now()).left, 0, "the platform");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("the sign over a lesson: the next part slides the new part's words in from the right, back from the left; the part itself is there at once", async () => {
   const { page, context, errors } = await open("signs");
   await page.evaluate(signs);

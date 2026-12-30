@@ -412,4 +412,5 @@ textarea.ls-in{min-height:112px;resize:vertical}
 /* a short phone: the window folds away for work, as it does for the keyboard */
 @media (max-height:700px) and (max-width:1023px){
   #ls:is([data-v=word],[data-v=say],[data-v=try],[data-v=ask],[data-v=rule],[data-v=end],[data-v^=z]) .car-w{height:0;padding:0;opacity:0}
+  #ls:is([data-v=word],[data-v=say],[data-v=try],[data-v=ask],[data-v=rule],[data-v=end],[data-v^=z]) .car-w *{animation-play-state:paused!important}
   #ls:is([data-v=word],[data-v=say],[data-v=try],[data-v=ask],[data-v=rule],[data-v=end],[data-v^=z]) .car-n{margin-top:10px}}
