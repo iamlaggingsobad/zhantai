@@ -91,9 +91,12 @@ html:is([data-tc=p],[data-tc=h]) :is(.wp-t,.wp-pit) .tn5{color:var(--t5)}
 .wp-c.one{grid-template-columns:1fr}
 .wp-c>div{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:var(--p3) var(--p2);border:2px solid var(--logo);border-radius:14px;background:var(--card);text-align:center}
 .wp-c>.yo{border-color:var(--seal)}
-.wp-c .ls-hero{font-size:2.25rem}
+.wp-c .ls-hero{flex-wrap:wrap;justify-content:center;max-width:100%;font-size:2.25rem}
+/* three characters and more stay inside the box on a small phone */
+.wp-c .ls-hero.s{font-size:1.75rem}
 .wp-c .ls-hero.long{font-size:var(--f5)}
 .wp-c .ls-hero .ls-py{font-size:var(--f4)}
+.wp-c .ls-hero.s .ls-py{font-size:var(--f3)}
 .wp-c small{font-size:var(--f2);line-height:1.3;color:var(--mut)}
 .wp-c .ls-mean{margin:auto 0;overflow-wrap:anywhere}
 .wp-l{font-weight:700;font-size:var(--f2);color:var(--logo)}
