@@ -5,10 +5,8 @@
    app's own pinyin put through toZhuyin (tones.ts). Done stops are lsOk's "b0.zy.g1", the stop open is lsAt's "B0L00", so
    they sync and go in backups as a lesson's do. The words are heard from the installed book's recordings. */
 
-/** the 37 recordings of single symbols are in vendor/zhuyin; scripts/zhuyin-audio.mjs fetches them and turns this on. Until then
-    a symbol is heard in its word */
-const ZY_AUDIO = false;
-/** the 37, in the order they are taught in Taiwan and numbered in the manual */
+/** the 37, in the order they are taught in Taiwan and numbered in the manual. Each has the manual's recording in vendor/zhuyin
+    (scripts/zhuyin-audio.mjs); a tone mark is heard in its word */
 const ZY_ALL = "ㄅㄆㄇㄈㄉㄊㄋㄌㄍㄎㄏㄐㄑㄒㄓㄔㄕㄖㄗㄘㄙㄚㄛㄜㄝㄞㄟㄠㄡㄢㄣㄤㄥㄦㄧㄨㄩ";
 const ZY_FIRST = ZY_ALL.slice(0, 21);
 const ZY_MARKS = "ˊˇˋ˙";
@@ -120,11 +118,11 @@ const zyHas = (h: string) => !!ls.cards.get(h)?.a;
 /** the sound of one symbol */
 function zyPlay(s: string) {
   lsHush();
-  aud.src = `vendor/zhuyin/${ZY_ALL.indexOf(s) + 1}.wav`;
+  aud.src = `vendor/zhuyin/${ZY_ALL.indexOf(s) + 1}.mp3`;
   aud.defaultPlaybackRate = aud.playbackRate = 1;
   void aud.play().catch(() => undefined);
 }
-const zyHears = (s: string) => ZY_AUDIO && !ZY_MARKS.includes(s);
+const zyHears = (s: string) => !ZY_MARKS.includes(s);
 
 function zyCuts(p: LsPart): LsStep[] {
   const { syms, traps, read, type } = p.zy!;

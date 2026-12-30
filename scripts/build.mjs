@@ -221,7 +221,7 @@ export async function build({ decks = false, out = DIST } = {}) {
 
   const data = (await files("data")).map((f) => "data/" + f);
   const core = ["./", "index.html", "manifest.json", ...[...styles, ...scripts].map((f) => hashed.get(f)), ...data];
-  const libs = [...(await files("icons")).map((f) => "icons/" + f), ...(await files("icons/ink")).map((f) => "icons/ink/" + f), ...(await files("vendor")).map((f) => "vendor/" + f)];
+  const libs = [...(await files("icons")).map((f) => "icons/" + f), ...(await files("icons/ink")).map((f) => "icons/ink/" + f), ...(await files("vendor")).map((f) => "vendor/" + f), ...(await files("vendor/zhuyin")).map((f) => "vendor/zhuyin/" + f)];
   /* the libraries and icons' cache is named for what they hold: a changed icon makes a new one, an unchanged
      set is kept across updates (it used to be a number bumped by hand). The train window's art (train/) is kept there
      too, a station when it is first ridden */

@@ -1,9 +1,10 @@
 /* The 37 recordings of single zhuyin symbols for the zhuyin branch (src/zhuyin.ts), once, on a computer that reaches the
-   Ministry of Education's site: node scripts/zhuyin-audio.mjs
-   They are from its Manual of the Phonetic Symbols of Mandarin Chinese (國語注音符號手冊), whose audio is CC BY 4.0. Writes
-   vendor/zhuyin/1.wav to 37.wav, credits them in THIRD_PARTY_NOTICES.md and turns ZY_AUDIO on. Then listen to every one
-   (the page says which symbol each should be) before committing: the site doesn't say that F1 to F37 follow its table. */
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+   Ministry of Education's site and has ffmpeg: FFMPEG=<path to ffmpeg> node scripts/zhuyin-audio.mjs
+   They are from its Manual of the Phonetic Symbols of Mandarin Chinese (國語注音符號手冊). The manual itself is CC BY-ND 3.0 TW,
+   but its last page puts the recordings under CC BY 4.0. Its table plays F1 to F37 beside the symbols, in this order. The
+   originals are stereo WAV files (5 MB); here they are mono MP3, all made about as loud. Writes vendor/zhuyin/1.mp3 to 37.mp3. */
+import { spawnSync } from "node:child_process";
+import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -22,22 +23,19 @@ for (let i = 1; i <= ALL.length; i++) {
 }
 const dir = join(ROOT, "vendor", "zhuyin");
 await mkdir(dir, { recursive: true });
+let kb = 0;
 for (const [i, b] of got.entries()) {
-  await writeFile(join(dir, `${i + 1}.wav`), b);
-}
-await writeFile(join(dir, "check.html"), `<!DOCTYPE html><html lang="zh-TW"><meta charset="utf-8"><title>Check the recordings</title>${ALL.map((z, i) => `<p style="font-size:32px">${i + 1} ${z} <audio controls src="${i + 1}.wav"></audio></p>`).join("")}`);
-
-const swap = async (f, a, b) => {
-  const s = await readFile(join(ROOT, f), "utf8");
-  if (!s.includes(b)) {
-    await writeFile(join(ROOT, f), s.replace(a, () => b));
+  /* the loudest point of the 16-bit sound, after the 44 bytes of the header */
+  let top = 1;
+  for (let k = 44; k + 1 < b.length; k += 2) {
+    top = Math.max(top, Math.abs(b.readInt16LE(k)));
   }
-};
-await swap("src/zhuyin.ts", "const ZY_AUDIO = false;", "const ZY_AUDIO = true;");
-await swap("THIRD_PARTY_NOTICES.md", "\n## Fonts", `\n## Recordings in \`vendor/zhuyin/\`
-
-The sounds of the 37 zhuyin symbols are from the [Manual of the Phonetic Symbols of Mandarin Chinese](${FROM}index.html)
-by the Ministry of Education, Taiwan, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Unchanged but for the file names.
-
-## Fonts`);
-console.log(`37 recordings, ${Math.round(got.reduce((n, b) => n + b.length, 0) / 1024)} KB. Open vendor/zhuyin/check.html, listen to each, delete that page, then commit.`);
+  const r = spawnSync(process.env.FFMPEG || "ffmpeg", ["-loglevel", "error", "-i", "pipe:0", "-map_metadata", "-1", "-af", `volume=${(.7 * 32768 / top).toFixed(3)}`,
+    "-ac", "1", "-ar", "32000", "-b:a", "64k", "-fflags", "+bitexact", "-f", "mp3", "pipe:1"], { input: b });
+  if (r.status !== 0) {
+    throw new Error(`${i + 1}: ffmpeg failed. ${r.error || r.stderr}`);
+  }
+  await writeFile(join(dir, `${i + 1}.mp3`), r.stdout);
+  kb += r.stdout.length / 1024;
+}
+console.log(`${ALL.length} recordings, ${Math.round(kb)} KB`);

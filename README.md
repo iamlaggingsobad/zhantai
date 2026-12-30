@@ -199,7 +199,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
                     shared/api.ts
   dom-ids.d.ts      every element id in index.html with its type (made by `npm run typecheck`, don't edit)
   sw.ts             the service worker (offline cache); the build fills in its VERSION and file lists
-vendor/           third-party libraries, loaded only when needed
+vendor/           third-party libraries, loaded only when needed; zhuyin/ holds the 37 symbol recordings (Ministry of Education, CC BY 4.0)
   jszip.min.js, fzstd.js, sql-wasm.js, sql-wasm-binary.js   for importing Anki decks
   hanzi-writer.min.js                                        for stroke order
 fonts/            the web fonts, self-hosted (made by `npm run fonts`, don't edit): fonts.css, files/, OFL.txt

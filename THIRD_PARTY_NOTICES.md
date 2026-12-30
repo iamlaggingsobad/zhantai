@@ -12,6 +12,12 @@ LearnTW's own code is under the MIT License (see `LICENSE`). These parts come fr
 | `qrcode.min.js` | [QR Code Generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4, by Kazuhiko Arase (minified). "QR Code" is a registered trademark of DENSO WAVE INCORPORATED | MIT |
 | `hanzi-writer.min.js` | [Hanzi Writer](https://hanziwriter.org) 3.7, by David Chanin | MIT |
 
+## Recordings in `vendor/zhuyin/`
+
+The sounds of the 37 zhuyin symbols are from the [Manual of the Phonetic Symbols of Mandarin Chinese](https://language.moe.gov.tw/001/Upload/files/SITE_CONTENT/M0001/deploy/html_en/index.html)
+(國語注音符號手冊) by the Ministry of Education, Taiwan, whose audio files are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Changed: turned into mono MP3 files and made about equally loud.
+
 ## Fonts
 
 Stored in `fonts/` (downloaded from Google Fonts by `npm run fonts`; the app never calls Google for them):

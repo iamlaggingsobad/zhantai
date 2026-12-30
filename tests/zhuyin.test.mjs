@@ -56,6 +56,29 @@ test("the course: all 37 symbols and 4 marks once, words made only of what was m
   await context.close();
 });
 
+test("the recordings: one for each of the 37 symbols, its own, kept for offline, and none for a tone mark", async () => {
+  const { page, context, errors } = await start();
+  const r = await page.evaluate(async () => {
+    const sw = await (await fetch("sw.js")).text();
+    const plays = [];
+    aud.play = async () => void plays.push(new URL(aud.src).pathname.slice(1));
+    [...ZY_ALL].forEach(zyPlay);
+    const got = await Promise.all(plays.map((f) => fetch(f).then(async (x) => x.ok && (await x.arrayBuffer()).byteLength > 4000)));
+    return { plays, bad: plays.filter((f, i) => !got[i] || !sw.includes(`"${f}"`)), marks: [...ZY_MARKS].filter(zyHears) };
+  });
+  assert.deepEqual(r.plays, Array.from({ length: 37 }, (_, i) => `vendor/zhuyin/${i + 1}.mp3`));
+  assert.deepEqual(r.bad, []);
+  assert.deepEqual(r.marks, []);
+  await page.evaluate(async () => {
+    await openZhuyin();
+    lsGo(0);
+    lsTo(lsw.steps.findIndex((s) => s.k === "zhear"));
+  });
+  assert.equal(await page.evaluate(() => document.querySelector("#lsm .ls-ask").textContent), "Which one do you hear?");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("a stop: symbols, picks, words typed by tap; it is ticked, kept, and the next one is open", async () => {
   const { page, context, errors } = await start();
   await page.evaluate(() => openZhuyin());
