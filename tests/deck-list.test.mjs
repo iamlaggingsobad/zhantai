@@ -72,7 +72,7 @@ test("More books: each book as the line it opens, in the board's own rows", asyn
   await context.close();
 });
 
-test("after restoring six books on a computer: Trip's board stays under the header, and a book studied in another mode comes before the ones still to start", async () => {
+test("after restoring six books on a computer: Trip's board stays under the header, its books in book order, the one ridden first", async () => {
   const { page, context, errors } = await openApp(app, { viewport: { width: 1340, height: 915 } });
   /* the backup: six books without audio, the first one studied in English while the app is set to hanzi */
   const decks = [1, 2, 3, 4, 5, 6].map((b) => {
@@ -85,7 +85,7 @@ test("after restoring six books on a computer: Trip's board stays under the head
   await page.evaluate(() => trip());
   assert.equal((await listed(page)).length, 6);
   await page.waitForTimeout(500);
-  /* the board: the book you ride (the first, none ridden yet) with Depart, then the one started in English, then the rest */
+  /* the board: book order, none ridden yet, the first one open with Depart */
   const rows = page.locator("#decks .deck");
   assert.deepEqual(await rows.locator(".nm small").allTextContents(), ["Book 1", "Book 2", "Book 3", "Book 4", "Book 5", "Book 6"]);
   assert.equal(await page.locator("#decks .deck.open .lb-go").count(), 1, "one Depart");
@@ -93,7 +93,7 @@ test("after restoring six books on a computer: Trip's board stays under the head
     localStorage.setItem("lastDeck", allDecks.find(d => /Book3/.test(d.name)).id);
     return trip();
   });
-  assert.deepEqual(await rows.locator(".nm small").allTextContents(), ["Book 3", "Book 1", "Book 2", "Book 4", "Book 5", "Book 6"], "Book 1 was started in English");
+  assert.deepEqual(await rows.locator(".nm small").allTextContents(), ["Book 3", "Book 1", "Book 2", "Book 4", "Book 5", "Book 6"], "the line you ride is pinned (line-order.ts)");
   assert.doesNotMatch(await page.innerText("#trip"), /not started/, "nothing repeated on every row");
   await listed(page);
   assert.match(await page.locator("#ghnew .gh-row .due").first().textContent(), /^\d+ MB · audio and strokes missing$/);

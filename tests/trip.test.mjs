@@ -1422,7 +1422,7 @@ test("\"new today\" on a line is what's left today at the pace picked, not every
   }
 });
 
-test("Your lines is a departure board: the book you ride first with Depart, the finished one last; the mouse lights a line on the board and the map", async () => {
+test("Your lines is a departure board: the book you ride first with Depart, a finished one in its place; the mouse lights a line on the board and the map", async () => {
   const { page, context, errors } = await openApp(app, { device: "desktop" });
   await page.evaluate(() => {
     localStorage.setItem("ob", "1");

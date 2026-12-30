@@ -147,6 +147,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   card-pics.ts      the pictures for the card's back: mascots, animals, food and things, all drawn here
   idcard.ts         your card on Home: it turns over, cards earned by studying, Edit card (Home, or Settings › Your things)
   board.ts          Your lines on Trip: its rows open in place, one at a time
+  line-order.ts     Your lines: the order you give them and their pins (hold or pull a line, its menu, the title's ⋯)
   led.ts            the LED boards' sideways slide: a lesson's sign on Next and Back, the month on Home's timetable
   home.ts           Home (your card, the word of the day, the timetable) and Trip (the books), the line page's header
   accent.ts         the accent colour (Settings › Accent colour): Auto takes the line you ride, or any colour, adjusted to stay readable

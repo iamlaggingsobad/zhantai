@@ -25,7 +25,7 @@ const OLD = { m: { h: { 0: R(T0, 3), 1: R(T0 + 5, 4) } }, u: { 0: { t: "my note"
 const OLDLOG = [{ id: dayId(1), n: 10, ok: 8 }, { id: dayId(2), n: 7, ok: 7 }];
 const OLDLS = {
   stamps: JSON.stringify({ first: dayId(2), "S:R28": dayId(2), "card:sunrise": dayId(1) }), stampsInit: "1", ob: "1", tipx: "1",
-  lsOk: '{"b1.l01.t1":1}', lsFin: '{"B1L01":1}', lsAt: '{"B1L01":3}', idStamp: "R28", rideD: dayId(1), idName: "Mei", goal: "35", theme: "dark",
+  lsOk: '{"b1.l01.t1":1}', lsFin: '{"B1L01":1}', lsAt: '{"B1L01":3}', idStamp: "R28", rideD: dayId(1), lnOrd: '["ACICC_Book2"]', lnPins: '["ACICC_Book1"]', lnAuto: "0", idName: "Mei", goal: "35", theme: "dark",
   toneConf: '{"12":3}', pickT: JSON.stringify({ "at:B1L01": T0, idName: T0, idStamp: T0, rideD: T0 }),
 };
 
@@ -48,9 +48,10 @@ const state = (page) => page.evaluate(async () => {
     // the answered ones; a done lesson's words join the reviews by themselves, five a day (met.ts)
     words: Object.values((p.m || {}).h || {}).filter((r) => r.r + r.w).length, recs: Object.keys((p.m || {}).h || {}).length, note: ((p.u || {})[0] || {}).t || "", answers: log.reduce((n, l) => n + l.n, 0), streak: streak(await logs()), revs: (await dbAll("revs")).length,
     stamps: Object.keys(stampsGot()).length, lessons: LS.get("lsOk", "{}") + LS.get("lsFin", "{}") + LS.get("lsAt", "{}"), name: LS.get("idName", ""), goal: LS.get("goal", ""),
+    lines: LS.get("lnOrd", "") + LS.get("lnPins", "") + LS.get("lnAuto", ""),
   };
 });
-const ZERO = { words: 0, recs: 0, note: "my note", answers: 0, streak: 0, revs: 0, stamps: 0, lessons: "{}{}{}", name: "Mei", goal: "35" };
+const ZERO = { words: 0, recs: 0, note: "my note", answers: 0, streak: 0, revs: 0, stamps: 0, lessons: "{}{}{}", name: "Mei", goal: "35", lines: "" };
 /** an answer, as a ride saves it */
 const answer = (page, i, t = Date.now()) => page.evaluate(async ([i, t]) => {
   const p = (await dbGet("prog", "d1")) || { id: "d1", c: {} };

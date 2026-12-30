@@ -741,6 +741,29 @@ test("the accent colour is on the other device at once, Auto too; what isn't a c
   assert.deepEqual([...A.errors, ...B.errors], []);
 });
 
+test("the order and pins of Your lines are on the other device too, the newest of each", async () => {
+  const A = await signedIn("lines", {}, [], {});
+  await A.page.evaluate(() => {
+    pickSet("lnOrd", '["ACICC_Book2","ACICC_Book1"]');
+    pickSet("lnPins", '["ACICC_Book3"]');
+  });
+  await sync(A.page);
+  const B = await signedIn("lines", {}, [], {});
+  const seen = (x) => x.page.evaluate(() => ["lnOrd", "lnPins", "lnAuto"].map((k) => LS.get(k, "")));
+  assert.deepEqual(await seen(B), ['["ACICC_Book2","ACICC_Book1"]', '["ACICC_Book3"]', ""]);
+  await B.page.evaluate(() => pickSet("lnPins", "[]"));
+  await A.page.waitForTimeout(20);
+  await A.page.evaluate(() => pickSet("lnAuto", "0"));
+  await sync(B.page);
+  await sync(A.page);
+  await sync(B.page);
+  for (const x of [A, B]) {
+    assert.deepEqual(await seen(x), ['["ACICC_Book2","ACICC_Book1"]', "[]", "0"]);
+  }
+  assert.deepEqual([await sync(A.page), await sync(B.page)], [{ pushed: 0, pulled: 0 }, { pushed: 0, pulled: 0 }]);
+  assert.deepEqual([...A.errors, ...B.errors], []);
+});
+
 test("the tone colours are on the other device at once; what isn't five colours or a set is not taken", async () => {
   const A = await signedIn("tones", {}, [], {});
   await A.page.evaluate(() => pickSet("tones", "sea"));

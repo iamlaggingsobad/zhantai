@@ -453,8 +453,8 @@
 /* the tpan opens under the map on a phone */
 .tpan{margin-top:12px}
 /* Your lines, a departure board (C, 2026-12-28): the head with the title and the column names, a row a book (its square,
-   its line, its next stop, its stamps), More books, then Add deck. The book you ride comes first, with its next lesson
-   and Depart. On a phone the title is the docked bar, and the rest the sheet it opens */
+   its line, its next stop, its stamps), More books, then Add deck. The book you ride is open, with its next lesson
+   and Depart; the order is yours (line-order.ts). On a phone the title is the docked bar, and the rest the sheet it opens */
 .trl{position:relative}
 .trl-h{display:flex;align-items:center;gap:var(--sp-2);margin:14px 0 6px}
 .trl-t{flex:1;min-width:0;margin:0;font:inherit}
@@ -500,6 +500,34 @@
 .lb-n.z b{color:inherit;font-weight:400}
 .lb-bar{width:64px;height:4px;border-radius:2px;background:var(--rule);overflow:hidden}
 .lb-bar i{display:block;height:100%;background:var(--ln)}
+/* what's due, on a closed row; open, its lesson says it */
+.lb-n .due{color:var(--ln-tx);font:700 var(--fs-xs)/1 var(--sans);white-space:nowrap}
+.lb-n:has(.due){gap:5px}
+.lb .open .lb-n .due{display:none}
+/* the order and the pins (src/line-order.ts). A pin stands before the book's name: an outline while the app pins the line you
+   ride, filled when you pinned it. The pinned lines end in a stronger rule */
+.lb-pn .i{width:16px;height:16px;margin:-1px 1px 0 -3px;color:var(--ln-tx);vertical-align:-3px}
+.lb-pn.mine .i{fill:currentColor}
+.lb .deck.lp{z-index:1;border-bottom-color:var(--empty);box-shadow:0 1px 0 var(--empty)}
+/* a line is held to move it, so a long press selects nothing */
+#decks{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.pull>.deck:not(.mv){transition:transform .15s var(--ease)}
+.lb .deck.mv{z-index:3;box-shadow:0 0 0 1px var(--rule),0 10px 24px -8px rgba(0,0,0,.45);cursor:grabbing}
+.trl-mo{width:44px;height:36px;border:0;border-radius:var(--r-md);background:none;color:inherit}
+.trl-mo::after{content:"";position:absolute;inset:-4px 0}
+.trw:not(.dock) .trl-mo{display:none}
+@media (hover:hover){.trl-mo:hover{background:var(--rule2)}}
+/* the menus of a held line and of ⋯ lie over the list; where, src/line-order.ts */
+.dmenu.lnm{position:fixed;z-index:24;width:min(272px,calc(100% - 24px))}
+.lnm .sw{padding:var(--sp-1) var(--sp-2) var(--sp-2)}
+.lnm .dm-i+.sw{margin-top:var(--sp-1);padding-top:var(--sp-2);border-top:1px solid var(--rule)}
+.lnm .sw>span{font-size:var(--fs-md)}
+.lnm .sw small{color:var(--mut);font-size:var(--fs-sm)}
+.lnm .dm-i .i{color:var(--mut)}
+.lnm .dm-i:disabled{background:none}
+.lnm .dm-i:focus-visible,.lnm .sw input:focus-visible,.trl-mo:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+.lnm p{margin:var(--sp-1) var(--sp-2);color:var(--mut);font-size:var(--fs-sm)}
+.lnsay{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
 /* the row open (the book you ride, until another is): a tint of its line, a bigger next stop, its lesson and Depart */
 .lb .open{background:color-mix(in srgb,var(--ln) 7%,var(--card))}
 .lb .open>.lb-r{min-height:64px}
@@ -564,6 +592,8 @@
   /* every line's square, in a strip that scrolls sideways when they don't all fit; a fade at its right edge says there's more */
   .trw.dock .trl-t{display:flex}
   .trw.dock .trl-tg{width:100%;min-width:0;overflow:hidden}
+  /* shut, the bar says only what is due */
+  .trw.dock .trl:not(.open) .trl-mo{display:none}
   .trw.dock .trl-tg .trl-sq{display:flex;flex:0 1 auto;min-width:0;gap:4px;margin-left:4px;padding:2px 10px 2px 0;overflow-x:auto;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 14px),transparent)}
   .trw.dock .trl-sq::-webkit-scrollbar{display:none}
   .trw.dock .trl-sq .ln-bd{flex:none;width:20px;height:20px;border-radius:6px;font-size:11px}
@@ -617,6 +647,9 @@
   .trw:not(.dock) .trl-h{padding-bottom:var(--sp-2)}
   .trl-tg{min-height:28px;font-size:var(--fs-lg)}
   .trl-tg:focus-visible{outline-offset:-2px}
+  .trl-mo{height:28px;margin-right:calc(-1*var(--sp-3))}
+  .trl-mo::after{inset:-8px 0}
+  .trl-mo:hover{background:color-mix(in srgb,var(--on-brd) 16%,transparent)}
   .lb{border:0;border-radius:0}
   .lb-cc{padding-top:var(--sp-1)}
   .tpan.tp-line{border:1px solid var(--rule);border-radius:var(--r-lg);box-shadow:none}

@@ -12,6 +12,9 @@ interface DomIds {
   "i-flame": SVGElementTagNameMap["symbol"];
   "i-pen": SVGElementTagNameMap["symbol"];
   "i-pin": SVGElementTagNameMap["symbol"];
+  "i-pushpin": SVGElementTagNameMap["symbol"];
+  "i-up": SVGElementTagNameMap["symbol"];
+  "i-down": SVGElementTagNameMap["symbol"];
   "i-headphones": SVGElementTagNameMap["symbol"];
   "i-volume": SVGElementTagNameMap["symbol"];
   "i-mic": SVGElementTagNameMap["symbol"];
@@ -114,6 +117,8 @@ interface DomIds {
   "dlgi": HTMLElementTagNameMap["input"];
   "dlgc": HTMLElementTagNameMap["button"];
   "dlgo": HTMLElementTagNameMap["button"];
+  "lnm": HTMLElementTagNameMap["div"];
+  "lnsay": HTMLElementTagNameMap["p"];
   "toast": HTMLElementTagNameMap["div"];
   "swo": HTMLElementTagNameMap["div"];
   "ride": HTMLElementTagNameMap["div"];
@@ -477,6 +482,7 @@ interface DomIds {
   "trltg": HTMLElementTagNameMap["button"];
   "trlsq": HTMLElementTagNameMap["span"];
   "trldue": HTMLElementTagNameMap["span"];
+  "trlmo": HTMLElementTagNameMap["button"];
   "trlb": HTMLElementTagNameMap["div"];
   "decks": HTMLElementTagNameMap["div"];
   "ghnew": HTMLElementTagNameMap["div"];

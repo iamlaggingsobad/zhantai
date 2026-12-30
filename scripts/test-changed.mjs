@@ -59,6 +59,7 @@ export const SRC = {
   "page-turn": ["trip"],
   "book-covers": ["trip", "sync"],
   "board": ["trip", "deck-list"],
+  "line-order": ["line-order", "trip", "deck-list", "sync", "reset"],
   "map-move": ["trip", "station", "speed"],
   "idcard": ["idcard", "study"],
   "home": ["screens", "shell", "line", "deck-list", "lang", "storage"],

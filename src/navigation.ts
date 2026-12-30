@@ -48,6 +48,9 @@ async function appBack() {
     closeRide();
     return true;
   }
+  if (lnMenuShut(true)) {
+    return true;
+  }
   if (!$("dmenu").classList.contains("hid")) {
     dmenu(false);
     return true;

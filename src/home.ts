@@ -210,7 +210,7 @@ function lineRow(d: Deck, li: number, s: ReturnType<typeof stats>, rides: MapLin
   setLine(el, li);
   el.innerHTML = '<button class="lb-r" type="button"><span class="lb-sq" aria-hidden="true"><b></b>' + (bk >= 0 ? "<i>" + (bk + 1) + "</i>" : "") + "</span>"
     + '<span class="nm"><b lang="zh-TW"></b><small></small></span><span class="lb-nx"><b></b><small></small></span>'
-    + (n ? '<span class="lb-n' + (dn ? "" : " z") + '"><span><b>' + dn + "</b>/" + n + '</span><span class="lb-bar"><i style="width:' + (100 * dn / n).toFixed(1) + '%"></i></span></span>' : "") + "</button>";
+    + (n ? '<span class="lb-n' + (dn ? "" : " z") + '"><span><b>' + dn + "</b>/" + n + '</span><span class="lb-bar"><i style="width:' + (100 * dn / n).toFixed(1) + '%"></i></span>' + (due ? '<span class="due">' + due + "</span>" : "") + "</span>" : "") + "</button>";
   ziSet(el.querySelector(".lb-sq b")!, li);
   el.querySelector(".nm b")!.textContent = l.zh;
   el.querySelector(".nm small")!.textContent = name;
@@ -223,7 +223,6 @@ function lineRow(d: Deck, li: number, s: ReturnType<typeof stats>, rides: MapLin
     sub.textContent = codeOn(netOf(ml.li), x.sid, ml.li) + " " + st.en;
   } else if (n) {
     nx.textContent = dn === n ? "All stamped" : "No station yet";
-    sub.textContent = due;
   } else {
     // a deck with no lessons has no stations: its words instead
     nx.textContent = s.m + " of " + (s.tot || 0);
@@ -241,8 +240,8 @@ function lineRow(d: Deck, li: number, s: ReturnType<typeof stats>, rides: MapLin
     if (x) {
       small.textContent = (look?.main === "lesson" ? [look.t, due] : [due, nw]).filter(Boolean).join(", ");
     } else {
-      // no next stop (the line is done, or a deck without lessons): the row itself says how far and what's due
-      small.textContent = nw || (s.due ? "Ride it to review" : "Nothing due: ride ahead to review early");
+      // no next stop (the line is done, or a deck without lessons, whose row says what's due): the row itself says how far
+      small.textContent = nw || (s.due ? (n ? due + ", ride" : "Ride") + " it to review" : "Nothing due: ride ahead to review early");
     }
     const go = more.querySelector<HTMLButtonElement>(".lb-go")!;
     go.setAttribute("aria-label", "Depart, " + (look ? look.t + ", " : "") + (st ? st.en : prettyDeck(d.name)));
@@ -412,10 +411,8 @@ async function drawHome(to?: "trip") {
   const lastId = LS.get("lastDeck", "");
   /* the line of the next lesson of the deck ridden last */
   let nextLine = -1;
-  /* Your lines (C, 2026-12-28): the book you ride opens the board with its next lesson and Depart; then the lines you've
-     started, those still to start, and the finished ones */
+  /* Your lines: the rows, put in their order and pinned in line-order.ts. The book you ride is the one open */
   const curId = ds.some(x => x.id === lastId) ? lastId : ds.length ? ds[0].id : "";
-  const board: { el: HTMLElement; k: number }[] = [];
   for (const d of ds) {
     const p = P.get(d.id)!;
     const dueAt = new Set<number>();
@@ -479,34 +476,17 @@ async function drawHome(to?: "trip") {
         mapL.set(k, ml);
       }
     });
-    /* answers are kept by mode (p.m); p.c only has those from before modes */
-    const begun = dn > 0 || [p.c, ...Object.values(p.m || {})].some(R => Object.keys(R || {}).length > 0);
     const over = ls.length > 0 && dn === ls.length;
     const isCur = d.id === curId && !over;
-    board.push({ el: lineRow(d, li, s, rides, dn, ls.length, isCur, fresh), k: isCur ? 0 : over ? 3 : begun ? 1 : 2 });
+    $("decks").appendChild(lineRow(d, li, s, rides, dn, ls.length, isCur, fresh));
   }
-  board.sort((a, b) => a.k - b.k).forEach(({ el }, i) => {
-    el.style.setProperty("--i", String(i));
-    $("decks").appendChild(el);
-  });
+  linesPlace();
   keepRow();
   $("tmap").classList.toggle("hid", !ds.length);
   /* the docked bar over the map (phone Trip A): your lines' squares and what's due, so it says enough shut */
   $("trw").classList.toggle("dock", ds.length > 0);
-  {
-    const sq = $("trlsq");
-    sq.innerHTML = "";
-    [...new Set(ds.map(d => deckLines.get(d.id) ?? 0))].slice(0, 6).forEach(li => {
-      const b = document.createElement("span");
-      b.className = "ln-bd";
-      ziSet(b, li);
-      b.style.setProperty("--c", OB_LINES[li].c);
-      b.style.setProperty("--on", OB_LINES[li].on);
-      sq.appendChild(b);
-    });
-    const due = dueList.reduce((a, x) => a + x.due, 0);
-    $("trldue").textContent = due ? due + " due" : "";
-  }
+  const dueAll = dueList.reduce((a, x) => a + x.due, 0);
+  $("trldue").textContent = dueAll ? dueAll + " due" : "";
   trlSync();
   if (ds.length) {
     const lastD = ds.find(d => d.id === LS.get("lastDeck", "")) || ds[0];
@@ -632,7 +612,7 @@ function homeSays(t: string, p: string, small: string): HTMLElement {
   return w;
 }
 
-/** the line you ride (first on Your lines, Home's ticket): a ride, practice or lesson on it makes it so, looking doesn't */
+/** the line you ride (Home's ticket; first on Your lines while the automatic pin is on, line-order.ts): a ride, practice or lesson on it makes it so, looking doesn't */
 const lineRidden = (id: string) => LS.set("lastDeck", id);
 
 /* back: from what was opened from its page, so it is where it was left */
