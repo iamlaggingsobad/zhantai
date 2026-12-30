@@ -672,9 +672,19 @@ function lsMarkWord(i: number, t: number, w?: number[]) {
   const n = t < 0 || !w ? -1 : w.filter(x => x <= t).length - 1;
   const now = n < 0 ? undefined : document.querySelectorAll("#lsm .ls-say")[i]?.querySelectorAll(".ls-zh .ls-c")[n];
   const was = document.querySelector("#lsm .ls-c.now");
-  if (was !== now) {
-    was?.classList.remove("now");
-    now?.classList.add("now");
+  if (was === now) {
+    return;
+  }
+  was?.classList.remove("now");
+  now?.classList.add("now");
+  // a long text runs on under the edge: its words are followed, unless they were already scrolled out of view by hand
+  const box = $("lsm").getBoundingClientRect();
+  const seen = (e: Element) => {
+    const r = e.getBoundingClientRect();
+    return r.top >= box.top && r.bottom <= box.bottom;
+  };
+  if (now && !seen(now) && (n === 0 || was && seen(was))) {
+    now.scrollIntoView({ block: "center", behavior: lessMotion() ? "auto" : "smooth" });
   }
 }
 /** to line i: what is playing, the whole text or one line, goes on from there */

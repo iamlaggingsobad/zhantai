@@ -753,6 +753,32 @@ test("a dialogue: the word being said is marked, at any speed, again and for one
   await context.close();
 });
 
+test("a long text: the word being said stays in view, unless it was scrolled away by hand", async () => {
+  const { page, context, errors } = await open("longtext", true, null, { viewport: { width: 390, height: 600 }, reducedMotion: "reduce" });
+  await page.evaluate(() => openLesson("B1L02", "d1"));
+  await page.waitForSelector("#lsm h2");
+  await page.evaluate(() => {
+    const x = ls.l.parts[0].lines[0];
+    x.zh = Array(120).fill("你 來").join(" ") + " 。";
+    x.w = Array.from({ length: 240 }, (_, i) => 1 + i);
+    lsGo(0);
+  });
+  const mark = (t) => page.evaluate((at) => {
+    lsMarkWord(0, at, ls.l.parts[0].lines[0].w);
+    const r = document.querySelector("#lsm .ls-c.now").getBoundingClientRect();
+    const b = document.getElementById("lsm").getBoundingClientRect();
+    return r.top >= b.top && r.bottom <= b.bottom;
+  }, t);
+  for (let t = 1; t <= 240; t++) {
+    assert.ok(await mark(t), "word " + t);
+  }
+  await page.evaluate(() => { document.getElementById("lsm").scrollTop = 0; });
+  assert.equal(await mark(239), false, "scrolled up by hand: it stays there");
+  assert.equal(await page.evaluate(() => document.getElementById("lsm").scrollTop), 0);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("a dialogue: the pinyin can be hidden beside the English, stays hidden, and a tapped word still shows its own", async () => {
   const { page, context, errors } = await open("nopinyin");
   await go(page, 1);
