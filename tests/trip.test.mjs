@@ -838,7 +838,7 @@ test("Stamps: every shape is drawn as big as the others, and takes no style from
   assert.deepEqual(errors, []);
 });
 
-test("Stamps: a book's own stamp ends its line; one set of drawings in the book and at the end of a ride", async () => {
+test("Stamps: a book's own stamp ends its line; one set of drawings in the book, a lesson and at the end of a ride", async () => {
   const got = { "L:ACICC_Book1:B1L01": "2026-12-01", "D:ACICC_Book1": "2026-12-28", first: "2026-11-30", "streak:7": "2025-12-02" };
   for (const device of ["android", "desktop"]) {
     const { page, context, errors } = await app0({ stamps: JSON.stringify(got), lastDeck: "d1" }, lessonOneDone(), { device, reducedMotion: "reduce" });
@@ -853,6 +853,7 @@ test("Stamps: a book's own stamp ends its line; one set of drawings in the book 
     assert.ok(w > 175, "more than twice a station's stamp: " + w);
     assert.equal(await page.locator("#bkb .bkp").evaluateAll((ps) => ps.every((p) => p.scrollHeight <= p.clientHeight + 1 && p.scrollWidth <= p.clientWidth + 1)), true, "it fits its page");
     const r = await page.evaluate(async () => {
+      LS.set("lsMl", JSON.stringify({ ok: 100, d: today(), n: 7 }));
       const all = await stampCatalog();
       const files = [...new Set(all.filter((o) => o.art).map((o) => o.art))];
       const box = document.createElement("div");
@@ -862,12 +863,15 @@ test("Stamps: a book's own stamp ends its line; one set of drawings in the book 
       return {
         named: all.filter((o) => o.id.startsWith("D:")).map((o) => o.label),
         there: (await Promise.all([...files, ...[1, 2, 3, 4, 5, 6].map((n) => "book-" + n), "deck"].map(async (a) => (await fetch(ownUrl(a))).ok && a in OWN_FIT))).every(Boolean),
+        lesson: [inkMile("start"), inkMile("seven"), inkMile("km"), inkBig("ten", "red", "x", {}, true)].map(f),
+        book: ["first", "streak:7", "ans:100", "perfect"].map((id) => "stamps/" + pick(id)[0].art),
         alone: [f(endStamps(pick("ans:500"))), box.querySelectorAll(".ls-own .ik-big").length, box.querySelectorAll(".scell").length],
         whole: [f(endStamps(pick("L:ACICC_Book1:B1L01", "streak:3", "D:ACICC_Book1"))), box.querySelector(".ls-own b").textContent, box.querySelectorAll(".scell").length, box.querySelector(".st-wait text").textContent],
       };
     });
     assert.ok(r.named.includes("Book 1 complete"));
     assert.equal(r.there, true, "every drawing is a file with its place in the box");
+    assert.deepEqual(r.lesson, r.book, "a lesson presses the book's own drawings");
     assert.deepEqual(r.alone, ["stamps/ans-500", 1, 0], "a milestone alone is pressed big");
     assert.deepEqual(r.whole, ["stamps/book-1,stamps/streak-3", "Book 1 complete", 2, "R28"], "the whole book big, the rest small after it; a station by its own stamp, its frame and code until that is in");
     assert.deepEqual(errors, []);
