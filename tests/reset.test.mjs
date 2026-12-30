@@ -401,3 +401,26 @@ test("a reset in another tab while a sync reads the old progress: it still count
   await A.context.close();
   await B.context.close();
 });
+
+test("words only met in a lesson: a reset takes them on every device, and its undo brings them back", async () => {
+  const A = await device("reset-met", false);
+  await answer(A.page, 6);
+  await A.page.evaluate(async () => {
+    const p = await dbGet("prog", "d1");
+    p.m.h[7] = metRec();
+    await dbPut("prog", p);
+    LS.set("lastEdit", String(Date.now()));
+  });
+  assert.equal(await sync(A.page), true);
+  const B = await device("reset-met", false);
+  assert.equal((await state(B.page)).recs, 2);
+  await reset(A.page);
+  assert.equal(await sync(A.page), true);
+  assert.equal((await state(A.page)).recs, 0);
+  await reloads(B.page, () => B.page.evaluate(() => { void cloudSync(true); }));
+  assert.equal((await state(B.page)).recs, 0, "the other device");
+  await putBack(A.page);
+  assert.equal((await state(A.page)).recs, 2);
+  await A.context.close();
+  await B.context.close();
+});

@@ -236,7 +236,8 @@ html[data-py=b] .prompt .rb{line-height:1.2}
    tone's shape. */
 /* right and wrong keep their own colours on every line (green and red), each with a stamp and a sign on the choice,
    so the red line's red never reads as a mistake */
-.fb>.ik{position:absolute;right:6px;top:50%;margin:0;translate:0 -50%}
+/* the block lifts off to the left: to the right it would leave the screen and widen the page */
+.fb>.ik{--ikx:-12px;position:absolute;right:6px;top:50%;margin:0;translate:0 -50%}
 .fb>.ik.ok{width:54px!important}
 .fb>.ik.bad{width:84px!important}
 /* its longer stamp keeps clear of the words */

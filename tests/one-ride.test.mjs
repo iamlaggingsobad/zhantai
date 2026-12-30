@@ -601,3 +601,75 @@ test("Change ride says what 10, 20 and 40 minutes would open today, and its Depa
   assert.equal(await page.evaluate(() => [ride.on, dayGet().b, rideHere()?.id].join()), "true,10,b1.l01.v1");
   assert.deepEqual(errors, []);
 });
+
+/* ---------- found in the recheck ---------- */
+test("the reviews were done on another device meanwhile: their stop goes on with the ride, never an empty screen", async () => {
+  const due = { b: 2, d: 1, s: 2, r: 2, w: 0, t: 1 };
+  const { page, errors } = await open({ h: { 0: due } });
+  const at = await page.evaluate(async () => {
+    ride.on = true;
+    ride.at = ride.stops.findIndex((s) => s.k === "rev");
+    const p = await dbGet("prog", "d1");
+    p.m.h[0].d = Date.now() + 9 * 864e5;
+    await dbPut("prog", p);
+    await runPile();
+    return [cur_(), ride?.stops.find((s) => s.k === "rev")?.done];
+  });
+  assert.equal(at[0], "ls", "the lesson, still to come");
+  // and with no ride: Home
+  assert.equal(await page.evaluate(async () => { ride = null; await runPile(); return cur_(); }), "home");
+  assert.deepEqual(errors, []);
+});
+
+test("done for today with reviews still due: Home says how many wait, and opens them", async () => {
+  const due = { b: 2, d: 1, s: 2, r: 2, w: 0, t: 1 };
+  const { page, errors } = await open({ h: { 0: due, 1: due } });
+  await page.evaluate(async () => {
+    await home();
+    drawRide(await dbGet("decks", "d1"), 1, true, 0, 2);
+  });
+  assert.equal(await page.innerText("#tdrv"), "2 more reviews are waiting. Review more now");
+  await page.click("#tdrv button");
+  await page.waitForFunction(() => cur_() === "quiz" && cur);
+  assert.deepEqual(errors, []);
+});
+
+test("a word due tomorrow says tomorrow, at any hour", async () => {
+  for (const hour of [1, 13, 23]) {
+    const { page, context } = await openApp(app, { clock: new Date(`2026-12-30T${String(hour).padStart(2, "0")}:30:00+08:00`) });
+    assert.deepEqual(await page.evaluate(() => [dueIn(addDays(sod(), 1)), dueIn(addDays(sod(), 2)), dueIn(Date.now())]), ["tomorrow", "in 2 days", "later today"], hour + ":30");
+    await context.close();
+  }
+});
+
+test("an end is shown from its top, also after a long one was scrolled down", async () => {
+  const { page, errors } = await open({ viewport: { width: 360, height: 560 } });
+  const end = () => page.evaluate(async () => {
+    deck = await dbGet("decks", "d1");
+    await finishSession({ right: 1, total: 9, missed: [1, 2, 3, 4, 5, 6, 7, 8].map((i) => ({ i, c: deck.cards[i] })) });
+    return $("lsm").scrollTop;
+  });
+  await end();
+  assert.ok(await page.evaluate(() => { $("lsm").scrollTop = 1e6; return $("lsm").scrollTop; }) > 0);
+  await page.evaluate(() => home());
+  assert.equal(await end(), 0);
+  assert.deepEqual(errors, []);
+});
+
+test("words met in a lesson are in a backup; restored, one never takes the place of an answered word", async () => {
+  const met = { b: 0, d: Date.now() + 864e5, s: 0, r: 0, w: 0, t: 0 };
+  const at = Date.now() - 3 * 864e5;
+  const real = (s) => ({ b: 1, d: at + 9 * 864e5, s, r: 1, w: 0, t: at });
+  const A = await open({ h: { 0: met, 1: real(1) } });
+  const file = await A.page.evaluate(() => buildExport());
+  const back = async (h) => {
+    const x = await open({ h });
+    const got = await x.page.evaluate(async (o) => { await importProgress(o); const R = (await dbGet("prog", "d1")).m.h; return [0, 1].map((i) => R[i]?.s ?? -1); }, file);
+    assert.deepEqual(x.errors, []);
+    await x.context.close();
+    return got;
+  };
+  assert.deepEqual(await back({}), [0, 1]);
+  assert.deepEqual(await back({ 0: real(4) }), [4, 1]);
+  assert.deepEqual(A.errors, []);
+});

@@ -152,7 +152,6 @@ function endShow(x: EndShow, d: Deck | null = deck): number {
   }
   box.append(lsEl("ol", "ls-el", ...x.rows.filter((r): r is HTMLElement => !!r)));
   $("lsm").replaceChildren(box);
-  $("lsm").scrollTop = 0;
   if (ride?.stops.some(s => s.day)) {
     $("lsl").append(lsEl("h3", "", "Today"), dayLine());
   }
@@ -162,6 +161,8 @@ function endShow(x: EndShow, d: Deck | null = deck): number {
     lsBtnQuiet(...x.b);
   }
   show_("ls");
+  // only once it is shown: a hidden screen keeps the place it was scrolled to
+  $("lsm").scrollTop = 0;
   h.focus({ preventScroll: true });
   void cloudSync(true);
   // a line just begun: its stamps

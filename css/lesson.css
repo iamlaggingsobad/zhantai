@@ -165,8 +165,8 @@
 .ik.bad .ik-bk{animation:ik-roll .72s both}
 @keyframes ik-hit{0%{transform:scale(.94);opacity:0}5%{opacity:1}45%{transform:scale(1.07) rotate(-2deg);animation-timing-function:ease-in-out}100%{transform:none;opacity:1}}
 @keyframes ik-in{0%{opacity:0}100%{opacity:1}}
-@keyframes ik-tap{0%{transform:translate(34px,-46px) rotate(10deg) scale(1.18);opacity:0;animation-timing-function:cubic-bezier(.6,0,.9,.5)}12%{opacity:1}34%{transform:none}42%{transform:scale(.97)}52%{transform:none;opacity:1;animation-timing-function:cubic-bezier(.4,0,.8,.6)}100%{transform:translate(30px,-60px) rotate(9deg) scale(1.2);opacity:0}}
-@keyframes ik-roll{0%{transform:translate(24px,-34px) rotate(7deg) scale(1.12);opacity:0;animation-timing-function:ease-out}14%{opacity:1}34%{transform:none;animation-timing-function:ease-in-out}48%{transform:rotate(-3deg)}62%{transform:rotate(2.5deg)}70%{transform:none;opacity:1;animation-timing-function:ease-in}100%{transform:translate(20px,-40px) rotate(6deg) scale(1.12);opacity:0}}
+@keyframes ik-tap{0%{transform:translate(var(--ikx,34px),-46px) rotate(10deg) scale(1.18);opacity:0;animation-timing-function:cubic-bezier(.6,0,.9,.5)}12%{opacity:1}34%{transform:none}42%{transform:scale(.97)}52%{transform:none;opacity:1;animation-timing-function:cubic-bezier(.4,0,.8,.6)}100%{transform:translate(var(--ikx,30px),-60px) rotate(9deg) scale(1.2);opacity:0}}
+@keyframes ik-roll{0%{transform:translate(var(--ikx,24px),-34px) rotate(7deg) scale(1.12);opacity:0;animation-timing-function:ease-out}14%{opacity:1}34%{transform:none;animation-timing-function:ease-in-out}48%{transform:rotate(-3deg)}62%{transform:rotate(2.5deg)}70%{transform:none;opacity:1;animation-timing-function:ease-in}100%{transform:translate(var(--ikx,20px),-40px) rotate(6deg) scale(1.12);opacity:0}}
 /* a milestone's: the page gives a little under the big wooden stamp, which covers the ink exactly while it presses */
 .ik-big{width:min(272px,72%);aspect-ratio:1;margin:28px auto var(--p3);rotate:-3deg;animation:ik-give .3s .38s}
 [data-v="end"] .ik-big{width:min(208px,56%)}
@@ -211,7 +211,7 @@
 .ls-el .ls-tn>:is(b,small){padding-right:120px}
 .ls-dr{position:absolute;right:0;top:var(--p2);width:auto;margin:0;padding:0 var(--p4)}
 .ls-el .ls-all{min-height:74px}
-.ls-el .ik{position:absolute;right:0;top:0;margin:0}
+.ls-el .ik{--ikx:-12px;position:absolute;right:0;top:0;margin:0}
 .ls-w3{margin-top:var(--p2)}
 .ls-mr{display:grid;grid-template-columns:72px minmax(0,1fr) 44px;align-items:center;gap:var(--p3);min-height:48px;border-top:1px solid var(--rule)}
 .ls-mr:first-child{border-top:0}
@@ -361,7 +361,7 @@ textarea.ls-in{min-height:112px;resize:vertical}
 .ls-end{text-align:center}
 .ls-end h2{font-weight:900;font-size:var(--f6);line-height:1.25}
 /* focused by the app so its result is read out, not a thing to press */
-#ls .ls-end h2:focus-visible{outline:none}
+#ls :is(.ls-end,.ls-eh) h2:focus-visible{outline:none}
 .ls-stamp{width:160px;margin:0 auto var(--p3)}
 .ls-stamp svg{display:block;width:100%;height:auto}
 .ls-again{padding:var(--p3) 0;border-top:1px solid var(--rule);text-align:left}
@@ -386,6 +386,11 @@ textarea.ls-in{min-height:112px;resize:vertical}
   #lsl .ls-line .lp-pt{gap:var(--p1);min-height:44px;padding-right:var(--p1)}
   #lsl .ls-line .ls-xt .lp-pt{padding-left:calc(var(--ci) + 8px)}
   #lsl .ls-line em{padding-left:0}
+  /* how far each stop is stands under its name: beside it there is no room */
+  #lsl .ls-line li:not(.ls-xt) .lp-pt{display:grid;grid-template-columns:var(--ci) auto minmax(0,1fr);gap:0 var(--p1)}
+  #lsl .ls-line li:not(.ls-xt) :is(.lp-ci,b){grid-row:1/3;align-self:center;margin-right:0}
+  #lsl .ls-line li:not(.ls-xt) em{grid-column:3;margin:0;white-space:normal}
+  #lsl .ls-line li:not(.ls-xt) small:last-child{grid-row:1/3;align-self:center}
   .ls-wd.on{background:var(--ac-soft)}
   .ls-w3{display:grid;grid-template-columns:1fr 1fr;gap:0 32px}
   .ls-mr:nth-child(2){border-top:0}
