@@ -905,6 +905,22 @@ async function books(page, ns, last) {
   await page.waitForSelector("#tmap[data-mode]");
 }
 
+test("the map: the yellow line is drawn as the others are, without an outline of its own", async () => {
+  for (const colorScheme of ["light", "dark"]) {
+    const { page, context, errors } = await openApp(app, { colorScheme });
+    await page.evaluate(() => { localStorage.setItem("ob", "1"); localStorage.setItem("stampsInit", "1"); });
+    await books(page, [1, 3, 5], "b1");
+    // the classes of the paths drawn on a line's own route, by line
+    const drawn = await page.evaluate(() => [0, 2, 4].map((li) => {
+      const d = [...document.querySelectorAll(`#tmap .mm-ln[data-l="${li}"]`)].map((p) => p.getAttribute("d"));
+      return [...new Set([...document.querySelectorAll("#tmap path")].filter((p) => d.includes(p.getAttribute("d"))).map((p) => p.classList[0]))].filter((c) => c !== "mm-glow").sort().join();
+    }));
+    assert.deepEqual(drawn, ["mm-hit,mm-ln", "mm-hit,mm-ln", "mm-hit,mm-ln"], colorScheme);
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+});
+
 /** Trip with Books 1 to 3 (Book 2's line is done, Book 1 is ridden), the rest under More books, and the board open */
 async function threeBooks(opts, local = {}) {
   const o = await openApp(app, opts);

@@ -419,17 +419,12 @@ function mapSvg(mode: MMMode, only = -1) {
     if (only >= 0 && li !== only) {
       return;
     }
-    const l = ALL_LINES[li];
     const on = tm.lines.has(li);
     const col = on ? lnFill(li) : "var(--rule)";
     const op = dim && li !== sel ? .22 : 1;
     net.routes[li].forEach(p => {
       const d = mmPath(p);
       o.push(`<path d="${d}" class="mm-hit" data-line="${li}"/>`);
-      if ((l.code === "Y" || l.code === "KO") && on) {
-        // yellow gets a thin ink casing so it reads on paper
-        o.push(`<path d="${d}" class="mm-case" data-l="${li}" opacity="${op}"/>`);
-      }
       if (li === sel) {
         o.push(`<path d="${d}" class="mm-glow" style="stroke:${col}"/>`);
       }
@@ -621,9 +616,6 @@ function layoutSvg(L: MetroMap, only = -1) {
     draw[li].forEach(p => {
       const d = mmPath(p);
       o.push(`<path d="${d}" class="mm-hit" data-line="${li}"/>`);
-      if (ALL_LINES[li].code === "Y" && on) {
-        o.push(`<path d="${d}" class="mm-case" data-l="${li}" opacity="${op}"/>`);
-      }
       if (li === sel) {
         o.push(`<path d="${d}" class="mm-glow" style="stroke:${col}"/>`);
       }

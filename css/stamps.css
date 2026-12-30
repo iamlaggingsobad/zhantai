@@ -217,9 +217,8 @@
 .tmap>svg:active{cursor:grabbing}
 /* a line's tap area: about a finger wide on screen at every zoom (2026-12-16) */
 .mm-hit{fill:none;stroke:transparent;stroke-width:30;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round;cursor:pointer}
-/* the hit path under them takes the taps and the mouse, or a tap right on the yellow line or a lit one would miss it */
-.mm-case,.mm-glow{pointer-events:none}
-.mm-case{fill:none;stroke:var(--ink);stroke-width:9;stroke-linecap:round;stroke-linejoin:round}
+/* the hit path under them takes the taps and the mouse, or a tap right on a lit line would miss it */
+.mm-glow{pointer-events:none}
 .mm-glow{fill:none;stroke-width:18;stroke-linecap:round;stroke-linejoin:round;opacity:.28}
 .mm-ln{fill:none;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .mm-ln.mm-off{stroke-dasharray:2 14}
