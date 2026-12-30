@@ -25,7 +25,11 @@ const answer = async (page, v) => {
   await page.waitForTimeout(350);
 };
 /** the stops of Home's ride, but its end */
-const stops = (page) => page.$$eval("#tdl button", (bs) => bs.map((b) => b.innerText.replace(/\s+/g, " ").trim()));
+const stops = async (page) => {
+  // Home draws its ride a moment after it opens, later on a slow machine
+  await page.waitForSelector("#tdl button");
+  return page.$$eval("#tdl button", (bs) => bs.map((b) => b.innerText.replace(/\s+/g, " ").trim()));
+};
 const rec = (page) => page.evaluate(() => JSON.stringify(getRec(prog, sess.mk, cur.i)));
 const daysUntilDue = (page) => page.evaluate(() => Math.round((getRec(prog, sess.mk, cur.i).d - sod()) / DAY));
 
