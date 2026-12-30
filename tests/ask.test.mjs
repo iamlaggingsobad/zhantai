@@ -79,6 +79,14 @@ test("how well a word is known picks its question; the answers stay on one sched
   await page.context().close();
 });
 
+test("a ride of new words only says how many: none of them has waited", async () => {
+  const { page } = await open();
+  await page.click("#allbtn");
+  await page.waitForFunction(() => cur_() === "quiz" && cur);
+  assert.match((await see(page)).strip, /^\d+ words\.$/);
+  await page.context().close();
+});
+
 test("right goes straight on: the word before slides into the strip with its stamp and its day; a second tap is not an answer", async () => {
   const { page } = await open({ h: { 你: R(0), 來: R(0, 4, { d: Date.now() - 5e6 }) } });
   await go(page);

@@ -256,8 +256,8 @@ function askStrip(slide: boolean): HTMLElement {
   const w = askWas;
   if (!w) {
     const n = 1 + queue.length + (sess.pile || 0);
-    const met = isMet(getRec(prog!, sess.mk || sess.a, cur!.i));
-    return lsEl("div", "wp-s", lsEl("span", "", `${plural(n, "word")}. ${met ? "Yesterday’s come first." : "The ones that wait longest come first."}`));
+    const rec = getRec(prog!, sess.mk || sess.a, cur!.i); // none: a new word, which has waited for nothing
+    return lsEl("div", "wp-s", lsEl("span", "", plural(n, "word") + "." + (!rec ? "" : isMet(rec) ? " Yesterday’s come first." : " The ones that wait longest come first.")));
   }
   const e = lsEl("div", "wp-s" + (w.ok ? " on" : "") + (slide ? " in" : ""), ...(w.mark ? [inkMark(w.mark, true, !slide)] : []), lsZhText(w.c.h, "b"), pyNode(w.c.p), lsEl("span", "wp-en", w.c.e), lsEl("em", "", w.back));
   e.setAttribute("role", "status");
