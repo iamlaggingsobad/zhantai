@@ -179,6 +179,8 @@ test("Home's timetable: a new week turns its rows like blocks, a press while the
 
 test("answer card: a wrong answer shows the word and the example sentence with its pinyin and meaning", async () => {
   const { page, context, errors } = await phone([cards[1]]);
+  // nothing by chance outside the window: the same picture every time
+  await page.evaluate(() => { carEvent = () => ""; });
   await startSession(page, "e");
   await page.fill("#ansbox input", "a woman from Vietnam");
   await page.click("#go");

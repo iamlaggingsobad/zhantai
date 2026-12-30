@@ -38,8 +38,12 @@ const car = {
   vel: 0,
   raf: 0,
   last: 0,
-  /** the ten seconds counted */
-  beat: 0,
+  /** what happens outside: the last event, how many since another train, the next one's timer, and its chance (carSeed
+      makes it the same every time) */
+  ev: "",
+  noBy: 9,
+  evt: 0,
+  rnd: Math.random,
   a: null as CarScene | null,
   b: null as CarScene | null,
   /** what the scenes are painted for: the ride, the quarter hour, the weather */
@@ -157,12 +161,13 @@ function carMove(m: CarMove, ink: (svg: string) => string, p: HTMLElement, x0 = 
     p.append(e);
   });
 }
-/** something that goes by at its own pace, then leaves the place empty for a while. px: how fast on a phone; back: from
-    right to left; wait: the share of its round it starts after */
-function carGoes(t: CarThing, ink: (svg: string) => string, foot: number, px: number, wait: number, back = false, flock = [[0, 0]]) {
+/** something that goes by at its own pace, once, when its turn comes (carEvent). ev: its name there; px: how fast on a
+    phone; back: from right to left */
+function carGoes(t: CarThing, ink: (svg: string) => string, foot: number, px: number, ev: string, back = false, flock = [[0, 0]]) {
   const w = $("carwin").clientWidth || 380;
-  const round = (w + t.size[0]) / (px + w * px / 1600) / .4;
-  const e = carBox("car-go" + (back ? " back" : ""), { top: foot - t.size[1] + "px", height: t.size[1] + "px", animationDuration: round.toFixed(1) + "s", animationDelay: (round * wait).toFixed(1) + "s" });
+  const e = carBox("car-go" + (back ? " back" : ""), { top: foot - t.size[1] + "px", height: t.size[1] + "px" });
+  e.dataset.ev = ev;
+  e.dataset.s = ((w + t.size[0]) / (px + w * px / 1600)).toFixed(1);
   e.style.setProperty("--w", t.size[0] + "px");
   flock.forEach(([x, y], i) => {
     const v = carBox("car-v", { left: x + "px", top: y + "px", width: t.size[0] + "px", height: t.size[1] + "px", backgroundImage: ink(t.svg) });
@@ -186,18 +191,18 @@ function carLife(id: string, life: string[], { pal, things }: CarThings, water: 
     if (k === "street") {
       // traffic keeps right: the lane nearer to you goes to the right
       const [p, q] = [["taxi", "bus"], ["scooter", "car"], ["car", "scooter"], ["bus", "taxi"], ["scooter", "taxi"]][n % 5];
-      on("near", carGoes(things[q], ink, 88, 38, .55, true));
-      on("near", carGoes(things[p], ink, 91, 46, .04));
+      on("near", carGoes(things[q], ink, 88, 38, q, true));
+      on("near", carGoes(things[p], ink, 91, 46, p));
     } else if (k === "bike") {
-      on("near", carGoes(things.bike, ink, 90, 24, .04));
+      on("near", carGoes(things.bike, ink, 90, 24, "bike"));
     } else if (k === "deck") {
-      on("mid", carGoes(things[b], ink, +a, b === "cars" ? 34 : 70, .1, n % 2 > 0));
+      on("mid", carGoes(things[b], ink, +a, b === "cars" ? 34 : 70, b === "cars" ? "cars" : "deck", n % 2 > 0));
       if (b === "cars") {
-        on("mid", carGoes(things[b], ink, +a, 40, .5, n % 2 > 0));
+        on("mid", carGoes(things[b], ink, +a, 40, "cars2", n % 2 > 0));
       }
     } else if (k === "birds" || k === "water") {
       if (!carDark(carNow().h)) {
-        on("mid", k === "birds" ? carGoes(things.pigeon, ink, 30, 30, .05, n % 2 > 0, [[0, 2], [13, 9], [20, 0], [31, 7], [41, 1]]) : carGoes(things.heron, ink, +a - 3, 26, .05, n % 2 > 0));
+        on("mid", k === "birds" ? carGoes(things.pigeon, ink, 30, 30, "birds", n % 2 > 0, [[0, 2], [13, 9], [20, 0], [31, 7], [41, 1]]) : carGoes(things.heron, ink, +a - 3, 26, "heron", n % 2 > 0));
       }
       if (k === "water") {
         // light on the water, in two halves that take turns
@@ -265,6 +270,8 @@ function carSky() {
   if (w === "clear" || w === "cloudy") {
     // birds by day, a plane's light by night
     const f = carBox("car-fly");
+    f.dataset.ev = "fly";
+    f.dataset.s = "25";
     const bird = (c: string) => carUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 6" fill="none" stroke="${c}" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1.500q2.500-.5 4 2.500q1.500-3 4-2.500"/></svg>`);
     if (dark) {
       f.append(carBox("car-pl"));
@@ -308,6 +315,7 @@ async function carPaint() {
     car.b = b;
     box.replaceChildren(...(a ? [a.el] : []), b.el);
     carPlace();
+    carSoon(500);
   }
   catch (e) {
     // offline and never seen: the sky alone, and it is tried again at the next stop
@@ -424,14 +432,11 @@ function carStop() {
   car.vel = 0;
   car.at = car.to;
 }
-/** the view's own movement, once; what still moves is left to finish. idle: nothing was answered, it is only the time */
-function carPlay(idle = false) {
-  document.querySelectorAll<HTMLElement>("#carout .car-m").forEach(e => {
+/** some of the view's own movement, once; what still moves is left to finish. what: "still" for what moves in its place,
+    "off" for what drives or sails off */
+function carPlay(what: "still" | "off") {
+  carNear()?.querySelectorAll<HTMLElement>(what === "off" ? CAR_OFF : `.car-m:not(${CAR_OFF})`).forEach(e => {
     if (e.getAnimations().some(a => a.playState === "running")) {
-      return;
-    }
-    // what drives or sails off does so half as often
-    if (idle && car.beat % 2 && /\b(pass|glide)\b/.test(e.className)) {
       return;
     }
     // a bus that has driven off comes back unseen
@@ -440,9 +445,6 @@ function carPlay(idle = false) {
     void e.offsetWidth;
     e.classList.add("go");
   });
-  if (!idle) {
-    carGo($("carwx"));
-  }
 }
 /** an animation from its start */
 function carGo(e: HTMLElement) {
@@ -450,13 +452,93 @@ function carGo(e: HTMLElement) {
   void e.offsetWidth;
   e.classList.add("go");
 }
-// while the window shows, its small things move now and then
-setInterval(() => {
-  if (car.ride && !document.hidden && !lessMotion() && carShown() && $("carwin").parentElement!.offsetHeight && !car.raf) {
-    car.beat++;
-    carPlay(true);
+
+/* ---------- what happens outside: by chance, as in a game (filbert, 2026-12-31) ---------- */
+/** how often each comes, next to the others. Rare ones are 1; big ones never share the window */
+const CAR_EV: Record<string, number> = { still: 4, off: 4, taxi: 4, bus: 3, car: 4, scooter: 4, bike: 4, cars: 4, cars2: 4, birds: 3, heron: 2, fly: 2, deck: 2, by: 1 };
+const CAR_BIG = ["deck", "by"];
+const CAR_OFF = ".car-m:is(.pass,.glide)";
+/** the same chance again and again, for tests */
+function carSeed(n: number) {
+  car.rnd = () => {
+    n = n + 0x6D2B79F5 | 0;
+    let t = Math.imul(n ^ n >>> 15, 1 | n);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+/** one of the kinds by its weight, never the last one again */
+function carPick(kinds: string[], last: string, more: Record<string, number> = {}) {
+  const from = kinds.filter(k => k !== last);
+  const w = (k: string) => more[k] ?? CAR_EV[k];
+  let x = car.rnd() * from.reduce((a, k) => a + w(k), 0);
+  return from.find(k => (x -= w(k)) < 0) || "";
+}
+/** the scene you see most of */
+const carNear = () => [car.b, car.a].find(s => s && s.el.style.display !== "none" && +(s.el.style.opacity || 1) > .5)?.el;
+const carAlive = () => !!car.ride && !document.hidden && !lessMotion() && carShown() && $("carwin").parentElement!.offsetHeight > 0;
+
+/** what can happen here now: it is in the view, its hour and weather are right, and nothing big is in the way */
+function carCan() {
+  const el = carNear();
+  const { w } = carNow();
+  const wet = w === "rain" || w === "storm";
+  const goers = [...el?.querySelectorAll<HTMLElement>(".car-go") || [], ...document.querySelectorAll<HTMLElement>("#carsky .car-fly")];
+  const busy = (e: HTMLElement) => e.classList.contains("go");
+  const big = busy($("carlt")) || goers.some(e => busy(e) && CAR_BIG.includes(e.dataset.ev!));
+  const kinds = goers.filter(e => !busy(e)).map(e => e.dataset.ev!);
+  if (el?.querySelector(`.car-m:not(${CAR_OFF})`)) {
+    kinds.push("still");
   }
-}, 1e4);
+  if (el?.querySelector(CAR_OFF)) {
+    kinds.push("off");
+  }
+  // no other train between you and the platform, nor one right after the other
+  if (el && car.ride!.left && car.noBy > 6) {
+    kinds.push("by");
+  }
+  return { goers, kinds: kinds.filter(k => !(big && CAR_BIG.includes(k)) && !(wet && /^(birds|heron|bike)$/.test(k))) };
+}
+/** something happens, or nothing does. more: other chances than usual */
+function carEvent(more?: Record<string, number>) {
+  if (!carAlive()) {
+    return "";
+  }
+  const { goers, kinds } = carCan();
+  const k = carPick(kinds, car.ev, more);
+  car.ev = k;
+  car.noBy = k === "by" ? 0 : car.noBy + 1;
+  if (k === "by") {
+    void carBy();
+  } else if (k === "still" || k === "off") {
+    carPlay(k);
+  } else if (k) {
+    const e = goers.find(x => x.dataset.ev === k)!;
+    // never twice the same: a bit faster or slower, and birds higher or lower, this way or that
+    e.style.animationDuration = (+e.dataset.s! * (.85 + car.rnd() * .4)).toFixed(1) + "s";
+    if (k === "birds" || k === "heron" || k === "fly") {
+      e.style.marginTop = Math.round(car.rnd() * 10 - 5) + "px";
+      e.classList.toggle("back", car.rnd() < .5);
+    }
+    carGo(e);
+  }
+  return k;
+}
+/** the next one after an uneven while: mostly 2 to 8 s, now and then a quiet stretch */
+function carSoon(ms = car.rnd() < .15 ? 1e4 + car.rnd() * 6e3 : 2e3 + car.rnd() * 6e3) {
+  clearTimeout(car.evt);
+  car.evt = window.setTimeout(() => {
+    carEvent();
+    carSoon();
+  }, ms);
+}
+// what went by is gone until its turn comes again
+$("carwin").addEventListener("animationend", e => {
+  const t = e.target as HTMLElement;
+  if (t.matches(".car-go,.car-fly,.car-lt")) {
+    t.classList.remove("go");
+  }
+});
 
 /* ---------- what the screens call ---------- */
 /** switches the window on or off: the button in the header, and the switch under ⋯ */
@@ -550,11 +632,13 @@ function carSet(r: CarRide, right = false) {
     car.raf = requestAnimationFrame(carTick);
   }
   if (right || on > 0) {
-    carPlay();
+    carPlay("still");
+    carGo($("carwx"));
   }
   if (on >= 2 && !here) {
-    // a part is finished: another train goes by, the other way
-    void carBy();
+    // a part is finished: something happens at once, and it may well be another train
+    carEvent({ by: 8 });
+    carSoon();
   }
 }
 

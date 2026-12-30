@@ -167,13 +167,13 @@ test("between answers the place outside stays alive, and nothing runs when it is
     carSky();
     return [...document.querySelectorAll("#carsky *, #carwx *")].filter((e) => e.getAnimations().some((a) => a.playState === "running")).map((e) => e.classList.item(e.classList.length - 1)).sort();
   }, [h, w]);
-  assert.deepEqual(await sky(12, "clear"), ["car-bd", "car-bd", "car-bd", "car-fly", "drift"], "day");
-  assert.deepEqual(await sky(22, "clear"), ["car-fly", "car-pl", "twinkle"], "night");
+  assert.deepEqual(await sky(12, "clear"), ["drift"], "day");
+  assert.deepEqual(await sky(22, "clear"), ["twinkle"], "night");
   assert.deepEqual(await sky(12, "rain"), ["car-rn", "drift"], "rain");
   assert.ok(await page.$$eval("#carout .car-gl", (e) => e.length && e.every((x) => x.getAnimations()[0].playState === "running")), "light on the water");
   const moving = () => page.$$eval("#carout .car-m", (e) => e.filter((x) => x.getAnimations().some((a) => a.playState === "running")).length);
   assert.equal(await moving(), 0);
-  await page.evaluate(() => carPlay(true));
+  await page.evaluate(() => { carPlay("still"); carPlay("off"); });
   assert.ok(await moving() > 0, "the view's own movement, without an answer");
   assert.equal(await page.evaluate(() => car.at), 0, "the train itself waits");
   await page.evaluate(() => carWindow(false));
@@ -183,13 +183,14 @@ test("between answers the place outside stays alive, and nothing runs when it is
   const calm = await ride(2, { reducedMotion: "reduce" });
   await calm.page.waitForSelector("#carout .car-s", { state: "attached" });
   assert.equal(await calm.page.evaluate(() => {
-    carPlay(true);
+    carPlay("still");
+    if (carEvent()) throw new Error("an event with less motion");
     return document.querySelector(".car-w").getAnimations({ subtree: true }).length;
   }), 0, "reduced motion");
   await calm.context.close();
 });
 
-test("a ride bumps the scenery a little, twice, and at rest not at all; a finished part brings another train by", async () => {
+test("a ride bumps the scenery a little, twice, and at rest not at all; another train goes by", async () => {
   const { page, context, errors } = await ride();
   await page.waitForSelector("#carout .car-s", { state: "attached" });
   const feel = () => page.evaluate(() => +(/, ([\d.]+)px/.exec($("carout").style.transform)?.[1] ?? 0));
@@ -221,6 +222,7 @@ test("birds beat their wings, a rider pedals, and what drives left faces left; n
     const box = $("carout");
     const parts = (n, flock) => {
       const e = carGoes(things[n], carInk(pal), 20, 30, 0, false, flock);
+      e.classList.add("go");
       box.append(e);
       return [...e.querySelectorAll(".car-i")].map((p) => p.className + " " + p.getAnimations().length);
     };
@@ -237,4 +239,43 @@ test("birds beat their wings, a rider pedals, and what drives left faces left; n
   await calm.page.waitForSelector("#carout .car-s", { state: "attached" });
   assert.deepEqual((await look(calm.page)).heron, ["car-i wing 0"]);
   await calm.context.close();
+});
+
+test("what happens outside comes by chance: never the same twice in a row, one big thing at a time, and it fits the hour, the weather and the ride", async () => {
+  const { page, context, errors } = await ride();
+  await page.waitForSelector("#carout .car-s", { state: "attached" });
+  const run = (h, w, left, more) => page.evaluate(async ([h, w, left, more]) => {
+    carNow = () => ({ h, w });
+    car.painted = "";
+    await carPaint();
+    clearTimeout(car.evt);
+    car.ride = { ...car.ride, left };
+    carSeed(7);
+    car.ev = "";
+    car.noBy = 9;
+    const seen = [];
+    let big = 0;
+    for (let i = 0; i < 400; i++) {
+      seen.push(carEvent(more));
+      big = Math.max(big, document.querySelectorAll(".car-w [data-ev=deck].go, #carlt.go").length);
+      // some of them are over by the next one
+      if (i % 3) document.querySelectorAll(".car-w .go").forEach((e) => e.classList.remove("go"));
+    }
+    return { seen, big };
+  }, [h, w, left, more]);
+  const day = await run(12, "clear", 5);
+  const n = (l, k) => l.filter((x) => x === k).length;
+  assert.ok(day.seen.every((k, i) => !k || k !== day.seen[i - 1]), "never twice in a row");
+  assert.ok(new Set(day.seen).size >= 4, "several kinds: " + [...new Set(day.seen)]);
+  assert.ok(day.big <= 1);
+  assert.ok(day.seen.every((k, i) => k !== "by" || !day.seen.slice(Math.max(0, i - 6), i).includes("by")), "no train right after another");
+  assert.ok(n(day.seen, "by") > 0 && n(day.seen, "by") < 60, "another train is rare: " + n(day.seen, "by"));
+  assert.deepEqual((await run(12, "clear", 5)).seen, day.seen, "the same seed, the same ride");
+  const part = await run(12, "clear", 5, { by: 8 });
+  assert.ok(n(part.seen, "by") > n(day.seen, "by"), "after a part it is likelier");
+  assert.equal(n((await run(12, "clear", 0)).seen, "by"), 0, "never in front of the platform");
+  assert.equal((await run(12, "rain", 5)).seen.some((k) => /birds|heron|fly|bike/.test(k)), false, "no birds in the rain");
+  assert.equal((await run(22, "clear", 5)).seen.some((k) => /birds|heron/.test(k)), false, "nor at night");
+  assert.deepEqual(errors, []);
+  await context.close();
 });
