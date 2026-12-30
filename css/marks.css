@@ -99,6 +99,8 @@
 .mk-gr::after{content:"";position:absolute;left:14px;top:14px;width:10px;height:10px;border:3px solid var(--mk-sel);border-radius:var(--r-pill);background:var(--mk-bar)}
 /* its buttons, on the white page in both modes */
 .mk-xb{position:absolute;width:max-content;left:0;bottom:100%;z-index:3;display:flex;margin-bottom:var(--bp-2);border:1px solid var(--mk-off);border-radius:var(--bp-r);background:var(--mk-bar);font-size:1rem}
+.mk-xb.dn{top:100%;bottom:auto;margin:var(--bp-2) 0 0}
+.mk-xb.rt{left:auto;right:0}
 #bp .mk-xb .ib{color:var(--mk-on)}
 #bp .mk-xb .ib:disabled{color:var(--mk-off)}
 .mk-aa span{font:700 1.375rem/1 var(--sans)}

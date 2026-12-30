@@ -53,7 +53,8 @@ mkDraw.x = r => {
     t.tabIndex = 0;
     t.setAttribute("contenteditable", MK_PLAIN);
     const b = document.createElement("div");
-    b.className = "mk-xb";
+    // under the box near the top of the page, and from its right side near the right edge
+    b.className = "mk-xb" + (r.look.y! < .1 ? " dn" : "") + (r.look.x! > .6 ? " rt" : "");
     b.innerHTML = mkAa(r.look.s!) + mkBtn({ a: "del", icon: "trash", name: "Delete text box" });
     e.append(b);
   }

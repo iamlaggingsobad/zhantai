@@ -39,6 +39,13 @@ test("on a computer: tapped in and written on the page; larger, wider, moved; wh
   assert.deepEqual([t.k, t.text, t.look.s, t.look.c], ["x", "捷運", 4.8, 0]);
   assert.ok(near(t.look.x, 0.3) && t.look.y < 0.4 && t.look.y > 0.35, JSON.stringify(t.look));
   assert.equal((await marks(page)).length, 1, "the tap beside it only ends the writing");
+  assert.equal(await page.locator(".mk-x.on,.mk-xb").count(), 0, "and the box is closed");
+
+  // at the page's edges its buttons turn inward
+  await tapAt(page, 0.75, 0.05);
+  assert.equal(await page.evaluate(() => document.querySelector(".mk-xb").className), "mk-xb dn rt");
+  await tapAt(page, 0.7, 0.8);
+  assert.equal((await marks(page)).length, 1, "a box with nothing in it is not kept");
 
   await drag(page, [[t.look.x + 0.02, t.look.y + 0.02], [t.look.x + 0.22, t.look.y + 0.12]]);
   const [m] = await marks(page);

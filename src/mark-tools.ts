@@ -127,7 +127,9 @@ function mkPaint(k: number) {
   if (!cell?.querySelector("img")) {
     return;
   }
-  const keep = cell.querySelector<HTMLElement>(".mk-l [contenteditable]:focus")?.closest<HTMLElement>("[data-m]");
+  const typed = cell.querySelector<HTMLElement>(".mk-l [contenteditable]:focus")?.closest<HTMLElement>("[data-m]");
+  // only while it is being written in: once that ends it is drawn anew, closed, though it still has the keys for a moment
+  const keep = typed?.dataset.m === mkW.id ? typed : undefined;
   const was = cell.querySelector<HTMLElement>(".mk-l");
   const l = was || document.createElement("div");
   l.className = "mk-l";
