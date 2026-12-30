@@ -37,11 +37,18 @@ test("the marker: straight where the lines aren't known, over whole lines where 
   await page.click('#mkt [data-a="hc2"]');
   await page.keyboard.press("ArrowRight");
   await page.waitForFunction(() => bp.at === 1);
+  // while the page still turns
   await drag(page, [[0.4, 0.21], [0.3, 0.29]]);
   const [, m] = await marks(page);
   assert.equal(m.page, "b1t/3");
   assert.equal(m.look.c, 2);
   assert.ok(near(m.look.b.flat(), [0.4, 0.2, 0.304, 0.02, 0.096, 0.24, 0.608, 0.02, 0.096, 0.28, 0.204, 0.02], 0.002), "from there to the end of the line, the next, and up to here: " + JSON.stringify(m.look.b));
+  // two halves of a page under one wide line are one column: a mark on the left leaves the right alone
+  assert.deepEqual(await page.evaluate(() => {
+    const L = [[0.1, 0.1, 0.8, 0.02, 0], [0.1, 0.2, 0.3, 0.02, 0], [0.6, 0.2, 0.3, 0.02, 0], [0.1, 0.3, 0.3, 0.02, 0], [0.6, 0.3, 0.3, 0.02, 0]];
+    const to = mkLineAt(L, 0.3, 0.31, 0);
+    return [to, mkLineAt(L, 0.7, 0.31, 0), mkBoxes(L, 1, 0.2, to, 0.3).map((b) => b[0])];
+  }), [3, 4, [0.2, 0.096]]);
   await page.keyboard.press("Escape");
   assert.equal(await page.isVisible("#mkt"), false);
   assert.equal(await page.isVisible("#bp"), true, "Esc puts the tools away before it closes the book");
@@ -222,8 +229,8 @@ test("Reset all progress takes the marks along, on every device, and putting it 
   await sync(page);
   assert.equal((await marks(page)).length, 0);
   // the other device hears of it with its next sync, starts over and reloads
-  await other.page.evaluate(() => { void cloudSync(); });
-  await other.page.waitForFunction((at) => typeof rsAt === "function" && rsAt() === at, at);
+  await other.page.evaluate(() => { window.before = 1; void cloudSync(); });
+  await other.page.waitForFunction((at) => !window.before && document.readyState === "complete" && typeof rsAt === "function" && rsAt() === at, at);
   assert.equal((await marks(other.page)).length, 0);
   await page.evaluate(async (from) => {
     await api("POST", "/me/reset", { from, back: true });
@@ -244,7 +251,7 @@ test("each account has its own marks, also on one device; signed out they stay f
   await sync(page);
   await page.evaluate(() => { acAdding = true; });
   await page.evaluate((c) => { void onGoogle({ credential: c }); }, await api.googleToken("yours"));
-  await page.waitForFunction(() => typeof ACCT === "number" && ACCT > 0 && typeof mkLoad === "function");
+  await page.waitForFunction(() => document.readyState === "complete" && typeof ACCT === "number" && ACCT > 0);
   await page.waitForFunction(() => clUser()?.email === "yours@example.com");
   await sync(page);
   assert.equal((await marks(page)).length, 0);
@@ -267,6 +274,11 @@ test("yellow highlights from before marks come along, once, and reach the accoun
   await page.waitForFunction(() => document.querySelectorAll("#bps .mk-w").length === 2);
   assert.deepEqual((await marks(page)).map((m) => [m.page, m.look.c]), [["b1t/2", 0], ["b1t/2", 0], ["b1w/1", 0]]);
   assert.equal(await page.evaluate(() => LS.get("bpHl", null)), null);
+  await page.evaluate(async () => {
+    LS.set("bpHl", JSON.stringify({ "b2t/2": [[0.1, 0.2, 0.3, 0.024]] }));
+    await Promise.all([mkOld(), mkOld()]);
+  });
+  assert.equal((await marks(page)).filter((m) => m.page === "b2t/2").length, 1, "the reader and a sync at once: not twice");
   await sync(page);
   assert.equal(await page.evaluate(async () => (await mkQueued()).length), 0);
   assert.deepEqual(errors, []);

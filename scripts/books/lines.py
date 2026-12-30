@@ -24,12 +24,13 @@ def lines(page):
     found = []
     for b in page.get_text("dict")["blocks"]:
         for ln in b.get("lines", []):
-            # only text that reads across, and not a page number or a single mark
-            spans = [s for s in ln["spans"] if s["text"].strip()]
+            # only text that reads across, not dots and rules
+            spans = [s for s in ln["spans"] if any(c.isalnum() for c in s["text"])]
             if not spans or abs(ln["dir"][1]) > 0.05:
                 continue
-            x0, y0 = min(s["bbox"][0] for s in spans), min(s["bbox"][1] for s in spans)
-            x1, y1 = max(s["bbox"][2] for s in spans), max(s["bbox"][3] for s in spans)
+            # up and down from the baseline by the size of the letters: the box of the fonts in these files is up to six times as high
+            x0, y0 = min(s["bbox"][0] for s in spans), min(s["origin"][1] - 0.9 * s["size"] for s in spans)
+            x1, y1 = max(s["bbox"][2] for s in spans), max(s["origin"][1] + 0.2 * s["size"] for s in spans)
             if x1 - x0 < w * 0.01 or not 0.004 * h < y1 - y0 < 0.08 * h:
                 continue
             found.append([x0, y0, x1, y1])

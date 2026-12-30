@@ -50,7 +50,8 @@ async function mkOld() {
   }
   try {
     const l = Object.entries(JSON.parse(old) as Record<string, [number, number, number, number][]>).flatMap(([page, bs]) => bs.map((b): MarkRow =>
-      ({ id: newId(), page, k: "h", look: { c: 0, b: [b] }, t: 0, p: mkNow(), bt: 0, bp: 0, q: 1, n: 1 })));
+      // the same id each time, should two tabs (or the sync and the reader) do this at once
+      ({ id: "hl-" + fp(page) + "-" + fp(JSON.stringify(b)).padStart(6, "0"), page, k: "h", look: { c: 0, b: [b] }, t: 0, p: mkNow(), bt: 0, bp: 0, q: 1, n: 1 })));
     await putMany("marks", l.filter(mkOk));
   }
   catch (e) {
@@ -274,7 +275,8 @@ function mkOk(r: unknown): r is MarkRow {
     return true;
   }
   const l = x.look;
-  if (!l || typeof l !== "object" || !(["c", "x", "y", "w", "s", "n", "f"] as const).every(k => l[k] === undefined || mkNum(l[k], -.5, 100))) {
+  // the same limits as in server/src/marks.ts: it refuses a whole push for one mark outside them
+  if (!l || typeof l !== "object" || !([["c", 0, 9], ["x", -.5, 1.5], ["y", -.5, 1.5], ["w", 0, 1.5], ["s", .2, 60], ["n", 0, 2], ["f", .01, 100]] as const).every(([k, a, b]) => l[k] === undefined || mkNum(l[k], a, b))) {
     return false;
   }
   switch (x.k) {

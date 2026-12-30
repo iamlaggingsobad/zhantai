@@ -275,9 +275,10 @@ mkAdd({
         } else if (how === "s") {
           const [w, h] = [box[2] - box[0], box[3] - box[1]];
           const big = Math.min((1 - box[0]) / w, (1 - box[1]) / h, Math.max(.3, (w + dx) / w, (h + dy) / h));
-          // letters no larger or smaller than the server takes
-          const s = L.filter(r => r.k === "x").map(r => r.look.s!);
-          to = mkGrow(L, Math.min(big, ...s.map(n => 20 / n)), box[0], box[1]);
+          /* letters and writing stay well within what the server takes, however often they are made smaller or larger:
+             one it refuses would hold up every sync */
+          const s = L.map(r => r.k === "x" ? [r.look.s!, 1, 20] : [r.look.f || 1, .05, 50]);
+          to = mkGrow(L, Math.max(Math.min(big, ...s.map(([n, , most]) => most / n)), ...s.map(([n, least]) => Math.min(1, least / n))), box[0], box[1]);
         } else if (how === "e") {
           to = [mkUpTo(L[0], x, y)];
         } else if (still) {

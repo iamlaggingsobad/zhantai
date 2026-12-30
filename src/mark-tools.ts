@@ -333,7 +333,8 @@ function mkLineAt(L: MkLine[], x: number, y: number, col?: number) {
     if (col === undefined ? x < l[0] - .03 || x > l[0] + l[2] + .03 : l[4] !== col) {
       return;
     }
-    const d = Math.max(l[1] - y, y - l[1] - l[3], 0);
+    // of two beside each other, the one under the hand
+    const d = Math.max(l[1] - y, y - l[1] - l[3], 0) + Math.max(l[0] - x, x - l[0] - l[2], 0) / 1000;
     if (d < far) {
       best = i;
       far = d;
@@ -350,7 +351,9 @@ function mkBoxes(L: MkLine[], i: number, x0: number, j: number, x1: number) {
   const out: [number, number, number, number][] = [];
   for (let n = i; n <= j; n++) {
     const [x, y, w, h, col] = L[n];
-    if (col !== L[i][4]) {
+    // a column can hold two halves side by side, under one wide line: what is beside both ends isn't meant
+    const under = (o: MkLine) => x < o[0] + o[2] && x + w > o[0];
+    if (col !== L[i][4] || !under(L[i]) && !under(L[j])) {
       continue;
     }
     const l = x - .004, r = x + w + .004;
@@ -512,11 +515,17 @@ const mkPress: ((el: HTMLElement, at: MkSpot, e: PointerEvent) => MkHand | null)
       }
       return;
     }
-    const cell = (e.target as Element).closest<HTMLElement>(".bp-c");
+    /* a page still turning is there at once for a hand that wants to write: meanwhile its place may be empty */
+    let t = e.target as Element;
+    if (mk.on && !bpTnBox.hidden) {
+      bpTnEnd();
+      t = document.elementFromPoint(e.clientX, e.clientY) || t;
+    }
+    const cell = t.closest<HTMLElement>(".bp-c");
     if (!mk.hand) {
       at = null;
     }
-    if (mk.hand || e.button || !cell?.querySelector("img") || (e.target as Element).closest(".ba-b,.mk-xb,.mk-sb")) {
+    if (mk.hand || e.button || !cell?.querySelector("img") || t.closest(".ba-b,.mk-xb,.mk-sb")) {
       return;
     }
     const pen = e.pointerType === "pen";
@@ -524,7 +533,7 @@ const mkPress: ((el: HTMLElement, at: MkSpot, e: PointerEvent) => MkHand | null)
     at = { cell, page: bpHlKey(+cell.dataset.k!), x, y };
     from = [e.clientX, e.clientY];
     moved = false;
-    const on = (e.target as Element).closest<HTMLElement>("[data-m]");
+    const on = t.closest<HTMLElement>("[data-m]");
     /* a press beside what is being written ends the writing, and does nothing else unless it draws */
     mk.shut = !!mkW.id && on?.dataset.m !== mkW.id;
     if (mk.shut) {

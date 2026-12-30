@@ -66,6 +66,28 @@ test("a text box: pressed, moved, made larger by its corner and wider at its sid
   await context.close();
 });
 
+test("however often it is made smaller or larger, writing and text stay within what the account takes", async () => {
+  const { page, context, errors } = await open("sel5", [
+    M("text-0002", "x", { x: 0.1, y: 0.6, w: 0.2, s: 3, c: 0 }, { text: "小" }),
+    M("inkk-0003", "i", { c: 0, n: 0, x: 0.1, y: 0.1 }, { ink: [[0, 0]] }),
+  ]);
+  const size = async (id, by) => {
+    await page.evaluate((id) => mkSelect([[id, null]]), id);
+    const g = await grip(page, "s");
+    await drag(page, [g, [g[0] + by, g[1] + by]]);
+    await page.keyboard.press("Escape");
+  };
+  for (let i = 0; i < 4; i++) await size("text-0002", -0.5);
+  for (let i = 0; i < 3; i++) await size("inkk-0003", 0.6);
+  const [s, f] = [(await get(page, "x"))[0].look.s, (await get(page, "i"))[0].look.f];
+  assert.ok(s < 1.1 && s >= 0.99, "text " + s);
+  assert.ok(f > 5 && f <= 50, "writing " + f);
+  await sync(page);
+  assert.equal(await page.evaluate(async () => (await mkQueued()).length), 0, "the account took them");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("a loop takes several: they move together and stay on the page, marker stays on its line; copied, deleted with the key, undone", async () => {
   const { page, context, errors } = await open("sel2", [
     M("mark-0001", "h", { c: 0, b: [[0.2, 0.3, 0.2, 0.02]] }),
