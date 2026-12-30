@@ -85,6 +85,27 @@ test("a note left empty is gone, and typing isn't cut off by its keys or its len
   await context.close();
 });
 
+test("a finger's tap low on the page: the click that the browser sends after it doesn't press what has opened there", async () => {
+  const { page, context, errors } = await reader(app, api, "ghost", PHONE);
+  await openBook(page);
+  await page.click("#bph");
+  await page.click('#mkt [data-a="n"]');
+  const kept = await page.evaluate(() => {
+    const cell = bpCell(bp.at), r = cell.getBoundingClientRect(), at = { bubbles: true, cancelable: true, clientX: r.left + r.width * 0.3, clientY: r.top + r.height * 0.9 };
+    for (const n of ["pointerdown", "pointerup"]) cell.dispatchEvent(new PointerEvent(n, { ...at, pointerId: 9, pointerType: "touch", isPrimary: true }));
+    const open = () => !$("mke").classList.contains("hid");
+    const was = [open(), document.activeElement.id];
+    // the same place: the tap's own. Another place: a real press
+    for (const n of ["mousedown", "mouseup", "click"]) $("mkeo").dispatchEvent(new MouseEvent(n, at));
+    const now = open();
+    $("mkeo").dispatchEvent(new MouseEvent("click", { ...at, clientX: at.clientX + 60 }));
+    return [...was, now, open()];
+  });
+  assert.deepEqual(kept, [true, "mkei", true, false]);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("one note changed on two devices: both texts are kept, the other one as a note under it that says so", async () => {
   const a = await reader(app, api, "both", { device: "desktop" });
   const b = await reader(app, api, "both", { device: "desktop" });

@@ -513,6 +513,9 @@ const mkPress: ((el: HTMLElement, at: MkSpot, e: PointerEvent) => MkHand | null)
       return;
     }
     const cell = (e.target as Element).closest<HTMLElement>(".bp-c");
+    if (!mk.hand) {
+      at = null;
+    }
     if (mk.hand || e.button || !cell?.querySelector("img") || (e.target as Element).closest(".ba-b,.mk-xb,.mk-sb")) {
       return;
     }
@@ -590,8 +593,22 @@ const mkPress: ((el: HTMLElement, at: MkSpot, e: PointerEvent) => MkHand | null)
       frame = requestAnimationFrame(() => mkPaint(k));
     }
   });
+  /* After a finger's tap the browser sends a click too, to whatever is there by then: the sheet that just opened under the
+     finger, or a button of the bar beside what was just selected. That one isn't meant for them, and would take the keys away */
+  let tapped = { x: 0, y: 0, t: -1000 };
+  const ghost = (e: MouseEvent) => {
+    if (performance.now() - tapped.t < 500 && Math.hypot(e.clientX - tapped.x, e.clientY - tapped.y) < 12 && (e.target as Element).closest?.("#bp")) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  };
+  document.addEventListener("mousedown", ghost, true);
+  document.addEventListener("click", ghost, true);
   const up = (e: PointerEvent) => {
     down.delete(e.pointerId);
+    if (at && e.type === "pointerup" && e.pointerType !== "mouse" && (mk.hand ? e.pointerId === who : mk.on)) {
+      tapped = { x: e.clientX, y: e.clientY, t: performance.now() };
+    }
     if (mk.hand && e.pointerId === who && at) {
       const h = mk.hand, s = at;
       if (e.type === "pointercancel") {
