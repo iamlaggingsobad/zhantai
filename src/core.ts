@@ -191,7 +191,7 @@ const ACCT = (() => {
 })();
 /* kept once for the device, whoever is open: how it looks and sounds, what is downloaded, app updates and tips, messages
    waiting to be sent, the sandbox. Everything else belongs to an account, a new key too unless it's named here */
-const LS_DEVICE = /^(#.*|acct\w*|acBook|theme|motion|sfx[tv]?|rideln|accV|baRate|baVol|lsSlow|bpFlip|bpOne|seenV|iosTip|kbTip|errSent|fbQ|pv|pvHide|sbx\w*|gh\w*|artTags)$/;
+const LS_DEVICE = /^(#.*|acct\w*|acBook|theme|motion|sfx[tv]?|rideln|accV|baRate|baVol|lsSlow|lsSpd|bpFlip|bpOne|seenV|iosTip|kbTip|errSent|fbQ|pv|pvHide|sbx\w*|gh\w*|artTags)$/;
 /** where place n keeps k in localStorage */
 const lsKey = (k: string, n = ACCT) => n && !LS_DEVICE.test(k) ? "@" + n + ":" + k : k;
 /** the other way round: what the open account calls this key, null if it isn't one of its own or the device's */

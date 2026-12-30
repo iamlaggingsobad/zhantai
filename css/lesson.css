@@ -1,7 +1,8 @@
 /* Zhàntái · Lesson: a book lesson stop by stop (src/lesson.ts, src/lesson-steps.ts), and a stop’s test (src/stop.ts) */
 #ls{--p1:4px;--p2:8px;--p3:12px;--p4:16px;--r:8px;--f1:.75rem;--f2:.875rem;--f3:1rem;--f4:1.125rem;--f5:1.375rem;--f6:1.75rem;position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;background:var(--paper);color:var(--ink);font:var(--f3)/1.5 var(--sans)}
 #ls :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
-#lsm:focus-visible{outline-offset:-3px}
+/* focused by the app at each step, to be read out and scrolled by keys: not a thing to press */
+#lsm:focus-visible{outline:none}
 #ls [lang=zh-TW]{font-family:var(--tc)}
 #ls p{margin:0 0 var(--p2)}
 .ls-w{width:100%;max-width:640px;margin:0 auto}
@@ -13,7 +14,7 @@
 /* the page, and on a computer the line of stops on its left and help on its right */
 .ls-mid{flex:1;min-height:0;display:flex}
 .ls-mid aside{display:none}
-.ls-m{flex:1;min-width:0;overflow-y:auto;overscroll-behavior:contain;padding:var(--p4) var(--p4) 24px}
+.ls-m{flex:1;min-width:0;overflow:hidden auto;overscroll-behavior:contain;padding:var(--p4) var(--p4) 24px}
 .ls-in-w{display:flex;flex-direction:column;min-height:100%;animation:ls-in .25s var(--ease)}
 @keyframes ls-in{
   0%{opacity:0;transform:translateY(8px)}
@@ -31,11 +32,14 @@
 .ls-tx-b{display:inline-flex;align-items:center;gap:var(--p2);min-height:44px;padding:0 var(--p2);border:0;background:none;color:var(--ac-tx);font:700 var(--f3)/1.2 var(--sans);white-space:nowrap;cursor:pointer}
 .ls-rd{display:grid;place-items:center;flex:none;width:44px;height:44px;border:1px solid var(--rule);border-radius:50%;background:var(--card);color:var(--ac-tx);cursor:pointer}
 .ls-rd[aria-pressed=true]{border-color:var(--ac-tx);background:var(--ac-soft)}
-.ls-rd.big{width:56px;height:56px;border:0;box-shadow:inset 0 0 0 1px var(--bt-e);background:var(--bt);color:var(--on-bt)}
+.ls-pb .ls-rd.big{width:48px;height:48px}
+.ls-card .ls-rd.big{width:56px;height:56px}
+.ls-rd.big{border:0;box-shadow:inset 0 0 0 1px var(--bt-e);background:var(--bt);color:var(--on-bt)}
 /* the line of stops */
 #ls .ls-in-w>h2[lang]:not(.tt-k){font-weight:900;font-size:var(--f6);line-height:1.25}
 .ls-line{margin:var(--p3) 0 0;padding:0;list-style:none}
-.ls-line li{position:relative}
+/* .done is also the finish screen's class (stamps.css): none of that here */
+.ls-line li{position:relative;max-width:none;margin:0;padding:0;overflow:visible;font-size:inherit}
 .ls-line button{position:relative;display:flex;align-items:center;gap:var(--p2);width:100%;min-height:52px;padding:0 0 0 40px;border:0;border-radius:var(--r);background:none;color:inherit;font:400 var(--f3)/1.25 var(--sans);text-align:start;cursor:pointer}
 .ls-line button:active{background:color-mix(in srgb,var(--ln) 12%,transparent)}
 /* the rail behind the stops, line-coloured as far as it is done */
@@ -95,7 +99,7 @@
 .ls-ops{display:grid;gap:var(--p2);margin-top:var(--p3)}
 .ls-ops.two,.ls-ops.pics{grid-template-columns:repeat(2,minmax(0,1fr))}
 .ls-ops .ls-op{gap:var(--p3);width:100%;min-height:56px;padding:var(--p2) var(--p4);text-align:start}
-.ls-ops.two .ls-op{justify-content:center;min-height:88px;font-size:var(--f6)}
+.ls-ops.two .ls-op{justify-content:center;min-height:88px;padding:var(--p2);font-size:var(--f6)}
 .ls-ops.pics .ls-op{justify-content:center;padding:var(--p2)}
 .ls-ops .ls-op.ok{background:color-mix(in srgb,var(--logo) 14%,var(--card))}
 .ls-ops .ls-op.bad{background:color-mix(in srgb,var(--seal) 12%,var(--card))}
@@ -128,7 +132,7 @@
 .ls-bn{width:100%;max-width:640px;margin:0 auto}
 .ls-bh{display:flex;align-items:center;gap:var(--p3);min-height:56px;margin-bottom:var(--p2)}
 .ls-bt{flex:1;min-width:0}
-#ls .ls-bt h3{font:700 var(--f5)/1.2 var(--sans)}
+#ls .ls-bt h3{margin:0;font:700 var(--f5)/1.2 var(--sans)}
 #ls .ls-bt p{margin:2px 0 0;font-size:var(--f2);line-height:1.35}
 #ls .ls-bt .ls-says{color:var(--mut)}
 /* a stamp's ink: the drawing is a mask, its colour the ink (src/lesson-ink.ts) */
@@ -319,22 +323,25 @@ textarea.ls-in{min-height:112px;resize:vertical}
   .ls-mid{width:100%;max-width:1248px;margin:0 auto;padding:0 24px;gap:32px}
   #ls:not([data-v=hub],[data-v=test]) .ls-mid aside{display:block;flex:1 1 240px;min-width:0;overflow-y:auto;padding:24px 0}
   #ls:not([data-v=hub],[data-v=test]) .ls-mid #lsr{flex-basis:280px}
-  .ls-mid .ls-m{flex:0 1 640px;padding:24px 0}
+  /* room at its sides for the line being read and the focus ring; the text is still 640 wide */
+  .ls-mid .ls-m{flex:0 1 672px;margin:0 -16px;padding:24px 16px}
   #ls:is([data-v=hub],[data-v=test]) .ls-mid{justify-content:center}
-  #ls:is([data-v=hub],[data-v=test]) .ls-m{flex-basis:640px}
+  #ls:is([data-v=hub],[data-v=test]) .ls-m{flex-basis:672px}
   .ls-mid aside h3{margin:0 0 var(--p2);font:700 var(--f2)/1.4 var(--sans);color:var(--mut)}
   .ls-mid aside h3:not(:first-child){margin-top:24px}
   .ls-mid aside .ls-zh{font-size:var(--f4)}
   .ls-mid aside .ls-pat{justify-content:flex-start}
   .ls-mid aside .ls-pat span{min-width:44px;min-height:44px;font-size:var(--f4)}
   #lsl .ls-line{margin:0}
-  #lsl .ls-line button{min-height:44px}
+  #lsl .ls-line button{gap:4px;min-height:44px;padding-left:36px}
+  #lsl .ls-line em{padding-left:0}
   .ls-wd.on{background:var(--ac-soft)}
   .ls-op kbd{display:grid;place-items:center;flex:none;width:24px;height:24px;margin-left:auto;border:1px solid var(--rule);border-radius:4px;color:var(--mut);font:700 var(--f1)/1 var(--sans)}
+  .ls-ops:is(.two,.pics) kbd{position:absolute;right:8px;top:8px}
   .ls-hero{font-size:4rem}
   .ls-f.told .ls-bn{margin-bottom:0}
 }
 /* a short phone: the window folds away for work, as it does for the keyboard */
 @media (max-height:700px) and (max-width:1023px){
-  #ls:is([data-v=word],[data-v=try],[data-v=ask],[data-v=rule],[data-v=end]) .car-w{height:0;padding:0;opacity:0}
-  #ls:is([data-v=word],[data-v=try],[data-v=ask],[data-v=rule],[data-v=end]) .car-n{margin-top:10px}}
+  #ls:is([data-v=word],[data-v=try],[data-v=ask],[data-v=rule],[data-v=end],[data-v^=z]) .car-w{height:0;padding:0;opacity:0}
+  #ls:is([data-v=word],[data-v=try],[data-v=ask],[data-v=rule],[data-v=end],[data-v^=z]) .car-n{margin-top:10px}}

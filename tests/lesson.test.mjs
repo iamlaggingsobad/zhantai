@@ -448,8 +448,10 @@ test("practice: answers put together, typed and picked are checked and kept; the
   assert.match(await page.innerText("#lsm"), /Lesson 1 is done[\s\S]*3 \/ 4\s*right first time/);
   assert.equal(await page.locator("#lsn .ls-dn").count(), 3);
   assert.equal(await page.innerText("#lsnx"), "Next: Lesson 2");
+  assert.equal(await page.evaluate(() => lsMap("lsFin").B1L01), 1, "finished, also when the next lesson is opened straight away");
   await page.click("#lsq");
-  await page.click("#lsgo");
+  // the line has moved on to the next station: this one is opened by itself
+  await page.evaluate(() => openLesson("B1L01", "d1"));
   await page.getByText("Extra: practice").click();
   const a5 = page.locator("#lsm a");
   assert.deepEqual([await a5.getAttribute("href"), await a5.getAttribute("target"), await a5.getAttribute("rel")], ["https://www.youtube.com/watch?v=3TZC4Uid45E", "_blank", "noopener"]);
@@ -459,10 +461,22 @@ test("practice: answers put together, typed and picked are checked and kept; the
   assert.equal(await page.evaluate(() => lsDone("w.5")), true);
   await page.click("#lsb");
   await context.setOffline(true);
-  await page.click("#lsgo");
+  await page.evaluate(() => openLesson("B1L01", "d1"));
   await page.waitForSelector("#lsm h2");
   assert.equal(await page.innerText("#lsnx"), "Go through it again", "opens offline");
   assert.equal(await page.locator("#lsn .ls-dn").count(), 3);
+  // again: from the first stop to the last, not only its first
+  await next();
+  assert.equal(await part(page), "生詞一");
+  await page.evaluate(() => lsTo(lsw.steps.length));
+  assert.equal(await page.innerText("#lsnx"), "Go on: Dialogue 1");
+  await next();
+  await next();
+  assert.equal(await page.innerText("#lsnx"), "Go on: Practice");
+  await next();
+  assert.equal(await page.evaluate(() => lsTryGet().n), 0, "first tries are counted anew");
+  await page.evaluate(() => lsTo(lsw.steps.length));
+  assert.equal(await page.evaluate(() => $("ls").dataset.v), "end");
   assert.deepEqual(errors.filter((e) => !/ERR_INTERNET_DISCONNECTED|offline/i.test(e)), []);
   await context.close();
 });
@@ -526,9 +540,10 @@ test("stamps: another one for each answer, one for a question mended, and each m
     if (f === "ten") {
       LS.set("lsTry", JSON.stringify({ B1L01: { n: 12, ok: 12, miss: {} } }));
     }
-    if (f === "book") {
-      LS.set("lsFin", JSON.stringify(Object.fromEntries(lineStops(0).filter((s) => s.lesson).map((s) => ["B1L" + pad2(s.lesson) + (s.plan.half || ""), 1]))));
+    if (f === "book" || f === "again") {
+      LS.set("lsFin", JSON.stringify(Object.fromEntries(lineStops(0).filter((s) => s.lesson).map((s) => ["B1L" + pad2(s.lesson) + (s.plan.half || ""), 1]).filter((x) => x[0] !== "B1L01"))));
     }
+    lsw.fresh = f !== "again";
     lsw.v = "end";
     lsw.pressed = false;
     lsDraw();
@@ -540,6 +555,7 @@ test("stamps: another one for each answer, one for a question mended, and each m
   assert.deepEqual(await end(""), ["lesson", "Stamp: Lesson 1 finished", true, false], "pressed once, then only its ink");
   assert.deepEqual((await end("ten")).slice(0, 2), ["ten", "Stamp: All right first time"]);
   assert.deepEqual((await end("book")).slice(0, 2), ["lesson", "Stamp: Book 1 finished"]);
+  assert.equal((await end("again"))[1], "Stamp: Lesson 1 finished", "a lesson gone through again doesn't finish the book again");
   assert.deepEqual(errors, []);
   await context.close();
   const calm = await open("inker2", true, PHONE, { reducedMotion: "reduce" });

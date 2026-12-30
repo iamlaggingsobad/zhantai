@@ -123,7 +123,8 @@ function inkEnd(still: boolean): { big: HTMLElement; book: boolean; all: boolean
   const fin = lsMap("lsFin");
   const mine = lsSpot();
   const li = l.book - 1;
-  const book = lineStops(li).filter(s => s.lesson).every(s => {
+  // only the lesson that completes it, not one gone through again later
+  const book = lsw.fresh && lineStops(li).filter(s => s.lesson).every(s => {
     const g = `B${l.book}L${pad2(s.lesson!)}${s.plan?.half || ""}`;
     return g === mine || !!fin[g];
   });

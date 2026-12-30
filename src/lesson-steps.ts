@@ -54,6 +54,10 @@ const lsw = {
   /** milestones reached and not shown yet; and the end's stamp was pressed */
   mile: [] as InkMile[],
   pressed: false,
+  /** a finished lesson is walked through again */
+  redo: false,
+  /** the lesson at its end was not finished before */
+  fresh: false,
 };
 
 /* ---------- the parts, in the order they are met ---------- */
@@ -238,6 +242,7 @@ function lsOpen() {
   const g = lsSpot();
   const parts = ls.l!.parts;
   lsw.tried.clear();
+  lsw.redo = false;
   lsw.mile = [];
   const was = Math.min(lsMap("lsAt")[g] ?? -1, parts.length - 1);
   ls.at = was < 0 ? lsOrder(parts)[0] : was;
@@ -325,6 +330,12 @@ function lsPast() {
     return;
   }
   const o = lsOrder(parts);
+  if (all && lsw.redo && ls.at !== o.at(-1)) {
+    sfx("pick");
+    lsHub(o[o.indexOf(ls.at) + 1]);
+    $("lsm").focus({ preventScroll: true });
+    return;
+  }
   if (all) {
     if (lsw.opt) {
       lsHub(ls.at);
@@ -332,6 +343,12 @@ function lsPast() {
     }
     lsw.v = "end";
     lsw.pressed = false;
+    lsw.redo = false;
+    lsw.fresh = !lsMap("lsFin")[lsSpot()];
+    // kept here too, not only when Home plans a ride: Next goes straight on to the next lesson
+    if (!ls.l!.zy && !ls.l!.to && parts.every(lsPartDone) && lsAdd("lsFin", [lsSpot()])) {
+      LS.set("lastEdit", String(Date.now()));
+    }
     lsDraw();
     $("lsm").focus({ preventScroll: true });
     return;
@@ -385,9 +402,19 @@ function lsDraw() {
 function lsStart(box: HTMLElement) {
   const p = ls.l!.parts[ls.at];
   const begun = ls.l!.parts.some(x => lsPartDone(x) || lsHave(x)[0]);
-  const all = ls.l!.parts.every(lsPartDone);
+  const all = ls.l!.parts.every(lsPartDone) && !lsw.redo;
   box.append(lsZhText(ls.l!.zh || ls.zh, "h2"), lsEl("p", "ls-sub", ls.l!.zy && !begun ? "Zhuyin branch. You don’t need it for the lessons: it is how Taiwan spells sounds, and types them." : ls.en), lsRoute(all ? -1 : ls.at));
-  lsBtnMain(all ? "Go through it again" : begun ? "Go on: " + p.en : "Start: " + p.en, () => lsGo(ls.at));
+  lsBtnMain(all ? "Go through it again" : begun ? "Go on: " + p.en : "Start: " + p.en, () => {
+    if (all) {
+      // from its first stop to its last, and its first tries are counted anew
+      lsw.redo = true;
+      lsw.tried.clear();
+      const t: Record<string, number> = { ...lsMap("lsTry") };
+      delete t[lsSpot()];
+      LS.set("lsTry", JSON.stringify(t));
+    }
+    lsGo(ls.at);
+  });
   if (begun) {
     lsBtnQuiet(all ? "Close" : "Stop for now", closeLesson);
   } else if (ls.l!.zy) {
@@ -1187,7 +1214,7 @@ function lsTell(box: HTMLElement, st: LsStep, r: LsSaid) {
   $("lsq").classList.add("hid");
   lsNav();
   // the footer has grown: the answer stays in view
-  requestAnimationFrame(() => box.querySelector(".ls-was-r,.ls-slot,input.ls-in")?.scrollIntoView({ block: "nearest" }));
+  requestAnimationFrame(() => box.querySelector(".ls-was-r,.ls-slot,input.ls-in,.ls-op.ok")?.scrollIntoView({ block: "nearest" }));
 }
 /** the footer turned into the answer's: right or not, what it means, why */
 function lsNote(r: LsSaid, again = false) {
