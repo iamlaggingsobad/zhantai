@@ -637,7 +637,7 @@ test("recordings: the dialogue with its line marked, a line again, slower, stopp
   await page.getByRole("button", { name: "Line before" }).click();
   assert.deepEqual(await on(), [false, true, false]);
   await page.getByRole("button", { name: "Repeat this line" }).click();
-  await page.locator(".ls-spd").click();
+  await page.locator(".ls-spd select").selectOption("0.75");
   await page.click("#lspl");
   await page.waitForFunction(() => !aud.paused && aud.currentTime > 1.5);
   assert.equal((await at()).rate, .75);
@@ -727,7 +727,7 @@ test("a dialogue: the word being said is marked, at any speed, again and for one
   assert.deepEqual(s.map((x) => x.s), ["你", "來", ""], "one after the other, none once it stops");
   assert.ok(s[1].t >= .9 && s[1].t < 1.1, "on time: " + s[1].t);
   // slower, without pinyin
-  await page.locator(".ls-spd").click();
+  await page.locator(".ls-spd select").selectOption("0.75");
   await page.locator('#lsm [data-k="lsPy"]').click();
   await one.nth(0).click();
   await ended();

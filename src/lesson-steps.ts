@@ -963,23 +963,24 @@ function lsPlayer(lines: LsSay[]) {
     lsPlayOn(lsw.ln);
   }, "big");
   play.id = "lspl";
-  const kids = [back, play];
+  const kids: HTMLElement[] = [back, play];
   if (lsRec() && lines.some(x => x.au)) {
-    const spd = lsBtn("ls-spd", lsRate() + "×", () => {
-      const r = LS_RATES[(LS_RATES.indexOf(lsRate()) + 1) % LS_RATES.length];
-      LS.set("lsSpd", String(r));
-      spd.textContent = r + "×";
-      spd.setAttribute("aria-label", `Speed ${r}`);
-      aud.defaultPlaybackRate = aud.playbackRate = r;
-    });
-    spd.setAttribute("aria-label", `Speed ${lsRate()}`);
+    // the phone's or computer's own list: it opens where there is room, and Esc, a tap outside and the keys work by themselves
+    const spd = document.createElement("select");
+    spd.setAttribute("aria-label", "Speed");
+    spd.append(...LS_RATES.map(r => new Option(r + "×", String(r))));
+    spd.value = String(lsRate());
+    spd.onchange = () => {
+      LS.set("lsSpd", spd.value);
+      aud.defaultPlaybackRate = aud.playbackRate = +spd.value;
+    };
     const rep = round("repeat", "Repeat this line", () => {
       lsw.rep = !lsw.rep;
       rep.setAttribute("aria-pressed", String(lsw.rep));
       lsMove(lsw.ln);
     });
     rep.setAttribute("aria-pressed", "false");
-    kids.unshift(spd);
+    kids.unshift(lsEl("label", "ls-spd", spd));
     kids.push(rep);
   }
   $("lsfr").prepend(lsEl("div", "ls-pb", ...kids));
@@ -1530,7 +1531,7 @@ document.addEventListener("keydown", e => {
     return;
   }
   const t = e.target as HTMLElement;
-  if (t.closest("input,textarea")) {
+  if (t.closest("input,textarea,select")) {
     return;
   }
   if (/^[1-9]$/.test(e.key)) {

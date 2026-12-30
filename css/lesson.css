@@ -97,7 +97,11 @@
 #lsm .ls-zh:not(:has(.ls-py)) .ls-c.now{background:linear-gradient(var(--ac-soft) 0 0) 0 100%/100% calc(1.3em + 4px) no-repeat}
 .ls-pb{display:flex;align-items:center;gap:var(--p2)}
 .ls-pb+.btn,.ls-pb~.btn{flex:1}
-.ls-spd{min-width:52px;height:44px;border:1px solid var(--rule);border-radius:22px;background:var(--card);color:var(--ink);font:700 var(--f2)/1 var(--sans);font-variant-numeric:tabular-nums;cursor:pointer}
+/* the speed: a round-ended button with a small arrow, opening its list */
+.ls-spd{position:relative;display:flex;flex:none}
+.ls-spd select{appearance:none;width:auto;min-width:60px;height:44px;padding:0 22px 0 var(--p3);border:1px solid var(--rule);border-radius:22px;background:var(--card);color:var(--ink);font:700 var(--f3)/1 var(--sans);font-variant-numeric:tabular-nums;text-align:center;cursor:pointer}
+.ls-spd select:focus:not(:focus-visible){border-color:var(--rule);box-shadow:none}
+.ls-spd::after{content:"";position:absolute;right:11px;top:18px;width:5px;height:5px;border:solid var(--mut);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);pointer-events:none}
 /* a rule */
 #ls .ls-h3{margin:0 0 var(--p3);font-weight:700;font-size:var(--f5);line-height:1.25}
 .ls-pat{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--p1);margin:0 0 var(--p4)}

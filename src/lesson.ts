@@ -134,7 +134,7 @@ function lsFit(l: Lesson, half?: 1 | 2): Lesson {
 const lsPy = () => LS.get("lsPy", "1") === "1" && lsw.v !== "again";
 const lsEn = () => LS.get("lsEn", "0") === "1" && lsw.v !== "again";
 /** how fast the recordings play. lsSlow: the switch there was before */
-const LS_RATES = [1, .75, .6, 1.25];
+const LS_RATES = [.6, .75, 1, 1.25];
 const lsRate = () => {
   const v = +LS.get("lsSpd", LS.get("lsSlow", "0") === "1" ? ".75" : "1");
   return LS_RATES.includes(v) ? v : 1;
