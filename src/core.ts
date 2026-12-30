@@ -61,6 +61,11 @@ const ic = (n: string) => `<svg class="i"><use href="#i-${n}"/></svg>`;
    true opens it again. Decks already added ride on either way. */
 let OWN_DECKS: boolean = false;
 document.querySelectorAll<HTMLElement>("[data-i]").forEach(b => b.insertAdjacentHTML("afterbegin", ic(b.dataset.i!)));
+/** every volume slider shows where it stands, in the .pct right after it */
+const paintPct = (i: HTMLInputElement) => {
+  const min = +i.min || 0;
+  i.nextElementSibling!.textContent = Math.round((+i.value - min) / ((+i.max || 100) - min) * 100) + "%";
+};
 const setGo = (t: string) => {
   $("go").innerHTML = "<span>" + t + "</span>" + ic(t.startsWith("Next") ? "arrow" : "check");
 };

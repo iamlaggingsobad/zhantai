@@ -77,7 +77,7 @@
 /* --ba-h: the bar's room, taken from a page that fits the screen's height */
 #bp.aud{--ba-h:149px}
 /* a phone: the name with the volume, the bar to drag, then the buttons with play in the middle of the screen */
-.ba{display:grid;grid-template-columns:minmax(0,1fr) 52px 52px 52px minmax(0,1fr);grid-template-areas:"n n n e e" "s s s s s" "v b p f r";grid-auto-rows:44px;align-items:center;justify-items:center;gap:var(--sp-1);padding:var(--sp-1) var(--sp-2);border-top:1px solid var(--rule)}
+.ba{display:grid;grid-template-columns:minmax(0,1fr) 52px 52px 52px minmax(0,1fr);grid-template-areas:"n n e e e" "s s s s s" "v b p f r";grid-auto-rows:44px;align-items:center;justify-items:center;gap:var(--sp-1);padding:var(--sp-1) var(--sp-2);border-top:1px solid var(--rule)}
 .ba-n{grid-area:n;justify-self:stretch;min-width:0}
 .ba-n b{display:block;padding:0 var(--sp-2);font:700 var(--fs-md)/1.25 var(--sans);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ba select{display:block;min-height:44px;padding:0 var(--sp-2);border:1px solid var(--rule);border-radius:var(--r-md);background:var(--card);color:var(--ink);font:700 var(--fs-md)/1.25 var(--sans)}

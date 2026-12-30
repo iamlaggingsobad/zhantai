@@ -12,6 +12,7 @@
 .sw input:focus-visible{outline:3px solid var(--ac-soft);outline-offset:2px}
 .sw:has(input:disabled){opacity:.45}
 .vol{display:flex;align-items:center;gap:14px;padding:4px 0 10px;transition:opacity .2s}
+.pct{flex:none;width:4ch;text-align:right;font:400 var(--fs-sm)/1 var(--sans);font-variant-numeric:tabular-nums;color:var(--mut)}
 .vol.off{opacity:.4;pointer-events:none}
 .vol .nmz{font-size:14px;color:var(--mut);flex:none}
 .vol input{flex:1;-webkit-appearance:none;appearance:none;height:4px;border-radius:2px;background:linear-gradient(to right,var(--ac) var(--p,70%),var(--rule) var(--p,70%));outline:none;margin:0}

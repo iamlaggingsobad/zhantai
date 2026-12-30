@@ -173,3 +173,6 @@ function inkEnd(still: boolean): { big: HTMLElement; book: boolean } {
       : inkBig("lesson", "var(--ln-tx)", `Lesson ${l.n} finished`, { top: l.zh || ls.zh, foot: no + inkDay() }, still);
   return { big, book };
 }
+
+/* Settings › Accent colour shows the answer stamps beside the line squares: the first right and wrong ones */
+document.querySelector(".acc-k")!.append(inkMark(INK_OK[0], true, true), inkMark(INK_NO[0], false, true));

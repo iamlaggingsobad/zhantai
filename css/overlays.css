@@ -534,12 +534,14 @@ ol.gd-tn li:first-child{border-top:0}
 .acc-sw::after{content:"";position:absolute;top:3px;left:19px;width:18px;height:18px;border-radius:50%;background:var(--page)}
 .acc-tb{flex:none;display:flex;align-items:center;gap:var(--sp-2);padding:var(--sp-1) var(--sp-3);border-radius:14px;background:var(--ac-soft);color:var(--ac-tx);font:700 var(--fs-sm)/1.4 var(--sans)}
 .acc-tb .i{width:16px;height:16px}
-.acc-k{flex:none;display:flex;width:108px;gap:var(--sp-1);margin-left:auto}
-.acc-k>*{flex:none;display:grid;place-items:center;box-sizing:border-box;width:24px;height:24px;font:900 14px/1 var(--tc)}
+.acc-k{flex:none;display:flex;align-items:center;gap:var(--sp-1);margin-left:auto}
+.acc-k b{flex:none;display:grid;place-items:center;box-sizing:border-box;width:24px;height:24px;font:900 14px/1 var(--tc)}
 .acc-k b{border-radius:var(--r-sm);background:var(--l1);color:var(--on-dk)}
 .acc-k b+b{background:var(--l3)}
-.acc-k i{border:2px solid currentColor;border-radius:50%;color:var(--ok);font-size:12px}
-.acc-k i+i{color:var(--bad)}
+/* the two answer stamps, as they land on a card (lesson-ink.ts), small and still */
+.acc-k .ik.ik{margin:0;rotate:none;width:32px!important}
+.acc-k .ik.ik.bad{width:38px!important}
+.acc-k .ik.ik>i{animation:none}
 #cxnow{white-space:nowrap}
 #set .sg.acc-c.acc-c.acc-c{padding:var(--sp-3) var(--sp-2)}
 .acc-g{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--sp-2) 0}

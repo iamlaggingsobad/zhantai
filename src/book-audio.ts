@@ -218,6 +218,7 @@ function baRoom(on: boolean) {
   $("bab").classList.toggle("hid", !on);
   $("bavl").classList.toggle("hid", iosDevice());
   $("bavo").value = String(baVolume());
+  paintPct($("bavo"));
   if (bp.fit) {
     bpFit();
   }
@@ -361,6 +362,7 @@ $("bav").onchange = () => {
 };
 $("bavo").oninput = () => {
   LS.set("baVol", $("bavo").value);
+  paintPct($("bavo"));
   baLoud();
 };
 $("bao").onclick = baRepeat;

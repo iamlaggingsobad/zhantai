@@ -29,6 +29,7 @@ const paintVol = () => {
   $("sfxtrow").classList.toggle("off", !$("sfx").checked);
   $("sfxoff").classList.toggle("hid", $("sfx").checked);
   $("sfxv").style.setProperty("--p", $("sfxv").value + "%");
+  paintPct($("sfxv"));
 };
 paintVol();
 $("sfx").onchange = () => {
