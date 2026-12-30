@@ -694,6 +694,65 @@ test("a dialogue: each line has its own play button, for that line only; the rou
   await context.close();
 });
 
+test("a dialogue: the word being said is marked, at any speed, again and for one line, with or without pinyin; a line without word times is marked whole", async () => {
+  const { page, context, errors } = await open("wordmark");
+  await page.evaluate(() => openLesson("B1L02", "d1"));
+  await page.waitForSelector("#lsm h2");
+  await page.evaluate(() => {
+    ls.l.parts[0].lines[0].w = [.5, .9];
+    window.seen = [];
+    let last = "";
+    new MutationObserver(() => {
+      const e = [...document.querySelectorAll("#lsm .ls-c.now")];
+      const s = e.map((x) => x.getAttribute("aria-label")).join("+");
+      if (s !== last) {
+        last = s;
+        window.seen.push({ s, t: aud.currentTime, line: [...document.querySelectorAll(".ls-say")].indexOf(e[0]?.closest(".ls-say")) });
+      }
+    }).observe(document.getElementById("lsm"), { subtree: true, attributes: true, attributeFilter: ["class"] });
+  });
+  await go(page, 0);
+  const seen = () => page.evaluate(() => window.seen.splice(0));
+  const ended = () => page.waitForFunction(() => window.seen.length > 1 && !lsNow && aud.paused);
+  const one = page.locator("#lsm .ls-pl");
+  await one.nth(0).click();
+  await ended();
+  let s = await seen();
+  assert.deepEqual(s.map((x) => x.s), ["你", "來", ""], "one after the other, none once it stops");
+  assert.ok(s[1].t >= .9 && s[1].t < 1.1, "on time: " + s[1].t);
+  // slower, without pinyin
+  await page.locator(".ls-spd").click();
+  await page.locator('#lsm [data-k="lsPy"]').click();
+  await one.nth(0).click();
+  await ended();
+  s = await seen();
+  assert.deepEqual(s.map((x) => x.s), ["你", "來", ""]);
+  assert.ok(s[1].t >= .9 && s[1].t < 1.1, "on time when slower: " + s[1].t);
+  // the same line again and again, then the whole text into a line without word times
+  await page.getByRole("button", { name: "Repeat this line" }).click();
+  await page.click("#lspl");
+  await page.waitForFunction(() => window.seen.filter((x) => x.s === "你").length > 1);
+  await page.click("#lspl");
+  assert.equal(await page.locator("#lsm .ls-c.now").count(), 0);
+  await page.getByRole("button", { name: "Repeat this line" }).click();
+  await seen();
+  await page.click("#lspl");
+  await page.waitForFunction(() => lsw.ln === 1);
+  await page.waitForFunction(() => !document.querySelector("#lsm .ls-c.now"));
+  assert.ok(await page.evaluate(() => !!lsNow && document.querySelectorAll(".ls-say")[1].classList.contains("on")), "the line is still marked");
+  assert.deepEqual((await seen()).map((x) => x.line), [0, 0, -1]);
+  // a tapped word opens beside it
+  await page.click("#lspl");
+  await one.nth(0).click();
+  await page.waitForFunction(() => document.querySelector("#lsm .ls-c.now"));
+  await page.locator("#lsm .ls-say .ls-c").nth(1).click();
+  assert.match(await page.innerText("#lsf"), /lái/);
+  assert.equal(await page.evaluate(() => aud.paused), false, "and the line reads on");
+  await page.click("#lsnx");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("a dialogue: the pinyin can be hidden beside the English, stays hidden, and a tapped word still shows its own", async () => {
   const { page, context, errors } = await open("nopinyin");
   await go(page, 1);
@@ -932,6 +991,12 @@ test("the checker finds a word without pinyin and an id used twice; lessons beco
   h.parts[1].sets[0].items[0].op.pop();
   h.parts[1].sets[1].items[0].say = ["他 來 。"];
   assert.equal(checkLesson(h).length, 3, "a place that ends before it starts, a choice without its picture, a word in what is said");
+  const t = structuredClone(LESSON2);
+  t.parts[0].lines[0].w = [.5, .9];
+  assert.deepEqual(checkLesson(t), []);
+  t.parts[0].lines[0].w = [.5];
+  t.parts[0].lines[1].w = [1.9, 1.6];
+  assert.equal(checkLesson(t).length, 2, "a word without its time, and times out of order");
   const p = structuredClone(LESSON);
   p.pics = { red: "UklG" };
   p.parts[2].sets[0].items[1] = { ...p.parts[2].sets[0].items[1], hear: ["男 ： 你 來 。", "女 ： 不 來 。"], pic: { vol: "b1m", page: 1, n: "red", wh: [4, 2], alt: "A box" } };

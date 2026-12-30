@@ -43,6 +43,8 @@ interface LsItem {
 }
 /** half: of a long lesson over two stops, 1 when it goes with the first; opt: extra practice a finished lesson doesn't need;
     vid: the publisher's animation of it, a YouTube id; hear: as an item's, for all its questions */
+/** a line of a dialogue or a text. w: when each of its words starts in the recording, in seconds; not there: the line only is marked */
+interface LsTalk { who: string; zh: string; en: string; au?: LsAu; w?: number[] }
 interface LsSet { zh?: string; en: string; vol?: string; page?: number; half?: 1; opt?: 1; vid?: string; hear?: string | string[]; au?: LsAu; say?: string[]; text?: string[]; ex?: [string, string, LsAu?][]; read?: string | string[]; ask?: string; pic?: LsPic; items: LsItem[] }
 interface LsPart {
   id: string;
@@ -52,7 +54,7 @@ interface LsPart {
   vol?: string;
   page?: number;
   pic?: LsPic;
-  lines?: { who: string; zh: string; en: string; au?: LsAu }[];
+  lines?: LsTalk[];
   words?: string[];
   sets?: LsSet[];
   /** a stop of the zhuyin branch (zhuyin.ts) */

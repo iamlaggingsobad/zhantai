@@ -667,6 +667,16 @@ function lsMarkLine(i: number, look = true) {
     }
   });
 }
+/** the word of line i said at t; before 0: none */
+function lsMarkWord(i: number, t: number, w?: number[]) {
+  const n = t < 0 || !w ? -1 : w.filter(x => x <= t).length - 1;
+  const now = n < 0 ? undefined : document.querySelectorAll("#lsm .ls-say")[i]?.querySelectorAll(".ls-zh .ls-c")[n];
+  const was = document.querySelector("#lsm .ls-c.now");
+  if (was !== now) {
+    was?.classList.remove("now");
+    now?.classList.add("now");
+  }
+}
 /** to line i: what is playing, the whole text or one line, goes on from there */
 function lsMove(i: number) {
   const b = lsNow?.b;
@@ -702,6 +712,7 @@ function lsPlayOn(i: number, one = false) {
     b.innerHTML = ic("play");
     b.setAttribute("aria-label", name);
     b.classList.remove("on");
+    lsMarkWord(0, -1);
   } };
   const over = () => {
     const more = lsw.rep ? i : one ? lines.length : to + 1;
@@ -715,6 +726,10 @@ function lsPlayOn(i: number, one = false) {
     if (k >= 0 && k !== lsw.ln) {
       lsMarkLine(k);
     }
+    // between two lines the last word stays marked
+    if (k >= 0) {
+      lsMarkWord(k, t, lines[k].w);
+    }
   }).then(ok => {
     if (!ok && lsNow?.b === b) {
       lsHush();
@@ -723,7 +738,7 @@ function lsPlayOn(i: number, one = false) {
   });
 }
 /** play, a line back, again and again, slower: in the footer, beside the way on */
-function lsPlayer(lines: { zh: string; au?: LsAu }[]) {
+function lsPlayer(lines: LsTalk[]) {
   const round = (icon: string, name: string, f: () => void, cls = "") => {
     const b = lsBtn("ls-rd " + cls, "", f);
     b.innerHTML = ic(icon);

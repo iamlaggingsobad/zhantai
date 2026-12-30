@@ -84,6 +84,10 @@
 .ls-say.on{margin:var(--p1) calc(var(--p3)*-1);padding:var(--p3);border-radius:14px;background:var(--card);box-shadow:var(--sh);opacity:1}
 .ls-say.on .ls-who{background:var(--ln)}
 .ls-say.on .ls-who::before{color:var(--on-ln)}
+/* the word being said: a bar under it too, so it isn't told by a tint alone or taken for a tapped word */
+#lsm .ls-c.now{background:var(--ac-soft);box-shadow:0 3px 0 var(--ac)}
+/* without a reading a word keeps its 44 px to tap: only the characters are tinted */
+#lsm .ls-zh:not(:has(.ls-py)) .ls-c.now{background:linear-gradient(var(--ac-soft) 0 0) 0 100%/100% calc(1.3em + 4px) no-repeat}
 .ls-pb{display:flex;align-items:center;gap:var(--p2)}
 .ls-pb+.btn,.ls-pb~.btn{flex:1}
 .ls-spd{min-width:52px;height:44px;border:1px solid var(--rule);border-radius:22px;background:var(--card);color:var(--ink);font:700 var(--f2)/1 var(--sans);font-variant-numeric:tabular-nums;cursor:pointer}

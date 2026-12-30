@@ -59,6 +59,10 @@ export function checkLesson(l) {
     p.lines?.forEach(x => {
       zh(x.zh, p.id);
       au(x.au, p.id);
+      // when each word starts: one for each word on screen, in order, inside the line's place
+      if (x.w && !(x.au && x.w.length === x.zh.split(" ").filter(w => /[\u3400-\u9fff]/.test(w)).length && x.w.every((t, i) => t >= (i ? x.w[i - 1] : x.au[1]) && t < x.au[2]))) {
+        bad.push(`${p.id}: bad word times in “${x.zh}”`);
+      }
     });
     p.words?.forEach(w => zh(w, p.id));
     for (const s of p.sets ?? []) {
