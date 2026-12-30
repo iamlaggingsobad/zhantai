@@ -51,6 +51,10 @@
   <div class="cd-hd"><b id="cvdlgt">Change cover</b><button type="button" class="lnk" id="cvok">Done</button></div>
   <div class="cd-sd"><div class="cv-pv" id="cvpv"></div><p class="cd-jk" id="cvds" aria-live="polite"></p></div>
   <div class="cd-mx"><div class="cd-pn" id="cvpn"></div></div></div></div>
+<div id="tkp" class="dlg hid" role="dialog" aria-modal="true" aria-labelledby="tkpt"><div class="dlg-p cd-p">
+  <div class="cd-hd"><b id="tkpt">Your ticket</b><button type="button" class="lnk" id="tkok">Done</button></div>
+  <div class="cd-sd"><div class="tk-pv tk-box" id="tkpv"></div><p class="cd-jk" id="tkds" aria-live="polite"></p></div>
+  <div class="cd-mx"><div class="cd-pn" id="tkpn"></div></div></div></div>
 <!-- the stamp book's owner signs its first page (2026-12-28): a finger or a mouse draws, Undo takes the last stroke back -->
 <div id="sgdlg" class="dlg hid" role="dialog" aria-modal="true" aria-labelledby="sgdlgt"><div class="dlg-p sg-p">
   <div class="cd-hd"><b id="sgdlgt">Sign your stamp book <span class="tzh" lang="zh-TW">簽名</span></b><button type="button" class="lnk" id="sgno">Cancel</button></div>
@@ -371,15 +375,12 @@
     <section class="sg" id="wnset"><div class="wnl" id="wnl"></div></section>
     </div>
   </div></div></div>
-<!-- the line page's sheets: all its stations, the ticket (also from Settings, so after it), its trickiest words -->
+<!-- the line page's sheets: all its stations, its trickiest words -->
 <div id="lpls" class="sheet lpls hid" role="dialog" aria-modal="true" aria-labelledby="lplst"><div class="sh-p">
   <header class="sh-h"><div class="lpls-t"><h2 id="lplst"></h2><small id="lplsm"></small></div><button class="btn" id="lplsg" type="button"></button><button class="ib" id="lplsx" type="button" data-i="x" aria-label="Close"></button></header>
   <div class="sh-b" id="lplsb"></div>
   <div class="lpls-f"><small id="lplsjh">Jump to lessons</small><div class="lpls-j" id="lplsj" role="group" aria-labelledby="lplsjh"></div>
     <div class="lpls-a"><button class="btn2" id="lplsc" type="button">Close</button><button class="btn" id="lplsn" type="button"></button></div></div></div></div>
-<div id="tkp" class="sheet lpdl hid" role="dialog" aria-modal="true" aria-labelledby="tkpt"><div class="sh-p">
-  <header class="sh-h"><h2 id="tkpt">Your ticket</h2><button class="ib" id="tkx" type="button" data-i="x" aria-label="Close"></button></header>
-  <div class="sh-b"><p class="lpdl-p" id="tkpp">All drawn from real ones. Your pick shows on every line.</p><div class="tkp-ls" id="tkls" role="radiogroup" aria-labelledby="tkpt"></div><div class="tkp-lk hid" id="tklk"></div></div></div></div>
 <div id="trk" class="sheet lpdl hid" role="dialog" aria-modal="true" aria-labelledby="trkt"><div class="sh-p">
   <header class="sh-h"><h2 id="trkt"><span lang="zh-TW">最難</span> Trickiest words</h2><button class="ib" id="trkx" type="button" data-i="x" aria-label="Close"></button></header>
   <div class="sh-b" id="dw"></div>

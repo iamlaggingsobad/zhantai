@@ -158,10 +158,10 @@ test("Trip map, a station's ticket: a press chooses another, every one fits the 
     const pan = page.locator("#tpan");
     await page.waitForTimeout(400);
     await pan.locator(".lp-chg").click();
-    await page.click('#tkls [data-k="qg"]');
-    assert.match(await page.innerText("#tklk"), /To earn it/, device + ": a locked one opens large");
-    assert.equal(await page.evaluate(() => { const d = document.createElement("div"); d.innerHTML = ticketDraw("qg", tm.face); return document.querySelector("#tklk .lt-cv").innerHTML === d.innerHTML; }), true, "with this station on it");
-    await page.click("#tkx");
+    await page.click('#tkpn [data-k="qg"]');
+    assert.match(await page.innerText("#tkp"), /To earn it/, device + ": a locked one shows large");
+    assert.equal(await page.evaluate(() => { const d = document.createElement("div"); d.innerHTML = ticketDraw("qg", tm.face); return document.querySelector("#tkpv .lt-cv").innerHTML === d.innerHTML; }), true, "with this station on it");
+    await page.click("#tkok");
     await page.waitForSelector("#tkp", { state: "hidden" });
     assert.equal(await pan.locator(".tps-tk .lt-hs").count(), 1, device + ": the ticket stays");
     for (const k of await page.evaluate(() => Object.keys(TICKETS).filter(ticketHas))) {
@@ -173,8 +173,9 @@ test("Trip map, a station's ticket: a press chooses another, every one fits the 
       } else {
         await pan.locator(".lp-chg").tap();
       }
-      assert.match(await page.innerText("#tkls"), /竹圍/, tag + "the chooser shows this station's ticket");
-      await page.click(`#tkls [data-k="${k}"]`);
+      assert.match(await page.innerText("#tkpn"), /竹圍/, tag + "the chooser shows this station's ticket");
+      await page.click(`#tkpn [data-k="${k}"]`);
+      await page.click("#tkok");
       await page.waitForSelector("#tkp", { state: "hidden" });
       assert.equal(await pan.locator(`.tps-tk :is(.lt-${k},.lt-x-${k})`).count(), 1, tag + "the ticket picked");
       if (device === "desktop") {
@@ -312,13 +313,13 @@ test("a press on the station's panel counts though the panel is drawn again unde
     await new Promise((ok) => setTimeout(ok, 200));
   });
   await page.mouse.up();
-  await page.waitForSelector("#tkls", { state: "visible" });
-  await page.click("#tkx");
+  await page.waitForSelector("#tkpn", { state: "visible" });
+  await page.click("#tkok");
   await page.waitForSelector("#tkp", { state: "hidden" });
   // and once the finger is up, a press right after a redraw counts too: the station was there all along
   await page.evaluate(() => panelAgain());
   await page.locator("#tpan .lp-chg").click();
-  await page.waitForSelector("#tkls", { state: "visible" });
+  await page.waitForSelector("#tkpn", { state: "visible" });
   assert.deepEqual(errors, []);
   await context.close();
 });

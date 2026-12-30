@@ -108,7 +108,7 @@ html.rm .idc>.cd-f,html.rm .idc>.cd-b{transition:none}
 @media (max-width:379px){.idc .cd-nr{display:none}}
 @media (max-width:349px){.idc .cd-no small{display:none}}
 /* Edit card: the card on top, what to change under it */
-/* Edit card and Change cover: one layout (2026-12-28). A phone stacks the preview, what it is, then the choices; a
+/* Edit card, Change cover and Your ticket: one layout (2026-12-28). A phone stacks the preview, what it is, then the choices; a
    computer puts the preview and what it is on the left, a roomy grid on the right. What it is keeps the room of the
    longest (jkRoom), and each choice's picture starts at the top of its cell, so picking another moves nothing.
    A double tap picks and closes, so it never zooms the page (touch-action) */
@@ -133,8 +133,8 @@ html.rm .idc>.cd-f,html.rm .idc>.cd-b{transition:none}
 .cd-jk [lang="zh-TW"]{font-family:var(--ui)}
 .cd-cs{display:grid;grid-template-columns:1fr 1fr;gap:16px 12px}
 .cd-cs button,.cd-ps button{display:flex;flex-direction:column;justify-content:flex-start;min-width:0;padding:0;border:0;background:none;color:var(--ink);text-align:center;cursor:pointer}
-.cd-cs b{display:block;margin-top:8px;font:700 16px/1.3 var(--tc)}
-.cd-cs small,.cd-ps small{display:block;font-size:12px;line-height:1.3;color:var(--mut)}
+.cd-cs button>b{display:block;margin-top:8px;font:700 16px/1.3 var(--tc)}
+.cd-cs button>small,.cd-ps small{display:block;font-size:12px;line-height:1.3;color:var(--mut)}
 .cd-ps small[lang],.cd-ps b[lang]{font:700 14px/1.3 var(--tc)}
 .cd-gh{margin:20px 0 8px;font:700 16px/1.3 var(--tc)}
 .cd-gh:first-child,.cd-jk+.cd-gh{margin-top:0}
@@ -156,7 +156,7 @@ html.rm .idc>.cd-f,html.rm .idc>.cd-b{transition:none}
 .cd-up:focus-within{outline:3px solid var(--focus);outline-offset:2px}
 .cd-pn input[type=text]{width:100%;margin-top:6px;font-size:17px}
 @media (min-width:1024px){
-  #cddlg,#cvdlg{align-items:center;padding:24px}
+  #cddlg,#cvdlg,#tkp{align-items:center;padding:24px}
   .dlg-p.cd-p{display:grid;grid-template-columns:360px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:32px;max-width:1040px;height:min(720px,100%);padding:8px 24px 0}
   .cd-hd{grid-column:1/-1}
   .cd-sd{grid-column:1;min-height:0;overflow-y:auto;padding:8px 0 24px}

@@ -949,7 +949,7 @@ function sheetShut(s: HTMLElement, back?: HTMLElement | null) {
 }
 /** a phone's back button: shuts the one that is open */
 function lineSheetShut(): boolean {
-  for (const [id, shut] of [["tkp", closeTickets], ["lpls", closeStations], ["trk", closeTrickiest]] as const) {
+  for (const [id, shut] of [["lpls", closeStations], ["trk", closeTrickiest]] as const) {
     if (!$(id).classList.contains("hid")) {
       shut();
       return true;

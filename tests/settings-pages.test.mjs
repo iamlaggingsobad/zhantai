@@ -311,6 +311,9 @@ test("Your things: the ID card, stamp book cover and ticket rows each open their
   }
   await page.tap("#tkrow");
   await page.waitForSelector("#tkp", { state: "visible" });
+  await page.tap("#tkok");
+  await page.waitForSelector("#tkp", { state: "hidden" });
+  assert.equal(await page.isVisible("#set"), true, "back on Settings");
   assert.deepEqual(errors, []);
   await context.close();
 });

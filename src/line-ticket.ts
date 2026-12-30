@@ -188,43 +188,56 @@ function ticketSample(): TicketFace {
   return { zh: s.zh, en: s.en, code: s.code, from: b, line: METRO_LINES[0].zh, no: "第三課", noEn: "Lesson 3", title: s.title, sub: "Lesson 3", facts: [["3", "課", "Lesson"], ["41", "單字", "words"]], fact: "單字 41 個", mark: "" };
 }
 let tkPrev: HTMLElement | null = null;
+/** a ticket looked at but not earned yet */
+let tkLook: TicketKind | "" = "";
 /** what the tickets here say: the line page's own, the station's on Trip, or a stand-in in Settings */
 const ticketShown = () => ($("dk").classList.contains("hid") ? cur_() === "trip" && tm.face : lpFace()) || ticketSample();
+/** what a ticket is, under the preview (as cardDesc) */
+function ticketDesc(k: TicketKind, locked: boolean) {
+  const c = TICKETS[k];
+  return `<b>${escRuns(c.zh + " " + c.en)}</b><br>${locked ? "To earn it: " + escRuns(ticketGoal(k)) + ".<br>" : ""}After the real one: ${escRuns(c.of)}.`;
+}
+/** held here, as cdDs is */
+const tkDs = $("tkds");
+const ticketDsRoom = () => jkRoom(tkDs, (Object.keys(TICKETS) as TicketKind[]).map(k => ticketDesc(k, !ticketHas(k))));
+/** a ticket is one piece, 420px wide as laid out: --f is what scales it into its box */
+function ticketScale() {
+  for (const [at, box] of [[$("tkpv"), $("tkpv")], [$("tkpn"), $("tkpn").querySelector<HTMLElement>(".tk-box")!]]) {
+    at.style.setProperty("--f", String(box.clientWidth / 420));
+  }
+}
+function ticketPaint() {
+  const k0 = tkLook || ticketNow();
+  const face = ticketShown();
+  $("tkpv").innerHTML = ticketCanvas(k0, face);
+  $("tkpv").setAttribute("role", "img");
+  $("tkpv").setAttribute("aria-label", ticketName(k0));
+  tkDs.innerHTML = ticketDesc(k0, !!tkLook);
+  $("tkpn").innerHTML = '<div class="cd-cs">'
+    + (Object.keys(TICKETS) as TicketKind[]).map(k => `<button type="button" data-k="${k}" aria-pressed="${k === k0}" aria-label="${ticketName(k)}. ${ticketGoal(k)}"${ticketHas(k) ? "" : ' class="no"'}><span class="cd-mn tk-box" aria-hidden="true">${ticketCanvas(k, face)}${ticketHas(k) ? "" : `<span class="cd-lk">${ic("lock")}</span>`}</span><b lang="zh-TW">${TICKETS[k].zh}</b><small>${escRuns(ticketGoal(k))}</small></button>`).join("")
+    + '</div><p class="pv">All drawn from real ones. Your pick shows on every line.</p>';
+  jkPlace(tkDs, $("tkpn"));
+}
 function openTickets() {
   dmenu(false);
   tkPrev = document.activeElement as HTMLElement | null;
-  ticketLook("");
-  const face = ticketShown();
-  const now = ticketNow();
-  $("tkls").innerHTML = (Object.keys(TICKETS) as TicketKind[]).map(k => `<button type="button" role="radio" aria-checked="${k === now}" tabindex="${k === now ? 0 : -1}" data-k="${k}"${ticketHas(k) ? "" : ' class="no"'}>`
-    + `<span class="tkp-t" aria-hidden="true">${ticketCanvas(k, face)}${ticketHas(k) ? "" : `<span class="cd-lk">${ic("lock")}</span>`}</span><span class="tkp-n"><b lang="zh-TW">${TICKETS[k].zh}</b><small>${ticketName(k)}</small>`
-    + (TICKETS[k].need ? `<small class="tkp-g">${ticketHas(k) ? "Earned" : escRuns(ticketGoal(k))}</small>` : "") + "</span></button>").join("");
-  sheetOpen($("tkp"), $("tkls").querySelector<HTMLElement>('[aria-checked="true"]')!);
-}
-/** a ticket not earned yet, large, with what earns it, in place of the list; "" goes back to the list */
-function ticketLook(k: TicketKind | "") {
-  const el = $("tklk");
-  const was = el.dataset.k;
-  el.dataset.k = k;
-  $("tkls").classList.toggle("hid", !!k);
-  $("tkpp").classList.toggle("hid", !!k);
-  el.classList.toggle("hid", !k);
-  if (!k) {
-    el.innerHTML = "";
-    if (was) {
-      $("tkls").querySelector<HTMLElement>(`[data-k="${was}"]`)?.focus();
-    }
-    return;
-  }
-  el.innerHTML = `<div class="tkp-lt" role="img" aria-label="${ticketName(k)}">${ticketCanvas(k, ticketShown())}</div><p><b>${escRuns(TICKETS[k].zh + " " + TICKETS[k].en)}</b><br>To earn it: ${escRuns(ticketGoal(k))}.</p><button type="button" class="btn">All tickets</button>`;
-  const b = el.querySelector("button")!;
-  b.onclick = () => ticketLook("");
-  b.focus();
+  tkLook = "";
+  ticketPaint();
+  $("tkp").classList.remove("hid");
+  ticketScale();
+  ticketDsRoom();
+  $("tkpn").scrollTop = 0;
+  $("tkok").focus({ preventScroll: true });
 }
 /** back to where it was opened: a new pick drew the ticket, and the button over it, again */
-const closeTickets = () => sheetShut($("tkp"), tkPrev?.isConnected ? tkPrev : [...document.querySelectorAll<HTMLElement>(".lp-chg")].find(b => b.offsetParent));
-function pickTicket(k: string) {
-  if (ticketOk(k) && ticketHas(k) && k !== ticketNow()) {
+function closeTickets() {
+  $("tkp").classList.add("hid");
+  // the drawings are heavy: none stay in the page
+  $("tkpv").innerHTML = $("tkpn").innerHTML = tkDs.innerHTML = "";
+  (tkPrev?.isConnected ? tkPrev : [...document.querySelectorAll<HTMLElement>(".lp-chg")].find(b => b.offsetParent))?.focus({ preventScroll: true });
+}
+function pickTicket(k: TicketKind) {
+  if (k !== ticketNow()) {
     pickSet("lineTk", k);
     sfx("pick");
     lpPaint();
@@ -232,28 +245,32 @@ function pickTicket(k: string) {
     paintSumm();
   }
 }
-$("tkls").onclick = e => {
-  const b = (e.target as Element).closest<HTMLElement>("[data-k]");
-  const k = b?.dataset.k as TicketKind | undefined;
-  if (k && !ticketHas(k)) {
-    ticketLook(k);
-  } else if (k) {
-    pickTicket(k);
-    closeTickets();
+$("tkpn").onclick = e => {
+  const k = (e.target as Element).closest<HTMLElement>("[data-k]")?.dataset.k;
+  if (k && ticketOk(k)) {
+    // one not earned yet is only shown
+    tkLook = ticketHas(k) ? "" : k;
+    if (!tkLook) {
+      pickTicket(k);
+    }
+    const top = $("tkpn").scrollTop;
+    ticketPaint();
+    $("tkpn").scrollTop = top;
+    $("tkpn").querySelector<HTMLElement>(`[data-k="${k}"]`)!.focus({ preventScroll: true });
+    if (pickTwice(e, "Ticket" + k) && !tkLook) {
+      closeTickets();
+    }
   }
 };
-/* arrows move between the tickets without choosing yet, so one press can't close the sheet by surprise */
-$("tkls").onkeydown = e => {
-  const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-  if (by) {
-    e.preventDefault();
-    const all = [...$("tkls").querySelectorAll<HTMLElement>("[data-k]")];
-    const at = all.indexOf(document.activeElement as HTMLElement);
-    all[(at + by + all.length) % all.length].focus();
-  }
-};
-$("tkx").onclick = () => closeTickets();
+$("tkok").onclick = () => closeTickets();
 modalKeys($("tkp"), () => closeTickets());
-dragClose($("tkp"), () => closeTickets());
+pickEnter($("tkp"), () => closeTickets(), k => ticketOk(k) && ticketHas(k));
+addEventListener("resize", () => {
+  if (!$("tkp").classList.contains("hid")) {
+    jkPlace(tkDs, $("tkpn"));
+    ticketScale();
+    ticketDsRoom();
+  }
+});
 $("tkrow").onclick = () => openTickets();
 $("dtkt").onclick = () => openTickets();

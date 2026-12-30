@@ -3,17 +3,17 @@
 /* a computer gives this page the window's width: the ticket in the middle with a column on each side */
 @media (min-width:1024px){html.tabs-on[data-scr=dk] .app{max-width:1752px}}
 .lp{width:100%;max-width:640px;margin:0 auto}
-.lp *,.lpls *,.tkp-ls *{min-width:0}
+.lp *,.lpls *{min-width:0}
 .lp :is(ol,ul),.lpls ol{list-style:none;margin:0;padding:0}
 .lp li,.lpls li{margin:0;font-size:inherit}
 .lp h2{font:700 var(--fs-md)/1.3 var(--sans)}
-.lp small,.lpls small,.tkp-ls small{color:var(--mut);font-size:var(--fs-sm);line-height:1.35}
+.lp small,.lpls small{color:var(--mut);font-size:var(--fs-sm);line-height:1.35}
 .lp [lang],.lpls [lang]{font-family:var(--tc)}
 .lp-crd{border-radius:14px;background:var(--card);box-shadow:var(--sh)}
 /* rows, tiles and the ticket are buttons without a button's box; a press tints them and never shrinks what the line runs through */
-.lp-row,.lp-pt,.lp-chg,.lp-cov button,.lpls-r,.lpls-j button,.tkp-ls button{margin:0;padding:0;border:0;border-radius:8px;background:none;color:inherit;font-weight:400;text-align:left}
+.lp-row,.lp-pt,.lp-chg,.lp-cov button,.lpls-r,.lpls-j button{margin:0;padding:0;border:0;border-radius:8px;background:none;color:inherit;font-weight:400;text-align:left}
 :is(.lp-row,.lp-pt,.lp-chg,.lpls-r):active:not(:disabled){transform:none}
-:is(.lp-row,.lp-pt,.lp-chg,.lp-cov button,.lpls-r,.lpls-j button,.tkp-ls button):focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+:is(.lp-row,.lp-pt,.lp-chg,.lp-cov button,.lpls-r,.lpls-j button):focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
 .lp .btn:focus-visible,.lp .lnk:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .lp .btn{width:100%;height:auto;min-height:48px;line-height:1.2}
 .lp .lnk{flex:none;min-height:44px;font-size:var(--fs-sm);font-weight:700}
@@ -291,43 +291,15 @@
 @keyframes lpin{
   from{opacity:0;transform:translateY(12px)}}
 
-/* ---------- choosing a ticket, and the trickiest words ---------- */
+/* ---------- the trickiest words ---------- */
 .lpdl .sh-p{background:var(--card)}
 .lpdl .sh-h{border-bottom:0;padding:22px 16px 4px}
 .lpdl .sh-h .ib{border:0;background:none}
 .lpdl-p{margin:0;color:var(--mut)}
-.tkp-ls{display:flex;flex-direction:column;gap:8px}
-.tkp-ls button{display:flex;align-items:center;gap:14px;width:100%;padding:8px;border:2px solid var(--rule);border-radius:10px}
-.tkp-ls button[aria-checked=true]{border-color:var(--ac);background:var(--ac-soft)}
-.tkp-t{flex:none;position:relative;display:block;width:176px;height:118px;overflow:hidden}
-.tkp-t .lt-cv{height:118px}
-.tkp-t .lt-cv.lt-sm>.lt{transform:scale(.419)}
-.tkp-t .lt-cv.lt-sm.lt-up{width:62px;height:110px;margin:2px auto 0}
-.tkp-t .lt-cv.lt-sm.lt-up>.lt{transform:scale(.295)}
-.tkp-n{flex:1;line-height:1.3}
-.tkp-n :is(b,small){display:block}
-.tkp-n b{font-family:var(--tc);font-weight:700}
-.tkp-ls .tkp-g{margin-top:2px;color:var(--ink)}
-.tkp-ls .no .lt-cv{opacity:.45}
-/* one not earned yet, looked at large */
-.tkp-lk{--k:.76;--kh:213px;--kt:.86;--tw:183px;--th:320px;display:grid;justify-items:center;gap:14px;padding-top:12px;text-align:center}
-.tkp-lk .lt-cv:not(.lt-up){width:319px}
-.tkp-lk p{margin:0}
-@media (min-width:480px){
-  .tkp-lk{--k:1;--kh:280px;--kt:1;--tw:212px;--th:372px}
-  .tkp-lk .lt-cv:not(.lt-up){width:420px}}
 @media (min-width:1024px){
   .lpdl .sh-p{flex:none;width:680px;max-width:100%;height:auto;max-height:100%;border:0;border-radius:14px;animation-name:lpin}
   .lpdl .sh-h{padding:16px 12px 4px 20px}
-  .lpdl .sh-b{padding:4px 20px 20px}
-  .tkp-ls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-  .tkp-ls button{flex-direction:column;align-items:stretch;gap:6px}
-  .tkp-t{width:auto;height:104px}
-  .tkp-t .lt-cv.lt-sm{width:156px;height:104px;margin:0 auto}
-  .tkp-t .lt-cv.lt-sm>.lt{transform:scale(.371)}
-  .tkp-t .lt-cv.lt-sm.lt-up{width:59px;margin:0 auto}
-  .tkp-t .lt-cv.lt-sm.lt-up>.lt{transform:scale(.279)}
-  .tkp-n{flex:none}}
+  .lpdl .sh-b{padding:4px 20px 20px}}
 
 /* ---------- the tickets (line-ticket.ts). Laid out on a fixed canvas and scaled whole, so their sizes are px ---------- */
 .lt *{box-sizing:border-box;min-width:0}
@@ -537,3 +509,19 @@
 .lt-lg .lt-hs .lt-to.lt-n6 b{font-size:34px}
 /* two long names side by side: off the ticket's edge */
 .lt-lg .lt-hs .lt-fm:is(.lt-n5,.lt-n6)~.lt-to.lt-n6:not(.lt-nx) b{font-size:30px}
+
+/* Your ticket (a picker like Edit card, css/home.css): a box 3 wide by 2 high holds any ticket, scaled as one piece
+   (--f, ticketFit), an upright one in its middle, so picking another moves nothing */
+.tk-box{position:relative;display:block;aspect-ratio:3/2;text-align:left;font-weight:400}
+.tk-box .lt-cv{position:absolute;inset:0;height:auto}
+.tk-box .lt-cv>.lt{transform:scale(var(--f,.4))}
+.tk-box .lt-cv.lt-sm.lt-up{top:calc(12px * var(--f,.4));left:calc(50% - 73px * var(--f,.4));width:auto;height:auto}
+.tk-box .lt-cv.lt-sm.lt-up>.lt{transform:scale(calc(var(--f,.4) * .69))}
+.tk-box.cd-mn{overflow:visible}
+.no .tk-box .lt-cv{opacity:.45}
+/* the ticket keeps its own Chinese type among the choices */
+.cd-pn .lt [lang]{font-family:var(--tc)}
+.tk-pv{flex:none;width:min(100%,300px);margin:0 auto}
+@media (min-width:1024px){
+  .tk-pv{width:100%}
+}

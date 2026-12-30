@@ -215,19 +215,22 @@ test("Your ticket: ten in Settings and the ⋯ menu, seven of them locked; the p
   await page.click("#dtkt");
   await page.waitForSelector("#tkp:not(.hid)");
   await page.waitForTimeout(350);
-  const opt = page.locator("#tkls [role=radio]");
+  const opt = page.locator("#tkpn [data-k]");
   assert.equal(await opt.count(), 10);
-  assert.equal(await page.locator("#tkls .no .cd-lk").count(), 7, "seven to earn");
+  assert.equal(await page.locator("#tkpn .no .cd-lk").count(), 7, "seven to earn");
   assert.deepEqual(await opt.evaluateAll((bs) => bs.map((b) => b.dataset.k)), ["hs", "tc", "fm", "pf", "tr", "ho", "mt", "zs", "al", "qg"], "the free ones, then from easy to hard");
-  assert.equal(await page.locator("#tkls [aria-checked=true]").count(), 1);
+  assert.equal(await page.locator("#tkpn [aria-pressed=true]").count(), 1);
+  /* the box each is drawn in stays put and as big, wide ticket or upright */
+  const boxes = () => page.evaluate(() => JSON.stringify([...document.querySelectorAll("#tkpv, #tkpn .cd-mn")].map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round); })));
+  const was = await boxes();
   await opt.nth(1).click();
-  await page.waitForTimeout(500);
+  assert.equal(await boxes(), was, "nothing moved");
+  assert.ok(await page.isVisible("#tkp"), "one press picks and stays open");
+  assert.equal(await page.locator("#tkpv .lt-tc").count(), 1, "and shows it large");
+  await page.click("#tkok");
   assert.equal(await page.locator("#lptk .lt-tc").count(), 1);
   assert.equal(await page.evaluate(() => localStorage.getItem("lineTk")), "tc");
-  await page.evaluate(() => {
-    if (!$("tkp").classList.contains("hid")) closeTickets();
-    openSettings();
-  });
+  await page.evaluate(() => openSettings());
   await page.waitForTimeout(500);
   assert.match(await txt(page, "#sum-tk"), /台鐵|Railway/);
   assert.deepEqual(errors, []);
@@ -241,13 +244,13 @@ test("a ticket not earned yet can be looked at, not used, and says what earns it
     openTickets();
   });
   await page.waitForTimeout(350);
-  await page.click('#tkls [data-k="zs"]');
-  assert.match(await txt(page, "#tklk"), /To earn it: 10 answers in one morning, 4 to 7 AM \(4 so far\), or 滿分 at 3 stations \(1 so far\)\./);
-  assert.ok(await page.isHidden("#tkls"));
+  await page.click('#tkpn [data-k="zs"]');
+  assert.match(await txt(page, "#tkds"), /To earn it: 10 answers in one morning, 4 to 7 AM \(4 so far\), or 滿分 at 3 stations \(1 so far\)\./);
+  assert.equal(await page.locator("#tkpv .lt-x-zs").count(), 1, "shown large");
   assert.equal(await page.evaluate(() => localStorage.getItem("lineTk")), null, "looking isn't picking");
-  await page.click("#tklk button");
-  assert.ok(await page.isVisible("#tkls") && await page.isHidden("#tklk"));
-  assert.equal(await page.evaluate(() => document.activeElement.dataset.k), "zs", "back where you were");
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.k), "zs", "still where you were");
+  await page.keyboard.press("Enter");
+  assert.ok(await page.isVisible("#tkp"), "Enter on a locked one keeps it open");
   await page.evaluate(() => {
     localStorage.setItem("lineTk", "qg");
     LS.set("lineTk", "qg");

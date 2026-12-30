@@ -28,7 +28,7 @@ async function appBack() {
     return true;
   }
   /* Edit card, Change cover, Sign and the sync code: their own Done or Cancel */
-  for (const [id, done] of [["cddlg", "cdok"], ["cvdlg", "cvok"], ["sgdlg", "sgno"], ["cdlg", "cdlgo"]] as const) {
+  for (const [id, done] of [["cddlg", "cdok"], ["cvdlg", "cvok"], ["tkp", "tkok"], ["sgdlg", "sgno"], ["cdlg", "cdlgo"]] as const) {
     if (!$(id).classList.contains("hid")) {
       $(done).click();
       return true;

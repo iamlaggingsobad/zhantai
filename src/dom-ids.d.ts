@@ -94,6 +94,12 @@ interface DomIds {
   "cvpv": HTMLElementTagNameMap["div"];
   "cvds": HTMLElementTagNameMap["p"];
   "cvpn": HTMLElementTagNameMap["div"];
+  "tkp": HTMLElementTagNameMap["div"];
+  "tkpt": HTMLElementTagNameMap["b"];
+  "tkok": HTMLElementTagNameMap["button"];
+  "tkpv": HTMLElementTagNameMap["div"];
+  "tkds": HTMLElementTagNameMap["p"];
+  "tkpn": HTMLElementTagNameMap["div"];
   "sgdlg": HTMLElementTagNameMap["div"];
   "sgdlgt": HTMLElementTagNameMap["b"];
   "sgno": HTMLElementTagNameMap["button"];
@@ -407,12 +413,6 @@ interface DomIds {
   "lplsj": HTMLElementTagNameMap["div"];
   "lplsc": HTMLElementTagNameMap["button"];
   "lplsn": HTMLElementTagNameMap["button"];
-  "tkp": HTMLElementTagNameMap["div"];
-  "tkpt": HTMLElementTagNameMap["h2"];
-  "tkx": HTMLElementTagNameMap["button"];
-  "tkpp": HTMLElementTagNameMap["p"];
-  "tkls": HTMLElementTagNameMap["div"];
-  "tklk": HTMLElementTagNameMap["div"];
   "trk": HTMLElementTagNameMap["div"];
   "trkt": HTMLElementTagNameMap["h2"];
   "trkx": HTMLElementTagNameMap["button"];
