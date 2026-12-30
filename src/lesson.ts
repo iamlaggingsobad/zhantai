@@ -54,7 +54,9 @@ interface LsPart {
   en: string;
   vol?: string;
   page?: number;
+  /** a text has one, or nopic: the book has none for it */
   pic?: LsPic;
+  nopic?: 1;
   lines?: LsSay[];
   words?: string[];
   sets?: LsSet[];

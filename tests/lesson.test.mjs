@@ -31,7 +31,7 @@ const LESSON = {
 const LESSON2 = {
   ...LESSON, n: 2,
   parts: [
-    { id: "b1.l02.t1", type: "text", zh: "對話一", en: "Dialogue 1", lines: [{ who: "甲", zh: "你 來 。", en: "Come.", au: [1, 0.5, 1.2] }, { who: "乙", zh: "不 來 。", en: "No.", au: [1, 1.5, 2.2] }, { who: "甲", zh: "你 。", en: "You.", au: [2, 1, 2] }] },
+    { id: "b1.l02.t1", type: "text", zh: "對話一", en: "Dialogue 1", nopic: 1, lines: [{ who: "甲", zh: "你 來 。", en: "Come.", au: [1, 0.5, 1.2] }, { who: "乙", zh: "不 來 。", en: "No.", au: [1, 1.5, 2.2] }, { who: "甲", zh: "你 。", en: "You.", au: [2, 1, 2] }] },
     { id: "b1.l02.h", type: "sets", zh: "聽力", en: "Listening", sets: [
       { en: "Pictures", au: [1, 3, 6], say: ["你 來 。"], items: [{ id: "h1.1", k: "pick", o: ["blue", "white"], op: [pic, { ...pic, page: 4 }] }] },
       { en: "Each one", items: [{ id: "h2.1", k: "pick", q: "你 來 。", au: [1, 0.5, 1.2], say: ["你 不 來 。"], o: ["False", "True"] }] }] },
@@ -1029,6 +1029,11 @@ test("the checker finds a word without pinyin and an id used twice; lessons beco
   t.parts[0].lines[0].w = [.5];
   t.parts[0].lines[1].w = [1.9, 1.6];
   assert.equal(checkLesson(t).length, 2, "a word without its time, and times out of order");
+  const n = structuredClone(LESSON);
+  delete n.parts[0].pic;
+  assert.match(checkLesson(n).join(), /^t1: no picture/, "a dialogue without its picture");
+  n.parts[0].nopic = 1;
+  assert.deepEqual(checkLesson(n), [], "the book has none");
   const p = structuredClone(LESSON);
   p.pics = { red: "UklG" };
   p.parts[2].sets[0].items[1] = { ...p.parts[2].sets[0].items[1], hear: ["男 ： 你 來 。", "女 ： 不 來 。"], pic: { vol: "b1m", page: 1, n: "red", wh: [4, 2], alt: "A box" } };

@@ -56,6 +56,10 @@ export function checkLesson(l) {
   for (const p of l.parts) {
     id(p.id);
     pic(p.pic, p.id);
+    // easily missed when it is printed on the page before the text; nopic: looked for, the book has none
+    if (p.type === "text" && !p.pic === !p.nopic) {
+      bad.push(`${p.id}: ${p.pic ? "has a picture and nopic" : "no picture: look on the pages before and after too, or mark it nopic"}`);
+    }
     p.lines?.forEach(x => {
       zh(x.zh, p.id);
       au(x.au, p.id);
