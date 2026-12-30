@@ -60,9 +60,11 @@ function pack(dir, j, colors) {
     const s = svg(join(dir, "own.svg"), own, pal);
     o.own = { svg: s, size: size(s), on: j.on || "mid", y: j.y || 0 };
   }
-  o.moves = (j.moves || []).map(({ file, how, layer, at, sec, dx, dy, pivot }) => {
+  o.moves = (j.moves || []).map(({ file, how, layer, at, sec, dx, dy, pivot, flip }) => {
     const s = svg(join(dir, file), own, pal, true);
-    return { svg: s, size: size(s), how, layer, at, sec, dx, dy, pivot };
+    // a bird in the air flaps, a boat never lies quite still, a big wheel turns all day; flip: drawn facing the other way
+    const live = flip ? "flip" : how === "rock" ? "bob" : how === "turn" ? "spin" : /^(bird|egret|heron|pigeons)\./.test(file) && /^(pass|glide)$/.test(how) ? "flap" : undefined;
+    return { svg: s, size: size(s), how, live, layer, at, sec, dx, dy, pivot };
   });
   return o;
 }
@@ -81,6 +83,19 @@ for (const v of readdirSync(join(ART, "views"))) {
     writeFileSync(join(OUT, `v-${v}.json`), JSON.stringify(pack(d, j, [j.colors || {}])) + "\n");
   }
 }
+/* what drives, rides and flies past a station (its json's "life" names them), the same few drawings for all. A part that
+   moves by itself is its own file: heron.wing.svg lies over heron.svg */
+const things = { pal: [], things: {} };
+for (const f of readdirSync(join(ART, "life")).sort((a, b) => a.length - b.length)) {
+  const s = svg(join(ART, "life", f), [{}], things.pal, true);
+  const [name, part] = f.replace(".svg", "").split(".");
+  if (part) {
+    things.things[name].parts.push([part, s]);
+  } else {
+    things.things[name] = { svg: s, size: size(s), parts: [] };
+  }
+}
+writeFileSync(join(OUT, "life.json"), JSON.stringify(things) + "\n");
 const draft = [];
 const plain = [];
 for (const s of readdirSync(join(ART, "stations"))) {
@@ -92,10 +107,10 @@ for (const s of readdirSync(join(ART, "stations"))) {
   }
   if (j.view !== PLAIN && !checked(views[j.view])) {
     plain.push(s);
-    writeFileSync(join(OUT, `s-${s}.json`), JSON.stringify({ view: PLAIN }) + "\n");
+    writeFileSync(join(OUT, `s-${s}.json`), JSON.stringify({ view: PLAIN, life: ["street"] }) + "\n");
     continue;
   }
-  const o = ok ? { view: j.view, keep: j.keepMoves !== false, ...pack(d, j, [views[j.view].colors || {}, j.colors || {}]) } : { view: j.view };
+  const o = ok ? { view: j.view, keep: j.keepMoves !== false, life: j.life, ...pack(d, j, [views[j.view].colors || {}, j.colors || {}]) } : { view: j.view, life: ["street"] };
   writeFileSync(join(OUT, `s-${s}.json`), JSON.stringify(o) + "\n");
 }
 const hidden = Object.keys(views).filter((v) => v !== PLAIN && !checked(views[v]));

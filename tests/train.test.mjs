@@ -110,9 +110,17 @@ test("every station has its art, in colours the app knows", async () => {
   const files = new Set(await readdir(join(ROOT, "train")));
   const art = async (f) => JSON.parse(await readFile(join(ROOT, "train", f), "utf8"));
   assert.equal(files.has("v-rooftops.json"), true);
+  const { things } = await art("life.json");
   for (const id of ids) {
     assert.ok(files.has(`s-${id}.json`), id);
     assert.ok(files.has(`v-${(await art(`s-${id}.json`)).view}.json`), id + "'s view");
+    // its daily life: at least one thing, all of it drawn
+    const { life } = await art(`s-${id}.json`);
+    assert.ok(life.length || id === "ntip", id + " has its life (ntip: its two trains)");
+    for (const l of life) {
+      assert.match(l, /^(street|bike|birds|water:\d+:\d+|deck:\d+:\w+)$/, id);
+      assert.ok(!l.startsWith("deck") || things[l.split(":")[2]], id + ": " + l);
+    }
   }
   for (const f of files) {
     const a = await art(f);
@@ -158,9 +166,10 @@ test("between answers the place outside stays alive, and nothing runs when it is
     carSky();
     return [...document.querySelectorAll("#carsky *, #carwx *")].filter((e) => e.getAnimations().some((a) => a.playState === "running")).map((e) => e.classList.item(e.classList.length - 1)).sort();
   }, [h, w]);
-  assert.deepEqual(await sky(12, "clear"), ["car-fly", "drift"], "day");
+  assert.deepEqual(await sky(12, "clear"), ["car-bd", "car-bd", "car-bd", "car-fly", "drift"], "day");
   assert.deepEqual(await sky(22, "clear"), ["car-fly", "car-pl", "twinkle"], "night");
   assert.deepEqual(await sky(12, "rain"), ["car-rn", "drift"], "rain");
+  assert.ok(await page.$$eval("#carout .car-gl", (e) => e.length && e.every((x) => x.getAnimations()[0].playState === "running")), "light on the water");
   const moving = () => page.$$eval("#carout .car-m", (e) => e.filter((x) => x.getAnimations().some((a) => a.playState === "running")).length);
   assert.equal(await moving(), 0);
   await page.evaluate(() => carPlay(true));
@@ -176,5 +185,55 @@ test("between answers the place outside stays alive, and nothing runs when it is
     carPlay(true);
     return document.querySelector(".car-w").getAnimations({ subtree: true }).length;
   }), 0, "reduced motion");
+  await calm.context.close();
+});
+
+test("a ride bumps the scenery a little, twice, and posts rush past; at rest there is nothing of it", async () => {
+  const { page, context, errors } = await ride();
+  await page.waitForSelector("#carout .car-s", { state: "attached" });
+  const feel = () => page.evaluate(() => ({ y: +(/, ([\d.]+)px/.exec($("carout").style.transform)?.[1] ?? 0), post: +$("carpo").style.opacity }));
+  assert.deepEqual(await feel(), { y: 0, post: 0 });
+  const seen = await page.evaluate(() => {
+    const ys = [];
+    car.vel = 1;
+    for (let at = 0; at <= 1; at += .01) {
+      car.at = at;
+      carPlace();
+      ys.push(+(/, ([\d.]+)px/.exec($("carout").style.transform)?.[1] ?? 0));
+    }
+    const post = +$("carpo").style.opacity;
+    carStop();
+    carPlace();
+    return { top: Math.max(...ys), bumps: ys.filter((y, i) => y && !ys[i - 1]).length, post };
+  });
+  assert.ok(seen.top > 1 && seen.top < 2, "under 2 px: " + seen.top);
+  assert.equal(seen.bumps, 2);
+  assert.ok(seen.post > .5);
+  assert.deepEqual(await feel(), { y: 0, post: 0 });
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("birds beat their wings, a rider pedals, and what drives left faces left; none of it with less motion", async () => {
+  const look = (page) => page.evaluate(async () => {
+    const { pal, things } = await carGet("life");
+    const box = $("carout");
+    const parts = (n, flock) => {
+      const e = carGoes(things[n], carInk(pal), 20, 30, 0, false, flock);
+      box.append(e);
+      return [...e.querySelectorAll(".car-i")].map((p) => p.className + " " + p.getAnimations().length);
+    };
+    const bus = (await carGet("s-cityhall")).moves.find((m) => m.how === "glide");
+    carMove(bus, carInk(pal), box);
+    return { heron: parts("heron"), pigeons: parts("pigeon", [[0, 0], [9, 0]]), bike: parts("bike"), bus: bus.dx < 0 && getComputedStyle(box.querySelector(":scope > .car-m .flip")).transform };
+  });
+  const { page, context, errors } = await ride();
+  await page.waitForSelector("#carout .car-s", { state: "attached" });
+  assert.deepEqual(await look(page), { heron: ["car-i wing 1"], pigeons: ["car-i wing 1", "car-i wing 1"], bike: ["car-i a 1", "car-i b 1"], bus: "matrix(-1, 0, 0, 1, 0, 0)" });
+  assert.deepEqual(errors, []);
+  await context.close();
+  const calm = await ride(2, { reducedMotion: "reduce" });
+  await calm.page.waitForSelector("#carout .car-s", { state: "attached" });
+  assert.deepEqual((await look(calm.page)).heron, ["car-i wing 0"]);
   await calm.context.close();
 });

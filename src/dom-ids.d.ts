@@ -665,6 +665,7 @@ interface DomIds {
   "carpf": HTMLElementTagNameMap["div"];
   "carpz": HTMLElementTagNameMap["b"];
   "carpe": HTMLElementTagNameMap["i"];
+  "carpo": HTMLElementTagNameMap["div"];
   "carlt": HTMLElementTagNameMap["div"];
   "qsg": HTMLElementTagNameMap["div"];
   "ask": HTMLElementTagNameMap["div"];

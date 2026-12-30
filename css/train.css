@@ -44,7 +44,7 @@
 .car-win *{position:absolute}
 .car-sky,.car-out,.car-s,.car-x,.car-g{inset:0}
 .car-l{top:0;left:0;width:calc(100% + 716px);height:92px;background:0 0/716px 92px repeat-x;will-change:transform}
-.car-o,.car-m{background:0 0/100% 100% no-repeat}
+.car-o,.car-m,.car-i{background:0 0/100% 100% no-repeat}
 .car-o{left:0;will-change:transform}
 .car-t{inset:0;background:0 0/358px 92px repeat-x}
 .car-sun{width:24px;height:24px;border-radius:50%;background:#fff4cf}
@@ -61,17 +61,64 @@
 @keyframes car-fly{
   0%{transform:translateX(102%)}
   45%,100%{transform:translateX(-40px)}}
-.car-bd{left:0;top:12px;width:34px;height:14px;background:0 0/100% 100% no-repeat}
+.car-bd{width:10px;height:6px;background:0 0/100% 100% no-repeat;transform-origin:50% 60%;animation:car-gull 2.4s ease-in-out infinite}
+/* three beats, then it glides */
+@keyframes car-gull{
+  0%,20%,40%,60%,100%{transform:none}
+  10%,30%,50%{transform:scaleY(-.8)}}
 .car-pl{left:0;top:16px;width:3px;height:3px;border-radius:50%;background:#ffd9c9;animation:car-twinkle 1.6s ease-in-out infinite alternate}
 .car-rn{inset:-92px -34px 0 0;background:0 0/34px 92px;animation:car-rain 1.1s linear infinite}
 @keyframes car-rain{
   to{transform:translate(-34px,92px)}}
-/* a part finished: a station's light over the glass */
-.car-lt{top:0;bottom:0;left:0;width:40%;background:linear-gradient(105deg,transparent 20%,rgba(255,250,225,.5) 45% 55%,transparent 80%);opacity:0}
-.car-lt.go{animation:car-light .9s .1s ease-in-out both}
+/* what goes by: across in 40% of its round, then away. The strip is as wide as the window, so % is the window's width */
+.car-go{left:0;right:0;animation:car-go 20s linear infinite both}
+.car-go.back{animation-direction:normal;animation-name:car-back}
+.car-v{left:0;top:0;background:0 0/100% 100% no-repeat}
+.car-go.back .car-v{transform:scaleX(-1)}
+@keyframes car-go{
+  0%{transform:translateX(calc(-1*var(--w)))}
+  40%,100%{transform:translateX(100%)}}
+@keyframes car-back{
+  0%{transform:translateX(100%)}
+  40%,100%{transform:translateX(calc(-1*var(--w)))}}
+.car-gl{left:0;right:0;background:0 0/179px 100% repeat-x;opacity:.8;animation:car-glint 4.5s ease-in-out infinite alternate}
+.car-gl.two{animation-direction:alternate-reverse}
+@keyframes car-glint{
+  0%{transform:translateX(-5px);opacity:.05}
+  100%{transform:translateX(5px);opacity:.8}}
+/* a post by the track, seen only while the train moves */
+.car-po{left:0;top:0;bottom:0;width:5px;opacity:0;background:linear-gradient(90deg,transparent,rgba(35,42,50,.75) 30% 70%,transparent)}
+/* a part finished: another train goes by close up, a soft blur in one piece. No row of windows: at this speed they would flicker */
+.car-lt{top:0;bottom:0;left:0;width:150%;transform:translateX(100%);background:linear-gradient(#aeb6bb 0 12%,#dfe4e5 12% 20%,rgba(255,240,200,.85) 20% 52%,#dfe4e5 52% 60%,var(--ln) 60% 70%,#cfd5d7 70% 88%,#59636b 88%);-webkit-mask:linear-gradient(90deg,transparent,#000 12% 88%,transparent);mask:linear-gradient(90deg,transparent,#000 12% 88%,transparent)}
+.car-lt.go{animation:car-light 1.3s .15s linear both}
 @keyframes car-light{
-  0%{transform:translateX(250%);opacity:1}
-  100%{transform:translateX(-100%);opacity:1}}
+  0%{transform:translateX(70%)}
+  100%{transform:translateX(-100%)}}
+/* less motion: what only makes sense moving isn't there */
+.rm :is(.car-go,.car-fly,.car-po,.car-lt){display:none}
+/* the parts that move by themselves */
+.car-i{inset:0}
+.car-i.wing{animation:car-wing calc(.19s + var(--n)*.013s) ease-in-out infinite alternate}
+@keyframes car-wing{
+  0%{transform:scaleY(1)}
+  100%{transform:scaleY(-.75)}}
+.car-i:is(.a,.b){animation:car-step .7s steps(1) infinite}
+.car-i.b{animation-delay:-.35s}
+@keyframes car-step{
+  0%{opacity:1}
+  50%,100%{opacity:0}}
+.car-i.flap{animation:car-flap .42s ease-in-out infinite alternate}
+@keyframes car-flap{
+  0%{transform:none}
+  100%{transform:scaleY(-.45)}}
+.car-i.flip{transform:scaleX(-1)}
+.car-i.spin{animation:car-spin 90s linear infinite}
+@keyframes car-spin{
+  to{transform:rotate(360deg)}}
+.car-i.bob{animation:car-bob 3.6s ease-in-out infinite alternate}
+@keyframes car-bob{
+  0%{transform:translateY(-.5px) rotate(-.8deg)}
+  100%{transform:translateY(.7px) rotate(.8deg)}}
 /* out of sight: nothing runs */
 .fold .car-w *,.nv .car-w *{animation-play-state:paused!important}
 .car-x.fog{background:var(--fog);opacity:.45}
@@ -103,7 +150,6 @@
 .swing.go{animation-name:car-swing}
 .dip.go{animation-name:car-dip}
 .blink.go{animation-name:car-blink}
-.turn.go{animation-name:car-turn}
 .glide.go{animation-name:car-glide}
 .glide.again.go{animation-name:car-glide2}
 .pass.go{animation-name:car-pass;animation-timing-function:linear}
@@ -129,8 +175,6 @@
 @keyframes car-blink{
   0%,60%,100%{opacity:1}
   30%{opacity:.25}}
-@keyframes car-turn{
-  to{transform:rotate(30deg)}}
 @keyframes car-glide{
   to{transform:translate(var(--dx),var(--dy))}}
 @keyframes car-glide2{
