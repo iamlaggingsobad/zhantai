@@ -86,17 +86,17 @@
 .lp-st h2{margin-bottom:4px}
 .lp-pt{position:relative;display:flex;align-items:center;gap:14px;width:100%;min-height:60px;padding:8px 0;border-radius:10px}
 /* the line runs through the middle of the parts' circles (--ci wide), red as far as you've come: each half has its own colour.
-   A lesson's parts use it too (lsRoute, lesson.css) */
+   A lesson's parts use it too (lsRoute, lesson.css), and the end of a ride, whose rows are tall (.ls-el: --at) */
 .lp-pts{--ci:36px}
-.lp-pt::before{content:"";position:absolute;left:calc(var(--ci)/2 - 2px);top:0;bottom:0;width:4px;background:linear-gradient(var(--up,var(--rule)) 50%,var(--dn,var(--rule)) 50%)}
+.lp-pt::before{content:"";position:absolute;left:calc(var(--ci)/2 - 2px);top:0;bottom:0;width:4px;background:linear-gradient(var(--up,var(--rule)) var(--at,50%),var(--dn,var(--rule)) var(--at,50%))}
 /* .done is also the finish screen's class (stamps.css): none of that here */
 .lp-pts li{gap:0;max-width:none;padding:0;overflow:visible}
 .lp-pts .up{--up:var(--ln)}
 .lp-pts .dn{--dn:var(--ln)}
-.lp-pts li:first-child .lp-pt::before{top:50%;background:var(--dn,var(--rule))}
-.lp-pts li:last-child .lp-pt::before{bottom:50%;background:var(--up,var(--rule))}
+.lp-pts li:first-child .lp-pt::before{top:var(--at,50%);background:var(--dn,var(--rule))}
+.lp-pts li:last-child .lp-pt::before{bottom:calc(100% - var(--at,50%));background:var(--up,var(--rule))}
 .lp-ci{position:relative;flex:none;display:grid;place-items:center;width:var(--ci);height:var(--ci);border:3px solid var(--empty);border-radius:50%;background:var(--card);color:var(--mut)}
-.lp-pt .i{width:16px;height:16px}
+.lp-pt>*>.i{width:16px;height:16px}
 .lp-pts .done .lp-ci{border-color:var(--ln);background:var(--ln);color:var(--on-ln)}
 /* at a stamped station nothing is left to do: a part without a tick is in the line's colour too, only not filled */
 .next .lp-ci,.open .lp-ci{border-color:var(--ln);color:var(--ln-tx)}

@@ -35,9 +35,21 @@ interface EndShow {
 /** the end shown last: what comes late is only for that one */
 let endRun = 0;
 
-/** a row of the line. cls: "nx" for what is still to come */
-function endRow(b: string, small: string, cls = "", ...more: HTMLElement[]) {
-  return lsEl("li", cls, lsEl("b", "", b), ...(small ? [lsEl("small", "", small)] : []), ...more);
+/** a row of the line, drawn with the line page's parts (.lp-pts, line.css). cls: "nx" for what is still to come */
+function endRow(b: string, small: string, cls: "" | "nx" = "") {
+  const sign = lsEl("span", "lp-ci");
+  sign.setAttribute("aria-hidden", "true");
+  sign.innerHTML = cls ? "" : ic("check");
+  return lsEl("li", cls || "done dn", lsEl("div", "lp-pt", sign, lsEl("div", "ls-ec", lsEl("b", "", b), ...(small ? [lsEl("small", "", small)] : []))));
+}
+/** what a row holds beside its circle */
+function endIn(li: HTMLElement): HTMLElement {
+  return li.querySelector<HTMLElement>(".ls-ec")!;
+}
+/** adds a row to the end's line, in the line's colour from the done row above it */
+function endAdd(ol: Element, li: HTMLElement) {
+  li.classList.toggle("up", !!ol.lastElementChild?.classList.contains("done"));
+  ol.append(li);
 }
 /** a word with its pinyin, meaning and sound */
 function endWord([did, c]: EndMiss) {
@@ -75,16 +87,16 @@ function endKept(ok: number, n: number, miss: EndMiss[], what = "words kept", to
   const li = endRow(`${ok} of ${n} ${what}`, all ? "Every one, first try" : `${miss.length} to look at again` + (drill ? `, ${tn.length} for tones` : ""));
   if (drill) {
     li.classList.add("ls-tn");
-    li.append(lsBtn("btn2 ls-dr", "Tone drill", () => void endDrill(tn)));
+    endIn(li).append(lsBtn("btn2 ls-dr", "Tone drill", () => void endDrill(tn)));
   }
   if (all) {
     li.classList.add("ls-all");
-    li.prepend(inkMark(INK_OK[4], true));
+    endIn(li).prepend(inkMark(INK_OK[4], true));
   }
   if (miss.length) {
     const few = lpWide.matches ? 6 : 4;
     const box = lsEl("div", "ls-w3", ...miss.slice(0, few).map(endWord));
-    li.append(box);
+    endIn(li).append(box);
     if (miss.length > few) {
       let open = false;
       const more = lsBtn("ls-more", "", () => paint(!open));
@@ -95,7 +107,7 @@ function endKept(ok: number, n: number, miss: EndMiss[], what = "words kept", to
         more.setAttribute("aria-expanded", String(on));
       };
       paint(false);
-      li.append(more);
+      endIn(li).append(more);
     }
   }
   return li;
@@ -130,7 +142,7 @@ function endStamps(nw: Stamp[]): HTMLElement | null {
   if (rest.length > 6) {
     box.append(lsEl("p", "ls-sub", "+" + (rest.length - 6) + " more in Stamps"));
   }
-  li.append(box);
+  endIn(li).append(box);
   return li;
 }
 
@@ -155,7 +167,9 @@ function endShow(x: EndShow, d: Deck | null = deck): number {
   if (x.note) {
     box.append(lsEl("p", "ls-sub", x.note));
   }
-  box.append(lsEl("ol", "ls-el", ...x.rows.filter((r): r is HTMLElement => !!r)));
+  const ol = lsEl("ol", "ls-el lp-pts");
+  x.rows.forEach(r => r && endAdd(ol, r));
+  box.append(ol);
   $("lsm").replaceChildren(box);
   if (ride?.stops.some(s => s.day)) {
     $("lsl").append(lsEl("h3", "", "Today"), dayLine());
@@ -178,7 +192,10 @@ function endShow(x: EndShow, d: Deck | null = deck): number {
 function endTomorrow(run: number, did: string, note = "") {
   void dayNext(did).then(([t, more]) => {
     if (run === endRun && ls.end) {
-      $("lsm").querySelector(".ls-el")?.append(endRow("Tomorrow: " + t, [more, note].filter(Boolean).join(", "), "nx"));
+      const ol = $("lsm").querySelector(".ls-el");
+      if (ol) {
+        endAdd(ol, endRow("Tomorrow: " + t, [more, note].filter(Boolean).join(", "), "nx"));
+      }
     }
   }, () => undefined);
 }

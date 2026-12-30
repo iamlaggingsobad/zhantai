@@ -42,7 +42,7 @@ async function ride({ arrive = true, right = 7, total = 7, back = 3, missed = []
   await o.page.waitForTimeout(200);
   return o;
 }
-const rows = (page) => page.$$eval("#lsm .ls-el>li", (ls) => ls.map((l) => [l.querySelector(":scope>b").textContent, l.querySelector("small")?.textContent || ""]));
+const rows = (page) => page.$$eval("#lsm .ls-el>li", (ls) => ls.map((l) => [l.querySelector(".ls-ec>b").textContent, l.querySelector("small")?.textContent || ""]));
 
 test("every word right: only that gets the teacher's 很棒; new stamps and tomorrow's words are said", async () => {
   const { page, errors } = await ride();
@@ -53,6 +53,9 @@ test("every word right: only that gets the teacher's 很棒; new stamps and tomo
   assert.match(r[1][0], /new stamp/);
   assert.ok(await page.locator("#lsm .ls-st .scell").count() >= 1, "the station's stamp is one of them");
   assert.deepEqual(r[2], ["3 words back tomorrow", "The rest later, as well as you knew them"]);
+  // every circle sits on the line, which is the line page's
+  const off = await page.$$eval("#lsm .ls-el .lp-pt", (ps) => ps.map((p) => { const c = p.querySelector(".lp-ci").getBoundingClientRect(), s = getComputedStyle(p, "::before"); return Math.abs(p.getBoundingClientRect().left + parseFloat(s.left) + parseFloat(s.width) / 2 - (c.left + c.width / 2)); }));
+  assert.ok(off.length === 3 && off.every((d) => d < 0.6), "off the line: " + off);
   assert.equal(await page.innerText("#lsnx"), "Back to book");
   assert.equal(await page.innerText("#lsq"), "Again");
   const [main, quiet] = await page.evaluate(() => ["lsnx", "lsq"].map((i) => { const { left, top, bottom, width, height } = $(i).getBoundingClientRect(); return { left, top, bottom, width, height }; }));
