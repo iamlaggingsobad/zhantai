@@ -176,6 +176,12 @@ $("mkeo").onclick = () => {
 };
 $("mked").onclick = mkWriteDel;
 mkLeaves.push(mkWriteEnd);
+mkPlaces.push(() => {
+  const r = mkNow_();
+  if (r && mkWide() && mkSheet(r)) {
+    mkEditAt(r, false);
+  }
+});
 mkFreshs.push(mkEdit);
 mkEscs.push(() => {
   if (!mkW.id) {

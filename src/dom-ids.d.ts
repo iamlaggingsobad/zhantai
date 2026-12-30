@@ -58,6 +58,7 @@ interface DomIds {
   "i-redo": SVGElementTagNameMap["symbol"];
   "i-list": SVGElementTagNameMap["symbol"];
   "i-text": SVGElementTagNameMap["symbol"];
+  "i-select": SVGElementTagNameMap["symbol"];
   "i-note": SVGElementTagNameMap["symbol"];
   "i-sliders": SVGElementTagNameMap["symbol"];
   "i-home": SVGElementTagNameMap["symbol"];

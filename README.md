@@ -196,6 +196,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   mark-notes.ts     notes on a book page (a pin that opens), and the list of everything written in the book
   mark-text.ts      text boxes on a book page, for the exercises, in four sizes
   mark-pen.ts       the pen on a book page: strokes, the pieces they make, and rubbing them out
+  mark-select.ts    selecting what is on a book page, one thing or a loop around several: move, size, colour, copy, delete
   feedback.ts       Settings › Send feedback (message, screenshot, app details; waits offline, sent to the server's /feedback) and Help with my account (which account, how to answer, up to 3 pictures; sent to /help)
   (changelog.js     every version's changes, for What's new: made by the build from CHANGELOG.md)
   whats-new.ts      the "Updated to …" note after an update, and Settings › About and updates (What's new)
@@ -325,6 +326,7 @@ run's `screenshots-chromium-N` / `screenshots-webkit-N` artifacts (one per test 
 | `tests/mark-notes.test.mjs` | Notes on the book pages: written, opened, moved, deleted and undone; one changed on two devices; the list and its jump to the page |
 | `tests/mark-text.test.mjs` | Text boxes on the book pages: written on the page or on a phone's sheet, moved, made wider and larger, and undone |
 | `tests/mark-pen.test.mjs` | The pen on the book pages: pieces, inks and widths, the eraser and undo stroke by stroke, synced both ways, and a stylus: only it writes, fingers move the page |
+| `tests/mark-select.test.mjs` | Selecting on the book pages: one thing or a loop, strokes out of a piece, moved, sized, recoloured, copied, deleted and undone |
 | `tests/help.test.mjs` | Hint, More help, Show answer: More help never gives the answer away, and stays on an iPhone-sized screen |
 | `tests/word-info.test.mjs` | Word types and people's names: the label, its legend, the setting, older books getting the labels |
 | `tests/draw.test.mjs` | "Draw after the answer": the practice pad under the answer |

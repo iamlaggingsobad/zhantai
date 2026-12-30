@@ -457,6 +457,9 @@ function bpGo(i: number, anim = true) {
   if (!d) {
     return;
   }
+  if (i !== bpSl()) {
+    mkTurn();
+  }
   // the next or the page before turns like paper; underneath, the pages are already there
   if (anim && Math.abs(i - bpSl()) === 1 && bpTurns()) {
     bpTurn(i);
@@ -510,6 +513,7 @@ function bpZoom(z: number, x?: number, y?: number, fit = false) {
   if (d) {
     d.scrollTo(to[0], to[1]);
   }
+  mkPlaces.forEach(f => f());
   $("bpzo").disabled = bp.zoom <= 1;
   $("bpzi").disabled = bp.zoom >= BP_ZOOM[BP_ZOOM.length - 1];
 }

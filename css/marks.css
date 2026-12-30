@@ -111,3 +111,18 @@
 .mk-dot{display:block;width:22px;height:22px;border-radius:var(--r-pill);background:var(--p);box-shadow:0 0 0 2px var(--card),0 0 0 3px var(--empty)}
 .mk-wd{display:block;width:24px;border-radius:var(--r-pill);background:currentColor}
 .mk-po hr{width:1px;height:24px;margin:0}
+/* what is selected: a frame, its handles, and a bar on the white page in both modes */
+.mk-sf{position:absolute;z-index:2;outline:2px solid var(--mk-sel);outline-offset:3px;border-radius:2px;pointer-events:none}
+.mk-gc{top:auto;right:-27px;bottom:-27px;margin:0;cursor:nwse-resize}
+.mk-gc::after{border-radius:var(--r-sm)}
+/* a text box has two: the corner stands a little out, so they never lie over each other */
+.mk-sf.two .mk-gr:not(.mk-gc){right:-46px}
+.mk-sf.two .mk-gc{right:0;bottom:-46px}
+.mk-sb{position:absolute;z-index:3;display:flex;padding:3px;border:1px solid var(--mk-off);border-radius:var(--r-lg);background:var(--mk-bar);box-shadow:var(--sh)}
+#bp .mk-sb .ib{color:var(--mk-on)}
+#bp .mk-sb .ib:disabled{color:var(--mk-off)}
+#bp .mk-sb .ib[aria-pressed=true]{background:color-mix(in srgb,var(--mk-sel) 16%,var(--mk-bar))}
+.mk-sb .mk-dot{box-shadow:0 0 0 2px var(--mk-bar),0 0 0 3px var(--mk-off)}
+.bp-s[data-tool=s] .bp-c{cursor:default}
+.bp-s[data-tool=s] .mk-l>*{cursor:pointer}
+.mk-lo{z-index:2;stroke:var(--mk-sel);stroke-width:3;stroke-dasharray:9 7;fill:color-mix(in srgb,var(--mk-sel) 8%,transparent)}

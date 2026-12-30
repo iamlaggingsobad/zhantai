@@ -76,9 +76,18 @@ const mkTyping = (t: EventTarget | null) => t instanceof HTMLElement && (t.tagNa
 /** what else has to happen when tools close, pages turn, or Esc is pressed; Esc: true when it did something */
 const mkLeaves: (() => void)[] = [];
 const mkEscs: (() => boolean)[] = [];
+/** when the page is zoomed or scrolled: what stands beside a mark follows it */
+const mkPlaces: (() => void)[] = [];
 /** and when the tools close */
 const mkCloses: (() => void)[] = [];
 const mkLeave = () => mkLeaves.forEach(f => f());
+/** the page turns: what is open on it closes first, so it isn't on the paper that turns */
+function mkTurn() {
+  if (mkW.id || $("bps").querySelector(".mk-sf")) {
+    mkLeave();
+    mkFresh();
+  }
+}
 
 /* ---- drawing them on the page ---- */
 
@@ -502,7 +511,7 @@ const mkPress: ((el: HTMLElement, at: MkSpot, e: PointerEvent) => MkHand | null)
       return;
     }
     const cell = (e.target as Element).closest<HTMLElement>(".bp-c");
-    if (mk.hand || e.button || !cell?.querySelector("img") || (e.target as Element).closest(".ba-b,.mk-xb")) {
+    if (mk.hand || e.button || !cell?.querySelector("img") || (e.target as Element).closest(".ba-b,.mk-xb,.mk-sb")) {
       return;
     }
     const pen = e.pointerType === "pen";
@@ -527,6 +536,10 @@ const mkPress: ((el: HTMLElement, at: MkSpot, e: PointerEvent) => MkHand | null)
     }
     // a tap on something written makes nothing new there
     mk.shut ||= !!on && !h;
+    if (!h && on && mkTyping(e.target)) {
+      // in the text being written: the browser puts the cursor there
+      return;
+    }
     if (!h && mkDraws()) {
       if (pen) {
         mk.pen = true;
@@ -600,6 +613,11 @@ const mkPress: ((el: HTMLElement, at: MkSpot, e: PointerEvent) => MkHand | null)
   // also when it ends outside the pages
   addEventListener("pointerup", up);
   addEventListener("pointercancel", up);
+  let placed = 0;
+  box.addEventListener("scroll", () => {
+    cancelAnimationFrame(placed);
+    placed = requestAnimationFrame(() => mkPlaces.forEach(f => f()));
+  }, { passive: true, capture: true });
   box.addEventListener("pointerleave", () => $("bpz").classList.add("hid"));
   /* two fingers with a drawing tool: they move the page too, which the browser does otherwise. The zoom is in book-pages.ts */
   let mid = [0, 0];
