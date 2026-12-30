@@ -5,7 +5,7 @@
    pin (on until it is turned off) puts the line you ride first while you ride it; one you pinned yourself stays where you
    put it. The switch and Back to book order are behind the title's ⋯, the switch also in the menu of the line you ride.
    What is kept: three picks (cloud.ts), so they sync, the newest change of each wins, and they go in backups; Reset clears
-   them. They name decks as the sync does (deckKey), and one that isn't on this device keeps its place in the list. The line
+   them. They name decks as the sync does (deckKey), and one that isn't on this device stays in the list. The line
    you ride (lastDeck) is each device's own. The rows are made in home.ts and open in board.ts. */
 
 const LN_PICKS = ["lnOrd", "lnPins", "lnAuto"];
@@ -74,18 +74,22 @@ function lnGroup(id: string) {
   return { ...g, on, ids: on ? g.pin : g.rest, lo: on && g.auto && id !== g.auto ? 1 : 0 };
 }
 
-/** puts a line at a place in its group. The line the app pins, moved among your pins, becomes one of them */
+/** puts a line at a place in its group. The line the app pins, moved among your pins, becomes one of them. Only the line itself
+    moves in the list: every other one, those of the other group and of decks not on this device too, stays by its neighbours */
 function lnMove(id: string, to: number) {
   const g = lnGroup(id);
+  const was = g.ids.indexOf(id);
   const l = g.ids.filter(x => x !== id);
-  l.splice(Math.max(g.lo, Math.min(l.length, to)), 0, id);
-  const next = l.filter(x => !g.on || x !== g.auto || x === id).map(lnKey);
-  // the names of other groups, and of decks not on this device, stay where they are in the list
-  const all = g.on ? lnGet("lnPins") : lnPlaces();
-  const out = all.map(k => next.includes(k) ? null : k);
-  const rest = [...next];
-  const full = out.map(k => k ?? rest.shift()!);
-  lnKeep(g.on ? "lnPins" : "lnOrd", [...full, ...rest]);
+  const at = Math.max(g.lo, Math.min(l.length, to));
+  if (at === was) {
+    // nowhere to go: nothing is chosen, and the line the app pins doesn't become your own pin
+    return;
+  }
+  const k = lnKey(id);
+  const all = (g.on ? lnGet("lnPins") : lnPlaces()).filter(x => x !== k);
+  // down: under the line now over it; up: over the line now under it
+  all.splice(at > was ? all.indexOf(lnKey(l[at - 1])) + 1 : all.indexOf(lnKey(l[at])), 0, k);
+  lnKeep(g.on ? "lnPins" : "lnOrd", all);
 }
 /** pins a line under the ones pinned before it (the line you ride: where it is), or takes its pin away: it goes back to its place */
 function lnPin(id: string) {
@@ -324,6 +328,8 @@ function lnLift(e: PointerEvent) {
   lnMenuShut();
   const g = lnGroup(p.r.dataset.id!);
   const rows = [...$("decks").querySelectorAll<HTMLElement>(":scope>.deck")].filter(r => g.ids.includes(r.dataset.id!));
+  // their arrival (an animation that keeps its last frame) would hold them where they are
+  rows.forEach(r => r.classList.remove("stg"));
   const hs = rows.map(r => r.offsetHeight);
   const i = rows.indexOf(p.r);
   const box = trlDock() ? $("trlb") : document.scrollingElement!;

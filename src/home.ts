@@ -413,6 +413,7 @@ async function drawHome(to?: "trip") {
   let nextLine = -1;
   /* Your lines: the rows, put in their order and pinned in line-order.ts. The book you ride is the one open */
   const curId = ds.some(x => x.id === lastId) ? lastId : ds.length ? ds[0].id : "";
+  const board: HTMLElement[] = [];
   for (const d of ds) {
     const p = P.get(d.id)!;
     const dueAt = new Set<number>();
@@ -478,8 +479,10 @@ async function drawHome(to?: "trip") {
     });
     const over = ls.length > 0 && dn === ls.length;
     const isCur = d.id === curId && !over;
-    $("decks").appendChild(lineRow(d, li, s, rides, dn, ls.length, isCur, fresh));
+    board.push(lineRow(d, li, s, rides, dn, ls.length, isCur, fresh));
   }
+  // all at once: when a sync draws it while it is being drawn, each line still has one row
+  $("decks").replaceChildren(...board);
   linesPlace();
   keepRow();
   $("tmap").classList.toggle("hid", !ds.length);

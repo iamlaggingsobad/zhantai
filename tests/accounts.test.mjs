@@ -320,3 +320,29 @@ test("scans and lessons: kept once, shown only to an account that may read them,
   assert.equal(await kept(), 0);
   await A.context.close();
 });
+
+test("the order and pins of Your lines are each account's own, here and on the server", async () => {
+  await elsewhere("o-tom", 9);
+  const A = await device("o-mei", 2);
+  const mine = () => A.page.evaluate(() => ["lnOrd", "lnPins", "lnAuto"].map((k) => LS.get(k, "")));
+  await A.page.evaluate(() => {
+    pickSet("lnOrd", '["ACICC_Book2","ACICC_Book1"]');
+    pickSet("lnPins", '["ACICC_Book1"]');
+    pickSet("lnAuto", "0");
+  });
+  await sync(A.page);
+  await add(A.page, "o-tom");
+  assert.deepEqual(await mine(), ["", "", ""], "Tom starts in book order");
+  await A.page.evaluate(() => pickSet("lnPins", "[]"));
+  await sync(A.page);
+  await to(A.page, "o-mei");
+  await sync(A.page);
+  assert.deepEqual(await mine(), ['["ACICC_Book2","ACICC_Book1"]', '["ACICC_Book1"]', "0"]);
+  const kept = (sub) => {
+    const id = api.rows("users").find((u) => u.google_sub === sub).id;
+    return api.rows("notes").filter((n) => n.user_id === id && /^ln/.test(n.card)).map((n) => n.card).sort();
+  };
+  assert.deepEqual([kept("o-mei"), kept("o-tom")], [["lnAuto", "lnOrd", "lnPins"], ["lnPins"]]);
+  assert.deepEqual(A.errors, []);
+  await A.context.close();
+});

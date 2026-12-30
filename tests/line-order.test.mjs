@@ -62,6 +62,8 @@ test("book order whatever is ridden; a mouse pulls a line within its group only,
   assert.equal(await page.evaluate(() => rowOpen.id), open, "letting go is not a click");
   await again(page);
   assert.equal(await order(page), "3* zoo 1 2 6", "kept");
+  await page.evaluate(() => Promise.all([trip(), trip()]));
+  assert.equal(await order(page), "3* zoo 1 2 6", "drawn twice at once (a sync), each line still has one row");
   await pull(page, "b6", "b3");
   assert.equal(await order(page), "3* 6 zoo 1 2", "never over a pinned line");
   /* nothing of the pull is left on the rows */
@@ -125,6 +127,11 @@ test("the keyboard: Alt and the arrows move a line, the menu opens on it, and th
   assert.equal(await order(page), "3* 2 1 6 zoo");
   assert.equal(await page.evaluate(() => document.activeElement.closest(".deck")?.dataset.id), "b1");
   assert.equal(await page.textContent("#lnsay"), "Book 1: 2 of 4 not pinned");
+  await row(page, "b3").focus();
+  await page.keyboard.press("Alt+ArrowUp");
+  await page.keyboard.press("Alt+ArrowDown");
+  assert.equal(await order(page), "3* 2 1 6 zoo", "alone in its group it has nowhere to go, and stays the app's pin");
+  assert.equal(await page.evaluate(() => LS.get("lnPins", "")), "", "nothing was chosen");
   await page.click("#trlmo");
   await page.keyboard.press("Escape");
   assert.equal(await page.evaluate(() => document.activeElement.id), "trlmo");
@@ -191,14 +198,68 @@ test("a closed row says what is due, an open one says it with its lesson; a phon
   await context.close();
 });
 
-test("a deck that isn't on this device keeps its place in the list, a new book goes after the one before it, and only a list of names is taken", async () => {
+test("a deck that isn't on this device stays in the list, by the line it was over, a new book goes after the one before it, and only a list of names is taken", async () => {
   const { page, context, errors } = await lines({ device: "desktop", viewport: { width: 1280, height: 900 } }, { lnOrd: '["ACICC_Book6","Gone","ACICC_Book1","ACICC_Book2"]' });
   assert.equal(await order(page), "3* 6 1 2 zoo");
   await pick(page, "b6", "down");
   assert.equal(await order(page), "3* 1 6 2 zoo");
-  assert.deepEqual(await page.evaluate(() => JSON.parse(LS.get("lnOrd"))), ["ACICC_Book1", "Gone", "ACICC_Book6", "ACICC_Book2", "ACICC_Book3", "Zoo"]);
+  assert.deepEqual(await page.evaluate(() => JSON.parse(LS.get("lnOrd"))), ["Gone", "ACICC_Book1", "ACICC_Book6", "ACICC_Book2", "ACICC_Book3", "Zoo"]);
   assert.deepEqual(await page.evaluate(() => ['["a","b"]', "[]", '["a","a"]', "[1]", "{}", "x", '["' + "a".repeat(4000) + '"]'].map((v) => pickOk("lnOrd", v))), [true, true, false, false, false, false, false]);
   assert.deepEqual(await page.evaluate(() => ["1", "0", "2", ""].map((v) => pickOk("lnAuto", v))), [true, true, false, false]);
   assert.deepEqual(errors, []);
   await context.close();
+});
+
+test("with the calm highlight (trip.ts): a pressed row stays lit, a pull lights nothing it crosses, and a row lights again once the mouse rests", async () => {
+  const { page, context, errors } = await lines({ device: "desktop", viewport: { width: 1280, height: 900 } });
+  const lit = () => page.evaluate(() => [...document.querySelectorAll("#decks .deck.lit")].map((r) => r.dataset.id).join());
+  const [a, b] = [await row(page, "b1").boundingBox(), await row(page, "b6").boundingBox()];
+  await page.mouse.move(a.x + 120, a.y + a.height / 2);
+  await page.mouse.down();
+  assert.equal(await lit(), "b1", "at once");
+  const seen = [];
+  for (let k = 1; k <= 8; k++) {
+    await page.mouse.move(a.x + 120, a.y + a.height / 2 + (b.y - a.y) * k / 8);
+    await page.waitForTimeout(60);
+    seen.push(await lit());
+  }
+  assert.deepEqual([...new Set(seen)], ["b1"], "only the line in hand, all the way");
+  await page.waitForTimeout(250);
+  const [a2, b2] = [await row(page, "b1").boundingBox(), await row(page, "b6").boundingBox()];
+  assert.ok(Math.abs(a2.y - b.y) < 3, "the line is under the mouse, the first time too: " + a2.y + ", " + b.y);
+  assert.ok(b2.y < b.y - 20, "and the others make room");
+  await page.mouse.up();
+  await page.waitForTimeout(400);
+  assert.equal(await order(page), "3* 2 6 1 zoo");
+  assert.equal(await lit(), "", "let go: nothing until the mouse moves");
+  await page.mouse.move(a.x + 122, b.y + b.height / 2 + 2);
+  await page.waitForFunction(() => document.querySelector("#decks .deck.lit"), null, { timeout: 2000 });
+  /* the menu, by a right click: the line it is for stays as it was, and a click beside it only shuts it */
+  await row(page, "b2").click({ button: "right" });
+  assert.equal(await page.isVisible("#lnm"), true);
+  await page.keyboard.press("Escape");
+  assert.equal(await page.isVisible("#lnm"), false);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("a backup carries the order, the pins and the switch; one from before them leaves what is here", async () => {
+  const a = await lines({ device: "desktop" });
+  await pick(a.page, "b6", "pin");
+  await pick(a.page, "b1", "down");
+  await a.page.evaluate(() => pickSet("lnAuto", "0"));
+  const was = await a.page.evaluate(() => LN_PICKS.map((k) => LS.get(k, "")));
+  const file = await a.page.evaluate(async () => JSON.stringify(await buildExport()));
+  const b = await lines({ device: "desktop" });
+  await b.page.evaluate((x) => importProgress(JSON.parse(x)), file);
+  assert.deepEqual(await b.page.evaluate(() => LN_PICKS.map((k) => LS.get(k, ""))), was);
+  await again(b.page);
+  assert.equal(await order(b.page), "6! 2 1 3 zoo");
+  const old = JSON.parse(file);
+  ["lnOrd", "lnPins", "lnAuto"].forEach((k) => delete old.picks[k]);
+  await b.page.evaluate((x) => importProgress(JSON.parse(x)), JSON.stringify(old));
+  assert.deepEqual(await b.page.evaluate(() => LN_PICKS.map((k) => LS.get(k, ""))), was);
+  assert.deepEqual([...a.errors, ...b.errors], []);
+  await a.context.close();
+  await b.context.close();
 });
