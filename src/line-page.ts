@@ -168,11 +168,14 @@ function lpFace(i = lpAt()): TicketFace | null {
 }
 
 /* ---------- a stop's parts, and the one main button ---------- */
-type LpDo = "words" | "lesson" | "pages" | "test" | "stamp" | "lock" | "review" | "deck" | "onward";
+type LpDo = "words" | "lesson" | "pages" | "test" | "stamp" | "lock" | "review" | "deck" | "onward" | "zhuyin";
 interface LpPart { do: LpDo; ic?: string; zi?: string; t: string; d: string; done?: boolean; /** never ticked, never next */ free?: boolean; next?: boolean }
 
 /** lessons and book pages here: open, behind "Request full access", or not offered */
 const lpAccess = (g: string) => ({ les: lsHas(g), pages: bpHas(g), lock: !lsHas(g) && !bpHas(g) && !bpAny() && !!rideWhy(g)[1] });
+
+/** the zhuyin branch leaves the line here: Book 1's first lesson */
+const lpZy = (s: LpStop) => s.g === "B1L01" && s.half !== 2;
 
 function lpList(s: LpStop): LpPart[] {
   const o: LpPart[] = [];
@@ -198,6 +201,9 @@ function lpList(s: LpStop): LpPart[] {
       o.push({ do: "lock", ic: "lock", t: "Book pages", d: "Needs book access" });
     }
     o.push({ do: "stamp", zi: lpStampZi(s), t: "Stamp", d: s.ok ? "Stamped" : can.les ? "Finish the lesson, or learn every word" : "Learn every word", done: s.ok });
+    if (lpZy(s)) {
+      o.push({ do: "zhuyin", zi: "注", t: "Zhuyin branch", d: zySays(), free: true });
+    }
   }
   const next = s.ok ? undefined : o.find(x => !x.done && !x.free && x.do !== "lock" && x.do !== "stamp");
   if (next) {
@@ -351,6 +357,9 @@ function lpGo(what: LpDo, i: number) {
       break;
     case "lock":
       reqOpen();
+      break;
+    case "zhuyin":
+      void openZhuyin();
       break;
     case "review":
       reviewsOnly();
@@ -971,7 +980,8 @@ function lpColumns(gs: number[][]): number[][][] {
 const lpRow = (i: number, now: number, next: number) => {
   const s = lpS[i];
   return `<li><button class="lpls-r${i === now ? " on" : ""}" type="button" data-go="${i}"${i === now ? ' aria-current="true"' : ""}><span class="lpls-l" aria-hidden="true"></span>${lpTag(s) || `<span class="tag lp-tag solo${s.ok ? " ok" : ""}"><b>${s.n || ""}</b></span>`}`
-    + `<span class="lpls-n"><b lang="zh-TW">${escH(s.zh)}</b><span>${escH(s.en)}</span></span><span class="lpls-e"><small>${escH(lpShort(s) + (s.half ? `, ${s.half}/2` : ""))}</small>${s.ok ? `<span role="img" aria-label="Stamped">${ic("check")}</span>` : i === next ? '<span class="lp-nx">Next</span>' : ""}</span></button></li>`;
+    + `<span class="lpls-n"><b lang="zh-TW">${escH(s.zh)}</b><span>${escH(s.en)}</span></span><span class="lpls-e"><small>${escH(lpShort(s) + (s.half ? `, ${s.half}/2` : ""))}</small>${s.ok ? `<span role="img" aria-label="Stamped">${ic("check")}</span>` : i === next ? '<span class="lp-nx">Next</span>' : ""}</span></button></li>` + (lpZy(s) ? `<li class="lpls-b"><button class="lpls-r" type="button" data-zy><svg class="lpls-z" viewBox="0 0 32 40" aria-hidden="true"><path d="M2 0V12Q2 30 16 30H20"/><circle cx="24" cy="30" r="5"/></svg><span class="lpls-l" aria-hidden="true"></span>`
+    + `<span class="lpls-n"><b lang="zh-TW">注音支線</b><span>Zhuyin branch</span></span><span class="lpls-e"><small>${zyDone() ? `${zyDone()} of 10` : "Optional"}</small></span></button></li>` : "");
 };
 function openStations() {
   const now = lpAt();
@@ -1053,6 +1063,11 @@ const lpJump = (k: number, soft: boolean) => {
 $("lpall").onclick = () => openStations();
 $("lplsx").onclick = $("lplsc").onclick = () => closeStations();
 $("lpls").addEventListener("click", e => {
+  if ((e.target as Element).closest("[data-zy]")) {
+    sheetShut($("lpls"));
+    void openZhuyin();
+    return;
+  }
   const go = (e.target as Element).closest<HTMLElement>("[data-go]")?.dataset.go;
   if (go) {
     lpPick(+go);

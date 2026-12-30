@@ -169,7 +169,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   draw.ts           "Draw after the answer": the ungraded stroke pad (and its stroke order) under each answer
   navigation.ts     Android / browser back button
   settings.ts       settings toggles, deck actions
-  settings-sheet.ts the Settings sheet: first page (account card, then groups: Learning, Look and sound, Your things, Lessons and book pages, Help, Testing) and a page per row (Study plan, Cards and answers, Pinyin and tones, Accent colour, Sound and motion, Full access, Beginner's guide, Send feedback, About and updates, Sync and backup); side by side on a computer
+  settings-sheet.ts the Settings sheet: first page (account card, then groups: Learning, Look and sound, Your things, Lessons and book pages, Help, Testing) and a page per row (Study plan, Cards and answers, Pinyin and zhuyin, Accent colour, Sound and motion, Full access, Beginner's guide, Send feedback, About and updates, Sync and backup); side by side on a computer
   save-file.ts      export / import save files
   deck-install.ts   installing the books: the list from decks/index.json, the files from the site
   cloud.ts          accounts (Sign in with Google, or a sync code with its QR link) and syncing progress with the server
@@ -178,6 +178,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   lesson.ts         Lesson: loads a book lesson, its words, pictures and recordings, and checks answers; same access as Book pages
   lesson-ink.ts     the stamps in a lesson: right, wrong and milestones, and the wooden ones that press them
   lesson-steps.ts   the lesson on screen, stop by stop: its line, a word, a check, the dialogue, a rule, a question, the end
+  zhuyin.ts         the zhuyin branch: bopomofo in ten optional stops on the lesson screen (symbols, what to watch for, typing on the Taiwanese keyboard)
   stop.ts           Stop: a review, the side trip or the book review, as a test that stamps the station
   ride.ts           Home's ride: what Depart does, stop by stop (warm-up, the next lesson part, its new words)
   book-pages.ts     Book pages: a lesson's book pages, for accounts the admin allowed or invited; kept offline once opened; two pages on a wide screen, fit width, go to page, magnifier, highlights (on this device only)

@@ -306,6 +306,7 @@ $("sgp").onclick = () => goalStep(5);
 function paintReading() {
   document.querySelectorAll<HTMLInputElement>('#pyseg input').forEach(i => i.checked = i.value === pyMode());
   document.querySelectorAll<HTMLInputElement>('#tcseg input').forEach(i => i.checked = i.value === tcMode());
+  $("sum-zy").textContent = zySays();
   const k = $("tkey");
   k.textContent = "";
   const r = rubyNode("媽麻馬罵嗎", "mā má mǎ mà ma");
@@ -320,6 +321,10 @@ document.querySelectorAll<HTMLInputElement>('#pyseg input,#tcseg input').forEach
     repaintCard();
   }
 });
+$("zyrow").onclick = () => {
+  closeSettings();
+  void openZhuyin();
+};
 $("rb").addEventListener("change", () => {
   if (!$("set").classList.contains("hid")) {
     paintReading();

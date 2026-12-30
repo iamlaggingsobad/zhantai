@@ -186,9 +186,9 @@ test("All stations: every one in its lessons' group; a tap shows its ticket; Esc
     await page.click("#lpall");
     await page.waitForSelector("#lpls:not(.hid)");
     await page.waitForTimeout(350);
-    assert.equal(await page.locator("#lpls .lpls-r").count(), 11);
+    assert.equal(await page.locator("#lpls [data-go]").count(), 11);
     assert.match(await txt(page, "#lpls"), /Lessons 1–3 ?0 of 4 stamped/);
-    await page.locator("#lpls .lpls-r").nth(5).click();
+    await page.locator("#lpls [data-go]").nth(5).click();
     await page.waitForTimeout(500);
     assert.ok(await page.isHidden("#lpls"));
     assert.equal(await at(page), "復興崗");

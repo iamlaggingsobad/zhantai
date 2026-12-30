@@ -77,6 +77,7 @@ export const SRC = {
   "stamps": ["trip", "finish", "lang"],
   "stats": ["study", "line"],
   "sw": ["pwa", "release"],
+  "zhuyin": ["zhuyin", "lesson", "line", "settings-pages"],
   "tone-colours": ["tones", "settings-pages", "sync"],
   "tone-drill": ["finish", "settings-and-backup", "setup"],
   "train": ["train", "practice", "lesson"],

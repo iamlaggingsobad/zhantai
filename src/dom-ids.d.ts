@@ -195,6 +195,8 @@ interface DomIds {
   "pyseg": HTMLElementTagNameMap["div"];
   "tkey": HTMLElementTagNameMap["div"];
   "rb": HTMLElementTagNameMap["input"];
+  "zyrow": HTMLElementTagNameMap["button"];
+  "sum-zy": HTMLElementTagNameMap["small"];
   "sp-card": HTMLElementTagNameMap["div"];
   "rkseg": HTMLElementTagNameMap["div"];
   "pk": HTMLElementTagNameMap["input"];

@@ -244,6 +244,9 @@
 .lpls-r .lp-tag.tag i{font-size:var(--fs-sm)}
 .lpls-r .lp-tag.tag b{font-size:20px}
 .lpls-r .lp-tag.tag.w b{font-size:var(--fs-md)}
+.lpls-z{position:absolute;left:36px;top:0;width:32px;height:40px;fill:none;stroke:var(--ln);stroke-width:4}
+.lpls-z circle{fill:var(--card)}
+.lpls-b .lpls-n{padding-left:56px}
 .lpls-n{flex:1;line-height:1.3}
 .lpls-n b{display:block;font:700 var(--fs-lg)/1.3 var(--tc)}
 .lpls-n span{display:block;color:var(--mut);font-size:var(--fs-sm);line-height:1.25}
@@ -274,7 +277,8 @@
   .lpls-g li{flex:1 1 56px;display:flex}
   .lpls-r{min-height:56px;padding:4px 16px}
   .lpls li+li .lpls-r{border-top:0}
-  .lpls-l{left:32px}
+  .lpls-l,.lpls-z{left:32px}
+  .lpls-b .lpls-n{padding-left:48px}
   .lpls-g li:first-child .lpls-l{top:50%}
   .lpls-g li:last-child .lpls-l{bottom:50%}
   .lpls-r .lp-tag.tag{width:36px;height:40px;border-radius:8px}

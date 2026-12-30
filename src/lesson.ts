@@ -46,7 +46,7 @@ interface LsItem {
 interface LsSet { zh?: string; en: string; vol?: string; page?: number; half?: 1; opt?: 1; vid?: string; hear?: string | string[]; au?: LsAu; say?: string[]; text?: string[]; ex?: [string, string, LsAu?][]; read?: string | string[]; ask?: string; pic?: LsPic; items: LsItem[] }
 interface LsPart {
   id: string;
-  type: "text" | "vocab" | "sets";
+  type: "text" | "vocab" | "sets" | "zy";
   zh: string;
   en: string;
   vol?: string;
@@ -55,9 +55,11 @@ interface LsPart {
   lines?: { who: string; zh: string; en: string; au?: LsAu }[];
   words?: string[];
   sets?: LsSet[];
+  /** a stop of the zhuyin branch (zhuyin.ts) */
+  zy?: ZyStop;
 }
 /** to: an official test's last lesson (n its first) */
-interface Lesson { book: number; n: number; to?: number; zh: string; en: string; words: Record<string, [string, string, string, string?]>; parts: LsPart[]; pics?: Record<string, string> }
+interface Lesson { book: number; n: number; to?: number; zh: string; en: string; words: Record<string, [string, string, string, string?]>; parts: LsPart[]; pics?: Record<string, string>; zy?: 1 }
 
 /** the words the next session keeps to, and the lesson it goes back to (start() in session.ts) */
 let lsWords: Set<string> | null = null;
@@ -699,7 +701,7 @@ function lsRide(zh: string, en: string, at: number, n: number, done = false) {
   carIn("lscar");
   carSet({
     key: `l${ls.run}.${n}`, part: at, to: n && s ? s.id : "", from: n && s ? carFrom(s) : "", gone: at + +done, left: Math.max(n, 1) - at - +done,
-    red: s?.zh || "", big: zh, small: en, zh: s?.zh || "", en: s?.en || "",
+    red: ls.l?.zy ? "注音" : s?.zh || "", big: zh, small: en, zh: s?.zh || "", en: s?.en || "",
   }, done);
 }
 /** what a recording said: behind a button until the question is answered */

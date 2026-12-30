@@ -6,7 +6,7 @@
 
 /** one screen of a part. key: its place, for coming back to it; n of of: where it stands in its group or set */
 interface LsStep {
-  k: "text" | "word" | "try" | "rule" | "ask";
+  k: "text" | "word" | "try" | "rule" | "ask" | "zsym" | "ztrap" | "zpick" | "zhear" | "zread" | "ztype";
   key: string;
   n: number;
   of: number;
@@ -76,6 +76,9 @@ function lsHave(p: LsPart): [number, number] {
   return [m.reduce((a, s) => a + lsOkSet(s), 0), m.reduce((a, s) => a + s.items.length, 0)];
 }
 function lsSize(p: LsPart): string {
+  if (p.zy) {
+    return p.zy.size;
+  }
   if (p.words) {
     return plural(p.words.length, "word");
   }
@@ -89,6 +92,9 @@ function lsGroups(ws: string[]): string[][] {
 }
 /** a part as its steps. opt: its optional questions */
 function lsCuts(p: LsPart, opt = false): LsStep[] {
+  if (p.zy) {
+    return zyCuts(p);
+  }
   if (p.words) {
     // people's names come last: the words to use come first
     const name = (w: string) => ls.l!.words[w][2] === "Name";
@@ -361,7 +367,7 @@ function lsDraw() {
     h.lang = "zh-TW";
     box.append(h);
     const st = lsw.steps[lsw.s];
-    ({ text: lsText, word: lsMeet, try: lsTryIt, rule: lsRule, ask: lsAsk })[st.k](box, p, st);
+    ({ text: lsText, word: lsMeet, try: lsTryIt, rule: lsRule, ask: lsAsk, zsym: zyMeet, ztrap: zyTrap, zpick: zyPickIt, zhear: zyPickIt, zread: zyRead, ztype: zyTyping })[st.k](box, p, st);
   } else if (lsw.v === "hub") {
     lsStart(box);
   } else {
@@ -380,15 +386,21 @@ function lsStart(box: HTMLElement) {
   const p = ls.l!.parts[ls.at];
   const begun = ls.l!.parts.some(x => lsPartDone(x) || lsHave(x)[0]);
   const all = ls.l!.parts.every(lsPartDone);
-  box.append(lsZhText(ls.l!.zh || ls.zh, "h2"), lsEl("p", "ls-sub", ls.en), lsRoute(all ? -1 : ls.at));
+  box.append(lsZhText(ls.l!.zh || ls.zh, "h2"), lsEl("p", "ls-sub", ls.l!.zy && !begun ? "Zhuyin branch. You don’t need it for the lessons: it is how Taiwan spells sounds, and types them." : ls.en), lsRoute(all ? -1 : ls.at));
   lsBtnMain(all ? "Go through it again" : begun ? "Go on: " + p.en : "Start: " + p.en, () => lsGo(ls.at));
   if (begun) {
     lsBtnQuiet(all ? "Close" : "Stop for now", closeLesson);
+  } else if (ls.l!.zy) {
+    lsBtnQuiet("Not now", closeLesson);
   }
 }
 
 /** every part is done */
 function lsEnd(box: HTMLElement) {
+  if (ls.l!.zy) {
+    zyEnd(box);
+    return;
+  }
   const l = ls.l!;
   const t = lsTryGet();
   const words = l.parts.reduce((a, p) => a + (p.words?.length || 0), 0);
@@ -1237,10 +1249,10 @@ $("lsmo").onclick = () => {
   const p = ls.l.parts[ls.at];
   const part = lsw.v === "part" ? p : undefined;
   carMenu($("lsmo"), [head,
-    lsw.v === "hub" ? null : item("map", "All stops of this lesson", () => lsHub(ls.at)),
+    lsw.v === "hub" ? null : item("map", ls.l.zy ? "All stops" : "All stops of this lesson", () => lsHub(ls.at)),
     part?.words?.some(w => ls.cards.has(w)) ? item("keys", "Quiz me on these words", () => void lsQuiz(p.words!)) : null,
-    aid("lsPy", ({ p: "Pinyin", z: "Zhuyin", b: "Pinyin and zhuyin" } as Record<string, string>)[pyMode()], "Above the characters", lsPy()),
-    aid("lsEn", "English", "Under the lines", lsEn())]);
+    ...(ls.l.zy ? [] : [aid("lsPy", ({ p: "Pinyin", z: "Zhuyin", b: "Pinyin and zhuyin" } as Record<string, string>)[pyMode()], "Above the characters", lsPy()),
+    aid("lsEn", "English", "Under the lines", lsEn())])]);
 };
 
 /* ---------- keys: a number picks, Enter goes on ---------- */
