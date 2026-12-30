@@ -47,6 +47,10 @@ export async function localBooks(url, res, dir = join(ROOT, "plan", "books"), le
       const heard = await readFile(audio, "utf8").then(JSON.parse, () => ({ vols: {} }));
       const heardRev = await stat(audio).then((s) => "a" + Math.floor(s.mtimeMs).toString(36), () => "");
       Object.entries(heard.vols).forEach(([k, v]) => (more[k] = { ...v, rev: heardRev }));
+      // where the lines of text are (lines.py)
+      const lined = await readFile(join(dir, "lines.json"), "utf8").then(JSON.parse, () => ({ vols: {} }));
+      const linedRev = await stat(join(dir, "lines.json")).then((s) => "p" + Math.floor(s.mtimeMs).toString(36), () => "");
+      Object.entries(lined.vols).forEach(([k, v]) => (more[k] = { ...v, rev: linedRev }));
       return send({ vols: { ...Object.fromEntries(Object.entries(vols).map(([k, v]) => [k, { ...v, rev }])), ...more } });
     } catch {
       return send({ vols: more });
@@ -55,7 +59,7 @@ export async function localBooks(url, res, dir = join(ROOT, "plan", "books"), le
   const pages = {};
   // the recordings are read from the folder of the book files, next to this one
   const { files } = await readFile(join(dir, "originals.json"), "utf8").then(JSON.parse, () => ({ files: {} }));
-  for (const k of (url.searchParams.get("keys") ?? "").split(",").filter((x) => /^b[1-6][twma]\/\d{3}$/.test(x))) {
+  for (const k of (url.searchParams.get("keys") ?? "").split(",").filter((x) => /^b[1-6][twmal]\/\d{3}$/.test(x))) {
     const l = les[k.slice(0, 3)]?.pages[k.slice(4)];
     if (l) {
       pages[k] = l.toString("base64");
@@ -65,7 +69,7 @@ export async function localBooks(url, res, dir = join(ROOT, "plan", "books"), le
     if (k[2] === "a" && !sound) {
       continue;
     }
-    const f = await readFile(sound ? join(books, sound) : join(dir, "pages", k + ".webp")).catch(() => null);
+    const f = await readFile(sound ? join(books, sound) : join(dir, "pages", k + (k[2] === "l" ? ".json" : ".webp"))).catch(() => null);
     if (f) {
       pages[k] = f.toString("base64");
     }

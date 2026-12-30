@@ -330,9 +330,9 @@ function sbxStampArt(p: SbxPage, o: Stamp) {
   return artStamp(sp, ink, -8, () => lmStamp(sp, ink, big, -8) || stampSVG({ shape: "circle", ink, big, label: sp.zh, rot: -8 }));
 }
 
-/* everything the sandbox owns goes: progress, the day log, the review log and settings (books stay installed) */
+/* everything the sandbox owns goes: progress, the day log, the review log, marks in the books and settings (books stay installed) */
 async function sbxWipe() {
-  for (const s of ["prog", "log", "revs"] as const) {
+  for (const s of OWN_STORES) {
     await tx(s, "readwrite", o => {
       o.clear();
     });
@@ -340,7 +340,7 @@ async function sbxWipe() {
   for (const k of [...sbxKeys(), "sbxStOff", "sbxStWas"]) {
     LS.del(k);
   }
-  [lsHeld, dbHeld.prog, dbHeld.log, dbHeld.revs].forEach(h => h.clear());
+  [lsHeld, ...Object.values(dbHeld)].forEach(h => h.clear());
 }
 
 /* reload, and open the panel again afterwards */
@@ -386,7 +386,7 @@ async function sbxEnter(): Promise<boolean> {
   }
   if (signed) {
     await cloudSync(true);
-    const left = (await clChanges()).length + (await dbAll("revs")).filter(r => r.q).length;
+    const left = (await clChanges()).length + (await dbAll("revs")).filter(r => r.q).length + (await mkQueued()).length;
     if (!navigator.onLine || left) {
       await uiConfirm("Couldn’t sync", "Some progress hasn’t reached your account yet. Go online, sync in Settings, then try again.", { note: true });
       return false;

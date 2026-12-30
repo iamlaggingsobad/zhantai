@@ -25,9 +25,9 @@ const stores = (page) => page.evaluate(async () => {
 test("a v1 database (before the review log) upgrades: the review log store is added and nothing is lost", async () => {
   const { page, context, errors } = await openApp(app);
   const src = await (await fetch(app.url + "js/db.js")).text();
-  assert.match(src, /const DB_VERSION = 2;/);
+  assert.match(src, /const DB_VERSION = 3;/);
   /* the db.js of v74: version 1, four stores, no indexes */
-  const v1 = src.replace("const DB_VERSION = 2;", "const DB_VERSION = 1;").replace('const STORES = ["decks", "media", "prog", "log", "revs"];', 'const STORES = ["decks", "media", "prog", "log"];').replace("const INDEXES = { revs: [\"q\", \"t\"] };", "const INDEXES = {};");
+  const v1 = src.replace("const DB_VERSION = 3;", "const DB_VERSION = 1;").replace('const STORES = ["decks", "media", "prog", "log", "revs", "marks"];', 'const STORES = ["decks", "media", "prog", "log"];').replace("const INDEXES = { revs: [\"q\", \"t\"], marks: [\"q\"] };", "const INDEXES = {};");
   await context.route("**/js/db.js*", (route) => route.fulfill({ contentType: "text/javascript", body: v1 }));
   /* start from no database at all, as on a phone that had v74 */
   await page.evaluate(async () => {
@@ -48,8 +48,8 @@ test("a v1 database (before the review log) upgrades: the review log store is ad
   await page.reload();
   await page.waitForFunction(() => typeof home === "function");
   const got = await stores(page);
-  assert.equal(got.version, 2);
-  assert.deepEqual(got.stores, ["decks", "log", "media", "prog", "revs"]);
+  assert.equal(got.version, 3);
+  assert.deepEqual(got.stores, ["decks", "log", "marks", "media", "prog", "revs"]);
   assert.deepEqual(got.ix.revs, ["q", "t"]);
   assert.equal(got.deck, cards.length);
   assert.equal(got.day.n, 5);
@@ -62,13 +62,13 @@ test("upgrading the storage to a new version keeps the existing stores and their
   await page.evaluate(() => revPut({ id: "rev-keep-0001", deck: "ACICC_Book1", card: "k", mode: "h", t: 5, g: 3, v: 0, el: 0, iv: 1, q: 1 }));
   /* the next version of db.js: one version up, with one more store */
   const src = await (await fetch(app.url + "js/db.js")).text();
-  const next = src.replace("const DB_VERSION = 2;", "const DB_VERSION = 3;").replace('const STORES = ["decks", "media", "prog", "log", "revs"];', 'const STORES = ["decks", "media", "prog", "log", "revs", "extra"];');
+  const next = src.replace("const DB_VERSION = 3;", "const DB_VERSION = 4;").replace('const STORES = ["decks", "media", "prog", "log", "revs", "marks"];', 'const STORES = ["decks", "media", "prog", "log", "revs", "marks", "extra"];');
   await context.route("**/js/db.js*", (route) => route.fulfill({ contentType: "text/javascript", body: next }));
   await page.reload();
   await page.waitForFunction(() => typeof home === "function");
   const got = await stores(page);
-  assert.equal(got.version, 3);
-  assert.deepEqual(got.stores, ["decks", "extra", "log", "media", "prog", "revs"]);
+  assert.equal(got.version, 4);
+  assert.deepEqual(got.stores, ["decks", "extra", "log", "marks", "media", "prog", "revs"]);
   assert.equal(got.deck, cards.length);
   assert.equal(got.day.n, 5);
   assert.equal((await page.evaluate(() => revsQueued())).length, 1, "the review log and its index are kept");

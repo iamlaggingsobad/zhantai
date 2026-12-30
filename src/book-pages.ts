@@ -22,7 +22,7 @@ const bp = {
   two: false,
   slides: [] as number[][],
   /** what the pointer does on a page */
-  tool: "" as "" | "lens" | "hl",
+  tool: "" as "" | "lens",
   /** why the pages still missing can't be shown */
   why: "",
   /** the lesson last read, to keep it when switching between textbook and workbook */
@@ -194,14 +194,18 @@ function openPages(g: string, at?: { kind: "t" | "w"; page: number }) {
   setLine($("bp"), li);
   show_("bp");
   bpKind(bp.kind);
+  mkOpen();
 }
 
 function closePages() {
   baStop();
   bpTnEnd();
+  mkClose();
   bp.run++;
   bpDrop();
-  bpTool("");
+  if (bp.tool) {
+    bpTool(bp.tool);
+  }
   $("bps").replaceChildren();
   show_(bp.from, true);
 }
@@ -273,6 +277,8 @@ function bpOpen(i: number, k?: number) {
     bp.n = s.n;
   }
   bpDrop();
+  mkLeave();
+  mkLineLoad();
   bp.why = "";
   $("bpl").value = String(i);
   bp.at = Math.min(k ?? (bpAts()[bpAtKey()] || 0), s.to - s.from);
@@ -418,7 +424,8 @@ function bpShow() {
       n.alt = `Book page ${k + 1}`;
       n.draggable = false;
       c.classList.remove("wait");
-      c.replaceChildren(n, ...(bpHls()[bpHlKey(k)] || []).map(bpMark), ...baBtns(k));
+      c.replaceChildren(n, ...baBtns(k));
+      mkPaint(k);
     }
   }));
 }
@@ -439,6 +446,7 @@ function bpSeen(i: number) {
   if (!bp.slides[i] || i === bpSl()) {
     return;
   }
+  mkLeave();
   bp.at = bp.slides[i].find(k => k >= 0)!;
   bpPaint();
 }
@@ -540,19 +548,16 @@ function bpScroll(dir: 1 | -1) {
   }
 }
 
-/* ---- tools: the magnifier and the highlighter, one at a time ---- */
+/* ---- the magnifier; it and the tools to mark with (mark-tools.ts) are never both on ---- */
 function bpTool(t: typeof bp.tool) {
   bpTnEnd();
   bp.tool = bp.tool === t ? "" : t;
-  $("bps").classList.toggle("lens", bp.tool === "lens");
-  $("bps").classList.toggle("hl", bp.tool === "hl");
-  $("bplb").setAttribute("aria-pressed", String(bp.tool === "lens"));
-  $("bph").setAttribute("aria-pressed", String(bp.tool === "hl"));
-  $("bpz").classList.add("hid");
-  if (bp.tool === "hl" && !LS.get("bpHlTip", "")) {
-    LS.set("bpHlTip", "1");
-    toast("Drag over the text. Tap a highlight to remove it. Saved on this device only.", 5000);
+  if (bp.tool) {
+    mkToggle(false);
   }
+  $("bps").classList.toggle("lens", bp.tool === "lens");
+  $("bplb").setAttribute("aria-pressed", String(bp.tool === "lens"));
+  $("bpz").classList.add("hid");
 }
 
 /** the magnifier over the page under the pointer; above a finger, which would cover it */
@@ -573,111 +578,11 @@ function bpLens(e: PointerEvent) {
   z.style.transform = `translate(${e.clientX - w / 2}px,${e.clientY - h / 2 - (e.pointerType === "mouse" ? 0 : h / 2 + 32)}px)`;
 }
 
-/* highlights: boxes on the scan, [left, top, width, height] as fractions of the page. Only on this device (localStorage
-   bpHl, by volume and page), never synced; signing out keeps them, as it does the progress */
-type BpBox = [number, number, number, number];
+/** a page as the marks know it (marks.ts): the volume and its page, b1t/12 */
 const bpHlKey = (k: number) => `b${bp.book}${bp.kind}/${bpVol().sections[bp.sec].from + k}`;
-function bpHls(): Record<string, BpBox[]> {
-  try {
-    return JSON.parse(LS.get("bpHl", "{}")) as Record<string, BpBox[]>;
-  }
-  catch (e) {
-    return {};
-  }
-}
-function bpHlSet(k: number, f: (l: BpBox[]) => BpBox[]) {
-  const all = bpHls();
-  const l = f(all[bpHlKey(k)] || []);
-  if (l.length) {
-    all[bpHlKey(k)] = l;
-  } else {
-    delete all[bpHlKey(k)];
-  }
-  LS.set("bpHl", JSON.stringify(all));
-}
-function bpMark(b: BpBox) {
-  const m = document.createElement("div");
-  m.className = "bp-m";
-  bpMarkAt(m, b);
-  return m;
-}
-function bpMarkAt(m: HTMLElement, b: BpBox) {
-  [m.style.left, m.style.top, m.style.width, m.style.height] = b.map(x => x * 100 + "%");
-}
-
-{
-  const box = $("bps");
-  let cell: HTMLElement | null = null;
-  let mark: HTMLElement | null = null;
-  let hit: Element | null = null;
-  let from = [0, 0];
-  let b: BpBox = [0, 0, 0, 0];
-  const place = (e: PointerEvent) => {
-    const r = cell!.getBoundingClientRect();
-    return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height].map(x => Math.min(1, Math.max(0, x)));
-  };
-  const drop = () => {
-    mark?.remove();
-    cell = mark = null;
-  };
-  box.addEventListener("pointerdown", e => {
-    if (bp.tool === "lens") {
-      bpLens(e);
-      return;
-    }
-    // a second finger is a pinch, not a highlight
-    drop();
-    const c = (e.target as Element).closest<HTMLElement>(".bp-c");
-    if (bp.tool !== "hl" || !e.isPrimary || e.button || !c?.querySelector("img")) {
-      return;
-    }
-    cell = c;
-    hit = (e.target as Element).closest(".bp-m");
-    from = place(e);
-    box.setPointerCapture(e.pointerId);
-  });
-  box.addEventListener("pointermove", e => {
-    if (bp.tool === "lens") {
-      bpLens(e);
-      return;
-    }
-    if (!cell || !e.isPrimary) {
-      return;
-    }
-    const [x, y] = place(e);
-    if (!mark) {
-      const r = cell.getBoundingClientRect();
-      if (Math.hypot((x - from[0]) * r.width, (y - from[1]) * r.height) < 6) {
-        return;
-      }
-      cell.append(mark = bpMark(b));
-    }
-    const h = Math.abs(y - from[1]);
-    // along a line of text: a band as high as the line, as a marker pen draws
-    b = [Math.min(x, from[0]), h < .024 ? from[1] - .012 : Math.min(y, from[1]), Math.abs(x - from[0]), Math.max(h, .024)].map(n => Math.round(n * 1e4) / 1e4) as BpBox;
-    bpMarkAt(mark, b);
-  });
-  box.addEventListener("pointerup", e => {
-    if (!cell || !e.isPrimary) {
-      return;
-    }
-    const k = +cell.dataset.k!;
-    if (mark) {
-      const add = b;
-      bpHlSet(k, l => [...l, add]);
-    } else if (hit) {
-      const i = [...cell.querySelectorAll(".bp-m")].indexOf(hit);
-      bpHlSet(k, l => l.filter((_, j) => j !== i));
-      hit.remove();
-    }
-    cell = mark = null;
-  });
-  box.addEventListener("pointercancel", drop);
-  box.addEventListener("pointerleave", () => $("bpz").classList.add("hid"));
-}
 
 /* ---- the page turn (2026-12-28): the next page or the one before turns like paper, as in the stamp book (page-turn.ts,
-   the paper folding from its corner). It plays on a layer over the pages, with copies of them, so zoom, the highlighter, the
+   the paper folding from its corner). It plays on a layer over the pages, with copies of them, so zoom, the marks, the
    magnifier and two pages work on the real pages as before. Only at zoom 1 (a zoomed page slides, as it is panned).
    Off in Settings › Page turn, or with Reduce motion: the pages slide or change as before ---- */
 const bpFlip = () => LS.get("bpFlip", "") !== "0";
@@ -758,7 +663,7 @@ function bpTurn(i: number) {
 /* with the page turn on, a swipe at zoom 1 turns the page instead of sliding it; a trackpad's sideways scroll too */
 {
   const box = $("bps");
-  const free = () => box.classList.contains("flip") && bp.zoom === 1 && !bp.tool;
+  const free = () => box.classList.contains("flip") && bp.zoom === 1 && !bp.tool && !mkDraws();
   let sw: { id: number; x: number; y: number; t: number } | null = null;
   box.addEventListener("pointerdown", e => {
     sw = e.isPrimary && e.pointerType !== "mouse" && !e.button && free() ? { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp } : null;
@@ -842,7 +747,7 @@ const bpTwoGo = () => {
 $("bpfw").onclick = bpFitGo;
 $("bp2").onclick = bpTwoGo;
 $("bplb").onclick = () => bpTool("lens");
-$("bph").onclick = () => bpTool("hl");
+$("bph").onclick = () => mkToggle();
 $("bpn").onclick = () => void bpAsk();
 
 {
@@ -860,7 +765,7 @@ $("bpn").onclick = () => void bpAsk();
     }
     bpTnEnd();
     if (bp.tool === "lens" && innerWidth < 1024) {
-      bpTool("");
+      bpTool("lens");
     }
     if (bpTwo() !== bp.two) {
       bpLay();
@@ -879,7 +784,8 @@ $("bpn").onclick = () => void bpAsk();
     return [cx - r.left, cy - r.top];
   };
   box.addEventListener("dblclick", e => {
-    if (!bp.tool) {
+    // with tools open two quick taps are two taps
+    if (!bp.tool && !mk.on) {
       bpZoom(bp.zoom > 1 ? 1 : 2, ...at(e.clientX, e.clientY));
     }
   });
@@ -923,7 +829,7 @@ document.addEventListener("keydown", e => {
   const el = (e.target as HTMLElement).tagName;
   // a list keeps its keys, but once it is shut Esc closes the book from there too
   const list = el === "SELECT" && (e.key !== "Escape" || bpDrops(e.target as HTMLElement));
-  if ($("bp").classList.contains("hid") || !$("dlg").classList.contains("hid") || e.ctrlKey || e.metaKey || e.altKey || list || (e.target as Element).id === "bpzv" || (el === "INPUT" && /^(Arrow|Page|Home|End)/.test(e.key)) || (el === "BUTTON" && e.key === " ")) {
+  if ($("bp").classList.contains("hid") || !$("dlg").classList.contains("hid") || e.ctrlKey || e.metaKey || e.altKey || list || mkTyping(e.target) && e.key !== "Escape" || (e.target as Element).id === "bpzv" || (el === "INPUT" && /^(Arrow|Page|Home|End)/.test(e.key)) || (el === "BUTTON" && e.key === " ")) {
     return;
   }
   const wide = innerWidth >= 1024;
@@ -945,7 +851,7 @@ document.addEventListener("keydown", e => {
     2: () => bpWide.matches && bpTwoGo(),
     w: () => wide && bpFitGo(),
     m: () => wide && bpTool("lens"),
-    h: () => bpTool("hl"),
+    h: () => mkToggle(),
     g: () => void bpAsk(),
     // the player
     p: baToggle,
@@ -953,7 +859,7 @@ document.addEventListener("keydown", e => {
     l: () => baSkip(BA_SKIP),
     r: () => ba.q.length && baRepeat(),
     // the tool goes first, then the book
-    Escape: () => bp.tool ? bpTool("") : closePages(),
+    Escape: () => bp.tool ? bpTool(bp.tool) : mkEsc() || closePages(),
   } as Record<string, () => void>)[e.key.length === 1 ? e.key.toLowerCase() : e.key];
   if (f) {
     e.preventDefault();

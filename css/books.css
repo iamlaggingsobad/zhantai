@@ -2,8 +2,7 @@
 /* over the whole screen, so the page gets all the room; the scans stay white paper in dark mode */
 #bp{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;background:var(--paper)}
 .bp-h{display:flex;align-items:center;gap:var(--bp-2);padding:calc(env(safe-area-inset-top) + var(--bp-1)) var(--bp-2) var(--bp-1);border-bottom:3px solid var(--ac)}
-/* --hl: the highlighter's ink, the same in dark mode: the scans stay white paper */
-#bp{--bp-1:4px;--bp-2:8px;--bp-r:8px;--hl:#ffe14d}
+#bp{--bp-1:4px;--bp-2:8px;--bp-r:8px}
 #bp .ib{border:0;background:none;color:var(--ink)}
 #bp .ib:disabled{color:var(--empty);cursor:default}
 #bp .ib[aria-pressed=true]{background:var(--ac-soft);color:var(--ac-tx)}
@@ -17,10 +16,10 @@
 /* the pages side by side, one at a time (two on a wide screen, as the open book); each view scrolls inside itself once zoomed */
 .bp-s{--z:1;
   /* a whole page on the screen at zoom 1: as wide as the screen, or as tall on a computer */
-  --pw:min(100vw,(100dvh - 128px - var(--ba-h,0px))*.707);flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-x pan-y}
+  --pw:min(100vw,(100dvh - 128px - var(--ba-h,0px) - var(--mk-h))*.707);flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-x pan-y}
 .bp-s::-webkit-scrollbar{display:none}
 .bp-p{flex:0 0 100%;height:100%;overflow:auto;scroll-snap-align:start;scroll-snap-stop:always;display:grid;justify-content:safe center;align-content:safe center;justify-items:center;gap:var(--bp-2)}
-.two{--pw:min(50vw - 1px,(100dvh - 128px - var(--ba-h,0px))*.707)}
+.two{--pw:min(50vw - 1px - var(--mk-w)/2,(100dvh - 128px - var(--ba-h,0px) - var(--mk-h))*.707)}
 .two .bp-p{grid-template-columns:auto auto;gap:2px}
 /* isolate: a page's play buttons stay under whatever lies over the page, such as the one being turned */
 .bp-c{position:relative;width:calc(var(--pw)*var(--z));container-type:inline-size;isolation:isolate}
@@ -32,12 +31,8 @@
 .bp-c.wait{aspect-ratio:.72;display:grid;align-content:center;justify-items:center;gap:var(--bp-2)}
 .bp-p p{margin:0;padding:0 24px;color:var(--mut);text-align:center}
 .bp-p img{display:block;width:100%;height:auto;background:#fff;user-select:none;-webkit-user-select:none}
-/* a highlight: its place and size are fractions of the page, so it zooms with it */
-.bp-m{position:absolute;background:var(--hl);mix-blend-mode:multiply;border-radius:2px}
 /* a tool in hand: a finger draws, or moves the magnifier, instead of turning the page */
 .bp-s:is(.hl,.lens) .bp-p{touch-action:none}
-.bp-s.hl .bp-c{cursor:crosshair}
-.bp-s.hl .bp-m{cursor:pointer}
 .bp-s.lens .bp-c{cursor:none}
 .bp-z{position:fixed;z-index:4;left:0;top:0;width:340px;height:190px;border:2px solid var(--ink);border-radius:14px;background:#fff no-repeat;box-shadow:var(--sh);pointer-events:none}
 .bp-s.zoomed .bp-p{overscroll-behavior-x:contain}

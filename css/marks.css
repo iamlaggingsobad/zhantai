@@ -1,0 +1,40 @@
+/* Zhàntái · Marks and notes on the book pages (src/mark-tools.ts) */
+/* --mk-0 to 3: the marker's inks, the same in dark mode, as the scans stay white paper; black print on them is 11:1 or more */
+#bp{--mk-0:#ffe14d;--mk-1:#ffc98a;--mk-2:#ffc4dd;--mk-3:#a9dcff;--mk-w:0px;--mk-h:0px}
+/* a layer over the scan: only what can be pressed on it takes a finger */
+.mk-l{position:absolute;inset:0;pointer-events:none}
+.mk-w{position:absolute;background:var(--mk-0);mix-blend-mode:multiply;border-radius:2px}
+.mk-w[data-c="1"]{background:var(--mk-1)}
+.mk-w[data-c="2"]{background:var(--mk-2)}
+.mk-w[data-c="3"]{background:var(--mk-3)}
+.bp-s.hl .bp-c{cursor:crosshair}
+.bp-s[data-tool=e] .bp-c{cursor:cell}
+/* the bar: a row under the page on a phone */
+.bp-mid{flex:1;min-height:0;display:flex;flex-direction:column}
+.mk-t{position:relative;z-index:3;flex:none;display:flex;align-items:center;justify-content:space-between;padding:var(--bp-1);border-top:1px solid var(--rule);background:var(--paper)}
+.mk-t hr{flex:none;width:1px;height:24px;margin:0;border:0;background:var(--rule)}
+#bp .mk-t .ib{position:relative}
+#bp.mk{--mk-h:53px}
+.mk-pn .i{fill:var(--p)}
+/* the tool in hand shows its ink */
+#bp .mk-pn[aria-pressed=true]::after{content:"";position:absolute;left:8px;right:8px;bottom:3px;height:4px;border-radius:var(--r-pill);background:var(--p);box-shadow:0 0 0 1px var(--ink)}
+.mk-4{display:none}
+/* the colours of the tool in hand, over the bar */
+.mk-po{position:absolute;left:var(--bp-1);bottom:100%;z-index:4;display:flex;align-items:center;gap:var(--bp-2);margin-bottom:var(--bp-2);padding:var(--bp-1);border:1px solid var(--rule);border-radius:14px;background:var(--card);box-shadow:var(--sh)}
+/* a phone's top bar has no room for undo and the two books at once */
+@media (max-width:1023px){
+  #bp.mk .bp-k{display:none}}
+/* a column beside the book on a computer */
+@media (min-width:1024px){
+  #bp.mk{--mk-w:61px;--mk-h:0px}
+  .bp-mid{flex-direction:row}
+  .bp-mid>.bp-s{min-width:0}
+  .mk-t{order:-1;flex-direction:column;justify-content:center;gap:var(--bp-1);width:61px;border-top:0;border-right:1px solid var(--rule)}
+  .mk-t hr{width:24px;height:1px;margin:var(--bp-1) 0}
+  .mk-1{display:none!important}
+  .mk-4{display:contents}
+  .mk-po{left:100%;top:max(4px,var(--at,0px) - 5px);bottom:auto;margin:0 0 0 var(--bp-2)}}
+/* a screen too low for the whole column: it scrolls */
+@media (min-width:1024px) and (max-height:620px){
+  .mk-t{justify-content:flex-start;overflow-y:auto;scrollbar-width:none}
+  .mk-t .mk-po{position:fixed;left:69px}}

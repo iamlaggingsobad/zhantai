@@ -14,8 +14,9 @@ import type { AccessRequestBody, AccessRequestResult, BookJoinBody, BookPages, B
 import { b64urlDecode, sha256hex } from "./auth";
 import { HttpError, json, readJson, str, type Env } from "./http";
 
-/* t textbook, w workbook, m the interactive lessons (JSON, a lesson per "page"), a the recordings (a track per "page") */
-const PAGE_KEY = /^b[1-6][twma]\/\d{3}$/;
+/* t textbook, w workbook, m the interactive lessons (JSON, a lesson per "page"), a the recordings (a track per "page"), l where the lines of
+   text are on the pages (JSON, 1 the textbook's and 2 the workbook's) */
+const PAGE_KEY = /^b[1-6][twmal]\/\d{3}$/;
 
 /** pages one request may ask for: under 1 MB of answer */
 export const PAGE_BATCH = 6;

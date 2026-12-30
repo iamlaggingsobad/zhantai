@@ -31,11 +31,13 @@ interface BackupFile {
   lessons?: { ok?: unknown; fin?: unknown };
   /** the card on Home and the place in each lesson, with when each was chosen (picksGot); never the photo */
   picks?: Record<string, unknown>;
+  /** marks and notes on the book pages (marks.ts) */
+  marks?: unknown;
 }
 
 async function buildExport() {
   const ds = await dbAll("decks");
-  const out: BackupFile = { v: 3, t: Date.now(), stamps: stampsGot(), mode: LS.get("mode", "h"), modeT: +LS.get("modeT", "0"), ret: retPct(LS.get("ret", String(RET_DEF))), retT: +LS.get("retT", "0") || 0, decks: [], log: await dbAll("log"), names: nameMap(), revs: (await dbAll("revs")).map(revFile), lessons: { ok: Object.keys(lsMap("lsOk")), fin: Object.keys(lsMap("lsFin")) }, picks: picksGot() };
+  const out: BackupFile = { v: 3, t: Date.now(), stamps: stampsGot(), mode: LS.get("mode", "h"), modeT: +LS.get("modeT", "0"), ret: retPct(LS.get("ret", String(RET_DEF))), retT: +LS.get("retT", "0") || 0, decks: [], log: await dbAll("log"), names: nameMap(), revs: (await dbAll("revs")).map(revFile), lessons: { ok: Object.keys(lsMap("lsOk")), fin: Object.keys(lsMap("lsFin")) }, picks: picksGot(), marks: await mkExport() };
   for (const d of ds) {
     const p = (await dbGet("prog", d.id)) || { c: {} } as Partial<Prog>;
     const c: Record<string, Rec> = {};
@@ -429,7 +431,8 @@ async function importProgress(o: BackupFile) {
   });
   await putMany("log", days);
   await revsRestore(o.revs);
-  return "Restored: " + plural(merged, "word") + " updated" + (merged ? "" : " (this device already had everything in the file)") + "." + (created ? " Added " + plural(created, "book") + " without audio: install " + (created === 1 ? "it" : "them") + " to hear words and see stroke order." : "") + (skipped.length ? " Couldn’t match: " + skipped.join(", ") + " (install those books first, then restore again)." : "");
+  const marks = await mkRestore(o.marks);
+  return "Restored: " + plural(merged, "word") + " updated" + (marks ? ", " + plural(marks, "mark or note").replace("notes", "notes in the books").replace(/note$/, "note in the books") : "") + (merged || marks ? "" : " (this device already had everything in the file)") + "." + (created ? " Added " + plural(created, "book") + " without audio: install " + (created === 1 ? "it" : "them") + " to hear words and see stroke order." : "") + (skipped.length ? " Couldn’t match: " + skipped.join(", ") + " (install those books first, then restore again)." : "");
 }
 
 /* restoring: show what the file holds first, then merge it (the newer answer wins for every word, so nothing is lost) */

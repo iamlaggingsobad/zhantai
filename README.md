@@ -121,7 +121,8 @@ css/              styles, loaded in this order
   stamps.css        stamps, Stamps tab, Trip map, end-of-session screen
   overlays.css      stroke order, dialogs, toasts, Settings pages, beginner tips and guide
   shell.css         tabs (bottom bar, PC sidebar), banners, loading screen, first run, error screen
-  books.css         the Book pages reader (one page or two, magnifier, highlights)
+  books.css         the Book pages reader (one page or two, magnifier)
+  marks.css         marks and notes on the book pages: the tools and what they leave on a page
   lesson.css        the interactive lessons
   train.css         the train window: the header of word practice, lessons and tests
   type.css          which font goes where (Source Serif 4, Source Sans 3, Noto Serif TC; files in fonts/)
@@ -188,8 +189,10 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   ride.ts           Home's ride: what Depart does, stop by stop (today's pieces of the lesson, then the reviews due)
   day.ts            the day's plan: minutes in, a list of lesson pieces and a number of reviews out; kept for the day
   met.ts            words met in a lesson become review cards, due the next day; five a day of lessons done before
-  book-pages.ts     Book pages: a lesson's book pages, for accounts the admin allowed or invited; kept offline once opened; two pages on a wide screen, fit width, go to page, magnifier, highlights (on this device only)
+  book-pages.ts     Book pages: a lesson's book pages, for accounts the admin allowed or invited; kept offline once opened; two pages on a wide screen, fit width, go to page, magnifier
   book-audio.ts     Book audio: a play button at each recording's mark on a book page, a player (skip, a bar to drag, speed, repeat, lock screen) that goes on through page turns, and "Download this book" (every recording of a book, for offline)
+  marks.ts          Marks and notes on the book pages, how they are kept: on the device, synced, in backups; each account's own
+  mark-tools.ts     the tools on a book page: the bar, undo and redo, the marker (along the lines of text where they are known) and the eraser
   feedback.ts       Settings › Send feedback (message, screenshot, app details; waits offline, sent to the server's /feedback) and Help with my account (which account, how to answer, up to 3 pictures; sent to /help)
   (changelog.js     every version's changes, for What's new: made by the build from CHANGELOG.md)
   whats-new.ts      the "Updated to …" note after an update, and Settings › About and updates (What's new)
@@ -315,6 +318,7 @@ run's `screenshots-chromium-N` / `screenshots-webkit-N` artifacts (one per test 
 | `tests/failures.test.mjs` | The account server down, slow, never answering, rate-limiting or answering garbage; GitHub refusing a download; a slow list of books; offline: studying keeps working, the message is plain, and sync catches up. A full phone: progress is held, said, and saved once there is room |
 | `tests/data-safety.test.mjs` | Updating a book, saving answers quickly, and imported copies: progress and notes are never lost or mixed up |
 | `tests/deck-list.test.mjs` | The list of books to install comes from the site, not GitHub's API, and the last list that worked is kept; a book kept in parts downloads as one file |
+| `tests/marks.test.mjs` | Marks on the book pages: the marker, the eraser, undo; synced both ways with deletions, backed up, reset and put back, apart for each account, kept when access to the books goes, a full phone, and an older server |
 | `tests/help.test.mjs` | Hint, More help, Show answer: More help never gives the answer away, and stays on an iPhone-sized screen |
 | `tests/word-info.test.mjs` | Word types and people's names: the label, its legend, the setting, older books getting the labels |
 | `tests/draw.test.mjs` | "Draw after the answer": the practice pad under the answer |
@@ -322,6 +326,7 @@ run's `screenshots-chromium-N` / `screenshots-webkit-N` artifacts (one per test 
 | `tests/preview-mark.test.mjs` | The preview link shows "Zhàntái Next" with its own manifest, icons, bar colour and a strip with version and build; the live address shows none of it; Settings shows the build |
 | `tests/preview.smoke.mjs` | Not in `npm test`: CI runs it on the preview link before it can go live (`SITE_URL=… npm run test:preview`). On an iPhone and an Android phone: the new version shows with the preview strip, Book 1 installs from the site, three cards are answered, it opens offline, no errors |
 | `server/test/api.test.ts` | Sign-in checks, data isolation, conflict rules, paging, input validation, rate limits, error reports, feedback |
+| `server/test/marks.test.ts` | Marks and notes: two devices changing the same one, deletions, resets, backups, the limits, and that they go with the account |
 | `server/test/help.test.ts` | Help messages: what is stored, the limits, sync codes refused, only the admin reads them, mark done, delete, and what the daily clean-up deletes |
 
 </details>

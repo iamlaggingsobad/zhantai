@@ -30,6 +30,14 @@ type LinkGoogleBody = import("../shared/api").LinkGoogleBody;
 type MeResult = import("../shared/api").MeResult;
 type ResetBody = import("../shared/api").ResetBody;
 type ResetResult = import("../shared/api").ResetResult;
+type BookMark = import("../shared/api").BookMark;
+type MarkData = import("../shared/api").MarkData;
+type MarkLook = import("../shared/api").MarkLook;
+type MarkKind = import("../shared/api").MarkKind;
+type MarkLimits = import("../shared/api").MarkLimits;
+type MarksPushBody = import("../shared/api").MarksPushBody;
+type MarksPushResult = import("../shared/api").MarksPushResult;
+type MarksResult = import("../shared/api").MarksResult;
 type OkResult = import("../shared/api").OkResult;
 type ErrorResult = import("../shared/api").ErrorResult;
 type ErrorItem = import("../shared/api").ErrorItem;
@@ -156,6 +164,7 @@ interface Stores {
   prog: Prog;
   log: LogDay;
   revs: Rev;
+  marks: MarkRow;
 }
 type StoreName = keyof Stores;
 

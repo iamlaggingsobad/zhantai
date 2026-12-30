@@ -40,6 +40,10 @@ try {
   const les = lessonVols();
   const { vols } = JSON.parse(readFileSync(join(dir, "books.json"), "utf8"));
   Object.entries(les).forEach(([k, v]) => (vols[k] = v.info));
+  // where the lines of text are on the pages (lines.py), for the marker
+  if (existsSync(join(dir, "lines.json"))) {
+    Object.assign(vols, JSON.parse(readFileSync(join(dir, "lines.json"), "utf8")).vols);
+  }
   let tracks = {};
   const home = new Map();
   if (existsSync(join(dir, "originals.json"))) {
@@ -71,7 +75,7 @@ try {
     if (!info) {
       throw new Error(`no volume ${vol}`);
     }
-    const files = tracks[vol] ? tracks[vol].map((_, i) => String(i + 1).padStart(3, "0")) : les[vol] ? Object.keys(les[vol].pages) : readdirSync(join(dir, "pages", vol)).filter(f => /^\d{3}\.webp$/.test(f)).sort();
+    const files = tracks[vol] ? tracks[vol].map((_, i) => String(i + 1).padStart(3, "0")) : les[vol] ? Object.keys(les[vol].pages) : readdirSync(join(dir, "pages", vol)).filter(f => (vol[2] === "l" ? /^\d{3}\.json$/ : /^\d{3}\.webp$/).test(f)).sort();
     const keys = files.map(f => `${vol}/${f.slice(0, 3)}`);
     const dbs = tracks[vol] ? [...new Set(keys.map(k => home.get(k)))] : ["zhantai-books"];
     // the volume is listed in the first of them, once everything is in

@@ -466,7 +466,7 @@ async function clPush() {
 
 /** how far a pull got. While a full phone holds progress in memory only (db.ts), this is too: a start after that was lost
     pulls everything again */
-function clMark(k: "clSince" | "clRevSince", v: string) {
+function clMark(k: "clSince" | "clRevSince" | "mkSince", v: string) {
   if (anyHeld()) {
     LS.del(k);
     lsHeld.set(k, v);
@@ -820,6 +820,7 @@ async function clSyncOnce(quiet?: boolean): Promise<SyncDone> {
     }
     await clPushRevs();
     await clPullRevs();
+    await mkSync();
     await rsOwn();
     LS.set("clInit", "1");
     LS.set("clLast", String(at));
@@ -855,7 +856,7 @@ function clForget() {
   [...lsHeld.keys()].filter(k => /^(cl|req|books$)/.test(k)).forEach(k => lsHeld.delete(k));
   bpTried = "";
   unbanner("sync");
-  ["clTok", "clUser", "clCode", "clSince", "clSent", "clInit", "clLast", "clDecks", "clSkew", "clRevSince", "clRevFull", "books", "reqSt", "reqAt", "reqGo"].forEach(k => {
+  ["clTok", "clUser", "clCode", "clSince", "clSent", "clInit", "clLast", "clDecks", "clSkew", "clRevSince", "clRevFull", "mkSince", "books", "reqSt", "reqAt", "reqGo"].forEach(k => {
     LS.del(k);
   });
 }

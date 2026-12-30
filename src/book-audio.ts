@@ -64,10 +64,10 @@ function baBtns(k: number) {
     b.style.top = y * 100 + "%";
     b.style.left = x * 100 + "%";
     b.onclick = () => baTap(n);
-    // two quick taps are play and pause, not a zoom; and the highlighter doesn't draw from here
+    // two quick taps are play and pause, not a zoom; and no mark starts from here
     b.ondblclick = e => e.stopPropagation();
     b.onpointerdown = e => {
-      if (bp.tool === "hl") {
+      if (mk.on) {
         e.stopPropagation();
       }
     };

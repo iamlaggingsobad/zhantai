@@ -15,7 +15,7 @@ export default tseslint.config(
   {
     files: ["**/*.ts"],
     extends: [js.configs.recommended, tseslint.configs.recommended],
-    languageOptions: { parserOptions: { projectService: { allowDefaultProject: ["src/sw.ts", "server/test/*.ts"] }, tsconfigRootDir: import.meta.dirname } },
+    languageOptions: { parserOptions: { projectService: { allowDefaultProject: ["src/sw.ts", "server/test/*.ts"], maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 12 }, tsconfigRootDir: import.meta.dirname } },
     rules: {
       ...shared,
       "@typescript-eslint/no-unused-vars": ["error", { caughtErrors: "none", args: "none" }],

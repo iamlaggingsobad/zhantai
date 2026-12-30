@@ -45,7 +45,7 @@ hashed, deleted the next day).
 - **Stored on the server** (Cloudflare D1): that name and email, or your nickname; your study progress per card; your notes; how many
   answers you gave each day; a log of each answer (which word, when, how you did, how long you took); the stamps you
   earned; which parts and exercises of the lessons you finished and where you were in each; the card, name, built-in
-  picture and stamp you picked for Home, and your stamp book's cover and the signature you drew in it; whether you may open the book pages, and which invite link let you in; and sign-in sessions (stored as hashes).
+  picture and stamp you picked for Home, and your stamp book's cover and the signature you drew in it; what you mark and write on the book pages, and where on them (never the pages themselves); whether you may open the book pages, and which invite link let you in; and sign-in sessions (stored as hashes).
 - **Request full access**: if you ask for access to the lessons and book pages, the server keeps the name and the
   optional note you typed, when you asked, how many times, and the answer. The app's maker reads them in the admin
   panel to answer; the public daily summary only counts waiting requests, never names or notes. They are deleted with
@@ -54,10 +54,10 @@ hashed, deleted the next day).
   from your Google account.
 - **Who can see it**: only you, through your own sign-in (and the app's maker, for a request for full access you sent). It isn't sold, shared or used for ads, and there are no
   analytics or tracking scripts.
-- **More than one account on a device**: each one's progress, notes and settings are kept apart in your browser. There is no
+- **More than one account on a device**: each one's progress, notes, marks in the books and settings are kept apart in your browser. There is no
   lock between them: anyone using the device can open every account signed in on it. **Remove from this device** signs that
   account out and deletes its progress from the device; what was synced stays in the account.
-- **Starting over**: Settings › Sync and backup › **Reset all progress** hides your old progress on the server and keeps it
+- **Starting over**: Settings › Sync and backup › **Reset all progress** hides your old progress, and what you marked in the books, on the server and keeps it
   for 30 days, so you can put it back; within a few days after that it is deleted. Each of your devices also keeps its own copy for those 30 days.
 - **Deleting it**: Settings › Sync and save files › **Delete account** removes your account and everything stored
   for it on the server straight away. Progress on your devices is left alone.

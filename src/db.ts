@@ -3,12 +3,12 @@
 /* ---------- storage (IndexedDB) ---------- */
 /* Raise DB_VERSION to add a store. Upgrades only create the stores that are missing: creating one that already exists
    throws, which would abort the upgrade and leave the app unable to open its storage at all. */
-const DB_VERSION = 2;
-/* v2 added "revs", the review log (see revAdd below) */
-const STORES = ["decks", "media", "prog", "log", "revs"];
-/* indexes, made the same way (only when missing). revs: "q" holds only the answers still to sync (an index skips
+const DB_VERSION = 3;
+/* v2 added "revs", the review log (see revAdd below); v3 "marks", what is written on the book pages (marks.ts) */
+const STORES = ["decks", "media", "prog", "log", "revs", "marks"];
+/* indexes, made the same way (only when missing). "q" holds only the answers (or marks) still to sync (an index skips
    records without the field), "t" lists answers in time order. */
-const INDEXES = { revs: ["q", "t"] };
+const INDEXES = { revs: ["q", "t"], marks: ["q"] };
 const dbp = new Promise<IDBDatabase>((res, rej) => {
   try {
     const r = indexedDB.open("typein-practice", DB_VERSION);
@@ -43,17 +43,20 @@ const dbp = new Promise<IDBDatabase>((res, rej) => {
     rej(e);
   }
 });
-/* the answers of an account in another place than the first (core.ts, accounts.ts): a database each, with the same three
+/* the answers of an account in another place than the first (core.ts, accounts.ts): a database each, with the same
    stores. The books and their audio are there once, for all of them */
-const OWN_STORES = ["prog", "log", "revs"] as const;
+const OWN_STORES = ["prog", "log", "revs", "marks"] as const;
 const dbAcct = (n: number) => new Promise<IDBDatabase>((res, rej) => {
   try {
-    const r = indexedDB.open("zhantai-acct-" + n, 1);
+    const r = indexedDB.open("zhantai-acct-" + n, 2);
     r.onupgradeneeded = () => {
       for (const s of OWN_STORES) {
+        if (r.result.objectStoreNames.contains(s)) {
+          continue;
+        }
         const o = r.result.createObjectStore(s, { keyPath: "id" });
-        if (s === "revs") {
-          INDEXES.revs.forEach(ix => o.createIndex(ix, ix));
+        if (s === "revs" || s === "marks") {
+          INDEXES[s].forEach(ix => o.createIndex(ix, ix));
         }
       }
     };
@@ -100,10 +103,11 @@ const saveFail = (e: any) => warn("Couldn’t save your progress (" + ((e && e.m
    Progress the device refuses to save is held in memory instead: here (answers) and in lsHeld (core.ts: done marks,
    stamps, choices). Everything reads it from there, so studying goes on and a sync still sends it. A note says it, and
    it is saved by itself once there is room. Only closing the app before that loses it. */
-type Kept = "prog" | "log" | "revs";
-const dbHeld: { [S in Kept]: Map<IDBValidKey, Stores[S]> } = { prog: new Map(), log: new Map(), revs: new Map() };
+type Kept = "prog" | "log" | "revs" | "marks";
+const dbHeld: { [S in Kept]: Map<IDBValidKey, Stores[S]> } = { prog: new Map(), log: new Map(), revs: new Map(), marks: new Map() };
 const heldIn = <S extends StoreName>(s: S) => (dbHeld as unknown as Partial<Record<StoreName, Map<IDBValidKey, Stores[S]>>>)[s];
-const anyHeld = () => fullBusy || lsHeld.size + dbHeld.prog.size + dbHeld.log.size + dbHeld.revs.size > 0;
+const heldN = () => lsHeld.size + Object.values(dbHeld).reduce((n, h) => n + h.size, 0);
+const anyHeld = () => fullBusy || heldN() > 0;
 
 const dbGet = async <S extends StoreName>(s: S, k: IDBValidKey): Promise<Stores[S] | undefined> => {
   const v = await tx(s, "readonly", o => o.get(k) as IDBRequest<Stores[S] | undefined>);
@@ -240,7 +244,7 @@ async function saveAgain() {
   }
   fullBusy = true;
   try {
-    for (const s of ["prog", "revs"] as const) {
+    for (const s of ["prog", "revs", "marks"] as const) {
       for (const v of [...dbHeld[s].values()]) {
         // not one that was saved or deleted meanwhile
         if (heldIn(s)!.get(v.id) === v) {
@@ -264,10 +268,10 @@ async function saveAgain() {
       // still no room for this one
     }
   });
-  const marks = ["clSince", "clRevSince"];
+  const marks = ["clSince", "clRevSince", "mkSince"];
   again([...lsHeld.keys()].filter(k => !marks.includes(k)));
   // how far the last sync got (clMark): only once all the rest is saved
-  if (lsHeld.size + dbHeld.prog.size + dbHeld.log.size + dbHeld.revs.size === marks.filter(k => lsHeld.has(k)).length) {
+  if (heldN() === marks.filter(k => lsHeld.has(k)).length) {
     again(marks.filter(k => lsHeld.has(k)));
   }
   fullBusy = false;

@@ -44,7 +44,9 @@ test("every kind comes back as it was sent, sent twice it is there once, and onl
   const one = await pull(tok);
   assert.deepEqual(one.marks.map((m: any) => m.id).sort(), all.map((m) => m.id).sort());
   for (const m of all) {
-    const { bt, bp, ...x } = m;
+    const x: any = { ...m };
+    delete x.bt;
+    delete x.bp;
     assert.deepEqual(one.marks.find((y: any) => y.id === m.id), x);
   }
   const u = await user(tok);

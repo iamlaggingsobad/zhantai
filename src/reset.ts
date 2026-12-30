@@ -9,7 +9,7 @@
    For 30 days it can be put back: from the account, and from a copy each device makes before it clears anything (a small
    database of its own, zhantai-copy). Signed out, that copy is the only one, so without room for it nothing is reset.
 
-   Goes: words, the day log, the review log, lesson ticks and places, stamps, and what stamps earn. Stays: notes on words,
+   Goes: words, the day log, the review log, lesson ticks and places, stamps, and what stamps earn, marks and notes on the book pages. Stays: notes on words,
    the ID card's name, picture and signature, books, settings, the account.
 
    Clearing is one step that can be stopped anywhere: LS rsDo is set before it and removed after it, and a start that finds
@@ -203,6 +203,7 @@ async function rsWipe() {
     const t = d.transaction(OWN_STORES, "readwrite");
     t.objectStore("log").clear();
     t.objectStore("revs").clear();
+    t.objectStore("marks").clear();
     const o = t.objectStore("prog");
     const g = o.getAll() as IDBRequest<Prog[]>;
     g.onsuccess = () => new Map([...g.result, ...dbHeld.prog.values()].map(p => [p.id, p])).forEach(({ id, u, rs }) => {
@@ -212,12 +213,12 @@ async function rsWipe() {
     t.oncomplete = () => res();
     t.onabort = t.onerror = () => rej(t.error || new Error("the browser refused to clear it"));
   });
-  [dbHeld.prog, dbHeld.log, dbHeld.revs].forEach(h => h.clear());
+  Object.values(dbHeld).forEach(h => h.clear());
   rsKeys().forEach(k => LS.del(k));
   LS.set("pickT", JSON.stringify(Object.fromEntries(Object.entries(pickTimes()).filter(([k]) => !rsPick(k)))));
   /* what this device sent and fetched. The new device id keeps its day counts apart from the ones it reported before: the
      server adds up the days of every device, and a pull brings only the other devices' */
-  ["clSent", "clSince", "clRevSince", "clRevFull", "devId"].forEach(k => LS.del(k));
+  ["clSent", "clSince", "clRevSince", "clRevFull", "mkSince", "bpHl", "devId"].forEach(k => LS.del(k));
 }
 
 /* ---------- following the account (cloud.ts) ---------- */
@@ -235,6 +236,7 @@ async function rsMeet(at: number, quiet?: boolean): Promise<boolean> {
   }
   /* what this device has is sent as old progress as long as it hasn't started over, so waiting loses nothing */
   await clPushRevs();
+  await mkPush();
   if (quiet && !rsNow && rsBusy()) {
     clearTimeout(rsT);
     rsT = window.setTimeout(() => void cloudSync(true), 15e3);
@@ -256,7 +258,7 @@ function rsBack(at: number) {
   }
   LS.del("rsSay");
   unbanner("rst");
-  ["clSince", "clRevSince"].forEach(k => LS.del(k));
+  ["clSince", "clRevSince", "mkSince"].forEach(k => LS.del(k));
 }
 /** after that pull: days a backup file brought back since the reset are in the account's own again, so not counted twice */
 async function rsDays() {
@@ -316,11 +318,11 @@ async function rsCount() {
   }
   const m = await logs();
   const g = Object.keys(stampsGot());
-  return { words, stamps: g.filter(k => /^[LS]:/.test(k)).length, streak: streak(m), answers: Object.values(m).reduce((n, l) => n + (l.n || 0), 0), extras: g.filter(k => /^(card|cover|ticket):/.test(k)).length };
+  return { words, marks: (await mkExport()).length, stamps: g.filter(k => /^[LS]:/.test(k)).length, streak: streak(m), answers: Object.values(m).reduce((n, l) => n + (l.n || 0), 0), extras: g.filter(k => /^(card|cover|ticket):/.test(k)).length };
 }
 async function rsHas() {
   const c = await rsCount();
-  return c.words + c.stamps + c.answers + Object.keys(lsMap("lsOk")).length > 0;
+  return c.words + c.stamps + c.answers + c.marks + Object.keys(lsMap("lsOk")).length > 0;
 }
 
 /* ---------- Settings ---------- */
@@ -367,7 +369,7 @@ function paintReset() {
   }
   void rsCount().then(c => {
     const n = (x: number) => x.toLocaleString("en");
-    $("rsgo").replaceChildren(...([["Words and when they come back", n(c.words)], ["Lessons and their stamps", n(c.stamps)], ["Streak", plural(c.streak, "day")], ["Answers and stats", n(c.answers)], ["Tickets, ID cards and covers you earned", n(c.extras)]] as const).map(([a, b]) => {
+    $("rsgo").replaceChildren(...([["Words and when they come back", n(c.words)], ["Lessons and their stamps", n(c.stamps)], ["Streak", plural(c.streak, "day")], ["Answers and stats", n(c.answers)], ["Tickets, ID cards and covers you earned", n(c.extras)], ...(c.marks ? [["Marks and notes on the book pages", n(c.marks)] as const] : [])] as const).map(([a, b]) => {
       const r = document.createElement("div");
       r.className = "rs-r";
       const s = document.createElement("span");

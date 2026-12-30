@@ -76,19 +76,19 @@ function acNote(wait?: number) {
 /** what this account has here that its account doesn't: answers, or else other changes. Signed out, what was sent is
     forgotten (cloud.ts), so a change since the last sync (a lesson, a stamp, a note) counts as one */
 async function acWaiting() {
-  return (await revsQueued()).length || (clSignedIn() ? (await clChanges()).length : +(+LS.get("lastEdit", "0") > (acInfo()[ACCT]?.last || 0)));
+  return (await revsQueued()).length + (await mkQueued()).length || (clSignedIn() ? (await clChanges()).length : +(+LS.get("lastEdit", "0") > (acInfo()[ACCT]?.last || 0)));
 }
 /** the same for another place: what was noted when it was left, or more if a tab is still open on it */
 async function acWaitingIn(n: number) {
   const noted = acInfo()[n]?.wait || 0;
   const db = n ? await dbAcct(n) : await dbp;
+  const queued = (s: "revs" | "marks") => new Promise<number>((res, rej) => {
+    const r = db.transaction(s, "readonly").objectStore(s).index("q").count();
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
   try {
-    const q = await new Promise<number>((res, rej) => {
-      const r = db.transaction("revs", "readonly").objectStore("revs").index("q").count();
-      r.onsuccess = () => res(r.result);
-      r.onerror = () => rej(r.error);
-    });
-    return Math.max(noted, q);
+    return Math.max(noted, await queued("revs") + await queued("marks"));
   }
   finally {
     if (n) {
@@ -401,9 +401,8 @@ async function acDrop(n: number) {
     left = await acWaiting();
     acNote(left);
   }
-  /* the account can't bring these back */
-  const only = [acRaw(n, "idPhoto") ? "The photo on the ID card" : "", /\[\[/.test(acRaw(n, "bpHl") || "") ? "highlights in the book pages" : ""].filter(Boolean).join(" and ");
-  const too = only ? "\n\n" + only[0].toUpperCase() + only.slice(1) + (/ and |s in /.test(only) ? " are" : " is") + " only on this device, so " + (/ and |s in /.test(only) ? "they go" : "it goes") + " too." : "";
+  /* the account can't bring this back */
+  const too = acRaw(n, "idPhoto") ? "\n\nThe photo on the ID card is only on this device, so it goes too." : "";
   /* decks of their own that nobody else here has: no account keeps the cards */
   const on = lsList(acRaw(n, "bookOn"));
   const own = acOthers().length || !me ? (await tx("decks", "readonly", o => o.getAll() as IDBRequest<Deck[]>)).filter(d => d.pre === false && on?.includes(d.id) && !acPlaces().some(x => x !== n && (lsList(acRaw(x, "bookOn")) || [d.id]).includes(d.id))) : [];
@@ -482,7 +481,7 @@ async function acWipe(n: number) {
     });
   }
   if (n === ACCT) {
-    [lsHeld, dbHeld.prog, dbHeld.log, dbHeld.revs].forEach(h => h.clear());
+    [lsHeld, ...Object.values(dbHeld)].forEach(h => h.clear());
   }
   const pre = "@" + n + ":";
   for (const k of Object.keys(localStorage)) {

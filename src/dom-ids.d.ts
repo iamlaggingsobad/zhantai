@@ -53,6 +53,9 @@ interface DomIds {
   "i-fitw": SVGElementTagNameMap["symbol"];
   "i-spread": SVGElementTagNameMap["symbol"];
   "i-marker": SVGElementTagNameMap["symbol"];
+  "i-pen2": SVGElementTagNameMap["symbol"];
+  "i-eraser": SVGElementTagNameMap["symbol"];
+  "i-redo": SVGElementTagNameMap["symbol"];
   "i-sliders": SVGElementTagNameMap["symbol"];
   "i-home": SVGElementTagNameMap["symbol"];
   "i-keys": SVGElementTagNameMap["symbol"];
@@ -736,9 +739,12 @@ interface DomIds {
   "bp": HTMLElementTagNameMap["section"];
   "bpb": HTMLElementTagNameMap["button"];
   "bpl": HTMLElementTagNameMap["select"];
+  "mku": HTMLElementTagNameMap["button"];
+  "mkr": HTMLElementTagNameMap["button"];
   "bpt": HTMLElementTagNameMap["button"];
   "bpw": HTMLElementTagNameMap["button"];
   "bps": HTMLElementTagNameMap["div"];
+  "mkt": HTMLElementTagNameMap["div"];
   "bab": HTMLElementTagNameMap["div"];
   "bas": HTMLElementTagNameMap["select"];
   "ban": HTMLElementTagNameMap["b"];

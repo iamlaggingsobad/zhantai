@@ -261,48 +261,6 @@ test("the magnifier shows the spot under the pointer larger; Escape puts it down
   await context.close();
 });
 
-test("the highlighter: a drag marks, it stays at its place on the page when zoomed and reopened, a tap removes it", async () => {
-  const { page, context, errors } = await signedIn("marker", true, { device: "desktop" });
-  await page.click("#bpgo");
-  await shown(page);
-  const drag = async (y1, y2) => {
-    const r = await page.evaluate(() => bpCell(bp.at).getBoundingClientRect().toJSON());
-    await page.mouse.move(r.left + r.width * 0.25, r.top + r.height * y1);
-    await page.mouse.down();
-    await page.mouse.move(r.left + r.width * 0.5, r.top + r.height * y1, { steps: 3 });
-    await page.mouse.move(r.left + r.width * 0.75, r.top + r.height * y2, { steps: 3 });
-    await page.mouse.up();
-  };
-  const spot = () => page.evaluate(() => {
-    const c = bpCell(0).getBoundingClientRect();
-    const m = bpCell(0).querySelector(".bp-m").getBoundingClientRect();
-    return [(m.left - c.left) / c.width, (m.top - c.top) / c.height, m.width / c.width, m.height / c.height];
-  });
-  const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 0.01);
-  await drag(0.3, 0.3);
-  assert.equal(await page.locator(".bp-m").count(), 0, "nothing without the tool");
-  await page.click("#bph");
-  assert.match(await page.innerText("#toast"), /this device only/);
-  await drag(0.3, 0.3);
-  assert.ok(near(await spot(), [0.25, 0.288, 0.5, 0.024]), "a line high: " + await spot());
-  await drag(0.5, 0.7);
-  assert.equal(await page.locator(".bp-m").count(), 2);
-  await page.keyboard.press("+");
-  assert.ok(near(await spot(), [0.25, 0.288, 0.5, 0.024]), "zooms with the page");
-  await page.keyboard.press("0");
-  await page.click("#bpb");
-  await page.click("#bpgo");
-  await shown(page);
-  assert.equal(await page.locator(".bp-m").count(), 2, "still there");
-  assert.equal(await page.getAttribute("#bph", "aria-pressed"), "false", "the tool was put down");
-  await page.keyboard.press("h");
-  await page.locator(".bp-m").first().click();
-  assert.equal(await page.locator(".bp-m").count(), 1);
-  assert.deepEqual(await page.evaluate(() => Object.entries(JSON.parse(localStorage.getItem("bpHl"))).map(([k, v]) => [k, v.length])), [["b1t/2", 1]]);
-  assert.deepEqual(errors, []);
-  await context.close();
-});
-
 test("a phone keeps one page and only the tools that fit", async () => {
   const { page, context, errors } = await signedIn("small", true, { device: PHONE });
   await page.setViewportSize({ width: 360, height: 740 });
@@ -506,7 +464,7 @@ test("the page turn: a page turns like paper over the pages and gets out of the 
   assert.equal(await count(page), "2 / 8");
   await gone();
 
-  // the highlighter's drag marks; it doesn't turn
+  // with the marker in hand a drag marks; it doesn't turn (tests/marks.test.mjs)
   await page.click("#bph");
   await swipe(-150);
   assert.equal(await count(page), "2 / 8");
