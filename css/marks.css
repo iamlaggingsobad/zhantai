@@ -20,7 +20,7 @@
 #bp .mk-pn[aria-pressed=true]::after{content:"";position:absolute;left:8px;right:8px;bottom:3px;height:4px;border-radius:var(--r-pill);background:var(--p);box-shadow:0 0 0 1px var(--ink)}
 .mk-4{display:none}
 /* the colours of the tool in hand, over the bar */
-.mk-po{position:absolute;left:var(--bp-1);bottom:100%;z-index:4;display:flex;align-items:center;gap:var(--bp-2);margin-bottom:var(--bp-2);padding:var(--bp-1);border:1px solid var(--rule);border-radius:14px;background:var(--card);box-shadow:var(--sh)}
+.mk-po{position:absolute;width:max-content;left:var(--bp-1);bottom:100%;z-index:4;display:flex;align-items:center;gap:var(--bp-2);margin-bottom:var(--bp-2);padding:var(--bp-1);border:1px solid var(--rule);border-radius:14px;background:var(--card);box-shadow:var(--sh)}
 /* a phone's top bar has no room for undo and the two books at once */
 @media (max-width:1023px){
   #bp.mk .bp-k{display:none}}
@@ -32,7 +32,7 @@
   .mk-t{order:-1;flex-direction:column;justify-content:center;gap:var(--bp-1);width:61px;border-top:0;border-right:1px solid var(--rule)}
   .mk-t hr{width:24px;height:1px;margin:var(--bp-1) 0}
   .mk-1{display:none!important}
-  .mk-4{display:contents}
+  .mk-4{display:flex;flex-direction:column;gap:var(--bp-1)}
   .mk-po{left:100%;top:max(4px,var(--at,0px) - 5px);bottom:auto;margin:0 0 0 var(--bp-2)}}
 /* a screen too low for the whole column: it scrolls */
 @media (min-width:1024px) and (max-height:620px){
@@ -98,7 +98,7 @@
 .mk-gr{position:absolute;right:-24px;top:50%;width:44px;height:44px;margin-top:-22px;cursor:ew-resize;touch-action:none;pointer-events:auto}
 .mk-gr::after{content:"";position:absolute;left:14px;top:14px;width:10px;height:10px;border:3px solid var(--mk-sel);border-radius:var(--r-pill);background:var(--mk-bar)}
 /* its buttons, on the white page in both modes */
-.mk-xb{position:absolute;left:0;bottom:100%;z-index:3;display:flex;margin-bottom:var(--bp-2);border:1px solid var(--mk-off);border-radius:var(--bp-r);background:var(--mk-bar);font-size:1rem}
+.mk-xb{position:absolute;width:max-content;left:0;bottom:100%;z-index:3;display:flex;margin-bottom:var(--bp-2);border:1px solid var(--mk-off);border-radius:var(--bp-r);background:var(--mk-bar);font-size:1rem}
 #bp .mk-xb .ib{color:var(--mk-on)}
 #bp .mk-xb .ib:disabled{color:var(--mk-off)}
 .mk-aa span{font:700 1.375rem/1 var(--sans)}
@@ -118,7 +118,7 @@
 /* a text box has two: the corner stands a little out, so they never lie over each other */
 .mk-sf.two .mk-gr:not(.mk-gc){right:-46px}
 .mk-sf.two .mk-gc{right:0;bottom:-46px}
-.mk-sb{position:absolute;z-index:3;display:flex;padding:3px;border:1px solid var(--mk-off);border-radius:var(--r-lg);background:var(--mk-bar);box-shadow:var(--sh)}
+.mk-sb{position:absolute;z-index:3;display:flex;gap:2px;width:max-content;padding:3px;border:1px solid var(--mk-off);border-radius:var(--r-lg);background:var(--mk-bar);box-shadow:var(--sh)}
 #bp .mk-sb .ib{color:var(--mk-on)}
 #bp .mk-sb .ib:disabled{color:var(--mk-off)}
 #bp .mk-sb .ib[aria-pressed=true]{background:color-mix(in srgb,var(--mk-sel) 16%,var(--mk-bar))}
