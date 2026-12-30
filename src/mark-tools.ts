@@ -57,6 +57,8 @@ const mk = {
   as: new Map<string, BookMark>(),
   /** something came in meanwhile */
   stale: false,
+  /** this press only ended the writing (mark-notes.ts) */
+  shut: false,
 };
 const mkTools: MkTool[] = [];
 const mkAdd = (t: MkTool) => {
@@ -72,6 +74,8 @@ const mkTyping = (t: EventTarget | null) => t instanceof HTMLElement && (t.tagNa
 /** what else has to happen when tools close, pages turn, or Esc is pressed; Esc: true when it did something */
 const mkLeaves: (() => void)[] = [];
 const mkEscs: (() => boolean)[] = [];
+/** and when the tools close */
+const mkCloses: (() => void)[] = [];
 const mkLeave = () => mkLeaves.forEach(f => f());
 
 /* ---- drawing them on the page ---- */
@@ -244,6 +248,9 @@ function mkToggle(on = !mk.on) {
   mkLeave();
   mkTool()?.end?.();
   mk.on = on;
+  if (!on) {
+    mkCloses.forEach(f => f());
+  }
   mk.more = false;
   mkFresh();
   // the pages got a little less room, or more
@@ -489,6 +496,12 @@ const mkPress: ((el: HTMLElement, at: MkSpot, e: PointerEvent) => MkHand | null)
     from = [e.clientX, e.clientY];
     moved = false;
     const on = (e.target as Element).closest<HTMLElement>("[data-m]");
+    /* a press beside what is being written ends the writing, and does nothing else unless it draws */
+    mk.shut = !!mkW.id && on?.dataset.m !== mkW.id;
+    if (mk.shut) {
+      mkLeave();
+      mkFresh();
+    }
     let h: MkHand | null = null;
     if (mk.more) {
       mk.more = false;
@@ -560,7 +573,9 @@ const mkPress: ((el: HTMLElement, at: MkSpot, e: PointerEvent) => MkHand | null)
     if (e.type === "pointerup" && at && !mk.hand && who === -1 && !down.size && mk.on && Math.hypot(e.clientX - from[0], e.clientY - from[1]) < 8) {
       const s = at;
       at = null;
-      mkTool()?.tap?.(s);
+      if (!mk.shut) {
+        mkTool()?.tap?.(s);
+      }
     }
   };
   // also when it ends outside the pages

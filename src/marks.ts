@@ -130,8 +130,10 @@ async function mkSettle(ids: string[], f: (id: string, r: MarkRow | undefined) =
   const seen: string[] = [];
   const set = (id: string, r: MarkRow | null) => {
     seen.push(id);
-    if (r) {
-      mkRows?.set(id, r);
+    /* letters typed in the last moment aren't saved yet (mark-notes.ts): they stay, on top of what came in */
+    const typing = mkW.timer && mkW.id === id ? mkRows?.get(id) : undefined;
+    if (r || typing) {
+      mkRows?.set(id, typing ? { ...(r || { ...typing, bt: 0, bp: 0 }), text: typing.text } : r!);
     } else {
       mkRows?.delete(id);
     }
