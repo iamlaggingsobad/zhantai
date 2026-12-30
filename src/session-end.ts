@@ -35,12 +35,13 @@ interface EndShow {
 /** the end shown last: what comes late is only for that one */
 let endRun = 0;
 
-/** a row of the line, drawn with the line page's parts (.lp-pts, line.css). cls: "nx" for what is still to come */
-function endRow(b: string, small: string, cls: "" | "nx" = "") {
+/** a row of the line, drawn with the line page's parts (.lp-pts, line.css). As on Home: what is done is filled and
+    ticked. next: the icon of what is still to come, in a ring; tomorrow's clock is grey */
+function endRow(b: string, small: string, next = "") {
   const sign = lsEl("span", "lp-ci");
   sign.setAttribute("aria-hidden", "true");
-  sign.innerHTML = cls ? "" : ic("check");
-  return lsEl("li", cls || "done dn", lsEl("div", "lp-pt", sign, lsEl("div", "ls-ec", lsEl("b", "", b), ...(small ? [lsEl("small", "", small)] : []))));
+  sign.innerHTML = ic(next || "check");
+  return lsEl("li", !next ? "done dn" : next === "clock" ? "nx" : "nx todo", lsEl("div", "lp-pt", sign, lsEl("div", "ls-ec", lsEl("b", "", b), ...(small ? [lsEl("small", "", small)] : []))));
 }
 /** what a row holds beside its circle */
 function endIn(li: HTMLElement): HTMLElement {
@@ -194,7 +195,7 @@ function endTomorrow(run: number, did: string, note = "") {
     if (run === endRun && ls.end) {
       const ol = $("lsm").querySelector(".ls-el");
       if (ol) {
-        endAdd(ol, endRow("Tomorrow: " + t, [more, note].filter(Boolean).join(", "), "nx"));
+        endAdd(ol, endRow("Tomorrow: " + t, [more, note].filter(Boolean).join(", "), "clock"));
       }
     }
   }, () => undefined);
@@ -255,7 +256,7 @@ async function finishSession(o: SessionResult) {
     // the reviews were ridden first: the lesson is still there
     const s = rideThen()!;
     endShow({
-      led: ["下一站", s.zh, s.en], zh: "複習完成", h: "Reviews done", rows: [kept, endStamps(nw), endRow("Next: " + s.en, `${s.sub}, ${s.min} min`, "nx")],
+      led: ["下一站", s.zh, s.en], zh: "複習完成", h: "Reviews done", rows: [kept, endStamps(nw), endRow("Next: " + s.en, `${s.sub}, ${s.min} min`, RIDE_IC[s.k])],
       a: ["Next: " + rideSays(s), () => void rideNext()], b: ["Stop for today", () => void dayEnd()], out: () => void home(),
     }, d);
     return;
@@ -269,7 +270,7 @@ async function finishSession(o: SessionResult) {
     led: drill ? ["支線", o.kind === "tone" ? "聲調" : "量詞", o.kind === "tone" ? "Tone drill" : "Measure words"] : ["到了", d ? prettyDeck(d.name) : "", ""],
     zh: first ? "好的開始" : "完成", h: first ? "A good start" : drill ? (o.kind === "tone" ? "Tone drill done" : "Measure words done") : "Practice done",
     note: first ? `Your first ${plural(tot, "word")}. Today counts.` : drill ? (o.title || "").split("\n").slice(1).join(" ") : "",
-    rows: [tot ? kept : null, endStamps(nw), back ? endRow(plural(back, "word") + " back tomorrow", "The rest later, as well as you knew them", "nx") : null],
+    rows: [tot ? kept : null, endStamps(nw), back ? endRow(plural(back, "word") + " back tomorrow", "The rest later, as well as you knew them", "clock") : null],
     ...(on ? { a: [on.t, again], b: ["Back to book", backFromSession] } : {
       a: [first ? "On to Home" : fromHome ? "Home" : lsRet ? "Back to the lesson" : "Back to book", backFromSession],
       b: first || fromHome || lsRet ? null : ["Again", drill ? () => void (o.kind === "tone" ? tnStart() : mwStart()) : again],
@@ -352,7 +353,7 @@ async function dayEnd() {
   const run = endShow({
     led: wait ? ["下一站", "複習", "Reviews"] : ["下一站", next!.zh, next!.en], zh: wait ? "課文完成" : "先到這裡", h: wait ? "Today’s lesson is done" : "A short one", t: min ? min + " min" : "",
     note: any ? "Today counts for your streak." : "",
-    rows: [les, kept, endStamps(nw), wait ? endRow(plural(rev!.n!, "review") + (rev!.n === 1 ? " is waiting" : " are waiting"), rev!.min + " min, tonight or tomorrow", "nx") : endRow(next!.en + (part ? " from where you stopped" : " is next"), "Nothing is added on top tomorrow", "nx")],
+    rows: [les, kept, endStamps(nw), wait ? endRow(plural(rev!.n!, "review") + (rev!.n === 1 ? " is waiting" : " are waiting"), rev!.min + " min, tonight or tomorrow", "refresh") : endRow(next!.en + (part ? " from where you stopped" : " is next"), "Nothing is added on top tomorrow", RIDE_IC[next!.k])],
     a: ["Finish", back], b: [wait ? "Do the " + plural(rev!.n!, "review") : "Go on: " + rideSays(next!), on], out: back,
   }, d);
   if (wait) {

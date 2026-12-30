@@ -206,6 +206,7 @@
 .ls-el{--ci:28px;--at:calc(var(--p2) + var(--ci)/2);margin:var(--p3) 0 0;padding:0;list-style:none}
 .ls-el.lp-pts li{display:flex;position:relative;margin:0;font-size:inherit}
 .ls-el .lp-pt{align-items:flex-start;gap:var(--p3);min-height:0;padding:var(--p2) 0}
+.ls-el .todo .lp-ci{border-color:var(--ln);color:var(--ln-tx)}
 .ls-ec{flex:1;min-width:0}
 .ls-ec>b{display:block;margin-top:2px;font:700 var(--f4)/1.3 var(--sans)}
 .ls-ec>small{display:block;font-size:var(--f2);color:var(--mut)}
