@@ -252,7 +252,7 @@ function mkListShow(on: boolean) {
   mkFresh();
 }
 /** where a mark starts on its page */
-const mkTop = (r: BookMark): [number, number] => r.look.b ? [Math.min(...r.look.b.map(b => b[0])), r.look.b[0][1]] : [r.look.x || 0, r.look.y || 0];
+const mkTop = (r: BookMark): [number, number] => r.k === "i" ? mkInkBox(r).slice(0, 2) as [number, number] : r.look.b ? [Math.min(...r.look.b.map(b => b[0])), r.look.b[0][1]] : [r.look.x || 0, r.look.y || 0];
 
 /** the scan of a page if it is on this device already, "" if not: the list doesn't download a book */
 function mkScan(page: string): Promise<string> {

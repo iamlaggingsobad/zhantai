@@ -19,6 +19,8 @@ interface MkSpot {
 }
 /** what a press that draws goes on to do. moved: it has gone far enough to be more than a tap */
 interface MkHand {
+  /** it shows itself what it does, so the page isn't drawn anew with every move */
+  own?: boolean;
   move?: (x: number, y: number, e: PointerEvent) => void;
   up?: (x: number, y: number, e: PointerEvent, moved: boolean) => void;
   drop?: () => void;
@@ -156,8 +158,18 @@ const mkGone = (r: BookMark): BookMark => ({ ...r, gone: 1 });
 
 /* ---- undo: since the book was opened, on this device ---- */
 
-/** kinds that can't simply be put back as they were (handwriting) */
-const mkBackAs: Partial<Record<MarkKind, (now: BookMark | undefined, to: BookMark) => BookMark>> = {};
+/** what a kind has beside place, look and text (handwriting's strokes): from one state to another, whatever changed since */
+const mkBackAs: Partial<Record<MarkKind, (now: BookMark, from: BookMark, to: BookMark) => BookMark>> = {};
+/** A mark one step back or forth. Only what the step changed: what another device changed since stays. */
+function mkBackTo(from: BookMark, to: BookMark): BookMark[] {
+  const now = mkRows!.get(to.id);
+  if (!now || now.gone || from.gone || to.gone) {
+    // deleted elsewhere meanwhile: it isn't brought back by undoing something else
+    return !from.gone && !to.gone ? [] : [to.gone && now ? mkGone(now) : to];
+  }
+  const r = { ...now, look: mkSame(from.look, to.look) ? now.look : to.look, ...(to.text === undefined ? {} : { text: from.text === to.text ? now.text : to.text }) };
+  return [mkBackAs[r.k]?.(r, from, to) || r];
+}
 
 /** makes a change: one step back with undo */
 function mkStep(now: BookMark[]) {
@@ -177,7 +189,8 @@ function mkBack(from: "undo" | "redo") {
     return;
   }
   mk[from === "undo" ? "redo" : "undo"].push(s);
-  mkSay(s[from === "undo" ? "was" : "now"].map(r => mkBackAs[r.k]?.(mkRows!.get(r.id), r) || r));
+  const [a, b] = from === "undo" ? [s.now, s.was] : [s.was, s.now];
+  mkSay(b.flatMap((r, i) => mkBackTo(a[i], r)));
 }
 
 /* ---- the bar ---- */
@@ -556,9 +569,11 @@ const mkPress: ((el: HTMLElement, at: MkSpot, e: PointerEvent) => MkHand | null)
     // a quick hand sends several points at once
     const l = e.getCoalescedEvents?.() || [];
     (l.length ? l : [e]).forEach(m => mk.hand!.move?.(...spot(cell, m), m));
-    cancelAnimationFrame(frame);
-    const k = +cell.dataset.k!;
-    frame = requestAnimationFrame(() => mkPaint(k));
+    if (!mk.hand.own) {
+      cancelAnimationFrame(frame);
+      const k = +cell.dataset.k!;
+      frame = requestAnimationFrame(() => mkPaint(k));
+    }
   });
   const up = (e: PointerEvent) => {
     down.delete(e.pointerId);

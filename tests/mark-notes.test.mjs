@@ -119,6 +119,27 @@ test("one note changed on two devices: both texts are kept, the other one as a n
   await b.context.close();
 });
 
+test("undo takes back what was done here, not what another device changed since", async () => {
+  const { page, context, errors } = await reader(app, api, "since", { device: "desktop" });
+  await openBook(page);
+  await note(page, 0.4, 0.3, "first");
+  await page.keyboard.press("Escape");
+  await drag(page, [[0.4, 0.3], [0.6, 0.3]]);
+  await sync(page);
+  const b = await reader(app, api, "since", { device: "desktop" });
+  await sync(b.page);
+  await b.page.evaluate(async () => mkPut([{ ...[...(await mkLoad()).values()][0], text: "written on the other one" }]));
+  await sync(b.page);
+  await sync(page);
+  await page.click("#mku");
+  const [m] = await marks(page);
+  assert.equal(m.text, "written on the other one");
+  assert.ok(Math.abs(m.look.x - 0.4) < 0.01);
+  assert.deepEqual([...errors, ...b.errors], []);
+  await context.close();
+  await b.context.close();
+});
+
 test("a sync that comes in while a note is typed doesn't take a letter away", async () => {
   const { page, context, errors } = await reader(app, api, "typing", { device: "desktop" });
   await openBook(page);

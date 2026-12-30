@@ -142,9 +142,16 @@ export function merge(was: Merged | undefined, m: Said): Merged[] {
     }
   }
   if (m.data.ink && d.ink) {
-    // only the device that writes a piece adds to it, so the longer one is the newer
-    if (m.data.ink.length > d.ink.length) d.ink = m.data.ink;
-    const off = [...new Set([...(d.off ?? []), ...(m.data.off ?? [])])].sort((a, b) => a - b);
+    /* strokes are only ever added. Both added some (an undone eraser writes its strokes again): theirs come after ours,
+       if there is room, and what they erased of them follows along */
+    const [a, b] = [d.ink, m.data.ink];
+    let same = 0;
+    while (same < a.length && same < b.length && JSON.stringify(a[same]) === JSON.stringify(b[same])) same++;
+    const more = b.slice(same);
+    const fits = same === a.length || JSON.stringify([...a, ...more]).length <= MAX_INK;
+    if (fits) d.ink = [...a, ...more];
+    const theirs = (m.data.off ?? []).filter((i) => i < same || fits).map((i) => (i < same ? i : i - same + a.length));
+    const off = [...new Set([...(d.off ?? []), ...theirs])].sort((x, y) => x - y);
     if (off.length) d.off = off;
     if (off.length === d.ink.length) out.data = null;
   }

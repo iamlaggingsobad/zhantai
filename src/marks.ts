@@ -35,6 +35,7 @@ const mkOut = (r: BookMark): BookMark => ({ id: r.id, page: r.page, k: r.k, t: r
 const mkSize = (r: BookMark) => r.gone ? 0 : JSON.stringify(mkData(r)).length + 80;
 
 function mkLoad(again?: boolean): Promise<Map<string, MarkRow>> {
+  mkUse.at = 0;
   if (!mkRead || again) {
     mkRead = mkOld().then(() => dbAll("marks")).then(l => mkRows = new Map(l.map(r => [r.id, r])));
     mkRead.catch(() => mkRead = null);
@@ -95,11 +96,20 @@ addEventListener("storage", e => {
   }
 });
 
+let mkUse = { at: 0, n: 0, size: 0 };
 /** is there room for one more, about this large? */
 function mkRoom(size = 0) {
-  const l = [...mkRows!.values()].filter(r => !r.gone);
-  if (l.length < MARK_MAX.marks && l.reduce((n, r) => n + mkSize(r), size) < MARK_MAX.size) {
-    return true;
+  // counted once a minute, and again before it says no: not for every stroke
+  for (const again of [Date.now() - mkUse.at > 60e3, true]) {
+    if (again) {
+      const l = [...mkRows!.values()].filter(r => !r.gone);
+      mkUse = { at: Date.now(), n: l.length, size: l.reduce((n, r) => n + mkSize(r), 0) };
+    }
+    if (mkUse.n < MARK_MAX.marks && mkUse.size + size < MARK_MAX.size) {
+      mkUse.n++;
+      mkUse.size += size;
+      return true;
+    }
   }
   toast("Your marks and notes are full. Delete some you no longer need first.", 4500);
   return false;

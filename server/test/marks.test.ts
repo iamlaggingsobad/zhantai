@@ -111,6 +111,11 @@ test("handwriting: strokes erased on two devices are all erased, and with the la
   await sent(tok, then(n, { off: [0] }));
   assert.deepEqual((await sent(tok, then(n, { off: [2] })))[0].off, [0, 2]);
   assert.equal((await sent(tok, then(n, { off: [1] })))[0].gone, 1);
+  const [o] = await sent(tok, ink("inkk-0004", { ink: [[0, 0]] }));
+  await sent(tok, then(o, { ink: [[0, 0], [1, 1]] }));
+  const [both] = await sent(tok, then(o, { ink: [[0, 0], [2, 2], [3, 3]], off: [2] }));
+  assert.deepEqual([both.ink, both.off], [[[0, 0], [1, 1], [2, 2], [3, 3]], [3]], "added to on both: all of it is there");
+  assert.deepEqual((await sent(tok, then(o, { ink: [[0, 0], [1, 1]] })))[0].ink.length, 4, "sent again");
 });
 
 test("a wrong clock: the time is put right, and never lands on the one before", async () => {
