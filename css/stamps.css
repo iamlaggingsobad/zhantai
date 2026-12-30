@@ -224,6 +224,11 @@
 .mm-ln.mm-off{stroke-dasharray:2 14}
 /* a line pointed at in Your lines or on the map: the rest fade, as when it is picked (trip.ts paintLit) */
 .mm-g.lit [data-l]:not(.hi){opacity:.25}
+/* fading, not switching: nothing on the map blinks (tags and numbers keep following the zoom at once) */
+@media (prefers-reduced-motion:no-preference){
+  .mm-g [data-l]:not(.mm-tg,.mm-tn){transition:opacity .18s}
+  .mm-glow.lt{animation:mm-glow-in .18s}}
+@keyframes mm-glow-in{from{opacity:0}}
 .mm-end{cursor:pointer}
 .mm-end path{fill:none;stroke-width:7}
 .mm-end rect{stroke:var(--outl)}

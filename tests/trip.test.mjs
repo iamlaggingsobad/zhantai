@@ -1400,26 +1400,74 @@ test("Your lines is a departure board: the book you ride first with Depart, the 
   await page.setViewportSize({ width: 1280, height: 800 });
   /* a row under the mouse lights its line, and only that */
   const lit = () => page.evaluate(() => [...new Set([...document.querySelectorAll("#tmap .mm-ln.hi")].map(p => p.dataset.l))].join());
-  await rows.nth(0).locator(".nm").hover();
+  // the mouse rests on it: a highlight waits for that (trip.ts hoverLine)
+  const rest = async (l) => {
+    await l.hover();
+    await page.waitForTimeout(500);
+  };
+  await rest(rows.nth(0).locator(".nm"));
   assert.equal(await lit(), "2");
   assert.equal(await rows.nth(0).evaluate(r => r.classList.contains("lit")), true);
   /* a line outside the part of the map on show: its row only, the map doesn't go pale for nothing */
   const more = page.locator("#ghnew .gh-row").first();
-  await more.locator(".nm").hover();
+  await rest(more.locator(".nm"));
   assert.equal(await more.evaluate((r) => r.classList.contains("lit")), true);
   assert.equal(await page.locator("#tmap .mm-g.lit").count(), 0);
   for (let i = 0; i < 6 && await page.isEnabled('#tmap [data-z="-1"]'); i++) {
     await page.click('#tmap [data-z="-1"]');
     await page.waitForTimeout(350);
   }
-  await more.locator(".nm").hover();
+  await rest(more.locator(".nm"));
   assert.equal(await lit(), "3", "a book not here yet lights its line too");
   await page.mouse.move(2, 2);
+  await page.waitForTimeout(500);
   assert.equal(await page.locator("#tmap .mm-g.lit, #tmap .hi, #trl .lit").count(), 0, "nothing stays lit");
   /* Depart rides the next lesson */
   await page.click(".lb-go");
   await page.waitForFunction(() => document.querySelector("#trip").classList.contains("hid"));
   assert.equal(await page.evaluate(() => localStorage.getItem("lastDeck")), "b3");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("Your lines and the map: a fast mouse never makes the map blink, a press keeps its row lit", async () => {
+  const { page, context, errors } = await openApp(app, { device: "desktop" });
+  await page.evaluate(() => {
+    localStorage.setItem("ob", "1");
+    localStorage.setItem("stampsInit", "1");
+  });
+  await books(page, [1, 2, 3], "b3");
+  await page.waitForFunction(() => homeNow.then(() => document.querySelectorAll("#decks .deck").length === 3));
+  await mapStill(page);
+  const rows = page.locator("#decks .deck");
+  const lit = () => page.evaluate(() => [...document.querySelectorAll("#decks .deck.lit")].map((r) => r.dataset.id).join());
+  const [a, b] = [await rows.nth(0).boundingBox(), await rows.nth(1).boundingBox()];
+  const to = (r) => page.mouse.move(r.x + r.width / 3, r.y + 20);
+  await page.evaluate(() => {
+    window.changes = 0;
+    new MutationObserver((ms) => window.changes += ms.length).observe($("decks"), { attributes: true, attributeFilter: ["class"], subtree: true });
+  });
+  // crossing back and forth without resting: nothing lights
+  for (let i = 0; i < 30; i++) {
+    await to(i % 2 ? a : b);
+  }
+  await page.mouse.move(2, 2);
+  await page.waitForTimeout(500);
+  assert.equal(await page.evaluate(() => window.changes), 0, "no highlight while the mouse only passes");
+  // resting lights the row
+  await to(a);
+  await page.waitForFunction(() => document.querySelector("#decks .deck.lit"));
+  // a click on a closed row picks it, and its button has the focus; pressing another row keeps that one lit until the button comes up
+  await rows.nth(1).locator(".nm").click();
+  await page.waitForTimeout(600);
+  const id = await rows.nth(2).getAttribute("data-id");
+  await rows.nth(2).locator(".nm").hover();
+  await page.mouse.down();
+  await page.waitForTimeout(500);
+  assert.equal(await lit(), id, "held: the pressed row is lit, not the picked one");
+  await page.mouse.move(2, 2);
+  await page.mouse.up();
+  assert.equal(await lit(), "", "let go outside: nothing was picked");
   assert.deepEqual(errors, []);
   await context.close();
 });

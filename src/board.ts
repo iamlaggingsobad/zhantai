@@ -36,6 +36,7 @@ function rowOpens(r: HTMLElement, li: number, more: () => HTMLElement, card?: ()
         shutRow();
         leaveLine();
         // the mouse still resting on it doesn't light it again: it is off until the pointer has been somewhere else
+        dropHover();
         tm.lit = +(r.dataset.li ?? -1);
       }
     } else {

@@ -1415,9 +1415,9 @@ function mapGestures(svg: SVGSVGElement) {
     }
     const el = (e.target as Element).closest<SVGElement>("[data-st],[data-line],[data-l]");
     const ls = el ? (el.dataset.line ?? el.dataset.l ?? "").split(" ").map(Number).filter(x => x >= 0) : [];
-    litLine(ls.includes(tm.lit) ? tm.lit : ls[0] ?? -1);
+    hoverLine(ls.includes(tm.lit) ? tm.lit : ls[0] ?? -1);
   });
-  svg.addEventListener("pointerleave", () => litLine(-1));
+  svg.addEventListener("pointerleave", () => hoverLine(-1));
   svg.addEventListener("wheel", e => {
     e.preventDefault();
     cancelAnimationFrame(mmFl);
@@ -2327,6 +2327,7 @@ function clearOfSheet(sid: string) {
 
 function showPanel() {
   // the row under the mouse goes away with the list
+  dropHover();
   tm.lit = -1;
   $("tpan").classList.remove("hid");
   $("trw").classList.add("tp-open");
@@ -2353,6 +2354,7 @@ function focusLine(li: number) {
     moved by hand meanwhile. With Trip itself left, tripBack does it */
 function leaveLine() {
   if ((tm.foc >= 0 || tm.auto) && !$("trip").classList.contains("hid")) {
+    dropHover();
     tm.foc = tm.lit = -1;
     paintLit();
     if (tm.auto) {
@@ -2366,6 +2368,7 @@ function leaveLine() {
 function tripBack() {
   dropPanel();
   // the row the mouse was on when Trip was left never saw it go
+  dropHover();
   tm.lit = -1;
   paintLit();
   if (tm.view.w && $("tmap").clientWidth) {
@@ -2420,10 +2423,37 @@ document.addEventListener("keydown", e => {
     its line on the map with the rest faded, as when it is picked. With none, the line opened in Your lines is lit. Nothing is drawn again. A phone has no pointer to rest
     there: a tap picks the line instead */
 function litLine(li: number) {
+  dropHover();
   if (li !== tm.lit) {
     tm.lit = li;
     paintLit();
   }
+}
+/* A mouse crossing lines and rows must not make the map flash (seizures: WCAG allows three flashes a second). A highlight
+   follows the pointer only once it rests, stays a moment after it leaves, and the pointer changes it at most once in
+   HOVER.gap. A press, a click and the keyboard don't wait (litLine) */
+const HOVER = { rest: 90, leave: 250, gap: 350 };
+let hovLi: number | null = null;
+let hovT: ReturnType<typeof setTimeout> | undefined;
+let hovAt = -HOVER.gap;
+function hoverLine(li: number) {
+  if (li === hovLi) {
+    return;
+  }
+  dropHover();
+  if (li === tm.lit) {
+    return;
+  }
+  hovLi = li;
+  hovT = setTimeout(() => {
+    litLine(li);
+    hovAt = performance.now();
+  }, Math.max(li < 0 ? HOVER.leave : HOVER.rest, hovAt + HOVER.gap - performance.now()));
+}
+/** forgets the highlight the pointer was about to get */
+function dropHover() {
+  clearTimeout(hovT);
+  hovLi = null;
 }
 function paintLit() {
   // a line or a station that is picked keeps the map to itself
@@ -2469,18 +2499,53 @@ function paintLit() {
 {
   const trl = $("trl");
   const rowLi = (t: EventTarget | null) => +((t as Element | null)?.closest<HTMLElement>("[data-li]")?.dataset.li ?? -1);
-  trl.addEventListener("pointerover", e => {
-    if (e.pointerType !== "touch") {
-      litLine(rowLi(e.target));
+  // the row the mouse is pressing (-1: none): it stays lit until the button comes up
+  let held = -1;
+  // the keyboard lit what is lit now, so leaving with the keyboard unlights it
+  let kbLit = false;
+  // pointermove, not pointerover: rows sliding under a mouse that rests would light whichever one arrives
+  trl.addEventListener("pointermove", e => {
+    if (e.pointerType !== "touch" && held < 0) {
+      hoverLine(rowLi(e.target));
     }
   });
-  trl.addEventListener("pointerleave", () => litLine(-1));
+  trl.addEventListener("pointerleave", () => {
+    if (held < 0) {
+      hoverLine(-1);
+    }
+  });
+  trl.addEventListener("pointerdown", e => {
+    if (e.pointerType !== "touch" && e.button === 0) {
+      held = rowLi(e.target);
+      if (held >= 0) {
+        litLine(held);
+      }
+    }
+  });
+  // let go on the row: its click picks it. Anywhere else: nothing was picked
+  const letUp = (e: PointerEvent) => {
+    const li = held;
+    held = -1;
+    if (li >= 0 && (e.type === "pointercancel" || rowLi(e.target) !== li)) {
+      litLine(-1);
+    }
+  };
+  addEventListener("pointerup", letUp);
+  addEventListener("pointercancel", letUp);
+  // a press takes the focus from whatever had it, which must not unlight what is being pressed
+  addEventListener("pointerdown", () => kbLit = false, true);
   trl.addEventListener("focusin", e => {
     if ((e.target as Element).matches(":focus-visible")) {
+      kbLit = true;
       litLine(rowLi(e.target));
     }
   });
-  trl.addEventListener("focusout", () => litLine(-1));
+  trl.addEventListener("focusout", () => {
+    if (kbLit) {
+      kbLit = false;
+      litLine(-1);
+    }
+  });
 }
 
 /** the card is closed: back to Your lines with no row open, and the map zooms out */
@@ -2615,6 +2680,7 @@ function letGo() {
     tm.view = wholeView();
   }
   tm.auto = false;
+  dropHover();
   tm.foc = tm.lit = -1;
 }
 
