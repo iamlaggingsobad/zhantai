@@ -498,7 +498,7 @@ test("the play buttons keep their size on the turning page, which folds from its
   }
 });
 
-test("the volume is kept on this device and leaves the words at full; on a computer play sits mid screen", async () => {
+test("the volume is kept on this device and leaves the words at full; on a computer the row sits mid screen, under the book", async () => {
   const { page, context, errors } = await reader("louder", { device: null, viewport: { width: 1280, height: 800 } });
   await page.click("#bpgo");
   await ready(page);
@@ -509,10 +509,10 @@ test("the volume is kept on this device and leaves the words at full; on a compu
   await page.fill("#bavo", "0.4");
   assert.deepEqual(await page.evaluate(() => [Math.round(aud.volume * 100), LS.get("baVol", "")]), [40, "0.4"]);
   const mid = await page.evaluate(() => {
-    const r = document.querySelector(".ba-c").getBoundingClientRect();
-    return Math.abs((r.left + r.right) / 2 - innerWidth / 2);
+    const r = (s) => document.querySelector(s).getBoundingClientRect();
+    return [Math.abs((r(".ba-n").left + r("#bavl").right) / 2 - innerWidth / 2), innerWidth - r("#bax").right];
   });
-  assert.ok(mid < 2, String(mid));
+  assert.ok(mid[0] < 2 && mid[1] < 12, "from the track to the volume, the close button at the edge: " + mid);
   await page.click("#bax");
   assert.equal(await page.evaluate(() => aud.volume), 1);
   await page.click(btn(1));

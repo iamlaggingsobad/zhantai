@@ -105,14 +105,16 @@
 .ba-s input:disabled{cursor:default}
 #bp .ba input:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
 .ba-c small{font-size:var(--fs-sm);line-height:1.4;text-align:center;color:var(--ink)}
-/* a computer: one row, the play buttons and the bar in the middle of the screen, as much room on each side */
+/* a computer: one row, from the track to the volume in the middle of the screen, under the book; the close button is at the
+   edge, and as much room is kept on the other side */
 @media (min-width:1024px){
   #bp.aud{--ba-h:53px}
-  .ba{grid-template-columns:300px minmax(0,600px) 80px 44px 160px;grid-template-areas:"n c v r e";justify-content:center;justify-items:start;gap:var(--sp-2)}
-  .ba-n{justify-self:end}
-  .ba .ba-v{justify-self:stretch}
-  .ba-e{justify-self:stretch;justify-content:space-between}
-  .ba-c{grid-area:c;justify-self:stretch;display:flex;align-items:center;gap:var(--sp-2);min-width:0}
+  .ba{position:relative;display:flex;justify-content:center;gap:var(--sp-2);padding:var(--sp-1) 60px}
+  .ba-n{flex:0 1 auto;max-width:300px}
+  .ba .ba-v{flex:none;width:80px}
+  .ba-e{flex:none}
+  #bax{position:absolute;right:var(--sp-2)}
+  .ba-c{flex:0 1 600px;display:flex;align-items:center;gap:var(--sp-2);min-width:0}
   .ba-s,.ba-c small{flex:1}}
 /* "Download this book" on the line page: what it is, how far it is, and its buttons */
 .bd-p{padding:var(--sp-3) var(--sp-3) var(--sp-2)}
