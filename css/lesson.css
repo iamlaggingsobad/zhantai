@@ -85,7 +85,7 @@
 .ls-say.on .ls-who{background:var(--ln)}
 .ls-say.on .ls-who::before{color:var(--on-ln)}
 /* the word being said: a bar under it too, so it isn't told by a tint alone or taken for a tapped word */
-#lsm .ls-c.now{background:var(--ac-soft);box-shadow:0 3px 0 var(--ac)}
+#lsm .ls-c.now{background:var(--ac-soft);box-shadow:0 3px 0 var(--ac-tx)}
 /* without a reading a word keeps its 44 px to tap: only the characters are tinted */
 #lsm .ls-zh:not(:has(.ls-py)) .ls-c.now{background:linear-gradient(var(--ac-soft) 0 0) 0 100%/100% calc(1.3em + 4px) no-repeat}
 .ls-pb{display:flex;align-items:center;gap:var(--p2)}
