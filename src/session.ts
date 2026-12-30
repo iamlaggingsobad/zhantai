@@ -546,7 +546,7 @@ function dayAns(i: number, ok: boolean, d: 1 | -1 = 1) {
   x.rv.ok = Math.max(0, x.rv.ok + (ok ? d : 0));
   x.rv.miss = x.rv.miss.filter(m => m[0] !== id || m[1] !== i);
   if (!ok && d > 0) {
-    x.rv.miss.push([id, i]);
+    x.rv.miss.push(toneMiss ? [id, i, 1] : [id, i]);
   }
   dayPut(x);
 }

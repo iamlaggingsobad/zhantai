@@ -134,7 +134,7 @@ function answered(r: Res, hint: boolean, o: { done?: boolean; easy?: boolean; lm
     if (ok && !hint) {
       right++;
     } else {
-      missed.push({ i, c });
+      missed.push({ i, c, tn: toneMiss });
     }
     dayAns(i, ok && !hint);
     lastRec.first = true;

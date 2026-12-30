@@ -351,3 +351,54 @@ test("the tone drill looks the same: right goes straight on, a miss shows both b
   assert.deepEqual(errors, []);
   await page.context().close();
 });
+
+/* ---------- the tone drill, offered at the end of a ride ---------- */
+/** answers Home's reviews to their end: a word in no is typed that way the first time it is asked, the rest is right */
+const through = (page, no) => page.evaluate(async (no) => {
+  for (let k = 0; k < 40 && cur_() === "quiz"; k++) {
+    const h = cur.c.h;
+    const kind = document.getElementById("ask").dataset.k;
+    shownAt = 0;
+    if (kind === "p" || kind === "w" && !document.querySelector("#ask .wp-k .ls-op")) {
+      const v = no[h] || (kind === "p" ? cur.c.p : h);
+      delete no[h];
+      ask.val = document.getElementById("askin").value = v;
+      askCheck();
+    } else {
+      [...document.querySelectorAll("#ask .wp-k .ls-op")][ask.o.indexOf(cur.c)].click();
+    }
+    await lastRec.p;
+    document.querySelector("#ask .wp-n .btn")?.click();
+    await new Promise((r) => setTimeout(r, 20));
+  }
+}, no);
+const count = (page) => page.$eval("#lsm .ls-el>li .ls-w3", (b) => [b.parentElement.querySelector("b").textContent, b.parentElement.querySelector("small").textContent, b.parentElement.querySelector(".ls-dr")?.textContent || ""]);
+
+test("three words missed for their tones alone: the end of the ride offers the tone drill beside the count, and it starts with them", async () => {
+  const h = { 你: R(2), 來: R(2), 是: R(2), 小姐: R(2), 咖啡: R(2) };
+  const { page, context, errors } = await open({ h });
+  await go(page);
+  await through(page, { 你: "ni2", 來: "lai4", 是: "shi2", 小姐: "xxx" });
+  await page.waitForFunction(() => cur_() === "ls");
+  assert.deepEqual(await count(page), ["1 of 5 words kept", "4 to look at again, 3 for tones", "Tone drill"]);
+  assert.equal(await page.innerText("#lsnx"), "Home", "the main button stays the way out");
+  assert.deepEqual(await page.evaluate(() => dayGet().rv.miss.map(([, i, tn]) => deck.cards[i].h + (tn || "")).sort()), ["你1", "來1", "是1", "小姐"].sort(), "the day knows which were for tones");
+  await page.click("#lsm .ls-dr");
+  await page.waitForFunction(() => cur_() === "tn");
+  assert.deepEqual((await page.evaluate(() => tn.qs.slice(0, 3).map((q) => q.c.h))).sort(), ["你", "來", "是"].sort());
+  assert.ok(await page.evaluate(() => tn.qs.length > 3), "and goes on with others");
+  await page.click("#tq");
+  await page.waitForFunction(() => cur_() === "home", null, { timeout: 5000 });
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("two for tones and one missed otherwise: no drill offered", async () => {
+  const { page, context, errors } = await open({ h: { 你: R(2), 來: R(2), 是: R(2), 咖啡: R(2) } });
+  await go(page);
+  await through(page, { 你: "ni2", 來: "lai4", 是: "xxx" });
+  await page.waitForFunction(() => cur_() === "ls");
+  assert.deepEqual(await count(page), ["1 of 4 words kept", "3 to look at again", ""]);
+  assert.deepEqual(errors, []);
+  await context.close();
+});

@@ -747,6 +747,8 @@ function rate(g: number) {
   }
   const ok = g > 1;
   const hint = g === 2;
+  // nothing was typed: a tone missed on the card before isn't this one's
+  toneMiss = false;
   answered(ok ? "ok" : "bad", hint, { done: true, easy: g === 4 });
   sfx(ok ? "right" : "wrong", 0);
   buzz(ok ? 10 : [20, 40, 20]);

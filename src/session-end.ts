@@ -14,8 +14,10 @@ interface SessionResult {
   title?: string;
 }
 
-/** a word missed: its card and the book it is in, for its sound */
-type EndMiss = [did: string, c: Card];
+/** a word missed: its card and the book it is in, for its sound; tn: missed for its tones alone */
+type EndMiss = [did: string, c: Card, tn?: boolean];
+/** from this many on, the tone drill is offered beside the count */
+const END_TONES = 3;
 interface EndShow {
   /** the board over it: red, then Chinese and English */
   led: [string, string, string];
@@ -47,10 +49,34 @@ function endWord([did, c]: EndMiss) {
   snd.setAttribute("aria-label", "Hear " + c.h);
   return lsEl("div", "ls-mr", lsZhText(c.h, "b"), lsEl("span", "", pyNode(c.p), lsEl("small", "", c.e)), snd);
 }
-/** the words kept, and the missed ones: a few, and the rest a tap away */
-function endKept(ok: number, n: number, miss: EndMiss[], what = "words kept"): HTMLElement {
+/** the tone drill, from the end of a ride: on the book with the most of the words missed for their tones, those first */
+async function endDrill(miss: EndMiss[]) {
+  const by = new Map<string, Card[]>();
+  for (const [did, c] of miss) {
+    by.set(did, [...(by.get(did) || []), c]);
+  }
+  const [did, cs] = [...by].reduce((a, b) => b[1].length > a[1].length ? b : a);
+  const home = fromHome || !!ride?.on;
+  // the day's ride is over or was stopped: the drill is no stop of it
+  ride = null;
+  await openDeck(did);
+  fromHome = home;
+  const hs = new Set(cs.map(c => c.h));
+  if (!tnStart(undefined, deck!.cards.flatMap((c, i) => hs.has(c.h) ? [i] : []))) {
+    fromHome = false;
+  }
+}
+/** the words kept, and the missed ones: a few, and the rest a tap away. tones: at the end of a ride, the drill is offered when
+    several were missed for their tones alone */
+function endKept(ok: number, n: number, miss: EndMiss[], what = "words kept", tones = false): HTMLElement {
   const all = n > 0 && ok >= n;
-  const li = endRow(`${ok} of ${n} ${what}`, all ? "Every one, first try" : `${miss.length} to look at again`);
+  const tn = tones ? miss.filter(x => x[2]) : [];
+  const drill = tn.length >= END_TONES;
+  const li = endRow(`${ok} of ${n} ${what}`, all ? "Every one, first try" : `${miss.length} to look at again` + (drill ? `, ${tn.length} for tones` : ""));
+  if (drill) {
+    li.classList.add("ls-tn");
+    li.append(lsBtn("btn2 ls-dr", "Tone drill", () => void endDrill(tn)));
+  }
   if (all) {
     li.classList.add("ls-all");
     li.prepend(inkMark(INK_OK[4], true));
@@ -186,7 +212,7 @@ async function finishSession(o: SessionResult) {
     award("M:" + d.name + ":" + g);
   }
   const rode = !!ride?.on && fromHome;
-  const miss = (o.missed || []).map((x): EndMiss => [x.did || d?.id || "", x.c]);
+  const miss = (o.missed || []).map((x): EndMiss => [x.did || d?.id || "", x.c, x.tn]);
   if (rode) {
     const was = ride!.sum;
     ride!.sum = { right: was.right + o.right, total: was.total + tot, miss: [...was.miss, ...miss] };
@@ -200,7 +226,8 @@ async function finishSession(o: SessionResult) {
   if (tot && o.right / tot >= .7) {
     sfx("good");
   }
-  const kept = endKept(o.right, tot, miss, drill ? "right" : undefined);
+  // between two stops of a ride the way on is the next one: the drill waits for its end. So does a lesson, and the first words
+  const kept = endKept(o.right, tot, miss, drill ? "right" : undefined, !drill && !rode && !lsRet && !sess.first);
   if (rode) {
     // the reviews were ridden first: the lesson is still there
     const s = rideThen()!;
@@ -274,7 +301,7 @@ async function dayEnd() {
   } else if (part) {
     les = endRow(plural(part, next!.day!.k === "w" ? "new word" : "question"), `${next!.en} waits where you stopped`);
   }
-  const kept = n ? endKept(ok, n, miss) : null;
+  const kept = n ? endKept(ok, n, miss, undefined, true) : null;
   if (whole ? !n || ok / n >= .7 : n > 0) {
     sfx("good");
   }
@@ -315,8 +342,8 @@ async function dayMissed(day: Day): Promise<EndMiss[]> {
   for (const id of new Set(day.rv.miss.map(m => m[0]))) {
     books.set(id, await dbGet("decks", id));
   }
-  return day.rv.miss.flatMap(([id, i]): EndMiss[] => {
+  return day.rv.miss.flatMap(([id, i, tn]): EndMiss[] => {
     const c = books.get(id)?.cards[i];
-    return c ? [[id, c]] : [];
+    return c ? [[id, c, !!tn]] : [];
   });
 }

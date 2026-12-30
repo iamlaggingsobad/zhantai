@@ -22,6 +22,9 @@
 .ls-f{position:relative;padding:var(--p3) var(--p4) calc(env(safe-area-inset-bottom) + var(--p3));border-top:1px solid var(--rule);background:var(--paper)}
 .ls-fr{display:flex;align-items:center;gap:var(--p2);width:100%;max-width:640px;margin:0 auto}
 .ls-fr .btn{flex:1;min-width:0;height:auto;min-height:48px;line-height:1.2;text-align:center}
+/* at the end of something the two ways on stand one above the other, the main one on top */
+.ls-col .ls-fr{flex-direction:column-reverse}
+.ls-col .ls-fr .btn{flex:none;width:100%}
 .ls-fr .btn[disabled]{opacity:.45;filter:none}
 .ls-msg{color:var(--mut);text-align:center}
 #ls .ls-sub{margin:0;color:var(--mut)}
@@ -203,6 +206,10 @@
 .ls-el .nx::after{border-color:var(--car-off)}
 .ls-el li>b{display:block;font:700 var(--f4)/1.3 var(--sans)}
 .ls-el li>small{display:block;font-size:var(--f2);color:var(--mut)}
+/* the tone drill, beside the count */
+.ls-el .ls-tn{min-height:60px}
+.ls-el .ls-tn>:is(b,small){padding-right:120px}
+.ls-dr{position:absolute;right:0;top:var(--p2);width:auto;margin:0;padding:0 var(--p4)}
 .ls-el .ls-all{min-height:74px}
 .ls-el .ik{position:absolute;right:0;top:0;margin:0}
 .ls-w3{margin-top:var(--p2)}

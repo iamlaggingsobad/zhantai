@@ -109,8 +109,9 @@ const DAY_TAIL = 3;
     k "s": a review station's test (stop.ts), by its stamp's id */
 interface DayStop { g: string; half?: 1 | 2; id: string; part: number; k: "w" | "t" | "q" | "s"; a: string; z: string; n: number; of: number; min: number; zh: string; en: string; ws?: string[]; qs?: string[]; ok?: 1; more?: 1; again?: 1 }
 /** d: the day; b: its minutes; pause: new words wait for the reviews; rv: the reviews answered on Home's ride,
-    by book, and how many were right first try; miss: the ones missed, as [book, card] */
-interface Day { d: string; b: number; pause?: 1; stops: DayStop[]; rv: { n: Record<string, number>; ok: number; miss: [string, number][] } }
+    by book, and how many were right first try; miss: the ones missed, as [book, card], and 1 when only
+    the tones were wrong */
+interface Day { d: string; b: number; pause?: 1; stops: DayStop[]; rv: { n: Record<string, number>; ok: number; miss: [string, number, 1?][] } }
 
 function dayGet(): Day {
   const x = lsMap("day") as unknown as Partial<Day>;

@@ -131,8 +131,9 @@ function tnOptions(q: TnQ, pool: TnQ[]) {
 }
 let tn: ToneDrill | null = null;
 
-/* o: a short drill for setting up: n questions from lesson g, its shortest words. False when the book hasn't enough audio */
-function tnStart(o?: { n: number; g: string; then: () => void }) {
+/* o: a short drill for setting up: n questions from lesson g, its shortest words. first: cards (by index) that come before all others,
+   the ones just missed for their tones. False when the book hasn't enough audio */
+function tnStart(o?: { n: number; g: string; then: () => void }, first: number[] = []) {
   const pool = deck!.cards.map((c, i) => ({ c, i, w: tnWord(c) })).filter(x => x.w) as TnQ[];
   if (o) {
     const near = pool.filter(x => x.c.g === o.g);
@@ -154,10 +155,11 @@ function tnStart(o?: { n: number; g: string; then: () => void }) {
   }
   const TC = toneConfTop();
   const hard = (x: TnQ) => {
-    const r = getRec(prog!, "h", x.i) || {} as Partial<Rec>;
+    // on the schedule the book's reviews are kept on, which need not be the writing one (askMain)
+    const r = getRec(prog!, rideMode(deck!), x.i) || getRec(prog!, "h", x.i) || {} as Partial<Rec>;
     return (r.tw || 0) * 3 + (r.w || 0) + (x.w.some(y => TC.has(y.t)) ? 2 : 0);
   };
-  const qs = tshuf(pool).sort((a, b) => +(hard(b) > 0) - +(hard(a) > 0) + (Math.random() - .5) * .6).slice(0, 15);
+  const qs = tshuf(pool).sort((a, b) => +(hard(b) > 0) - +(hard(a) > 0) + (Math.random() - .5) * .6).sort((a, b) => +first.includes(b.i) - +first.includes(a.i)).slice(0, 15);
   tn = { pool, qs, k: 0, ok: 0, conf: {}, missed: [], answered: true };
   tnRide++;
   lineRidden(deck!.id);
@@ -338,6 +340,11 @@ $("tq").onclick = () => {
   }
   aud.pause();
   tn = null;
+  if (fromHome) {
+    // from the end of Home's ride
+    backFromSession();
+    return;
+  }
   void openDeck(deck!.id, true);
 };
 document.addEventListener("keydown", e => {

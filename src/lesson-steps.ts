@@ -599,6 +599,7 @@ function lsHand(box: HTMLElement, p: LsPart) {
     box.append(lsEl("p", "ls-sub", "Your place is kept, so you can stop here."), dayLine());
   }
   const up = lsUp()!;
+  $("lsf").classList.add("ls-col");
   lsBtnMain(up.t, up.go);
   lsBtnQuiet("Stop for today", lsStop);
 }
@@ -636,6 +637,7 @@ function lsEnd(box: HTMLElement) {
     })));
   }
   const up = lsUp();
+  $("lsf").classList.add("ls-col");
   if (lsRiding()) {
     lsBtnMain(up ? up.t : "Go on", up ? up.go : () => {
       lsLeave();

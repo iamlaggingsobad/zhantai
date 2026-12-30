@@ -485,3 +485,40 @@ test("the reviews after listening practice still has every review, also words wi
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test("the day's end offers the tone drill, whole or stopped early; between two stops there is only the way on, and a drill is no stop of the ride", async () => {
+  const { page, context, errors } = await open({ 0: DUE });
+  const end = (mark, whole) => page.evaluate(async ([mark, whole]) => {
+    await home();
+    ride.on = true;
+    if (whole) {
+      ride.stops.forEach((s) => s.done = true);
+    }
+    const id = ride.did;
+    dayPut({ ...dayGet(), rv: { n: { [id]: 9 }, ok: 5, miss: [3, 4, 5, 6].map((i, k) => k < mark ? [id, i, 1] : [id, i]) } });
+    await dayEnd();
+    const li = $("lsm").querySelector(".ls-w3").parentElement;
+    return [li.querySelector("small").textContent, !!li.querySelector(".ls-dr"), $("lsnx").textContent];
+  }, [mark, whole]);
+  assert.deepEqual(await end(3, true), ["4 to look at again, 3 for tones", true, "Finish"]);
+  assert.deepEqual(await end(2, true), ["4 to look at again", false, "Finish"]);
+  assert.deepEqual(await end(4, false), ["4 to look at again, 4 for tones", true, "Finish"]);
+  // the reviews first, the lesson still to come
+  const mid = await page.evaluate(async () => {
+    await home();
+    ride.on = fromHome = true;
+    ride.at = ride.stops.findIndex((s) => s.k === "rev");
+    deck = await dbGet("decks", ride.did);
+    await finishSession({ right: 1, total: 4, missed: [3, 4, 5].map((i) => ({ i, c: deck.cards[i], tn: true })) });
+    return [$("lsm").querySelector("h2").textContent, !!$("lsm").querySelector(".ls-dr")];
+  });
+  assert.deepEqual(mid, ["複習完成 Reviews done", false]);
+  // the drill, from the day's end: Home's ride is as it was
+  await end(3, false);
+  const before = await page.evaluate(() => { window.tnStart = () => true; return JSON.stringify(dayGet()); });
+  await page.click("#lsm .ls-dr");
+  await page.waitForFunction(() => ride === null && fromHome);
+  assert.equal(await page.evaluate(() => JSON.stringify(dayGet())), before);
+  assert.deepEqual(errors, []);
+  await context.close();
+});

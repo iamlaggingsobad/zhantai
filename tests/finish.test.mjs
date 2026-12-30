@@ -55,6 +55,8 @@ test("every word right: only that gets the teacher's 很棒; new stamps and tomo
   assert.deepEqual(r[2], ["3 words back tomorrow", "The rest later, as well as you knew them"]);
   assert.equal(await page.innerText("#lsnx"), "Back to book");
   assert.equal(await page.innerText("#lsq"), "Again");
+  const [main, quiet] = await page.evaluate(() => ["lsnx", "lsq"].map((i) => { const { left, top, bottom, width, height } = $(i).getBoundingClientRect(); return { left, top, bottom, width, height }; }));
+  assert.ok(main.bottom <= quiet.top && main.left === quiet.left && main.width === quiet.width && main.height === quiet.height, "the main button on top of the other, the same size: " + JSON.stringify([main, quiet]));
   await page.click("#lsq");
   await page.waitForFunction(() => cur_() === "quiz" && cur);
   assert.deepEqual(errors, []);

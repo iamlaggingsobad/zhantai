@@ -180,6 +180,8 @@ interface Item {
   /** its book, where a list goes over several */
   did?: string;
   intro?: boolean;
+  /** missed for its tones alone: the letters were right */
+  tn?: boolean;
   /** a missed review comes back with this, easier, question (ask.ts) */
   k?: AskK;
 }
