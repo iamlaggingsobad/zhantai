@@ -26,7 +26,7 @@
 .pt-lf{top:var(--pt-b);bottom:var(--pt-b);left:50%;width:calc(50% - var(--pt-e) - var(--pt-b));transform-origin:0 50%;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;will-change:transform}
 .one>.pt-lf{left:0;width:calc(100% - var(--pt-e) - var(--pt-b))}
 .pt-lf.hard{top:0;bottom:0}
-.pt-f{position:absolute;inset:0;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--pt-paper)}
+.pt-f{position:absolute;inset:0;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--pt-paper);will-change:opacity}
 .pt-f.b{transform:rotateY(180deg)}
 .pt-in{position:absolute;inset:0;transform-origin:100% 50%}
 /* the inside of the cover: its board round the page */

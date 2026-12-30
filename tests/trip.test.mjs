@@ -571,6 +571,32 @@ test("Turning the stamp book's pages never makes the window scroll: no scrollbar
   }
 });
 
+/* A test browser without a window draws neither fault (seen on a real screen, 2026-12-31), so this checks what caused them */
+test("The stamp book opens with its cover's inside ready to draw, and has a layer of its own only while it slides", async () => {
+  const { page, context, errors } = await app0({ stamps: JSON.stringify({ "L:ACICC_Book1:B1L01": "2026-12-01" }), lastDeck: "d1" }, lessonOneDone(), { device: "desktop" });
+  await page.evaluate(() => openBook());
+  await page.waitForTimeout(300);
+  const layer = () => page.evaluate(() => getComputedStyle($("bkw")).willChange);
+  assert.equal(await layer(), "auto", "shut: no layer that sits between two pixels");
+  const at = await page.evaluate(() => {
+    bkTurn(1);
+    const sides = [...document.querySelectorAll("#bkb .pt-f")], all = document.getAnimations().filter((a) => a.effect.target.closest("#bkw"));
+    all.forEach((a) => a.pause());
+    const look = (ms) => {
+      all.forEach((a) => (a.currentTime = ms));
+      return sides.map((e) => getComputedStyle(e)).map((c) => c.visibility + " " + c.opacity).join(", ");
+    };
+    const r = { slides: getComputedStyle($("bkw")).willChange, start: look(0), end: look(500) };
+    all.forEach((a) => a.play());
+    return r;
+  });
+  assert.deepEqual(at, { slides: "transform", start: "visible 1, visible 0", end: "visible 0, visible 1" }, "both sides are drawn from the start, one shows");
+  await page.waitForFunction(() => !document.querySelector("#bkb .pt-lf"));
+  assert.equal(await layer(), "auto", "open: none left");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("Change cover and Edit card share one roomy layout on a computer; picking another moves nothing", async () => {
   const got = { "L:ACICC_Book1:B1L01": "2026-12-01", "cover:red": "2026-12-20" };
   const { page, context, errors } = await app0({ stamps: JSON.stringify(got), lastDeck: "d1" }, lessonOneDone(), { device: "desktop" });

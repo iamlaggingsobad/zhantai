@@ -118,6 +118,7 @@ function pageTurn(box: HTMLElement, opts: TurnOpts) {
     if (run) {
       run.anims.forEach(a => a.cancel());
       Object.values(run.els).forEach(e => e.remove());
+      opts.slide.style.willChange = "";
       run = null;
     }
   };
@@ -154,9 +155,11 @@ function pageTurn(box: HTMLElement, opts: TurnOpts) {
       front: { opacity: (.14 * up).toFixed(3) },
       back: { opacity: (.12 * up).toFixed(3) },
       cast: { opacity: (.8 * up).toFixed(3) },
-      // one side at a time: WebKit doesn't always hide a side that faces away
-      face: { visibility: p < .5 || over ? "visible" : "hidden" },
-      rear: { visibility: p < .5 || over ? "hidden" : "visible" },
+      // one side at a time: WebKit doesn't always hide a side that faces away. By opacity, not visibility: a hidden side is
+      // only drawn once it comes into view, and on the first opening that was too late (the cover's inside missing, or cut
+      // at its outer edge, for a few frames; 2026-12-31)
+      face: { opacity: p < .5 || over ? "1" : "0" },
+      rear: { opacity: p < .5 || over ? "0" : "1" },
       ...(x || slideOf(early) || slideOf(late) ? { slide: { transform: `translateX(${x.toFixed(3)}%)` } } : {}),
     };
   };
@@ -188,7 +191,7 @@ function pageTurn(box: HTMLElement, opts: TurnOpts) {
     r.path = { a, b, ms, ease };
     const steps = [...Array(33)].map((_, i) => pose(r, a + (b - a) * ease(i / 32)));
     const els = parts(r);
-    r.anims = Object.keys(steps[0]).map(k => els[k].animate(steps.map(s => s[k].visibility ? { ...s[k], easing: "step-end" } : s[k]), { duration: ms, fill: "forwards" }));
+    r.anims = Object.keys(steps[0]).map(k => els[k].animate(steps.map(s => k === "face" || k === "rear" ? { ...s[k], easing: "step-end" } : s[k]), { duration: ms, fill: "forwards" }));
     r.anims[0].onfinish = settle;
   };
   /** lay the leaf over the book, at the end it starts from */
@@ -215,6 +218,11 @@ function pageTurn(box: HTMLElement, opts: TurnOpts) {
     grow = hard && two() ? box.clientWidth / 2 / leaf.offsetWidth : 1;
     (rear ? pf : pb).style.transform = grow > 1 ? `scaleX(${1 / grow})` : "";
     run = { from, to, dir, on: true, p: dir > 0 ? 0 : end(), els: { cast, leaf, sf, sb }, anims: [] };
+    // a layer of its own only while it slides: left on, Chromium keeps it a fraction of a pixel off the screen's, which blurs
+    // it and leaves a line behind where something in it moved (the bookmarks' afterimage; 2026-12-31)
+    if (slideOf(from) !== slideOf(to)) {
+      opts.slide.style.willChange = "transform";
+    }
     hold(run.p);
   };
   /** turn to these pages; dir: 1 forward, -1 back; y: the height the paper is taken at (0: its top) */

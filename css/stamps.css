@@ -35,7 +35,7 @@
 @media (hover:hover){.bk-tab:hover{height:58px}}
 .bk-tab:focus-visible,.bk-tc:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
 .bkb{height:var(--bh);--pt-paper:var(--sheet);--pt-line:var(--edge);--pt-board:var(--cloth)}
-.bkw{position:relative;will-change:transform}
+.bkw{position:relative;isolation:isolate}
 /* the cover: plain cloth, gold foil, a crease by the spine */
 .bk-cv{display:grid;place-items:center;padding:16px;border:0;border-radius:4px 6px 6px 4px;background:linear-gradient(90deg,transparent 14px,rgba(0,0,0,.28) 14px 16px,rgba(255,255,255,.07) 16px 17px,transparent 17px),var(--cloth);cursor:pointer}
 .bk-cv.bk{border-radius:6px 4px 4px 6px;background:linear-gradient(270deg,transparent 14px,rgba(0,0,0,.28) 14px 16px,rgba(255,255,255,.07) 16px 17px,transparent 17px),var(--cloth)}
