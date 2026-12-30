@@ -195,6 +195,95 @@ export interface ReviewsResult {
   next: string | null;
 }
 
+/* ---- marks and notes on the book pages: POST and GET /sync/marks (src/marks.ts, server/src/marks.ts) ---- */
+
+/** where a mark is and how it looks. Places are parts of the page, from 0 (left, top) to 1, so they hold at every size */
+export interface MarkLook {
+  /** which of the marker's or the pen's colours */
+  c?: number;
+  /** marker: the boxes it covers, [x, y, width, height] */
+  b?: [number, number, number, number][];
+  x?: number;
+  y?: number;
+  /** text box: its width */
+  w?: number;
+  /** text box: the size of its letters, in hundredths of the page's width */
+  s?: number;
+  /** handwriting: how wide the pen is (0 to 2), and how much larger than it was written */
+  n?: number;
+  f?: number;
+}
+
+export interface MarkData {
+  look: MarkLook;
+  /** what a note or text box says */
+  text?: string;
+  /** handwriting: each stroke's points x, y, x, y … in half thousandths of the page's width, from (look.x, look.y) */
+  ink?: number[][];
+  /** handwriting: the strokes that were erased */
+  off?: number[];
+  /** 1: the other text of a note that two devices changed at once */
+  dup?: 1;
+}
+
+/** h marker, i handwriting, n note, x text box */
+export type MarkKind = "h" | "i" | "n" | "x";
+
+export interface BookMark extends MarkData {
+  id: string;
+  /** b1t/012: the volume and its page */
+  page: string;
+  k: MarkKind;
+  /** when the text was changed (0: it has none), and when the look was */
+  t: number;
+  p: number;
+  gone?: 1;
+}
+
+/** a mark as a device sends it */
+export interface SyncMark extends BookMark {
+  /** the t and p the server had when this device last saw it (0: never): what else changed meanwhile */
+  bt: number;
+  bp: number;
+  /** from a backup file: only fills in what is missing or deleted */
+  rs?: 1;
+}
+
+export interface MarksPushBody {
+  device: string;
+  clock: number;
+  app?: string;
+  /** as in PushBody */
+  reset: number;
+  marks: SyncMark[];
+}
+
+export interface MarksPushResult {
+  now: number;
+  reset: number;
+  /** what the server has for each mark sent, and the notes made for texts that were changed on two devices */
+  marks: BookMark[];
+  /** marks that weren't stored, because the account has no room for more */
+  full: string[];
+}
+
+export interface MarksResult {
+  now: number;
+  reset: number;
+  marks: BookMark[];
+  /** set when there are more: call again with after=next */
+  next: string | null;
+}
+
+/** What an account can hold. The app keeps to it before anything is made; the server refuses the rest. */
+export interface MarkLimits {
+  marks: number;
+  /** characters stored, about the same in bytes */
+  size: number;
+  note: number;
+  box: number;
+}
+
 /* ---- accounts: POST /auth/google, GET /me, POST /auth/logout, DELETE /me ---- */
 
 export interface SignInBody {

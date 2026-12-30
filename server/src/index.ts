@@ -15,6 +15,8 @@
      POST   /sync/push       send this device's changes
      GET    /sync/pull       get changes made elsewhere
      GET    /sync/reviews    get the review log from the other devices
+     POST   /sync/marks      send marks and notes on the book pages (see marks.ts)
+     GET    /sync/marks      get them
      GET    /art             the real station stamps (no sign-in; ?keys=… with the files; see art.ts)
      GET    /art/<key>       one file of it, e.g. stamps/R28
      GET    /books           the book pages this account may read (see books.ts)
@@ -37,6 +39,7 @@ import { reportErrors } from "./errors";
 import { sendFeedback } from "./feedback";
 import { helpRoom, sendHelp, sendHelpPic } from "./help";
 import { Env, HttpError, clientIp, corsHeaders, ipNet, json, rateLimit, withHeaders } from "./http";
+import { pullMarks, pushMarks } from "./marks";
 import { pullReviews } from "./reviews";
 import { resetProgress } from "./reset";
 import { pull, push } from "./sync";
@@ -107,6 +110,10 @@ async function route(req: Request, env: Env): Promise<Response> {
       return pull(url, env, (await signedIn(req, env)).userId);
     case "GET /sync/reviews":
       return pullReviews(url, env, (await signedIn(req, env)).userId);
+    case "POST /sync/marks":
+      return pushMarks(req, env, (await signedIn(req, env)).userId);
+    case "GET /sync/marks":
+      return pullMarks(url, env, (await signedIn(req, env)).userId);
     case "GET /books":
       return bookList(env, await bookReader(req, env));
     case "GET /books/pages":

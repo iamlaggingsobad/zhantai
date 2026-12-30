@@ -164,6 +164,11 @@ pulling still works. The review log (about 150 characters an answer) stops being
 the limit (`REVIEW_ROOM` in `src/reviews.ts`), so it can never crowd out progress: the push still succeeds, says
 `reviewsFull`, and the app keeps those answers on the device.
 
+Marks and notes on the book pages are counted apart (`users.marks_n`, `users.marks_used`), kept by the API itself: at most
+20,000 of them and 10 MB an account (`MARK_LIMITS` in `src/marks.ts`), 2,000 characters a note and 500 a text box. A mark
+takes about 200 bytes and a handwritten character about 300, so 3,000 characters and 5,000 marks and notes come to 2 or 3 MB. A
+push past the limit stores what fits and names the rest (`full`); the app says so before anything is written.
+
 To change the database, add a new file in `migrations/` (e.g. `0002_add_x.sql`) and run `npm run db:migrate`, always
 before deploying the code that uses it. CI applies new migrations on every push to main (with the admin panel), while
 the live API is still the released code: so a migration only adds (tables, indexes, nullable or DEFAULT columns).
@@ -222,6 +227,7 @@ Conflicts are settled per row inside a single SQL upsert, so requests can arrive
 | Answers per day | one row per device, totals are sums | two devices studying the same day add up instead of overwriting |
 | Stamps | earliest date wins | |
 | Review log | each answer has its own id, made on the device: a row is stored once; only an edit of that answer (Undo, "Mark correct", with a higher edit count `v`) replaces it, and its time never changes | append-only, so two devices' logs simply add up. What was asked is its mode, or `l` for a word only heard (`REVIEW_MODE_RE`); an unknown one refuses the whole push, so the server learns a new one first (`src/reviews.ts`, `GET /sync/reviews`) |
+| Marks and notes on the book pages | one row a mark, with the id its device gave it. Its place and look: the later change wins. Its text, changed on two devices: the later stays, the other becomes a note under it. Erased strokes add up; a mark deleted by a device that hadn't seen its latest change stays | nothing written is ever lost (`src/marks.ts`, `POST` and `GET /sync/marks`) |
 
 Pulls are incremental (`updated_at > since`) with keyset pagination over `(updated_at, deck, mode, card)`, so
 large first syncs come in pages without skipping or repeating rows. The app keeps a 10-second overlap on `since`;

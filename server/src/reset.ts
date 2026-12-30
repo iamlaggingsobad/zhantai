@@ -10,7 +10,7 @@
      progress, hidden, and the device starts over (src/reset.ts in the app);
    - none: an app from before resets. It would put its old progress back as new, so on an account that was reset it is
      told to update.
-   Notes on cards, and the name, picture and choices on the ID card, stamp book and tickets, aren't progress: they stay.
+   The marks on the book pages go too. Notes on cards, and the name, picture and choices on the ID card, stamp book and tickets, aren't progress: they stay.
 
    POST /me/reset { from, back?, day? }  →  { reset }
    from is the reset the device knows. The change is only made while it is still the account's, so a request sent twice
@@ -18,6 +18,7 @@
    what it hid. */
 
 import type { ResetBody, ResetResult } from "../../shared/api";
+import { countMarks } from "./marks";
 import { DAY_MS, Env, HttpError, int, json, originChannel, readJson, str } from "./http";
 
 /** how long a reset can be undone */
@@ -33,7 +34,7 @@ export const noteIsProgress = (deck: unknown, card: unknown): boolean =>
   deck === "zhantai:lessons" || (deck === "zhantai:picks" && (String(card).startsWith("at:") || card === "rideD" || card === "idStamp"));
 
 /* the tables a reset hides rows of: name, key within the account, and which rows (all but in notes) */
-const OLD = [["cards", "deck, mode, card", ""], ["reviews", "id", ""], ["days", "day, device", ""], ["stamps", "k", ""], ["notes", "deck, card", " AND " + NOTE_IS_PROGRESS]];
+const OLD = [["cards", "deck, mode, card", ""], ["reviews", "id", ""], ["days", "day, device", ""], ["stamps", "k", ""], ["marks", "id", ""], ["notes", "deck, card", " AND " + NOTE_IS_PROGRESS]];
 
 export interface Resets {
   reset_at: number;
@@ -117,6 +118,7 @@ export async function resetDaily(env: Env, now = Date.now(), room = 10_000): Pro
          + COALESCE((SELECT SUM(length(id) + length(device) + length(deck) + length(mode) + length(card) + 60) FROM reviews WHERE user_id = users.id), 0))
        WHERE id = ?`,
     ).bind(u.id).run();
+    await countMarks(db, u.id);
   }
   return gone;
 }

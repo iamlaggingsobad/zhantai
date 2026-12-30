@@ -224,6 +224,13 @@ export async function exportUser(env: Env, admin: string, id: string): Promise<R
       "SELECT id, device, deck, mode, card, t, g, ms, el, iv, x FROM reviews"].map((sql) => env.DB.prepare(`${sql} WHERE user_id = ?`).bind(id).all()),
   );
   let request: unknown = null;
+  let marks: unknown[] = [];
+  try {
+    const m = await env.DB.prepare("SELECT id, page, k, data, t, p, updated_at FROM marks WHERE user_id = ? AND gone = 0").bind(id).all<{ data: string }>();
+    marks = m.results.map((r) => ({ ...r, data: JSON.parse(r.data) }));
+  } catch (e) {
+    if (!noTable(e)) throw e;
+  }
   try {
     request = await env.DB.prepare("SELECT name, note, status, created_at, decided_at FROM access_requests WHERE user_id = ?").bind(id).first();
   } catch (e) {
@@ -238,6 +245,7 @@ export async function exportUser(env: Env, admin: string, id: string): Promise<R
     days: days.results,
     stamps: stamps.results,
     reviews: reviews.results,
+    marks,
     accessRequest: request,
   };
   return new Response(JSON.stringify(body, null, 1), {
@@ -419,11 +427,13 @@ export async function daily(env: Env, now = Date.now()): Promise<number> {
         env.DB.prepare("DELETE FROM users WHERE id = ? AND deleted_at IS NOT NULL").bind(id),
         log(env, "cron", "wipe", id),
       ]);
-      /* apart, so a database without the access_requests migration still wipes the rest */
-      try {
-        await env.DB.prepare("DELETE FROM access_requests WHERE user_id = ?").bind(id).run();
-      } catch (e) {
-        if (!noTable(e)) throw e;
+      /* apart, so a database without these two's migrations still wipes the rest */
+      for (const t of ["access_requests", "marks"]) {
+        try {
+          await env.DB.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(id).run();
+        } catch (e) {
+          if (!noTable(e)) throw e;
+        }
       }
     }
     await env.DB.prepare("DELETE FROM api_fails WHERE day < ?").bind(dayStr(now - 30 * DAY_MS)).run();
