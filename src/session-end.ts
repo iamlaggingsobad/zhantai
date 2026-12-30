@@ -200,8 +200,9 @@ function endTomorrow(run: number, did: string, note = "") {
     }
   }, () => undefined);
 }
-/** the day's stops down their line, for the side on a computer and between two of them. now: the one that comes next */
-function dayLine(now = ride?.stops.find(s => !s.done)) {
+/** the day's stops down their line, for the side on a computer and between two of them. now: the one that comes next; press: the last one done is stamped now */
+function dayLine(now = ride?.stops.find(s => !s.done), press = false) {
+  const just = press ? ride?.stops.findLast(s => s.done) : undefined;
   const ol = lsEl("ol", "ls-line lp-pts");
   let up = false;
   const add = (done: boolean, on: boolean, icon: string, ...kids: (Node | string)[]) => {
@@ -212,7 +213,7 @@ function dayLine(now = ride?.stops.find(s => !s.done)) {
     up = done;
   };
   for (const s of ride?.stops || []) {
-    add(!!s.done, s === now, RIDE_IC[s.k], lsZhText(s.zh, "b"), lsEl("small", "", s.en), lsEl("em", "", s.done ? "✓ Done" : s.sub));
+    add(!!s.done, s === now, RIDE_IC[s.k], lsZhText(s.zh, "b"), lsEl("small", "", s.en), s.done ? inkDone(s === just) : lsEl("em", "", s.sub));
   }
   add(!now, !now, "check", lsZhText("終點", "b"), lsEl("small", "", "Done for today"));
   return ol;

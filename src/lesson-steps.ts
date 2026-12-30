@@ -67,6 +67,9 @@ const lsw = {
   next2: null as (() => void) | null,
   /** the lesson at its end was not finished before */
   fresh: false,
+  /** the open part was done before it was opened; and the part to stamp as done, once, on the next screen */
+  had: false,
+  stamp: -1,
   /** a part was just walked through: what comes after it is offered first (lsUp) */
   past: false,
   /** the reviews due, counted when the lesson opened */
@@ -237,8 +240,8 @@ function lsBtnQuiet(t: string, f: () => void, icon = "") {
 function lsSign(p: LsPart, i: number) {
   return p.type === "zy" ? String(i + 1) : ic(p.type === "vocab" ? "keys" : p.type === "text" ? "book" : /^Grammar/.test(p.en) ? "bulb" : /^Listening/.test(p.en) ? "headphones" : "pen");
 }
-/** the lesson's stops down its line, drawn as the line page's parts; a tap opens one */
-function lsRoute(now: number): HTMLElement {
+/** the lesson's stops down its line, drawn as the line page's parts; a tap opens one. press: the part stamped just now */
+function lsRoute(now: number, press = -1): HTMLElement {
   const parts = ls.l!.parts;
   const ol = lsEl("ol", "ls-line lp-pts");
   // the line is coloured up to a part when the one above it is done
@@ -252,7 +255,7 @@ function lsRoute(now: number): HTMLElement {
     sign.setAttribute("aria-hidden", "true");
     sign.innerHTML = done ? ic("check") : lsSign(p, i);
     const en = lsEl("small", "", p.en);
-    const st = lsEl("em", "", done ? "✓ Done" : ok ? `${ok} of ${all}` : lsSize(p));
+    const st = done ? inkDone(press === i) : lsEl("em", "", ok ? `${ok} of ${all}` : lsSize(p));
     b.append(sign, lsZhText(p.zh, "b"), en, st);
     const li = lsEl("li", (done ? "done dn" : "to") + (i === now ? " next" : "") + (up ? " up" : ""), b);
     up = done;
@@ -350,6 +353,7 @@ function lsGo(i: number, opt = false) {
   const p = ls.l!.parts[i];
   rideTo_(i);
   ls.at = i;
+  lsw.had = lsPartDone(p);
   lsw.v = "part";
   lsw.past = false;
   lsw.opt = opt;
@@ -460,6 +464,8 @@ function lsPast(s = lsw.steps.length) {
     rideOk();
   }
   const all = lsAllDone();
+  // the last one goes to the lesson's own stamp
+  lsw.stamp = !all && !lsw.had && lsPartDone(p) ? ls.at : -1;
   const o = lsOrder(parts);
   if (all && lsw.redo && ls.at !== o.at(-1)) {
     sfx("pick");
@@ -559,6 +565,7 @@ function lsDraw() {
   }
   $("lsm").replaceChildren(box);
   $("lsm").scrollTop = 0;
+  lsw.stamp = -1;
   lsNav();
 }
 
@@ -567,7 +574,7 @@ function lsStart(box: HTMLElement) {
   const p = ls.l!.parts[ls.at];
   const begun = ls.l!.parts.some(x => lsPartDone(x) || lsHave(x)[0]);
   const all = ls.l!.parts.every(lsPartDone) && !lsw.redo;
-  box.append(lsZhText(ls.l!.zh || ls.zh, "h2"), lsEl("p", "ls-sub", ls.l!.zy && !begun ? "Zhuyin branch. You don’t need it for the lessons: it is how Taiwan spells sounds, and types them." : ls.en), lsRoute(all ? -1 : ls.at));
+  box.append(lsZhText(ls.l!.zh || ls.zh, "h2"), lsEl("p", "ls-sub", ls.l!.zy && !begun ? "Zhuyin branch. You don’t need it for the lessons: it is how Taiwan spells sounds, and types them." : ls.en), lsRoute(all ? -1 : ls.at, lsw.stamp));
   const up = lsw.past && !all ? lsUp() : null;
   if (up) {
     lsBtnMain(up.t, up.go);
@@ -597,7 +604,14 @@ function lsHand(box: HTMLElement, p: LsPart) {
   const s = rideThen()!;
   const last = s.k !== "part";
   const ws = lsw.hand;
-  box.append(lsEl("h2", "ls-hd", last ? "Today’s lesson is done" : lsPartDone(p) ? p.en + " is done" : `${plural(ws.length || lsHave(p)[0], ws.length ? "word" : "question")} done`));
+  const done = lsPartDone(p);
+  const press = lsw.stamp === ls.at;
+  // the day's line, where it shows, has the mark; else the heading does
+  const line = last || !ws.length;
+  const mark = done && !line ? [inkDone(press)] : [];
+  // the heading says it in words
+  mark[0]?.setAttribute("aria-hidden", "true");
+  box.append(lsEl("h2", "ls-hd", last ? "Today’s lesson is done" : done ? p.en + " is done" : `${plural(ws.length || lsHave(p)[0], ws.length ? "word" : "question")} done`, ...mark));
   if (ws.length) {
     const row = lsEl("div", "ls-tiles ls-hw", ...ws.map(w => {
       const b = lsTile([w]);
@@ -613,9 +627,9 @@ function lsHand(box: HTMLElement, p: LsPart) {
     if (s.k === "rev") {
       box.append(lsEl("p", "ls-sub", `${plural(s.n!, "word")} ${s.n === 1 ? "is" : "are"} due, about ${s.min} min.`));
     }
-    box.append(dayLine());
-  } else if (!ws.length) {
-    box.append(lsEl("p", "ls-sub", "Your place is kept, so you can stop here."), dayLine());
+    box.append(dayLine(s, press));
+  } else if (line) {
+    box.append(lsEl("p", "ls-sub", "Your place is kept, so you can stop here."), dayLine(s, press));
   }
   const up = lsUp()!;
   $("lsf").classList.add("ls-col");

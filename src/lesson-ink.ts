@@ -43,6 +43,21 @@ function inkAnswer(ok: boolean, back: boolean): { mark: HTMLElement; says: HTMLE
   return { mark: inkMark(k, ok), says: lsEl("p", "ls-says", lsZhText(k[1], "b"), ` ${k[2]}, ${k[3]}`), k };
 }
 
+/** a finished section's mark, in the line's ink; the tick on the line says the same. press: just finished, so it is stamped now */
+function inkDone(press = false): HTMLElement {
+  const mark = lsEl("em", "ik-dn", lsZhText("完成", "i"));
+  mark.setAttribute("role", "img");
+  mark.setAttribute("aria-label", "Done");
+  mark.title = "Done";
+  if (press) {
+    mark.classList.add("wood");
+    mark.append(lsEl("b", "ik-bk", lsEl("u", "")));
+    sfx("newtap", lessMotion() ? 0 : .43);
+    setTimeout(() => mark.isConnected && buzz(12), lessMotion() ? 0 : 430);
+  }
+  return mark;
+}
+
 /** stamps an answer box right or wrong, as in a lesson (once: a new stamp takes the place of the one before). back: missed before
     in this ride, right this time */
 function inkOn(box: Element, ok: boolean, back = false) {

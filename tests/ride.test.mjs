@@ -100,7 +100,7 @@ test("Depart opens today's pieces of the lesson, then the reviews; then today is
   assert.equal(await page.getAttribute("#lsn [aria-current]", "aria-label"), "1. 生詞一 Words 1");
   assert.equal(await page.innerText("#lsnx"), "Next word");
   await page.evaluate(() => lsPast());
-  assert.match(await page.innerText("#lsm"), /Words 1 is done\s+These 2 come back tomorrow\. You won’t meet them as new words again\./);
+  assert.match(await page.innerText("#lsm"), /Words 1 is done完成\s+These 2 come back tomorrow\. You won’t meet them as new words again\./);
   assert.deepEqual(await page.$$eval("#lsm .ls-tile", (e) => e.length), 2, "its words, to hear again");
   assert.equal(await page.innerText("#lsnx"), "Next: Dialogue 1");
   assert.equal(await page.innerText("#lsq"), "Stop for today");

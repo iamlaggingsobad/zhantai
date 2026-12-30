@@ -166,7 +166,14 @@ test("a new lesson opens at its line of stops, words first; one tap starts, and 
   assert.equal(await page.evaluate(() => lsw.steps[lsw.s].again), 1, "the missed one again");
   await pick(true);
   await page.click("#lsnx");
-  assert.deepEqual((await stops())[0], ["生詞一", "✓ Done", "done dn"]);
+  assert.deepEqual((await stops())[0], ["生詞一", "完成", "done dn"]);
+  const mark = page.locator("#lsm .ls-line .ik-dn");
+  assert.equal(await mark.getAttribute("aria-label"), "Done");
+  assert.equal(await mark.locator(".ik-bk").count(), 1, "stamped as it is finished");
+  await page.evaluate(() => lsHub(ls.at));
+  assert.equal(await mark.locator(".ik-bk").count(), 0, "once: after that it is only there");
+  await page.evaluate(() => { lsGo(1); lsPast(); });
+  assert.equal(await mark.locator(".ik-bk").count(), 0, "and not again when it is gone through again");
   assert.equal(await page.innerText("#lsnx"), "Go on: Dialogue 1");
   await page.click("#lsq");
   assert.equal(await page.isVisible("#dk"), true, "stopped for now");
