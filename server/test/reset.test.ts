@@ -51,7 +51,7 @@ test("reset: progress goes, notes and choices stay; undone, all of it is back to
     days: [{ day: before10, n: 9, ok: 9 }, { day: today, n: 4, ok: 4 }],
     stamps: [{ k: "S:R28", day: before10 }, { k: "S:R27", day: before10 }],
     notes: [{ deck: "B1", card: "a", text: "my note", t: T }, { deck: "zhantai:lessons", card: "device-aaaa|b1.l01", text: "t1", t: T },
-      ...[["at:B1L01", "3"], ["rideD", today], ["idStamp", "R28"], ["idName", "Kei"], ["idCard", "tpe"]].map(([k, text]) => ({ deck: "zhantai:picks", card: k, text, t: T }))],
+      ...[["at:B1L01", "3"], ["rideD", today], ["idStamp", "R28"], ["lnOrd", "[]"], ["lnPins", "[]"], ["lnAuto", "0"], ["idName", "Kei"], ["idCard", "tpe"]].map(([k, text]) => ({ deck: "zhantai:picks", card: k, text, t: T }))],
     reviews: [rev("review-0001", "a", T)],
   });
   const at = await reset(tok, 0);
