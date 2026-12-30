@@ -219,7 +219,7 @@ jobs:
           failing test files and the source files those errors name. Do not explore the repo; no README beyond its
           "Folders" section if you must.
 
-          Map: src/*.ts app code (main/shell/navigation start and tabs; home, trip/metro/landmarks, stamps;
+          Map: src/*.ts app code (main/shell/navigation start and tabs; home, trip/metro, stamps/own-stamps;
           session/quiz/answer/grading/fsrs practice; deck-install/anki-import books; db IndexedDB; cloud/config sync
           and sign-in; errors; settings*; sw service worker; types.d.ts, dom-ids.d.ts). css/ styles. shared/api.ts API
           types. server/ Cloudflare Worker + D1 (src/, migrations/, test/). scripts/ build. tests/*.test.mjs

@@ -123,7 +123,8 @@
 .ms-sl{color:var(--c)}
 .ms-sl .ms-tr>*{fill:none;stroke:currentColor;stroke-width:1.5;stroke-dasharray:2.4 2;opacity:.55}
 .ms-sl .ms-arc>*{fill:none;stroke:currentColor;stroke-width:3.2;stroke-linecap:round}
-.ms-sl text{stroke:none;fill:currentColor;font-family:var(--sans),var(--tc);font-weight:700}
+.ms-sl text{stroke:none;fill:currentColor;font-family:var(--sans);font-weight:700}
+.ms-sl text[lang]{font-family:var(--tc)}
 .bkcell.mnx .ms-tr>*{stroke-width:2.6}
 .bkcell.mnx small{font-weight:700;color:var(--tx)}
 .bkcell b{max-width:100%;margin-top:4px;font:700 1rem/1.25 var(--tc);word-break:keep-all;overflow-wrap:anywhere}

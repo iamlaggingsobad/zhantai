@@ -389,7 +389,7 @@ test("Stamps: a tab per line and its pages, the 滿分 seal, milestones; every e
   assert.equal(await tab("ACICC_Book1").getAttribute("aria-current"), "page");
   assert.equal(await page.innerText("#bkpc"), "Page 7 of 30");
   assert.equal(await cells.count(), 1);
-  assert.match(await page.innerText("#bkb .bkend"), /^Book 1 complete\s+7 of \d+ words learned$/);
+  assert.match(await page.innerText("#bkb .bkend"), /^第一冊\s+Book 1 complete\s+7 of \d+ words learned$/);
   await page.tap("#bknx");
   await still();
   assert.equal(await tab("line:1").getAttribute("aria-current"), "page");
