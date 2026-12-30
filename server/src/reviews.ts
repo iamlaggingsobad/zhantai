@@ -18,6 +18,10 @@ import { knownReset } from "./reset";
 
 const ID_RE = /^[A-Za-z0-9_-]{8,40}$/;
 export const MODE_RE = /^(c|(s:)?[hpe]{1,3})$/;
+/* An answer can also be to a word only heard ("l"). It is counted on the word's own schedule, kept under one of the modes
+   above, so a card is never stored under "l". One mark this server doesn't know refuses the whole push: an app may only
+   send a new one once the server that takes it is live. */
+export const REVIEW_MODE_RE = /^(l|c|(s:)?[hpe]{1,3})$/;
 const PAGE = 5000; // reviews per pull page (about 150 bytes each)
 export const MS_MAX = 600_000; // time to answer is capped at 10 minutes by the app
 /* Characters kept free for progress: reviews are refused once an account is this close to USAGE_CAP. */
@@ -46,7 +50,7 @@ export function reviewStatements(db: D1Database, raw: unknown[], userId: string,
     const id = str(r.id, "review id", 40, 8);
     if (!ID_RE.test(id)) throw new HttpError(400, "invalid review id");
     const mode = str(r.mode, "mode", 8);
-    if (!MODE_RE.test(mode)) throw new HttpError(400, "invalid mode");
+    if (!REVIEW_MODE_RE.test(mode)) throw new HttpError(400, "invalid mode");
     const ms = r.ms === undefined || r.ms === null ? null : int(r.ms, "answer time", 0, MS_MAX);
     const xv = r.x === undefined ? 0 : int(r.x, "undone", 0, 1);
     const t = int(r.t, "review time", 1);

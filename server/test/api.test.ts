@@ -298,6 +298,23 @@ test("reviews: stored once per id, from every device; an edit with a higher coun
   assert.equal((await pullReviews(tok, "x-device-1")).length, 3);
 });
 
+test("a word only met in a lesson (no answers, no time) loses to every real answer, whichever comes first", async () => {
+  const tok = await signIn("met-words");
+  const met = { b: 0, d: 5000, s: 0, r: 0, w: 0, t: 0 };
+  const push = (card: string, rec: object, clock?: number) => call("POST", "/sync/push", { device: "device-aaaa", clock, cards: [{ deck: "ACICC_Book1", mode: "h", card, rec }] }, tok);
+  const real = { b: 1, d: 9000, s: 1, r: 1, w: 0, t: 1000 };
+  // answers from before the app kept times have none either
+  const old = { b: 4, d: 9000, s: 12, r: 11, w: 1, t: 0 };
+  for (const [name, rec] of [["real", real], ["old", old]] as const) {
+    for (const [i, order] of [[met, rec], [rec, met]].entries()) {
+      for (const r of order) assert.equal((await push(name + i, r)).status, 200);
+    }
+  }
+  assert.equal((await push("clock", met, Date.now() - 3 * 864e5)).status, 200, "a wrong clock gives it no time");
+  const got = (await call("GET", "/sync/pull?device=device-bbbb&since=0", undefined, tok)).body.cards as { card: string; rec: typeof met }[];
+  assert.deepEqual(Object.fromEntries(got.map((c) => [c.card, [c.rec.s, c.rec.t]])), { real0: [1, 1000], real1: [1, 1000], old0: [12, 0], old1: [12, 0], clock: [0, 0] });
+});
+
 test("reviews: a wrong device clock is corrected once; later edits keep the time", async () => {
   const tok = await signIn("mia");
   const DAY = 86_400_000;
@@ -358,7 +375,10 @@ test("reviews: bad input is refused whole, and only the known quiz modes are tak
   ];
   for (const [what, extra] of bad) assert.equal((await p([review("rev-ok-0001", 5), review("rev-bad-0001", 5, extra)])).status, 400, what);
   assert.equal((await pullReviews(tok)).length, 0, "nothing from a refused push was stored");
-  for (const mode of ["c", "hpe", "s:p"]) assert.equal((await p([review("rev-mode-" + mode.replace(":", ""), 5, { mode })])).status, 200, mode);
+  for (const mode of ["c", "hpe", "s:p", "l"]) assert.equal((await p([review("rev-mode-" + mode.replace(":", ""), 5, { mode })])).status, 200, mode);
+  // a word only heard is an answer, never a schedule of its own
+  const heard = { deck: "ACICC_Book1", mode: "l", card: "好|hǎo|good", rec: { b: 1, d: 5, s: 1, r: 1, w: 0, t: 5 } };
+  assert.equal((await call("POST", "/sync/push", { device: "device-aaaa", cards: [heard] }, tok)).status, 400);
   const big = Array.from({ length: 2001 }, (_, i) => review("rev-many-" + i, 5));
   assert.equal((await p(big)).status, 413, "the per-push limit counts reviews");
 });

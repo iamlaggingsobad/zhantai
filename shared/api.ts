@@ -58,6 +58,7 @@ export interface SyncStamp {
 export interface SyncReview {
   id: string;
   deck: string;
+  /** what was asked: a mode as in SyncCard, or "l", the word only heard */
   mode: string;
   card: string;
   t: number;

@@ -216,12 +216,12 @@ Conflicts are settled per row inside a single SQL upsert, so requests can arrive
 
 | Data | Rule | Why |
 |---|---|---|
-| Card progress | later answer time wins, then more reviews | last-writer-wins per card, never per file |
+| Card progress | later answer time wins, then more reviews | last-writer-wins per card, never per file. A word only met in a lesson has no time and no answers, so any real answer beats it |
 | Notes | later edit wins | |
 | Lesson progress, the card on Home | kept as notes of two made-up decks (`LSN_DECK`, `PICK_DECK` in `src/cloud.ts`): one row per device and lesson, the app adds them up; a choice is one row, the latest wins | no table of their own: export and Delete account already cover them, and older apps skip them |
 | Answers per day | one row per device, totals are sums | two devices studying the same day add up instead of overwriting |
 | Stamps | earliest date wins | |
-| Review log | each answer has its own id, made on the device: a row is stored once; only an edit of that answer (Undo, "Mark correct", with a higher edit count `v`) replaces it, and its time never changes | append-only, so two devices' logs simply add up (`src/reviews.ts`, `GET /sync/reviews`) |
+| Review log | each answer has its own id, made on the device: a row is stored once; only an edit of that answer (Undo, "Mark correct", with a higher edit count `v`) replaces it, and its time never changes | append-only, so two devices' logs simply add up. What was asked is its mode, or `l` for a word only heard (`REVIEW_MODE_RE`); an unknown one refuses the whole push, so the server learns a new one first (`src/reviews.ts`, `GET /sync/reviews`) |
 
 Pulls are incremental (`updated_at > since`) with keyset pagination over `(updated_at, deck, mode, card)`, so
 large first syncs come in pages without skipping or repeating rows. The app keeps a 10-second overlap on `since`;
