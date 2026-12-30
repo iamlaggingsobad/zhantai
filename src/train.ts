@@ -341,19 +341,14 @@ function carPlace() {
   const far = (all - car.at) * (w + 80);
   $("carpf").style.display = far > w ? "none" : "";
   $("carpf").style.transform = `translate3d(${far.toFixed(1)}px,0,0)`;
-  carFeel(w);
+  carFeel();
 }
-/** what makes it a ride (filbert, 2026-12-31): two small dips a stop, a car's two wheel sets over a rail joint, and posts by
-    the track that rush past. Both come and go with the speed, so at rest there is nothing of them */
-function carFeel(w: number) {
+/** what makes it a ride (filbert, 2026-12-31): two small dips a stop, a car's two wheel sets over a rail joint */
+function carFeel() {
   const v = Math.min(1, Math.abs(car.vel) / .8);
   const u = car.at - Math.floor(car.at);
   const dip = [.3, .48].reduce((y, a) => y + (u > a && u < a + .14 ? Math.sin((u - a) / .14 * Math.PI) : 0), 0);
   $("carout").style.transform = v && dip ? `translate3d(0,${(1.8 * dip * v).toFixed(2)}px,0)` : "";
-  const every = Math.max(w, 600) + 60;
-  const post = $("carpo");
-  post.style.opacity = (v * .8).toFixed(2);
-  post.style.transform = `translate3d(${(every - 30 - (car.at * 520 % every + every) % every).toFixed(1)}px,0,0)`;
 }
 
 /** the train pulls away and brakes like a spring: a quick second answer just carries on */
@@ -507,8 +502,15 @@ function carSet(r: CarRide, right = false) {
   }
   if (on >= 2 && !here) {
     // a part is finished: another train goes by, the other way
-    carGo($("carlt"));
+    void carBy();
   }
+}
+
+/** another train on the next track, in the light of the hour */
+async function carBy() {
+  const { pal, things } = await carGet<CarThings>("life");
+  $("carlt").style.backgroundImage = carInk(pal)(things.metro.svg);
+  carGo($("carlt"));
 }
 
 /** the train has arrived: its sound comes after the answer's and the word's audio, if you are still here then */

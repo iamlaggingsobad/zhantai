@@ -188,11 +188,11 @@ test("between answers the place outside stays alive, and nothing runs when it is
   await calm.context.close();
 });
 
-test("a ride bumps the scenery a little, twice, and posts rush past; at rest there is nothing of it", async () => {
+test("a ride bumps the scenery a little, twice, and at rest not at all; a finished part brings another train by", async () => {
   const { page, context, errors } = await ride();
   await page.waitForSelector("#carout .car-s", { state: "attached" });
-  const feel = () => page.evaluate(() => ({ y: +(/, ([\d.]+)px/.exec($("carout").style.transform)?.[1] ?? 0), post: +$("carpo").style.opacity }));
-  assert.deepEqual(await feel(), { y: 0, post: 0 });
+  const feel = () => page.evaluate(() => +(/, ([\d.]+)px/.exec($("carout").style.transform)?.[1] ?? 0));
+  assert.deepEqual(await feel(), 0);
   const seen = await page.evaluate(() => {
     const ys = [];
     car.vel = 1;
@@ -201,15 +201,15 @@ test("a ride bumps the scenery a little, twice, and posts rush past; at rest the
       carPlace();
       ys.push(+(/, ([\d.]+)px/.exec($("carout").style.transform)?.[1] ?? 0));
     }
-    const post = +$("carpo").style.opacity;
     carStop();
     carPlace();
-    return { top: Math.max(...ys), bumps: ys.filter((y, i) => y && !ys[i - 1]).length, post };
+    return { top: Math.max(...ys), bumps: ys.filter((y, i) => y && !ys[i - 1]).length };
   });
   assert.ok(seen.top > 1 && seen.top < 2, "under 2 px: " + seen.top);
   assert.equal(seen.bumps, 2);
-  assert.ok(seen.post > .5);
-  assert.deepEqual(await feel(), { y: 0, post: 0 });
+  await page.evaluate(() => carBy());
+  assert.deepEqual(await page.$eval("#carlt", (e) => [e.style.backgroundImage.startsWith("url("), e.getAnimations().length]), [true, 1]);
+  assert.deepEqual(await feel(), 0);
   assert.deepEqual(errors, []);
   await context.close();
 });
