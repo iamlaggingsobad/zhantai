@@ -30,29 +30,23 @@
 .ls-bar small{margin-left:var(--p1);font:400 var(--f2)/1.25 var(--sans);color:var(--mut)}
 /* a small text button, and a round one with an icon */
 .ls-tx-b{display:inline-flex;align-items:center;gap:var(--p2);min-height:44px;padding:0 var(--p2);border:0;background:none;color:var(--ac-tx);font:700 var(--f3)/1.2 var(--sans);white-space:nowrap;cursor:pointer}
-.ls-rd{display:grid;place-items:center;flex:none;width:44px;height:44px;border:1px solid var(--rule);border-radius:50%;background:var(--card);color:var(--ac-tx);cursor:pointer}
+.ls-rd{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:1px solid var(--rule);border-radius:50%;background:var(--card);color:var(--ac-tx);cursor:pointer}
 .ls-rd[aria-pressed=true]{border-color:var(--ac-tx);background:var(--ac-soft)}
 .ls-pb .ls-rd.big{width:48px;height:48px}
 .ls-card .ls-rd.big{width:56px;height:56px}
 .ls-rd.big{border:0;box-shadow:inset 0 0 0 1px var(--bt-e);background:var(--bt);color:var(--on-bt)}
 /* the line of stops */
 #ls .ls-in-w>h2[lang]:not(.tt-k){font-weight:900;font-size:var(--f6);line-height:1.25}
+/* its look is the line page's (.lp-pts, line.css): here only what a row says */
 .ls-line{margin:var(--p3) 0 0;padding:0;list-style:none}
-/* .done is also the finish screen's class (stamps.css): none of that here */
-.ls-line li{position:relative;max-width:none;margin:0;padding:0;overflow:visible;font-size:inherit}
-.ls-line button{position:relative;display:flex;align-items:center;gap:var(--p2);width:100%;min-height:52px;padding:0 0 0 40px;border:0;border-radius:var(--r);background:none;color:inherit;font:400 var(--f3)/1.25 var(--sans);text-align:start;cursor:pointer}
-.ls-line button:active{background:color-mix(in srgb,var(--ln) 12%,transparent)}
-/* the rail behind the stops, line-coloured as far as it is done */
-.ls-line li::before{content:"";position:absolute;z-index:1;left:13px;top:0;bottom:0;width:6px;background:var(--car-off);pointer-events:none}
-.ls-line .done::before{background:var(--ln)}
-.ls-line li:first-child::before{top:50%}
-.ls-line li:last-child::before{bottom:50%}
-.ls-line li::after{content:"";position:absolute;z-index:1;left:8px;top:50%;width:16px;height:16px;margin-top:-8px;border:4px solid var(--car-off);border-radius:50%;background:var(--paper);pointer-events:none}
-.ls-line .done::after{border-color:var(--ln)}
-.ls-line .now::after{left:5px;width:22px;height:22px;margin-top:-11px;border:5px solid var(--ln)}
-.ls-line .ls-xt::after{display:none}
+.ls-line li{margin:0;font-size:inherit}
+.ls-line .lp-pt{gap:var(--p2);min-height:52px;padding:var(--p1) var(--p2) var(--p1) 0;font:400 var(--f3)/1.25 var(--sans);cursor:pointer}
+.ls-line .lp-pt:active{background:var(--ln-soft)}
+.ls-line .lp-ci{margin-right:var(--p1);font:700 var(--f2)/1 var(--sans)}
+/* extra questions: the line runs on, without a stop */
+.ls-line .ls-xt .lp-pt{padding-left:calc(var(--ci) + var(--p2) + var(--p1))}
 .ls-line b{font:700 var(--f4)/1.25 var(--tc);white-space:nowrap}
-.ls-line .now b{font-weight:900}
+.ls-line .next b{font-weight:900}
 .ls-line small{min-width:0;font-size:var(--f2);color:var(--mut)}
 .ls-line em{margin-left:auto;padding-left:var(--p2);font:400 var(--f2)/1.2 var(--sans);color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
 .ls-line .done:not(.ls-xt) em{color:var(--logo);font-weight:700}
@@ -74,8 +68,16 @@
 .ls-top>b{font:900 var(--f4)/1.25 var(--tc)}
 #ls .ls-top>:first-child:not(b),#ls .ls-top>b+.ls-sub{margin-right:auto}
 .ls-tx-b:last-child{margin-right:calc(var(--p2)*-1)}
-.ls-say{display:grid;grid-template-columns:32px minmax(0,1fr);gap:var(--p3);padding:var(--p3) 0}
-.ls-say>div:only-child{grid-column:1/-1}
+/* on a phone the two buttons go under the title, together */
+.ls-eyes{display:flex;flex-wrap:wrap;gap:0 var(--p2);margin-left:calc(var(--p2)*-1)}
+.ls-say{display:grid;grid-template-columns:32px minmax(0,1fr) 44px;gap:var(--p3);padding:var(--p3) 0}
+.ls-say:not(:has(.ls-who)){grid-template-columns:minmax(0,1fr) 44px}
+/* plays this line only: 32 px to see, as on a book page (.ba-b), 44 to tap */
+.ls-pl{display:grid;place-items:center;align-self:start;width:44px;height:44px;margin:-6px -6px -6px calc(var(--p2)*-1);padding:0;border:0;border-radius:50%;background:none;color:var(--ac-tx);cursor:pointer}
+.ls-pl .i{width:32px;height:32px;padding:9px;border-radius:50%;background:var(--ac-soft);fill:currentColor}
+.ls-pl.on .i{background:var(--ac);color:var(--on-ac)}
+/* without a reading above them the characters stay level with who says them */
+.ls-say .ls-zh:not(:has(.ls-py)){margin-top:-11px}
 .ls-who{position:relative;align-self:start;width:32px;height:32px;overflow:hidden;border-radius:50%;background:var(--rule);color:transparent;font-size:0}
 .ls-who::before{content:attr(data-a);position:absolute;inset:0;color:var(--ink);font:900 var(--f2)/32px var(--tc);text-align:center}
 .ls-say.past{opacity:.66}
@@ -259,7 +261,7 @@ button.ls-c{min-height:44px;cursor:pointer}
 .ls-pt:first-child{margin-left:var(--p1)}
 .ls-py{font:400 var(--f2)/1.25 var(--sans)}
 #ls .ls-en{margin:var(--p1) 0 0;color:var(--mut)}
-.ls-snd{display:grid;place-items:center;flex:none;width:44px;height:44px;border:0;border-radius:var(--r);background:none;color:var(--ac-tx);cursor:pointer}
+.ls-snd{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:0;border-radius:var(--r);background:none;color:var(--ac-tx);cursor:pointer}
 .ls-wd{display:grid;grid-template-columns:minmax(88px,auto) minmax(0,1fr) 44px;align-items:center;gap:var(--p2);padding:var(--p1) 0;border-top:1px solid var(--rule)}
 .ls-wd b{font-size:var(--f5)}
 .ls-wd small{display:block;font-size:var(--f2);line-height:1.25;color:var(--mut)}
@@ -332,8 +334,10 @@ textarea.ls-in{min-height:112px;resize:vertical}
   .ls-mid aside .ls-zh{font-size:var(--f4)}
   .ls-mid aside .ls-pat{justify-content:flex-start}
   .ls-mid aside .ls-pat span{min-width:44px;min-height:44px;font-size:var(--f4)}
-  #lsl .ls-line{margin:0}
-  #lsl .ls-line button{gap:4px;min-height:44px;padding-left:36px}
+  #lsl .ls-line{--ci:28px;margin:0}
+  #lsl .ls-line li{flex:none}
+  #lsl .ls-line .lp-pt{gap:var(--p1);min-height:44px;padding-right:var(--p1)}
+  #lsl .ls-line .ls-xt .lp-pt{padding-left:calc(var(--ci) + 8px)}
   #lsl .ls-line em{padding-left:0}
   .ls-wd.on{background:var(--ac-soft)}
   .ls-op kbd{display:grid;place-items:center;flex:none;width:24px;height:24px;margin-left:auto;border:1px solid var(--rule);border-radius:4px;color:var(--mut);font:700 var(--f1)/1 var(--sans)}

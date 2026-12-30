@@ -180,19 +180,29 @@ function lsBtnQuiet(t: string, f: () => void, icon = "") {
   b.classList.remove("hid");
 }
 
-/** the lesson's stops down its line; a tap opens one */
+/** a part's sign on the line until it is done: what it is, or a zhuyin stop's number */
+function lsSign(p: LsPart, i: number) {
+  return p.type === "zy" ? String(i + 1) : ic(p.type === "vocab" ? "keys" : p.type === "text" ? "book" : /^Grammar/.test(p.en) ? "bulb" : /^Listening/.test(p.en) ? "headphones" : "pen");
+}
+/** the lesson's stops down its line, drawn as the line page's parts; a tap opens one */
 function lsRoute(now: number): HTMLElement {
   const parts = ls.l!.parts;
-  const ol = lsEl("ol", "ls-line");
+  const ol = lsEl("ol", "ls-line lp-pts");
+  // the line is coloured up to a part when the one above it is done
+  let up = false;
   for (const i of lsOrder(parts)) {
     const p = parts[i];
     const done = lsPartDone(p);
     const [ok, all] = lsHave(p);
-    const b = lsBtn("", "", () => lsGo(i));
+    const b = lsBtn("lp-pt", "", () => lsGo(i));
+    const sign = lsEl("span", "lp-ci");
+    sign.setAttribute("aria-hidden", "true");
+    sign.innerHTML = done ? ic("check") : lsSign(p, i);
     const en = lsEl("small", "", p.en);
     const st = lsEl("em", "", done ? "✓ Done" : ok ? `${ok} of ${all}` : lsSize(p));
-    b.append(lsZhText(p.zh, "b"), en, st);
-    const li = lsEl("li", (done ? "done" : "to") + (i === now ? " now" : ""), b);
+    b.append(sign, lsZhText(p.zh, "b"), en, st);
+    const li = lsEl("li", (done ? "done dn" : "to") + (i === now ? " next" : "") + (up ? " up" : ""), b);
+    up = done;
     if (i === now) {
       b.setAttribute("aria-current", "step");
     }
@@ -200,9 +210,9 @@ function lsRoute(now: number): HTMLElement {
     const more = (p.sets || []).filter(s => s.opt);
     if (done && more.length) {
       const n = more.reduce((a, s) => a + s.items.length, 0);
-      const x = lsBtn("", "", () => lsGo(i, true));
+      const x = lsBtn("lp-pt", "", () => lsGo(i, true));
       x.append(lsEl("span", "", "Extra: " + p.en.toLowerCase()), lsEl("em", "", plural(n, "question")));
-      ol.append(lsEl("li", "ls-xt", x));
+      ol.append(lsEl("li", "ls-xt up dn", x));
     }
   }
   return ol;
@@ -587,19 +597,23 @@ const lsOverBox = (w: string) => {
 function lsText(box: HTMLElement, p: LsPart) {
   const lines = p.lines!;
   const top = lsEl("div", "ls-top", lsZhText(p.zh, "b"), lsEl("span", "ls-sub", p.en));
-  const eye = lsBtn("ls-tx-b", "", () => {
-    LS.set("lsEn", lsEn() ? "0" : "1");
-    const y = $("lsm").scrollTop;
-    const at = lsw.ln;
-    lsDraw();
-    lsMarkLine(at);
-    $("lsm").scrollTop = y;
-    document.querySelector<HTMLElement>("#ls .ls-tx-b")?.focus({ preventScroll: true });
-  });
-  eye.dataset.k = "lsEn";
-  eye.setAttribute("aria-pressed", String(lsEn()));
-  eye.innerHTML = ic("eye") + (lsEn() ? "Hide English" : "Show English");
-  top.append(eye);
+  // what the lines show over and under the characters: the same two settings as in the menu
+  const show = (k: string, name: string, on: boolean) => {
+    const b = lsBtn("ls-tx-b", "", () => {
+      LS.set(k, on ? "0" : "1");
+      const y = $("lsm").scrollTop;
+      const at = lsw.ln;
+      lsDraw();
+      lsMarkLine(at);
+      $("lsm").scrollTop = y;
+      document.querySelector<HTMLElement>(`#lsm [data-k="${k}"]`)?.focus({ preventScroll: true });
+    });
+    b.dataset.k = k;
+    b.setAttribute("aria-pressed", String(on));
+    b.innerHTML = ic("eye") + (on ? "Hide " : "Show ") + name;
+    return b;
+  };
+  top.append(lsEl("div", "ls-eyes", show("lsPy", ({ p: "pinyin", z: "zhuyin", b: "reading" } as Record<string, string>)[pyMode()], lsPy()), show("lsEn", "English", lsEn())));
   box.append(top);
   if (p.pic) {
     box.append(lsPic(p.pic));
@@ -613,12 +627,19 @@ function lsText(box: HTMLElement, p: LsPart) {
       d.append(who);
     }
     d.append(lsEl("div", "", lsZh(x.zh), ...(lsEn() && x.en ? [lsEl("p", "ls-en", x.en)] : [])));
+    const one = lsBtn("ls-pl", "", () => {
+      if (lsNow?.b === one) {
+        lsHush();
+      } else {
+        lsPlayOn(i, true);
+      }
+    });
+    one.innerHTML = ic("play");
+    one.setAttribute("aria-label", "Play this line");
+    d.append(one);
     d.onclick = e => {
-      if (!(e.target as HTMLElement).closest(".ls-c")) {
-        lsMarkLine(i);
-        if (lsNow) {
-          lsPlayOn(i);
-        }
+      if (!(e.target as HTMLElement).closest(".ls-c,.ls-pl")) {
+        lsMove(i);
       }
     };
     return d;
@@ -646,10 +667,19 @@ function lsMarkLine(i: number, look = true) {
     }
   });
 }
-/** reads on from line i: in one go while its recording runs on, else line by line */
-function lsPlayOn(i: number) {
+/** to line i: what is playing, the whole text or one line, goes on from there */
+function lsMove(i: number) {
+  const b = lsNow?.b;
+  if (b?.id === "lspl" || b?.classList.contains("ls-pl")) {
+    lsPlayOn(i, b.id !== "lspl");
+  } else {
+    lsMarkLine(i);
+  }
+}
+/** reads on from line i: in one go while its recording runs on, else line by line. one: that line only, by its own button */
+function lsPlayOn(i: number, one = false) {
   const lines = ls.l!.parts[ls.at].lines!;
-  const b = document.getElementById("lspl") as HTMLButtonElement | null;
+  const b = one ? document.querySelectorAll<HTMLButtonElement>("#lsm .ls-pl")[i] : document.getElementById("lspl") as HTMLButtonElement | null;
   if (!b) {
     return;
   }
@@ -661,20 +691,23 @@ function lsPlayOn(i: number) {
     return;
   }
   let to = i;
-  while (!lsw.rep && lines[to + 1]?.au?.[0] === au[0] && lines[to + 1].au![1] >= lines[to].au![1]) {
+  while (!one && !lsw.rep && lines[to + 1]?.au?.[0] === au[0] && lines[to + 1].au![1] >= lines[to].au![1]) {
     to++;
   }
-  b.innerHTML = ic("pause");
-  b.setAttribute("aria-label", "Pause");
+  const name = b.getAttribute("aria-label")!;
+  b.innerHTML = ic(one ? "stop" : "pause");
+  b.setAttribute("aria-label", one ? "Stop" : "Pause");
+  b.classList.toggle("on", one);
   lsNow = { b, end: () => {
     b.innerHTML = ic("play");
-    b.setAttribute("aria-label", "Play");
+    b.setAttribute("aria-label", name);
+    b.classList.remove("on");
   } };
   const over = () => {
-    const more = lsw.rep ? i : to + 1;
+    const more = lsw.rep ? i : one ? lines.length : to + 1;
     lsHush();
     if (more < lines.length && $("lsm").querySelector(".ls-say")) {
-      lsPlayOn(more);
+      lsPlayOn(more, one);
     }
   };
   void lsPlay([au[0], au[1], lines[to].au![2]], over, t => {
@@ -698,15 +731,10 @@ function lsPlayer(lines: { zh: string; au?: LsAu }[]) {
     return b;
   };
   const back = round("undo", "Line before", () => {
-    const i = Math.max(0, lsw.ln - 1);
-    if (lsNow) {
-      lsPlayOn(i);
-    } else {
-      lsMarkLine(i);
-    }
+    lsMove(Math.max(0, lsw.ln - 1));
   });
   const play = round("play", "Play", () => {
-    if (lsNow) {
+    if (lsNow?.b === play) {
       lsHush();
       return;
     }
@@ -726,9 +754,7 @@ function lsPlayer(lines: { zh: string; au?: LsAu }[]) {
     const rep = round("repeat", "Repeat this line", () => {
       lsw.rep = !lsw.rep;
       rep.setAttribute("aria-pressed", String(lsw.rep));
-      if (lsNow) {
-        lsPlayOn(lsw.ln);
-      }
+      lsMove(lsw.ln);
     });
     rep.setAttribute("aria-pressed", "false");
     kids.unshift(spd);

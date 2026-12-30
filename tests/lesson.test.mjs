@@ -141,7 +141,7 @@ test("not allowed: no Lesson button, and it can't be opened", async () => {
 test("a new lesson opens at its line of stops, words first; one tap starts, and it can be left between two parts", async () => {
   const { page, context, errors } = await open("walker");
   const stops = () => page.$$eval("#lsm .ls-line li", (e) => e.map((x) => [x.querySelector("b").textContent, x.querySelector("em").textContent, x.className]));
-  assert.deepEqual(await stops(), [["生詞一", "2 words", "to now"], ["對話一", "2 lines", "to"], ["練習", "4 questions", "to"]]);
+  assert.deepEqual(await stops(), [["生詞一", "2 words", "to next"], ["對話一", "2 lines", "to"], ["練習", "4 questions", "to"]]);
   assert.equal(await page.innerText("#lsnx"), "Start: Words 1");
   assert.equal(await page.isVisible("#lsq"), false, "nothing to stop yet");
   await page.click("#lsnx");
@@ -166,7 +166,7 @@ test("a new lesson opens at its line of stops, words first; one tap starts, and 
   assert.equal(await page.evaluate(() => lsw.steps[lsw.s].again), 1, "the missed one again");
   await pick(true);
   await page.click("#lsnx");
-  assert.deepEqual((await stops())[0], ["生詞一", "✓ Done", "done"]);
+  assert.deepEqual((await stops())[0], ["生詞一", "✓ Done", "done dn"]);
   assert.equal(await page.innerText("#lsnx"), "Go on: Dialogue 1");
   await page.click("#lsq");
   assert.equal(await page.isVisible("#dk"), true, "stopped for now");
@@ -646,6 +646,91 @@ test("recordings: the dialogue with its line marked, a line again, slower, stopp
   assert.equal((await at()).off, true, "leaving the part stops it");
   assert.deepEqual(errors, []);
   await context.close();
+});
+
+test("a dialogue: each line has its own play button, for that line only; the round buttons' icons are in their middle", async () => {
+  const { page, context, errors } = await open("oneline");
+  await page.evaluate(() => {
+    window.said = [];
+    lsSay = (t) => { window.said.push(t); return Promise.resolve(); };
+    return openLesson("B1L02", "d1");
+  });
+  await page.waitForSelector("#lsm h2");
+  await go(page, 0);
+  const one = page.locator("#lsm .ls-pl");
+  assert.equal(await one.count(), 3);
+  const names = () => one.evaluateAll((e) => e.map((b) => b.getAttribute("aria-label")));
+  const on = () => page.$$eval(".ls-say", (e) => e.findIndex((x) => x.classList.contains("on")));
+  await one.nth(0).click();
+  await page.waitForFunction(() => !aud.paused);
+  assert.deepEqual(await names(), ["Stop", "Play this line", "Play this line"]);
+  assert.equal(await page.getAttribute("#lspl", "aria-label"), "Play", "the text itself isn't playing");
+  await page.waitForFunction(() => aud.paused && !lsNow);
+  assert.ok(await page.evaluate(() => aud.currentTime < 1.5), "it ends with its line");
+  assert.equal(await on(), 0);
+  await one.nth(1).click();
+  await page.waitForFunction(() => !aud.paused && aud.currentTime >= 1.5);
+  assert.equal(await on(), 1);
+  await one.nth(1).click();
+  assert.equal(await page.evaluate(() => aud.paused), true, "a second tap stops it");
+  await one.nth(2).click();
+  await page.waitForFunction(() => window.said.length === 1);
+  assert.deepEqual(await page.evaluate(() => window.said), ["你。"], "its track is missing: the voice says it");
+  // the whole text takes over from a line
+  await one.nth(0).click();
+  await page.waitForFunction(() => !aud.paused);
+  await page.click("#lspl");
+  assert.deepEqual(await names(), ["Play this line", "Play this line", "Play this line"]);
+  assert.equal(await page.getAttribute("#lspl", "aria-label"), "Pause");
+  await page.waitForFunction(() => document.querySelectorAll(".ls-say")[1].classList.contains("on"));
+  await page.click("#lspl");
+  const off = await page.$$eval("#ls .ls-rd,#ls .ls-snd,#ls .ls-pl", (e) => e.filter((b) => b.offsetWidth).map((b) => {
+    const r = b.getBoundingClientRect();
+    const i = b.querySelector("svg").getBoundingClientRect();
+    return Math.max(Math.abs(i.left + i.right - r.left - r.right), Math.abs(i.top + i.bottom - r.top - r.bottom)) / 2;
+  }));
+  assert.ok(off.length > 5 && off.every((d) => d < .6), "off by " + off);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("a dialogue: the pinyin can be hidden beside the English, stays hidden, and a tapped word still shows its own", async () => {
+  const { page, context, errors } = await open("nopinyin");
+  await go(page, 1);
+  const py = page.locator('#lsm [data-k="lsPy"]');
+  const above = () => page.locator("#lsm .ls-say .ls-py").count();
+  await go(page, 0);
+  assert.equal(await py.innerText(), "Hide pinyin");
+  assert.ok(await above());
+  await py.click();
+  assert.equal(await py.innerText(), "Show pinyin");
+  assert.equal(await above(), 0);
+  assert.equal(await page.evaluate(() => LS.get("lsPy", "1")), "0", "the setting the menu has too");
+  await page.locator("#lsm .ls-say .ls-c").first().click();
+  assert.match(await page.innerText("#lsf"), /nǐ/);
+  await go(page, 0);
+  assert.equal(await above(), 0);
+  await page.evaluate(() => { LS.set("pyMode", "z"); });
+  await py.click();
+  assert.ok(await above());
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("the line of parts runs through the middle of every circle, on a phone and beside the lesson on a computer", async () => {
+  const off = (page, box) => page.$$eval(box + " .ls-line .lp-pt", (e) => e.map((b) => {
+    const c = b.querySelector(".lp-ci").getBoundingClientRect();
+    const l = getComputedStyle(b, "::before");
+    return Math.abs(c.left + c.width / 2 - b.getBoundingClientRect().left - parseFloat(l.left) - parseFloat(l.width) / 2);
+  }));
+  const phone = await open("railphone");
+  const wide = await open("railwide", true, undefined, { viewport: { width: 1280, height: 800 } });
+  await go(wide.page, 1);
+  for (const d of [await off(phone.page, "#lsm"), await off(wide.page, "#lsl")]) {
+    assert.ok(d.length === 3 && d.every((x) => x < .6), "off by " + d);
+  }
+  await phone.context.close();
+  await wide.context.close();
 });
 
 test("listening: a recording for the set or the question, picture choices, and its words after the answer", async () => {
