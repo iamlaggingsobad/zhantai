@@ -875,6 +875,25 @@ test("the line of parts runs through the middle of every circle, on a phone and 
   await wide.context.close();
 });
 
+test("the wide train window on a computer: the train that goes by leaves it, and the view is alive to its right edge", async () => {
+  const { page, context, errors } = await open("widewindow", true, undefined, { viewport: { width: 1440, height: 900 } });
+  await go(page, 1);
+  await page.waitForSelector("#carout .car-s", { state: "attached" });
+  const seen = await page.evaluate(async () => {
+    await carBy();
+    const win = $("carwin").getBoundingClientRect();
+    const a = $("carlt").getAnimations()[0];
+    a.currentTime = 200;
+    const from = $("carlt").getBoundingClientRect().left;
+    a.finish();
+    return { wide: win.width, waits: from > win.right - 60, gone: $("carlt").getBoundingClientRect().right <= win.left + 1 };
+  });
+  assert.ok(seen.wide > 900, "wider than one drawing: " + seen.wide);
+  assert.deepEqual([seen.waits, seen.gone], [true, true]);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("listening: a recording for the set or the question, picture choices, and its words after the answer", async () => {
   const { page, context, errors } = await open("hearer");
   await page.evaluate(() => openLesson("B1L02", "d1"));

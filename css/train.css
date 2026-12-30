@@ -86,11 +86,11 @@
 @keyframes car-glint{
   0%{transform:translateX(-5px);opacity:.05}
   100%{transform:translateX(5px);opacity:.8}}
-/* a part finished: another train goes by close up, a soft blur in one piece. No row of windows: at this speed they would flicker */
+/* a part finished: another train goes by close up, a real C381. --cw: how wide the window is, up to 1200 in a lesson on a computer */
 .car-lt{bottom:0;left:100%;width:900px;height:52px;background:0 0/100% 100% no-repeat}
 .car-lt.go{animation:car-by 2.3s .15s linear both}
 @keyframes car-by{
-  to{transform:translateX(calc(-100% - min(100vw,716px)))}}
+  to{transform:translateX(calc(-100% - var(--cw)))}}
 /* less motion: what only makes sense moving isn't there */
 .rm :is(.car-go,.car-fly,.car-lt){display:none}
 /* the parts that move by themselves */
@@ -183,7 +183,7 @@
   15%{opacity:1}
   100%{transform:translate(var(--dx),var(--dy))}}
 @keyframes car-pass{
-  to{transform:translateX(860px)}}
+  to{transform:translateX(calc(var(--cw) + 144px))}}
 /* the progress: a segment a card, part or question, in the line's colour */
 .car-n{display:flex;gap:4px;height:5px;margin:6px 0 12px;transition:margin .25s var(--ease)}
 .car-n>*{position:relative;flex:1;min-width:0;border-radius:3px;background:var(--car-off)}

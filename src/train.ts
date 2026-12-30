@@ -220,7 +220,7 @@ async function carScene(id: string): Promise<CarScene> {
   (["far", "mid", "near"] as const).forEach(l => {
     const d = carBox("car-l", { backgroundImage: s[l] ? si(s[l]) : vi(v[l]!) });
     const on = moves.filter(x => x.m.layer === l);
-    on.filter(x => x.m.how !== "pass").forEach(x => [0, CAR_W].forEach(x0 => carMove(x.m, x.ink, d, x0)));
+    on.filter(x => x.m.how !== "pass").forEach(x => [0, CAR_W, ...$("carwin").clientWidth > CAR_W ? [2 * CAR_W] : []].forEach(x0 => carMove(x.m, x.ink, d, x0)));
     el.append(layers[l] = d);
     slides.push({ el: d, sp: CAR_SP[l], own: 0 });
     on.filter(x => x.m.how === "pass").forEach(x => carMove(x.m, x.ink, el));
@@ -323,6 +323,7 @@ async function carPaint() {
 function carPlace() {
   const r = car.ride!;
   const w = $("carwin").clientWidth;
+  $("carwin").style.setProperty("--cw", w + "px");
   const all = r.gone + r.left;
   const half = Math.floor(all / 2);
   const k = car.a ? Math.min(1, Math.max(0, car.at - half)) : 1;
@@ -561,6 +562,8 @@ function carSet(r: CarRide, right = false) {
 async function carBy() {
   const { pal, things } = await carGet<CarThings>("life");
   $("carlt").style.backgroundImage = carInk(pal)(things.metro.svg);
+  // the same speed in every window: its own length and the window's
+  $("carlt").style.animationDuration = (900 + $("carwin").clientWidth) / 600 + "s";
   carGo($("carlt"));
 }
 
