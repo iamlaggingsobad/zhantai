@@ -24,7 +24,7 @@ async function open({ h = {}, m = {}, local = {}, deck = cards, name, ...o } = {
   const x = await openApp(app, o);
   const by = (r) => Object.fromEntries(Object.entries(r).map(([w, v]) => [at(w), v]));
   await seed(x.page, { cards: deck, ...(name ? { name } : {}), prog: { m: { ...Object.fromEntries(Object.entries(m).map(([k, r]) => [k, by(r)])), h: by(h) } }, local: { ob: "1", tipx: "1", ap: "0", stampsInit: "1", stamps: "{}", ask4: "1", ...local } });
-  await x.page.evaluate(() => { window.said = []; aud.play = async () => { said.push(aud.src); }; window.getUrl = async (n) => "x:" + n; });
+  await x.page.evaluate(() => { window.said = []; aud.play = async () => { said.push(aud.src); }; window.getUrl = async (n) => "data:audio/mpeg," + n; });
   return x;
 }
 const go = async (page) => {
