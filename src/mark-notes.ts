@@ -58,7 +58,12 @@ function mkWriteEnd() {
   if (!r) {
     return;
   }
-  const now = mkRows!.get(id)!;
+  let now = mkRows!.get(id)!;
+  // a line begun and left empty isn't kept
+  if (now.text && now.text !== now.text.trimEnd() && now.text.trim()) {
+    void mkPut([{ ...now, text: now.text.trimEnd() }]);
+    now = mkRows!.get(id)!;
+  }
   if (!now.text?.trim()) {
     if (was) {
       mk.undo.push({ was: [was], now: [mkGone(now)] });
@@ -69,7 +74,7 @@ function mkWriteEnd() {
     } else {
       mkRows!.delete(id);
     }
-  } else if (!was || was.text !== now.text) {
+  } else if (!was || was.text !== now.text || !mkSame(was.look, now.look)) {
     mk.undo.push({ was: [was || mkGone(now)], now: [now] });
     mk.redo = [];
   }

@@ -82,3 +82,24 @@
 @media (min-width:1024px){
   .mk-e{right:auto;bottom:auto;width:304px;border-radius:14px}
   .mk-p{left:auto;top:calc(env(safe-area-inset-top) + 55px);bottom:53px;width:340px;height:auto;border-width:0 0 0 1px;border-radius:0}}
+/* text boxes: the pen's inks, the same in dark mode, 5:1 or more on the white scan */
+#bp{--pen-0:#1c3f94;--pen-1:#b23a2c;--pen-2:#5b5e63;--mk-sel:#2a5d8f;--mk-bar:#fff;--mk-on:#24231f;--mk-off:#8f897d}
+.mk-x{position:absolute;min-height:1.35em;line-height:1.35;color:var(--pen-0);font-family:var(--tc)}
+.mk-x[data-c="1"]{color:var(--pen-1)}
+.mk-x[data-c="2"]{color:var(--pen-2)}
+.mk-x span{display:block;min-height:1.35em;white-space:pre-wrap;overflow-wrap:anywhere;outline:0}
+/* only with its own tool, or the one to select, can it be pressed: a marker goes through it */
+.bp-s:is([data-tool=x],[data-tool=s]) .mk-x,.mk-x.on{pointer-events:auto;cursor:move}
+.bp-s[data-tool=x] .mk-x{touch-action:none;outline:1px dashed var(--mk-off);outline-offset:1px}
+.bp-s .mk-x.on{outline:2px solid var(--mk-sel);outline-offset:2px}
+.mk-x.on [contenteditable]{cursor:text;user-select:text;-webkit-user-select:text}
+.bp-s[data-tool=x] .bp-c{cursor:text}
+/* the handle at its side: 44px to take hold of, 16 to see */
+.mk-gr{position:absolute;right:-24px;top:50%;width:44px;height:44px;margin-top:-22px;cursor:ew-resize;touch-action:none;pointer-events:auto}
+.mk-gr::after{content:"";position:absolute;left:14px;top:14px;width:10px;height:10px;border:3px solid var(--mk-sel);border-radius:var(--r-pill);background:var(--mk-bar)}
+/* its buttons, on the white page in both modes */
+.mk-xb{position:absolute;left:0;bottom:100%;z-index:3;display:flex;margin-bottom:var(--bp-2);border:1px solid var(--mk-off);border-radius:var(--bp-r);background:var(--mk-bar);font-size:1rem}
+#bp .mk-xb .ib{color:var(--mk-on)}
+#bp .mk-xb .ib:disabled{color:var(--mk-off)}
+.mk-aa span{font:700 1.375rem/1 var(--sans)}
+.mk-aa .mk-as{font-size:.9375rem}

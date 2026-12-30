@@ -123,6 +123,8 @@ function mkPaint(k: number) {
   const marks = mkOn(bpHlKey(k));
   const els = MK_UNDER.flatMap(kind => marks.filter(r => r.k === kind).flatMap(r => keep?.dataset.m === r.id ? [keep] : mkDraw[kind]?.(r) || []));
   if (keep && els.includes(keep)) {
+    const r = marks.find(x => x.id === keep.dataset.m)!;
+    keep.style.cssText = (mkDraw[r.k]!(r)[0] as HTMLElement).style.cssText;
     // moved in the document, it would lose the cursor: the others go around it
     const i = els.indexOf(keep);
     [...l.children].forEach(c => c !== keep && c.remove());
@@ -487,7 +489,7 @@ const mkPress: ((el: HTMLElement, at: MkSpot, e: PointerEvent) => MkHand | null)
       return;
     }
     const cell = (e.target as Element).closest<HTMLElement>(".bp-c");
-    if (mk.hand || e.button || !cell?.querySelector("img") || (e.target as Element).closest(".ba-b")) {
+    if (mk.hand || e.button || !cell?.querySelector("img") || (e.target as Element).closest(".ba-b,.mk-xb")) {
       return;
     }
     const pen = e.pointerType === "pen";
@@ -510,6 +512,8 @@ const mkPress: ((el: HTMLElement, at: MkSpot, e: PointerEvent) => MkHand | null)
     for (const f of on ? mkPress : []) {
       h ||= f(on!, at, e);
     }
+    // a tap on something written makes nothing new there
+    mk.shut ||= !!on && !h;
     if (!h && mkDraws()) {
       if (pen) {
         mk.pen = true;
