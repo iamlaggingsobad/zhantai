@@ -23,12 +23,12 @@ const BOOK = "ACICC_Book1.apkg";
 after(closeBrowser);
 
 test(`${PHONE}: ${URL_} opens, installs Book 1, answers three cards and works offline`, { timeout: 5 * 60_000 }, async (t) => {
-  /* no What's new note, iPhone tip, intro step or auto audio in the way */
+  /* no What's new note, iPhone tip, intro step or auto audio in the way; every question typed, not a kind per word */
   const { page, context, errors } = await openSite({ url: URL_ }, {
     device: PHONE,
     init: () => {
       if (!localStorage.getItem("seenV")) {
-        Object.entries({ seenV: "v999.0.0", iosTip: "1", ob: "1", tipx: "1", si: "0", aa: "0", rb: "0" }).forEach(([k, v]) => localStorage.setItem(k, v));
+        Object.entries({ seenV: "v999.0.0", iosTip: "1", ob: "1", tipx: "1", si: "0", aa: "0", rb: "0", ask4: "0" }).forEach(([k, v]) => localStorage.setItem(k, v));
       }
     },
   });
