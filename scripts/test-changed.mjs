@@ -36,6 +36,7 @@ export const SRC = {
   "lesson": ["lesson", "stop", "book-audio"],
   "lesson-ink": ["lesson", "stop", "finish"],
   "lesson-steps": ["lesson", "stop", "ride", "one-ride"],
+  "people": ["lesson", "ask"],
   "stop": ["stop"],
   "reset": ["reset"],
   "day": ["one-ride", "ride"],

@@ -191,6 +191,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   accounts.ts       more than one account on a device: switch, add, remove, each with its own progress
   lesson.ts         Lesson: loads a book lesson, its words, pictures and recordings, and checks answers; same access as Book pages
   lesson-ink.ts     the stamps in a lesson: right, wrong and milestones, and the wooden ones that press them
+  people.ts         the books' people: met before their first dialogue, their faces in it, "Who is this?"
   lesson-steps.ts   the lesson on screen, stop by stop: its line, a word, a check, the dialogue, a rule, a question, the end
   zhuyin.ts         the zhuyin branch: bopomofo in ten optional stops on the lesson screen (symbols, what to watch for, typing on the Taiwanese keyboard)
   stop.ts           Stop: a review, the side trip or the book review, as a test that stamps the station

@@ -64,7 +64,7 @@ interface LsPart {
   zy?: ZyStop;
 }
 /** to: an official test's last lesson (n its first) */
-interface Lesson { book: number; n: number; to?: number; zh: string; en: string; words: Record<string, [string, string, string, string?]>; parts: LsPart[]; pics?: Record<string, string>; zy?: 1 }
+interface Lesson { book: number; n: number; to?: number; zh: string; en: string; words: Record<string, [string, string, string, string?]>; parts: LsPart[]; pics?: Record<string, string>; zy?: 1; people?: Person[] }
 
 /** the words the next session keeps to, and the lesson it goes back to (start() in session.ts) */
 let lsWords: Set<string> | null = null;
@@ -661,6 +661,7 @@ function lsSnd(t: string, au?: LsAu) {
 
 /* ---------- a tapped word ---------- */
 function lsWord(w: string, from: HTMLElement) {
+  const who = pplOf(ls.l, w);
   lsShut();
   const [p, e, ps] = ls.l!.words[w];
   from.classList.add("on");
@@ -676,14 +677,17 @@ function lsWord(w: string, from: HTMLElement) {
   if (ps) {
     m.prepend(posChip(ps));
   }
-  $("lss").replaceChildren(lsEl("div", "ls-sr", h, pyNode(pyShow(w, p, e)), lsSnd(w), x), m);
+  if (who) {
+    m.replaceChildren(lsEl("b", "", who.en), " " + who.say);
+  }
+  $("lss").replaceChildren(lsEl("div", "ls-sr", ...(who ? [pplFace(who)] : []), h, pyNode(pyShow(w, p, e)), lsSnd(w), x), m);
   $("lss").classList.remove("hid");
 }
 /** closes the word; false when none was open */
 function lsShut() {
   const open = !$("lss").classList.contains("hid");
   $("lss").classList.add("hid");
-  document.querySelectorAll("#ls .ls-c.on").forEach(x => x.classList.remove("on"));
+  document.querySelectorAll("#ls :is(.ls-c,.ppl-b).on").forEach(x => x.classList.remove("on"));
   return open;
 }
 
@@ -1182,7 +1186,7 @@ function lsItem(it: LsItem, done: () => void) {
 
 $("lsb").onclick = closeLesson;
 $("lsm").addEventListener("click", e => {
-  if (!(e.target as HTMLElement).closest(".ls-c")) {
+  if (!(e.target as HTMLElement).closest(".ls-c,.ppl-b")) {
     lsShut();
   }
 });

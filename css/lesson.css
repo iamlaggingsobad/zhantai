@@ -72,6 +72,24 @@
 }
 .ls-seen{margin-top:var(--p4);padding-top:var(--p3);border-top:1px solid var(--rule)}
 .ls-c.hi{background:var(--ac-soft)}
+/* the books' people: a white tile under their pictures, also in dark mode, as the scans are white */
+.ppl-c{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--p4);padding:var(--p4);border-radius:14px;background:var(--card);box-shadow:var(--sh)}
+.ppl-p{display:grid;place-items:center;width:112px;padding:var(--p2);border-radius:var(--r);background:#fff}
+#ls .ppl-p .ls-pic{display:block;width:auto;max-width:100%;height:auto;max-height:240px;margin:0;border:0;border-radius:0;box-shadow:none}
+.ppl-c .ls-hero{flex-wrap:wrap;justify-content:flex-start;font-size:2.25rem}
+.ppl-c .ls-hero .ls-py{font-size:var(--f3)}
+.ppl-n{display:flex;align-items:center;justify-content:space-between;gap:var(--p2);margin:var(--p1) 0 var(--p2)}
+#ls .ppl-n .ls-mean{font-size:var(--f4)}
+#ls .ppl-t{margin:0;color:var(--mut)}
+.ppl-f{display:block;flex:none;width:44px;height:44px;overflow:hidden;border-radius:50%}
+.ppl-f.in{background:#fff;box-shadow:inset 0 0 0 1px var(--rule)}
+.ppl-f canvas{display:block;width:100%;height:100%}
+.ppl-o{display:flex;flex-direction:column;align-items:center;gap:var(--p2);font:700 var(--f3)/1.2 var(--sans);text-align:center}
+.ppl-o .ppl-f{width:72px;height:72px}
+/* in a dialogue: 32 px to see, 44 to tap */
+.ppl-b{align-self:start;display:grid;place-items:center;width:44px;height:44px;margin:-6px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer}
+.ppl-b.on{background:var(--ac-soft)}
+.ls-who .ppl-f{position:absolute;inset:0;z-index:1;width:auto;height:auto}
 /* the dialogue */
 .ls-top{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--p2);min-height:44px;margin-bottom:var(--p2)}
 .ls-top>b{font:900 var(--f4)/1.25 var(--tc)}

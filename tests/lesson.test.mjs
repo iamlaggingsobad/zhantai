@@ -361,6 +361,45 @@ test("the sign over a lesson: quick presses go straight to the newest part, a pr
   await calm.context.close();
 });
 
+const who = (zh, as, g, en) => ({ zh, as, g, en, say: `About ${zh}.`, vol: "b1t", page: 2, fig: [0.1, 0.1, 0.2, 0.4], face: [0.1, 0.1, 0.2, 0.2] });
+const PEOPLE = [who("陳月美", ["月美"], "B1L01", "a woman from Vietnam"), who("李明華", ["明華"], "B1L01", "a man from Taiwan"), who("王大中", [], "B1L02", "a man from Japan"), who("白小玉", [], "B1L03", "a woman from the US"), who("張小君", [], "B1L03", "a man from Taiwan")];
+test("the books' people: met together after the other words, asked by their faces, and shown in the dialogue, where a tap says who they are", async () => {
+  const { page, errors } = await open("people");
+  await page.evaluate((people) => {
+    Object.assign(ls.l.words, { 陳月美: ["Chén Yuèměi", "a woman from Vietnam", "Name"], 李明華: ["Lǐ Mínghuá", "a man from Taiwan", "Name"] });
+    ls.l.people = people;
+    ls.l.parts[1].words = ["陳月美", "你", "李明華", "來"];
+    ls.l.parts[0].lines[0].who = "明華";
+    lsGo(1);
+  }, PEOPLE);
+  const keys = await page.evaluate(() => lsw.steps.map((s) => s.key));
+  assert.deepEqual([keys.slice(0, 2), keys.slice(4, 6)], [["w你", "w來"], ["w陳月美", "w李明華"]], "the people come last, as a group of their own");
+  await page.evaluate(() => lsTo(4));
+  assert.match(await page.innerText("#lsm"), /Meet the people in the next dialogue[\s\S]*a woman from Vietnam[\s\S]*About 陳月美/);
+  assert.equal(await page.innerText("#lsnx"), "Next person");
+  await page.click("#lsnx");
+  assert.equal(await page.innerText("#lsnx"), "Who is who?");
+  await page.click("#lsnx");
+  assert.match(await page.innerText("#lsm"), /Who is this\?/);
+  await page.waitForFunction(() => document.querySelectorAll("#lsm .ls-op .ppl-f canvas").length === 4);
+  const right = await page.evaluate(() => pplOf(ls.l, lsw.steps[lsw.s].w).en);
+  const all = await page.locator("#lsm .ppl-o").allInnerTexts();
+  assert.equal(new Set(all).size, 4, "no two choices say the same");
+  await page.locator("#lsm .ls-op", { hasText: right }).click();
+  assert.match(await page.getAttribute("#lsf", "class"), /told ok/);
+  // the dialogue: a face for the one who has one, the first character for the other
+  await go(page, 0);
+  await page.waitForSelector("#lsm .ppl-b .ppl-f.in");
+  assert.equal(await page.locator("#lsm .ls-who").count(), 2);
+  assert.equal(await page.locator("#lsm .ppl-b").count(), 1);
+  await page.click("#lsm .ppl-b");
+  assert.match(await page.innerText("#lss"), /李明華[\s\S]*a man from Taiwan About 李明華/);
+  await page.click("#lss .ls-x");
+  assert.equal(await page.locator("#lsm .ppl-b.on").count(), 0);
+  assert.deepEqual(errors, []);
+  await page.context().close();
+});
+
 test("pinyin: each syllable stands centred over its own character, with room between them", async () => {
   const { page, context, errors } = await open("aligner");
   const r = await page.evaluate(() => {
@@ -1122,6 +1161,12 @@ test("the checker finds a word without pinyin and an id used twice; lessons beco
   await mkdir(join(dir, "b1"));
   await writeFile(join(dir, "b1", "01.json"), JSON.stringify(LESSON));
   assert.deepEqual(lessonVols(dir).b1m.info, { pages: 1, sections: [{ n: 1, from: 1, to: 1 }] });
+  // the books' people: only the ones of this book
+  const met = { ...PEOPLE[0], as: ["甲"] };
+  await writeFile(join(dir, "people.json"), JSON.stringify([met, PEOPLE[1]]));
+  assert.deepEqual(JSON.parse(lessonVols(dir).b1m.pages["001"]).people, [met]);
+  await writeFile(join(dir, "people.json"), JSON.stringify([{ ...met, face: [0, 0, 2, 1] }]));
+  assert.throws(() => lessonVols(dir), /陳月美/);
   await rm(dir, { recursive: true });
 });
 

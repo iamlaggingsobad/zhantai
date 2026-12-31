@@ -118,6 +118,28 @@ export function checkLesson(l) {
   return bad;
 }
 
+/** the books' people (people.json, plan/lessons/tools/people.mjs), for the lessons of the books they are in: each lesson of a book has
+    all of that book's, so a word ride needs only one of them */
+function peopleOf(dir, ls) {
+  let all;
+  try {
+    all = JSON.parse(readFileSync(join(dir, "people.json"), "utf8"));
+  } catch (e) {
+    if (e.code !== "ENOENT") {
+      throw e;
+    }
+    return [];
+  }
+  const here = new Set(ls.flatMap(l => l.parts.flatMap(p => [...(p.words ?? []), ...(p.lines ?? []).map(x => x.who)])));
+  return all.filter(p => {
+    const box = b => b?.length === 4 && b[0] < b[2] && b[1] < b[3] && b.every(v => v >= 0 && v <= 1);
+    if (!(p.zh && p.en && p.say && Array.isArray(p.as) && /^B\dL\d\d$/.test(p.g) && /^b\dt$/.test(p.vol) && p.page > 0 && box(p.fig) && box(p.face))) {
+      throw new Error(`people.json: something is missing or wrong for ${p.zh}`);
+    }
+    return [p.zh, ...p.as].some(n => here.has(n));
+  });
+}
+
 /** the lesson volumes under dir: { b1m: { info, rev, pages: { "001": Buffer } } } */
 export function lessonVols(dir = resolve("plan/lessons")) {
   const out = {};
@@ -133,8 +155,13 @@ export function lessonVols(dir = resolve("plan/lessons")) {
     // a lesson is its own number; the official test of lessons 4 and 5 (t04.json) is 104
     const fs = readdirSync(join(dir, b)).filter(f => /^t?\d\d\.json$/.test(f)).sort();
     const ns = fs.map(f => f[0] === "t" ? 100 + +f.slice(1, 3) : +f.slice(0, 2));
+    const ls = fs.map(f => JSON.parse(readFileSync(join(dir, b, f), "utf8")));
+    const people = peopleOf(dir, ls);
     for (const [i, n] of ns.entries()) {
-      const l = JSON.parse(readFileSync(join(dir, b, fs[i]), "utf8"));
+      const l = ls[i];
+      if (people.length && n < 100) {
+        l.people = people;
+      }
       const bad = checkLesson(l);
       if (bad.length) {
         throw new Error(`${b} lesson ${n}:\n  ${bad.join("\n  ")}`);

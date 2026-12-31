@@ -126,7 +126,11 @@ function lsCuts(p: LsPart, opt = false, l: Lesson = ls.l!): LsStep[] {
   if (p.words) {
     // people's names come last: the words to use come first
     const name = (w: string) => l.words[w][2] === "Name";
-    return lsGroups([...p.words.filter(w => !name(w)), ...p.words.filter(name)]).flatMap(g => [
+    // the ones the book introduces are met together, right before their dialogue (people.ts)
+    const who = p.words.filter(w => pplOf(l, w));
+    const rest = p.words.filter(w => !who.includes(w));
+    const groups = [...(rest.length ? lsGroups([...rest.filter(w => !name(w)), ...rest.filter(name)]) : []), ...(who.length ? [who] : [])];
+    return groups.flatMap(g => [
       ...g.map((w, n): LsStep => ({ k: "word", key: "w" + w, w, g, n, of: g.length })),
       ...lsMix(g).map((w, n): LsStep => ({ k: "try", key: "t" + w, w, g, n, of: g.length })),
     ]);
@@ -784,7 +788,12 @@ function lsAloudIt(box: HTMLElement, _p: LsPart, st: LsStep) {
 
 function lsMeet(box: HTMLElement, p: LsPart, st: LsStep) {
   const w = st.w!;
-  box.append(lsDots(st.n, st.of, "Word"), lsCard(w));
+  const who = pplOf(ls.l, w);
+  if (who) {
+    box.append(lsDots(st.n, st.of, "Person"), lsEl("p", "ls-ask", st.of > 1 ? "Meet the people in the next dialogue" : "Meet someone in the next dialogue"), pplCard(who, w));
+  } else {
+    box.append(lsDots(st.n, st.of, "Word"), lsCard(w));
+  }
   const x = lsSeen(w);
   if (x) {
     const line = lsLine(x.zh, lsEn() ? x.en : "", x.au);
@@ -798,7 +807,7 @@ function lsMeet(box: HTMLElement, p: LsPart, st: LsStep) {
     box.append(k);
   }
   lsSide(st.g!, w);
-  lsBtnMain(st.n < st.of - 1 ? "Next word" : `Try the ${["", "word", "two", "three", "four", "five", "six", "seven"][st.of]}${st.of > 1 ? " words" : ""}`, () => lsTo(lsw.s + 1));
+  lsBtnMain(who ? st.n < st.of - 1 ? "Next person" : st.of > 1 ? "Who is who?" : "Who is this?" : st.n < st.of - 1 ? "Next word" : `Try the ${["", "word", "two", "three", "four", "five", "six", "seven"][st.of]}${st.of > 1 ? " words" : ""}`, () => lsTo(lsw.s + 1));
   if ($("ap").checked) {
     void lsSay(w);
   }
@@ -811,6 +820,11 @@ const lsMakes = (ws: string[]) => metAdd(ls.did, ls.g, ws.map(w => ls.l!.words[w
 function lsTryIt(box: HTMLElement, p: LsPart, st: LsStep) {
   const w = st.w!;
   const { words } = ls.l!;
+  const who = pplOf(ls.l, w);
+  if (who) {
+    lsTryWho(box, st, who);
+    return;
+  }
   const en = words[w][1];
   const far = [...lsMix(st.g!), ...lsMix(p.words!), ...lsMix(Object.keys(words))].filter((x, i, a) => a.indexOf(x) === i && words[x][1] && words[x][1] !== en && words[x][0] !== words[w][0]).slice(0, 3);
   const said = !!ls.cards.get(w)?.a || stVoice();
@@ -833,6 +847,16 @@ function lsTryIt(box: HTMLElement, p: LsPart, st: LsStep) {
   if (!st.again) {
     lsSide(st.g!, "");
     $("lsr").querySelectorAll(".ls-wd").forEach(e => e.remove());
+    $("lsr").replaceChildren(lsEl("h3", "", "Keys"), lsEl("p", "", "1 to 4 picks, Enter goes on."));
+  }
+}
+/** a check of a person just met: whose name is this? */
+function lsTryWho(box: HTMLElement, st: LsStep, who: Person) {
+  const w = st.w!;
+  box.append(lsEl("p", "ls-ask", "Who is this?"), lsEl("div", "ls-q1", lsZh(w)));
+  lsPick(box, st, lsMix([who, ...pplOthers(ls.l!.people!, who, ls.g)]).map(x => ({ ok: x === who, el: pplPick(x), pic: true })),
+    (ok): LsSaid => ({ ok, t: ok ? "" : `It is ${who.en}`, right: ok ? undefined : [w], say: w }));
+  if (!st.again) {
     $("lsr").replaceChildren(lsEl("h3", "", "Keys"), lsEl("p", "", "1 to 4 picks, Enter goes on."));
   }
 }
@@ -877,7 +901,17 @@ function lsText(box: HTMLElement, p: LsPart) {
       const who = lsZhText(x.who, "span");
       who.className = "ls-who";
       who.dataset.a = [...x.who][0];
-      d.append(who);
+      const p = pplOf(ls.l, x.who);
+      if (p) {
+        // their face over the character; a tap says who they are
+        const b = lsBtn("ppl-b", "", () => pplTell(p, b));
+        b.setAttribute("aria-label", "Who is " + x.who + "?");
+        who.append(pplFace(p));
+        b.append(who);
+        d.append(b);
+      } else {
+        d.append(who);
+      }
     }
     d.append(lsEl("div", "", lsZh(x.zh), ...(lsEn() && x.en ? [lsEl("p", "ls-en", x.en)] : [])));
     const one = lsBtn("ls-pl", "", () => {
@@ -891,7 +925,7 @@ function lsText(box: HTMLElement, p: LsPart) {
     one.setAttribute("aria-label", "Play this line");
     d.append(one);
     d.onclick = e => {
-      if (!(e.target as HTMLElement).closest(".ls-c,.ls-pl")) {
+      if (!(e.target as HTMLElement).closest(".ls-c,.ls-pl,.ppl-b")) {
         lsMove(i);
       }
     };
