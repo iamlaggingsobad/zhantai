@@ -7,7 +7,7 @@
 
 /** one screen of a part. key: its place, for coming back to it; n of of: where it stands in its group or set */
 interface LsStep {
-  k: "text" | "say" | "word" | "try" | "rule" | "ask" | "zsym" | "ztrap" | "zpick" | "zhear" | "zread" | "ztype" | "tone" | "tsaid" | "char" | "cask";
+  k: "text" | "say" | "word" | "try" | "rule" | "ask" | "zsym" | "ztrap" | "zpick" | "zhear" | "zread" | "ztype" | "tone" | "tsaid" | "char" | "cask" | "not";
   key: string;
   n: number;
   of: number;
@@ -146,6 +146,8 @@ function lsCuts(p: LsPart, opt = false, l: Lesson = ls.l!): LsStep[] {
   return p.sets.flatMap((s, i): LsStep[] => !!s.opt !== opt ? [] : [
     ...(s.text || s.ex || s.vid ? [{ k: "rule", key: "r" + i, s, n: i, of: p.sets!.length } satisfies LsStep] : []),
     ...s.items.map((it, n): LsStep => ({ k: "ask", key: it.id, s, it, n, of: s.items.length })),
+    // nothing of these is kept: a set is done by its own questions
+    ...(s.not || []).map((_, n): LsStep => ({ k: "not", key: `n${i}.${n}`, s, n, of: s.not!.length })),
   ]);
 }
 
@@ -174,9 +176,9 @@ function lsToday(p: LsPart, day: DayStop): number {
   let at = keys[was >= from && was < to ? was : from];
   lsw.late = new Set(keys.slice(to));
   if (p.sets) {
-    // a question answered before isn't asked twice, and a rule comes with its own questions
+    // a question answered before isn't asked twice, and what else belongs to a set comes with its questions
     const left = lsw.steps.filter(s => !s.it || !lsDone(s.it.id));
-    lsw.steps = left.filter((s, i) => s.k !== "rule" || left[i + 1]?.s === s.s);
+    lsw.steps = left.filter(s => s.it || left.some(x => x.it && x.s === s.s));
     at = keys.slice(keys.indexOf(at)).find(k => lsw.steps.some(s => s.key === k)) || "";
   }
   return Math.max(0, lsw.steps.findIndex(s => s.key === at));
@@ -579,7 +581,7 @@ function lsDraw() {
     h.lang = "zh-TW";
     box.append(h);
     const st = lsw.steps[lsw.s];
-    ({ text: lsText, say: lsAloudIt, word: lsMeet, try: lsTryIt, rule: lsRule, ask: lsAsk, zsym: zyMeet, ztrap: zyTrap, zpick: zyPickIt, zhear: zyPickIt, zread: zyRead, ztype: zyTyping, tone: toneShow, tsaid: toneAsk, char: partShow, cask: partAsk })[st.k](box, p, st);
+    ({ text: lsText, say: lsAloudIt, word: lsMeet, try: lsTryIt, rule: lsRule, ask: lsAsk, zsym: zyMeet, ztrap: zyTrap, zpick: zyPickIt, zhear: zyPickIt, zread: zyRead, ztype: zyTyping, tone: toneShow, tsaid: toneAsk, char: partShow, cask: partAsk, not: lsNot })[st.k](box, p, st);
   } else if (lsw.v === "hub") {
     lsStart(box);
   } else if (lsw.v === "hand") {
@@ -1199,6 +1201,16 @@ function lsAsk(box: HTMLElement, p: LsPart, st: LsStep) {
 }
 /** why it is so, in a sentence: what the grammar point says first */
 const lsWhy = (s: LsSet) => s.zh && s.text ? (/^.*?[.!?。](?=\s|$)/.exec(s.text[0]) || [s.text[0]])[0] : "";
+
+/** what the book says not to say, next to how it is said */
+function lsNot(box: HTMLElement, _p: LsPart, st: LsStep) {
+  const [ok, no, en, why] = st.s!.not![st.n];
+  box.append(lsEl("p", "ls-ask", "Which one is right?"));
+  if (en) {
+    box.append(lsEl("p", "ls-q1", ...zhRuns(en)));
+  }
+  lsPick(box, st, lsMix([ok, no]).map(x => ({ ok: x === ok, el: lsZh(x, false) })), (right): LsSaid => ({ ok: right, t: right ? "" : lsPlain(ok), why, say: lsPlain(ok) }));
+}
 
 /** choices to tap: the first tap is the answer */
 function lsPick(box: HTMLElement, st: LsStep, all: { ok: boolean; also?: boolean; el: Node; big?: boolean; pic?: boolean }[], said: (ok: boolean, also: boolean) => LsSaid) {

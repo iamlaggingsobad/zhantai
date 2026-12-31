@@ -479,6 +479,36 @@ test("a tone card that comes with the lesson: a line in the groups it is said in
   await page.context().close();
 });
 
+test("what the book says not to say: asked after its set's own questions, a wrong one comes back, nothing of it is kept", async () => {
+  const { page, errors } = await open("nots");
+  await page.evaluate(() => {
+    const s = { zh: "你 來", en: "Come", text: ["Come."], not: [["你 來 。", "來 你 。", "You come.", "The person comes first"]], items: [{ id: "n1", k: "pick", q: "你 ＿＿", o: ["來", "你"] }] };
+    ls.l.parts.push({ id: "nn", type: "sets", zh: "文法", en: "Grammar", sets: [s, { en: "More", items: [{ id: "n2", k: "pick", q: "＿＿ 來", o: ["你", "來"] }] }] });
+    lsGo(ls.l.parts.length - 1);
+  });
+  assert.deepEqual(await page.evaluate(() => lsw.steps.map((s) => s.key)), ["r0", "n1", "n0.0", "n2"]);
+  await page.evaluate(() => lsTo(2));
+  assert.match(await page.innerText("#lsm"), /Which one is right\?\s+You come\./);
+  const pick = (ok) => page.evaluate((o) => [...document.querySelectorAll("#lsm .ls-op")].find((b) => b.innerText.replace(/[^你來]/g, "") === o).click(), ok ? "你來" : "來你");
+  await pick(false);
+  assert.match(await page.innerText("#lsf"), /The person comes first/);
+  assert.deepEqual(await page.evaluate(() => lsw.steps.map((s) => s.key)), ["r0", "n1", "n0.0", "n0.0", "n2"]);
+  await page.click("#lsnx");
+  await pick(true);
+  assert.match(await page.getAttribute("#lsf", "class"), /told ok/);
+  assert.deepEqual(await page.evaluate(() => [lsHave(ls.l.parts.at(-1)), lsDone("n0.0")]), [[0, 2], false]);
+  // today's piece: a set answered before stays out whole
+  assert.deepEqual(await page.evaluate(() => {
+    lsMark("n1");
+    const p = ls.l.parts.at(-1);
+    lsw.steps = lsCuts(p);
+    lsToday(p, { a: "r0", z: "" });
+    return lsw.steps.map((s) => s.key);
+  }), ["n2"]);
+  assert.deepEqual(errors, []);
+  await page.context().close();
+});
+
 test("how characters are built: a card and two questions after a dialogue; a wrong one comes back; a dialogue taken again leaves them out", async () => {
   const { page, errors } = await open("parts");
   const go = (id, key) => page.evaluate(([i, k]) => {

@@ -93,6 +93,13 @@ export function checkLesson(l) {
         zh(x[0], s.en);
         au(x[2], s.en);
       });
+      s.not?.forEach(([ok, no, , why]) => {
+        zh(ok, s.en);
+        zh(no, s.en);
+        if (!why || ok === no) {
+          bad.push(`${s.en}: a wrong sentence without its why`);
+        }
+      });
       s.say?.forEach(x => zh(x, s.en));
       au(s.au, s.en);
       [s.hear ?? []].flat().forEach(x => zh(x, s.en));

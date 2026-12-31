@@ -49,7 +49,7 @@ The free lines, with their own city maps, are for decks of your own. Importing t
 - **One ride a day:** Depart on Home takes you through your lesson first, then the reviews due. A train window above
   follows along.
 - **Book lessons and pages**, for accounts the owner lets in (the books are not in this repo): dialogues, words, grammar
-  and checked practice with the recordings, and the pages themselves with a marker, pen, text boxes and notes.
+  (with the mistakes the book warns about) and checked practice with the recordings, and the pages themselves with a marker, pen, text boxes and notes.
 - **Zhuyin:** bopomofo in ten short, optional stops, with the sound of each symbol.
 - **The app picks the question:** in the six books a review starts with a word's meaning, then asks it by ear, by its pinyin and
   by its characters, as it is known better. Missed, it comes back a little later with an easier question.
