@@ -39,6 +39,7 @@ export const SRC = {
   "tone-rules": ["lesson", "stop"],
   "char-parts": ["lesson", "one-ride"],
   "extra-cards": ["lesson", "one-ride"],
+  "mrt-trip": ["lesson"],
   "people": ["lesson", "ask"],
   "stop": ["stop"],
   "reset": ["reset"],

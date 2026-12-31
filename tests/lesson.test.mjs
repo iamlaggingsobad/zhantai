@@ -509,6 +509,29 @@ test("what the book says not to say: asked after its set's own questions, a wron
   await page.context().close();
 });
 
+test("an extra card with a metro trip: the two lines with every name, and a question that keeps the drawing", async () => {
+  const { page, errors } = await open("mrt");
+  await page.evaluate(() => {
+    const at = ls.l.parts.findIndex((p) => p.type === "text");
+    ls.l.parts[at].cards = [{ id: "m", sub: "Metro", t: "A trip", w: "mrt", trip: ["gongguan", "cks", "taipeimain"],
+      ask: [{ q: "On the mainland it’s 车. And here?", o: ["Ten stops", "Two stops"], see: 1 }], cn: 1 }];
+    lsGo(at);
+    lsTo(lsw.steps.findIndex((s) => s.key === "xm"));
+  });
+  const says = (await page.locator("#lsm .mt text").allTextContents()).join("");
+  for (const x of ["公館", "台電大樓", "古亭", "中正紀念堂", "台大醫院", "台北車站", "往松山", "往新店", "往淡水", "往廣慈/奉天宮"]) {
+    assert.ok(says.includes(x), x);
+  }
+  assert.match(await page.innerText("#lsm .mt-k"), /松山新店線.*\s.*淡水信義線/);
+  await page.click("#lsnx");
+  assert.equal(await page.locator("#lsm .mt").count(), 1);
+  assert.equal(await page.locator("#lsm .ls-ask [lang=zh-Hans]").innerText(), "车");
+  await page.locator("#lsm .ls-op", { hasText: "Two stops" }).click();
+  assert.match(await page.innerText("#lsf"), /Ten stops/);
+  assert.deepEqual(errors, []);
+  await page.context().close();
+});
+
 test("extra cards: before and after a dialogue, words, questions; nothing is kept; a lesson's end lists what you can do", async () => {
   const cards = [
     { id: "q", at: "start", sub: "Before you read", t: "Think first", talk: [["你 來 不 來 ？", "Are you coming?"]] },

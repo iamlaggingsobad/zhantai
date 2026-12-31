@@ -23,6 +23,8 @@ interface XCard {
   cn?: 1;
   /** a drawing of XC_DRAW */
   w?: string;
+  /** a metro trip to draw (mrt-trip.ts): station ids, from, where to change, to */
+  trip?: [string, string, string];
   /** words: characters, pinyin, English; more: this many are shown at first */
   rows?: [string, string, string][];
   more?: number;

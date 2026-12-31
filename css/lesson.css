@@ -317,6 +317,18 @@ html:is([data-tc=p],[data-tc=h]) :is(.zv,.zy-read>span).tn5{color:var(--t5)}
 /* what the book says you can do now: rows to tick */
 #ls :lang(zh-Hans){font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC","Noto Sans CJK SC",sans-serif;font-weight:400}
 #ls .xc-read{width:100%;max-width:440px;height:auto;max-height:none}
+/* a metro trip: the stretch of its two lines (mrt-trip.ts) */
+.mt{max-width:400px;margin:0 auto var(--p3)}
+.mt svg{display:block;width:100%;height:auto;overflow:visible}
+.mt-l{fill:none;stroke-width:9}
+.mt-s{fill:var(--card);stroke:var(--ink);stroke-width:2.5}
+.mt-s.me{fill:var(--ink)}
+.mt text{fill:var(--ink);font:500 14px/1 var(--tc)}
+.mt .mt-b{font-weight:700;font-size:15px}
+.mt .mt-w{fill:var(--mut);font-size:13px}
+.mt-k{display:flex;flex-wrap:wrap;gap:var(--p1) var(--p4)}
+.mt-k>span::before{content:"";display:inline-block;width:20px;height:9px;margin-right:var(--p2);background:var(--ln)}
+.mt-k small{color:var(--mut)}
 .xc-cans{margin-top:var(--p5);text-align:left}
 .xc-cans em{font-style:normal;color:var(--mut);font-size:var(--f3)}
 .xc-can{display:flex;gap:var(--p3);align-items:center;width:100%;min-height:48px;padding:var(--p2) 0;border:0;border-top:1px solid var(--rule);background:none;color:inherit;font:inherit;text-align:left}

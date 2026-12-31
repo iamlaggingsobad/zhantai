@@ -196,6 +196,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   tone-rules.ts     tones that change (你好, 不, 一, the light tone): a card and two questions after the words of Lessons 1 and 2, or of a lesson that brings its own; and how pinyin is spelled, Lessons 3 to 8
   char-parts.ts     how characters are built and came about (strokes, layouts, components, 35 radicals, old scripts, the six kinds): a card and two questions after a dialogue, Book 1 Lessons 1 to 6, and punctuation in Lesson 7
   extra-cards.ts    what else a book has (culture, useful words, maps, questions): cards that come with the lesson, before or after a dialogue or words, and “I can…” at its end
+  mrt-trip.ts       the drawing of an extra card with a metro trip: the stretch of the two lines it needs, with every name
   zhuyin.ts         the zhuyin branch: bopomofo in ten optional stops on the lesson screen (symbols, what to watch for, typing on the Taiwanese keyboard)
   stop.ts           Stop: a review, the side trip or the book review, as a test that stamps the station
   ride.ts           Home's ride: what Depart does, stop by stop (today's pieces of the lesson, then the reviews due)
