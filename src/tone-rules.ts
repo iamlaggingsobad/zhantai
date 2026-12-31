@@ -1,10 +1,12 @@
 /* ---------- Tones that change ----------
    你好 is written nǐ hǎo and said ní hǎo. Book 1 explains this at the end of Lessons 1 and 2 (Notes on Pinyin and
    Pronunciation); here each rule comes right after the words that need it, as a card and two quick questions. They are
-   steps of a word part (lsCuts in lesson-steps.ts), so nothing of their own is kept. Rules and examples are the book's. */
+   steps of a word part (lsCuts in lesson-steps.ts), so nothing of their own is kept. Rules and examples are the book's. The ones with
+   its sentences come with the lesson (tone of a word part), never from here. */
 
-/** a word: characters, pinyin as it is said, English; from: each character's own reading, shown over a question */
-interface ToneWord { h: string; p: string; en: string; from?: string }
+/** a word: characters, pinyin as it is said, English; from: each character's own reading, shown over a question;
+    g: a line in the groups it is said in, each with its pinyin; au: where the recording says it */
+interface ToneWord { h: string; p: string; en: string; from?: string; g?: [string, string][]; au?: LsAu }
 /** two: the rule side by side, each a pinyin and what it is; no: the wrong choices of a question */
 interface ToneRule {
   t: string;
@@ -37,7 +39,7 @@ const TONE_RULES: Record<string, ToneRule> = {
   },
   "b1.l02.v1": {
     t: "The light tone: short and soft",
-    p: ["Some syllables have no tone of their own. Say them short and soft.", "Pinyin puts no mark on them."],
+    p: ["Some syllables have no tone of their own. Say them short and soft. They get no mark.", "Learn it with the word: 媽媽 ends light, but in 天天 tiāntiān, every day, both are full."],
     two: [["mā", "full"], ["ma", "light"]],
     rows: [{ h: "媽媽", p: "māma", en: "mum" }, { h: "爸爸", p: "bàba", en: "dad" }, { h: "我們", p: "wǒmen", en: "we, us" }, { h: "謝謝", p: "xièxie", en: "thank you" }],
     ask: [
@@ -57,17 +59,26 @@ const TONE_RULES: Record<string, ToneRule> = {
   },
 };
 
+/** a part's rule: the one that came with it, or one of these */
+const toneFor = (p: LsPart): ToneRule | undefined => p.tone ?? (Object.hasOwn(TONE_RULES, p.id) ? TONE_RULES[p.id] : undefined);
+
 /** the steps after the last ordinary words of a part. g: those words, which they go with when a day is cut (day.ts) */
-function toneCuts(part: string, g: string[]): LsStep[] {
-  const r = Object.hasOwn(TONE_RULES, part) ? TONE_RULES[part] : null;
+function toneCuts(p: LsPart, g: string[]): LsStep[] {
+  const r = toneFor(p);
   return !r ? [] : [
-    { k: "tone", key: "tone", w: part, g, n: 0, of: 1 },
-    ...r.ask.map((x, n): LsStep => ({ k: "tsaid", key: "tone" + n, w: part, g, n, of: r.ask.length })),
+    { k: "tone", key: "tone", w: p.id, g, n: 0, of: 1 },
+    ...r.ask.map((_, n): LsStep => ({ k: "tsaid", key: "tone" + n, w: p.id, g, n, of: r.ask.length })),
   ];
 }
 
 /** a word with its sound, where there is one: characters, how it is said, English */
-function toneRow({ h, p, en }: ToneWord): HTMLElement {
+function toneRow({ h, p, en, g, au }: ToneWord): HTMLElement {
+  if (g) {
+    // a whole line: its groups stand apart, each on a line of its own
+    const line = lsEl("div", "tn-ln", ...g.map(([w, said]) => lsEl("span", "", ...lsOver(w, said))));
+    line.lang = "zh-TW";
+    return lsEl("div", "ls-ln tn-row", lsEl("div", "", line, lsEl("p", "ls-en", ...zhRuns(en))), lsSnd(h, au));
+  }
   const row = lsEl("div", "ls-wd", lsZhText(h, "b"), lsEl("span", "", pyNode(p), lsEl("small", "", ...zhRuns(en))));
   if (ls.cards.get(h)?.a || stVoice()) {
     row.append(lsSnd(h));
@@ -76,22 +87,22 @@ function toneRow({ h, p, en }: ToneWord): HTMLElement {
 }
 
 /** the rule: what changes, side by side, and in words */
-function toneShow(box: HTMLElement, _p: LsPart, st: LsStep) {
-  const r = TONE_RULES[st.w!];
+function toneShow(box: HTMLElement, p: LsPart) {
+  const r = toneFor(p)!;
   box.append(lsEl("p", "ls-sub", "How it is said"), lsEl("h3", "ls-h3", ...zhRuns(r.t)),
-    lsEl("div", "zy-cmp two", ...r.two.map(([p, what]) => lsEl("div", "", lsEl("b", "", pyNode(p)), lsEl("small", "", ...zhRuns(what))))),
+    lsEl("div", "zy-cmp two", ...r.two.map(([said, what]) => lsEl("div", "", lsEl("b", "", pyNode(said)), lsEl("small", "", ...zhRuns(what))))),
     ...r.p.map(x => lsEl("p", "", ...zhRuns(x))), ...r.rows.map(toneRow));
   lsBtnMain("Try two", () => lsTo(lsw.s + 1));
 }
 
 /** a word with its characters' own tones: which way is it said */
-function toneAsk(box: HTMLElement, _p: LsPart, st: LsStep) {
-  const x = TONE_RULES[st.w!].ask[st.n];
+function toneAsk(box: HTMLElement, p: LsPart, st: LsStep) {
+  const x = toneFor(p)!.ask[st.n];
   const q = lsEl("div", "ls-q1 tn-q", ...(x.from ? lsOver(x.h, x.from) : [lsZhText(x.h)]));
   q.lang = "zh-TW";
   box.append(lsEl("p", "ls-ask", "How is it said?"), q);
-  const heard = ls.cards.get(x.h)?.a || stVoice();
-  lsPick(box, st, lsMix([x.p, ...x.no]).map(p => ({ ok: p === x.p, el: pyNode(p) })), (ok): LsSaid => ({
-    ok, t: `${x.h} ${x.p}, ${x.en}`, why: x.why, say: heard ? x.h : "",
+  const heard = x.au || ls.cards.get(x.h)?.a || stVoice();
+  lsPick(box, st, lsMix([x.p, ...x.no]).map(o => ({ ok: o === x.p, el: pyNode(o) })), (ok): LsSaid => ({
+    ok, t: `${x.h} ${x.p}, ${x.en}`, why: x.why, say: heard ? x.h : "", au: x.au,
   }));
 }

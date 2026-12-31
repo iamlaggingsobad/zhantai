@@ -435,6 +435,31 @@ test("tones that change: a card and two questions after a part's ordinary words,
   await page.context().close();
 });
 
+test("a tone card that comes with the lesson: a line in the groups it is said in, played from the recording, also from the answer", async () => {
+  const { page, errors } = await open("tonegroups");
+  const tone = { t: "Long rows", p: ["Group by group."], two: [["nǐ", "a"], ["ní", "b"]],
+    rows: [{ h: "你小姐來", g: [["你", "nǐ"], ["小姐來", "xiáojiě lái"]], p: "nǐ xiáojiě lái", en: "a made up line", au: [1, 0.5, 1.2] }],
+    ask: [{ h: "小姐", p: "xiáojiě", en: "Miss", no: ["xiǎojiě", "xiáojié"], why: "It stays", au: [1, 1.5, 2.2] }] };
+  const was = checkLesson(LESSON).length;
+  const withTone = (t) => checkLesson({ ...LESSON, parts: LESSON.parts.map((p) => p.words ? { ...p, tone: t } : p) }).length - was;
+  assert.deepEqual([withTone(tone), withTone({ ...tone, rows: [{ ...tone.rows[0], h: "你來" }] }), withTone({ ...tone, ask: [{ ...tone.ask[0], no: ["xiǎojiě", "xiǎomèi"] }] })], [0, 1, 1]);
+  await page.evaluate((t) => {
+    window.heard = [];
+    lsHear = (_b, x, au) => void heard.push([x, au]);
+    ls.l.parts[1].tone = t;
+    lsGo(1);
+    lsTo(lsw.steps.findIndex((s) => s.key === "tone"));
+  }, tone);
+  assert.deepEqual(await page.locator("#lsm .tn-ln>span").evaluateAll((a) => a.map((x) => [...x.querySelectorAll(".ls-py")].map((y) => y.textContent).join(" "))), ["nǐ", "xiáo jiě lái"]);
+  await page.click("#lsm .tn-row .ls-snd");
+  await page.click("#lsnx");
+  await page.locator("#lsm .ls-op", { hasText: "xiáojiě" }).click();
+  await page.click("#lsbn .ls-rd");
+  assert.deepEqual(await page.evaluate(() => heard), [["你小姐來", [1, 0.5, 1.2]], ["小姐", [1, 1.5, 2.2]]]);
+  assert.deepEqual(errors, []);
+  await page.context().close();
+});
+
 test("pinyin: each syllable stands centred over its own character, with room between them", async () => {
   const { page, context, errors } = await open("aligner");
   const r = await page.evaluate(() => {
