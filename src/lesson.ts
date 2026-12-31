@@ -62,12 +62,14 @@ interface LsPart {
   words?: string[];
   /** how tones change, after these words (tone-rules.ts) */
   tone?: ToneRule;
+  /** what else the book has here (extra-cards.ts): in a text or word part */
+  cards?: XCard[];
   sets?: LsSet[];
   /** a stop of the zhuyin branch (zhuyin.ts) */
   zy?: ZyStop;
 }
-/** to: an official test's last lesson (n its first) */
-interface Lesson { book: number; n: number; to?: number; zh: string; en: string; words: Record<string, [string, string, string, string?]>; parts: LsPart[]; pics?: Record<string, string>; zy?: 1; people?: Person[] }
+/** can: what the book says you can do after it; to: an official test's last lesson (n its first) */
+interface Lesson { book: number; n: number; to?: number; zh: string; en: string; words: Record<string, [string, string, string, string?]>; parts: LsPart[]; pics?: Record<string, string>; zy?: 1; people?: Person[]; can?: string[] }
 
 /** the words the next session keeps to, and the lesson it goes back to (start() in session.ts) */
 let lsWords: Set<string> | null = null;

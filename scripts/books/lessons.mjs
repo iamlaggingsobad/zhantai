@@ -82,6 +82,26 @@ export function checkLesson(l) {
         }
       });
     }
+    // extra cards: only where the app shows them, each with its own name, its words known and its choices different
+    if (p.cards && (p.sets || new Set(p.cards.map(c => c.id)).size !== p.cards.length)) {
+      bad.push(`${p.id}: cards in a part of questions, or two with one name`);
+    }
+    p.cards?.forEach(c => {
+      const at = `${p.id} card ${c.id}`;
+      pic(c.pic, at);
+      [...(c.ex ?? []), ...(c.talk ?? [])].forEach(x => zh(x[0], at));
+      if (!c.t || !c.sub || c.rows?.some(r => r.length !== 3 || !r.every(Boolean))) {
+        bad.push(`${at}: a title or a word without its pinyin or English`);
+      }
+      c.ask?.forEach(x => {
+        zh(x.zh ?? "", at);
+        x.o.forEach(o => zh(o, at));
+        x.pics?.forEach(y => pic(y, at));
+        if (x.o.length < 2 || new Set(x.o).size !== x.o.length || (x.pics && x.pics.length !== x.o.length)) {
+          bad.push(`${at}: bad choices`);
+        }
+      });
+    });
     for (const s of p.sets ?? []) {
       zh(s.zh ?? "", s.en);
       [s.read ?? []].flat().forEach(x => zh(x, s.en));

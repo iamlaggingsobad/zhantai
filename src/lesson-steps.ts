@@ -7,7 +7,7 @@
 
 /** one screen of a part. key: its place, for coming back to it; n of of: where it stands in its group or set */
 interface LsStep {
-  k: "text" | "say" | "word" | "try" | "rule" | "ask" | "zsym" | "ztrap" | "zpick" | "zhear" | "zread" | "ztype" | "tone" | "tsaid" | "char" | "cask" | "not";
+  k: "text" | "say" | "word" | "try" | "rule" | "ask" | "zsym" | "ztrap" | "zpick" | "zhear" | "zread" | "ztype" | "tone" | "tsaid" | "char" | "cask" | "not" | "card" | "cardq";
   key: string;
   n: number;
   of: number;
@@ -19,6 +19,8 @@ interface LsStep {
   /** rule, ask: the grammar point or practice set, and the question */
   s?: LsSet;
   it?: LsItem;
+  /** card, cardq: the extra card (extra-cards.ts) */
+  card?: XCard;
   /** missed before: it comes back at the end of its group or set */
   again?: number;
 }
@@ -132,16 +134,17 @@ function lsCuts(p: LsPart, opt = false, l: Lesson = ls.l!): LsStep[] {
     const rest = p.words.filter(w => !who.includes(w));
     const groups = [...(rest.length ? lsGroups([...rest.filter(w => !name(w)), ...rest.filter(name)]) : []), ...(who.length ? [who] : [])];
     const last = groups.findLast(g => g !== who);
-    return groups.flatMap(g => [
+    return groups.flatMap((g, i) => [
+      ...(i ? [] : xcCuts(p, "start", g)),
       ...g.map((w, n): LsStep => ({ k: "word", key: "w" + w, w, g, n, of: g.length })),
       ...lsMix(g).map((w, n): LsStep => ({ k: "try", key: "t" + w, w, g, n, of: g.length })),
       // how tones change, right after the words that need it
-      ...(g === last ? toneCuts(p, g) : []),
+      ...(g === last ? [...toneCuts(p, g), ...xcCuts(p, undefined, g)] : []),
     ]);
   }
   if (!p.sets) {
     const say = lsAloud(p.lines || []);
-    return [{ k: "text", key: "text", n: 0, of: 1 }, ...say.map((i, n): LsStep => ({ k: "say", key: "s" + i, line: p.lines![i], n, of: say.length })), ...partCuts(p)];
+    return [...xcCuts(p, "start"), { k: "text", key: "text", n: 0, of: 1 }, ...say.map((i, n): LsStep => ({ k: "say", key: "s" + i, line: p.lines![i], n, of: say.length })), ...partCuts(p), ...xcCuts(p)];
   }
   return p.sets.flatMap((s, i): LsStep[] => !!s.opt !== opt ? [] : [
     ...(s.text || s.ex || s.vid ? [{ k: "rule", key: "r" + i, s, n: i, of: p.sets!.length } satisfies LsStep] : []),
@@ -581,7 +584,7 @@ function lsDraw() {
     h.lang = "zh-TW";
     box.append(h);
     const st = lsw.steps[lsw.s];
-    ({ text: lsText, say: lsAloudIt, word: lsMeet, try: lsTryIt, rule: lsRule, ask: lsAsk, zsym: zyMeet, ztrap: zyTrap, zpick: zyPickIt, zhear: zyPickIt, zread: zyRead, ztype: zyTyping, tone: toneShow, tsaid: toneAsk, char: partShow, cask: partAsk, not: lsNot })[st.k](box, p, st);
+    ({ text: lsText, say: lsAloudIt, word: lsMeet, try: lsTryIt, rule: lsRule, ask: lsAsk, zsym: zyMeet, ztrap: zyTrap, zpick: zyPickIt, zhear: zyPickIt, zread: zyRead, ztype: zyTyping, tone: toneShow, tsaid: toneAsk, char: partShow, cask: partAsk, not: lsNot, card: xcShow, cardq: xcAsk })[st.k](box, p, st);
   } else if (lsw.v === "hub") {
     lsStart(box);
   } else if (lsw.v === "hand") {
@@ -701,6 +704,9 @@ function lsEnd(box: HTMLElement) {
       b.onclick = () => lsWord(w, b);
       return b;
     })));
+  }
+  if (l.can && ls.half !== 1) {
+    box.append(xcCan(l.can));
   }
   const up = lsUp();
   $("lsf").classList.add("ls-col");

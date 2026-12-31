@@ -509,6 +509,47 @@ test("what the book says not to say: asked after its set's own questions, a wron
   await page.context().close();
 });
 
+test("extra cards: before and after a dialogue, words, questions; nothing is kept; a lesson's end lists what you can do", async () => {
+  const cards = [
+    { id: "q", at: "start", sub: "Before you read", t: "Think first", talk: [["你 來 不 來 ？", "Are you coming?"]] },
+    { id: "c", sub: "Culture", t: "Tea", p: ["People drink 茶."], rows: [["你", "nǐ", "you"], ["來", "lái", "to come"], ["是", "shì", "to be"]], more: 2,
+      ask: [{ q: "Which one is a person?", o: ["小姐", "來"], why: "小姐 is Miss" }], vol: "b1t", page: 3 },
+  ];
+  const was = checkLesson(LESSON).length;
+  const withCards = (cs, type = "text") => checkLesson({ ...LESSON, parts: LESSON.parts.map((p) => p.type === type ? { ...p, cards: cs } : p) }).length - was;
+  assert.deepEqual([withCards(cards), withCards(cards, "sets"), withCards([cards[0], cards[0]]), withCards([{ ...cards[1], ask: [{ q: "?", o: ["來", "來"] }] }]), withCards([{ ...cards[0], talk: [["貓 。", ""]] }])], [0, 1, 1, 1, 1]);
+  const { page, errors } = await open("cards");
+  await page.evaluate((cs) => {
+    ls.l.parts.find((p) => p.type === "text").cards = cs;
+    lsGo(ls.l.parts.findIndex((p) => p.type === "text"));
+    lsTo(0);
+  }, cards);
+  assert.deepEqual(await page.evaluate(() => lsw.steps.map((s) => s.key).filter((k) => !/^s/.test(k))), ["xq", "text", "xc", "xc.0"]);
+  assert.match(await page.innerText("#lsm"), /Think first/);
+  await page.evaluate(() => lsTo(lsw.steps.findIndex((s) => s.key === "xc")));
+  assert.equal(await page.locator("#lsm .ls-wd").count(), 2);
+  await page.getByText("More words").click();
+  assert.equal(await page.locator("#lsm .ls-wd").count(), 3);
+  await page.click("#lsnx");
+  await page.locator("#lsm .ls-op", { hasText: "姐" }).click();
+  assert.match(await page.getAttribute("#lsf", "class"), /told ok/);
+  // the day's ride starts at the first card, and a dialogue taken again stops before the ones after it
+  assert.deepEqual(await page.evaluate(() => {
+    const p = ls.l.parts.find((x) => x.type === "text");
+    lsMark(p.id);
+    return [dayPieces(ls.l, ls.l.parts, () => false, () => false).find((x) => x.k === "t").a, dayKnown(ls.l, "B1L01", undefined, ls.l.parts).z];
+  }), ["xq", "xc"]);
+  await page.evaluate(() => {
+    ls.l.can = ["order tea", "say who you are"];
+    lsw.v = "end";
+    lsDraw();
+  });
+  await page.locator(".xc-can").first().click();
+  assert.match(await page.innerText(".xc-cans"), /1 of 2/);
+  assert.deepEqual(errors, []);
+  await page.context().close();
+});
+
 test("how characters are built: a card and two questions after a dialogue; a wrong one comes back; a dialogue taken again leaves them out", async () => {
   const { page, errors } = await open("parts");
   const go = (id, key) => page.evaluate(([i, k]) => {
