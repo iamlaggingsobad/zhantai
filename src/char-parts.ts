@@ -1,8 +1,9 @@
 /* ---------- How characters are built ----------
    Book 1 ends its first lessons with an Introduction to Chinese Characters: the eight strokes (Lesson 1), how the parts of a
-   character stand (2), its components (3) and 35 common radicals (4). Here each comes at the end of a dialogue, as a card and two
-   questions; the radicals are cut into four cards, by what they are about. They are steps of a dialogue part (lsCuts in
-   lesson-steps.ts), so nothing of their own is kept. What they say, and every example, is the book's. */
+   character stand (2), its components (3), 35 common radicals (4), its scripts from old to new (5) and the six ways characters
+   were made (6). Here each comes at the end of a dialogue, as a card and two questions; the radicals are cut into four cards, by
+   what they are about. They are steps of a dialogue part (lsCuts in lesson-steps.ts), so nothing of their own is kept. What they
+   say, and every example, is the book's; the old scripts are cut out of its scanned page. */
 
 /** name, pinyin, English, the way it is written (a path in a box of 48), an example */
 type Stroke = [string, string, string, string, string];
@@ -25,12 +26,27 @@ const LAYOUTS: [string, string][] = [
 ];
 /** a radical: how it looks (and its form beside other parts), pinyin, English, examples */
 type Radical = [string, string, string, string];
-/** a question: what is shown, the right choice and the wrong ones, as places in the card's list; why */
-interface PartAsk { h: string; ok: number; no: number[]; why: string }
-interface PartCard { k: "stroke" | "layout" | "parts" | "radical"; t: string; p: string; rads?: Radical[]; ask: PartAsk[] }
+/** a question (ask: its words, where they differ in one card): what is shown, the right choice and the wrong ones, as places in the card's list; why */
+interface PartAsk { h: string; ok: number; no: number[]; why: string; ask?: string }
+interface PartCard { k: "stroke" | "layout" | "parts" | "radical" | "old" | "kinds"; t: string; p: string; rads?: Radical[]; ask: PartAsk[] }
 
 /** components: a character and what it is made of; the last ones are only wrong choices */
-const PARTS: [string, string, string, string][] = [["好", "hǎo", "good", "女子"], ["樂", "lè", "happy", "白幺幺木"], ["姓", "", "", ""], ["是", "", "", ""], ["李", "", "", ""], ["你", "", "", ""]];
+const PARTS: [string, string, string, string][] = [["好", "hǎo", "good", "女+子"], ["樂", "lè", "happy", "白+幺+幺+木"], ["姓", "", "", ""], ["是", "", "", ""], ["李", "", "", ""], ["你", "", "", ""]];
+
+/** 女 in the scripts, old to new: name, pinyin, English, dynasty */
+const SCRIPTS: [string, string, string, string][] = [
+  ["甲骨文", "jiǎgǔwén", "oracle bone script", "Shang Dynasty"], ["金文", "jīnwén", "bronze script", "Zhou Dynasty"], ["小篆", "xiǎozhuàn", "Small Seal script", "Qin Dynasty"],
+  ["隸書", "lìshū", "Clerical script", "Han Dynasty"], ["楷書", "kǎishū", "Regular script", "Han Dynasty to today"],
+];
+/** the six kinds of characters: name, pinyin, how they were made, an example and what it means */
+const KINDS: [string, string, string, string, string][] = [
+  ["象形", "xiàngxíng", "a drawing of a thing", "日月山水", "sun, moon, mountain, water"],
+  ["指事", "zhǐshì", "a mark shows an idea", "上中下", "above, center, below"],
+  ["會意", "huìyì", "meanings put together", "人+木=休", "person and tree: rest"],
+  ["形聲", "xíngshēng", "a meaning and a sound", "日+青=晴", "sunny, 青 is the sound"],
+  ["轉注", "zhuǎnzhù", "two characters, one meaning", "考老", "both old age"],
+  ["假借", "jiǎjiè", "borrowed for its sound", "西", "birds on a tree, now west"],
+];
 
 const PART_CARDS: Record<string, PartCard> = {
   "b1.l01.t2": {
@@ -43,7 +59,7 @@ const PART_CARDS: Record<string, PartCard> = {
   },
   "b1.l03.t2": {
     k: "parts", t: "Characters are made of parts", p: "A part, or component, is made of strokes. Seeing the parts makes a hard character easier to learn.",
-    ask: [{ h: "女子", ok: 0, no: [2, 4], why: "好 is 女 and 子" }, { h: "白幺幺木", ok: 1, no: [3, 5], why: "樂 is 白, 幺 twice, and 木" }],
+    ask: [{ h: "女+子", ok: 0, no: [2, 4], why: "好 is 女 and 子" }, { h: "白+幺+幺+木", ok: 1, no: [3, 5], why: "樂 is 白, 幺 twice, and 木" }],
   },
   "b1.l04.t1": {
     k: "radical", t: "Radicals: people and the body", p: "A radical is a part that tells you what a character is about. It is usually on the left.",
@@ -64,6 +80,14 @@ const PART_CARDS: Record<string, PartCard> = {
     k: "radical", t: "Radicals: doing and more", p: "The last eight of the book’s 35. A dictionary has 214.",
     rads: [["食飠", "shí", "eat", "飯"], ["言", "yán", "speech", "請謝"], ["見", "jiàn", "see", "覺"], ["走", "zǒu", "walk", "起越"], ["力", "lì", "strength", "動"], ["肉⺼", "ròu", "meat", "能"], ["大", "dà", "big", "天太"], ["寸", "cùn", "inch", "對"]],
     ask: [{ h: "請謝", ok: 1, no: [2, 0], why: "Asking and thanking are done with words, 言" }, { h: "起越", ok: 3, no: [1, 4], why: "走 is on the left of both, and under the other part" }],
+  },
+  "b1.l06.t1": {
+    k: "old", t: "女, from old to new", p: "Most scholars believe characters began as pictures. Over thousands of years they turned into the ones used today.",
+    ask: [{ ask: "Which one is the oldest?", h: "女", ok: 0, no: [3, 4], why: "甲骨文 comes first, from the Shang Dynasty" }, { ask: "Which one did today’s 女 come straight from?", h: "女", ok: 3, no: [0, 1], why: "楷書 came straight from 隸書" }],
+  },
+  "b1.l06.t2": {
+    k: "kinds", t: "Six ways to make a character", p: "The six kinds are called 六書 liùshū.",
+    ask: [{ h: "日+月=明", ok: 2, no: [0, 5], why: "Sun and moon together mean bright" }, { h: "水+青=清", ok: 3, no: [4, 1], why: "水 gives the meaning, 青 qīng the sound: 清 qīng, clear" }],
   },
 };
 const partCard = (p: LsPart): PartCard | undefined => Object.hasOwn(PART_CARDS, p.id) ? PART_CARDS[p.id] : undefined;
@@ -94,40 +118,65 @@ function partDraw(d: string, arrow: boolean): HTMLElement {
   return box;
 }
 
-/** the parts put together: 女 + 子 */
-function partSum(parts: string): HTMLElement {
-  return lsZhText([...parts].join(" + "), "b");
+/** the parts put together: 女 + 子; other characters stand apart */
+const partSum = (parts: string) => lsZhText(parts.includes("+") ? parts.replace(/[+=]/g, " $& ") : [...parts].join(" "), "b");
+/** the page the old scripts are cut out of is there before their card, and offline */
+function partAhead(ps: LsPart[]) {
+  if (ps.some(p => partCard(p)?.k === "old")) {
+    // offline: asked for again by its card
+    void lsPage("b1t", 129).catch(() => undefined);
+  }
 }
+/** 女 in one of the old scripts, cut out of the book's page 102 */
+const partOld = (i: number) => lsPic({ vol: "b1t", page: 129, box: [.139 + i * .1452, .428, .267 + i * .1452, .498], alt: "女 in " + SCRIPTS[i][2] });
+
+/** a card of each kind. all: its list; ask: the question; pick: a choice; told: the right answer in words */
+const PART_KINDS: Record<PartCard["k"], { all: (c: PartCard) => Node[]; ask: string; pick: (i: number, c: PartCard) => HTMLElement; told: (i: number, c: PartCard) => string }> = {
+  stroke: {
+    all: () => STROKES.map(([h, py, en, d, x]) => lsEl("div", "", partDraw(d, true), lsZhText(h, "b"), pyNode(py), lsEl("small", "", en), lsZhText(x, "i"))),
+    ask: "Which way is it written?", pick: i => partDraw(STROKES[i][3], true), told: i => STROKES[i].slice(0, 2).join(" ") + ", " + STROKES[i][2],
+  },
+  layout: {
+    all: () => LAYOUTS.map(([d, x]) => lsEl("div", "", partDraw(d, false), partSum(x))),
+    ask: "How do its parts fit together?", pick: i => partDraw(LAYOUTS[i][0], false), told: () => "",
+  },
+  parts: {
+    all: () => PARTS.filter(x => x[3]).map(([h, py, en, of]) => lsEl("div", "ls-wd cp-eq", lsZhText(h, "b"), lsEl("span", "", partSum(of), lsEl("small", "", pyNode(py), " " + en)))),
+    ask: "Which character is it?", pick: i => lsZhText(PARTS[i][0]), told: i => `${PARTS[i][0]} ${PARTS[i][1]}, ${PARTS[i][2]}`,
+  },
+  radical: {
+    all: c => c.rads!.map(([h, py, en, x]) => lsEl("div", "", partSum(h), pyNode(py), lsEl("small", "", en), lsZhText([...x].join(" "), "i"))),
+    ask: "Which radical do they share?", pick: (i, c) => lsEl("span", "cp-o", partSum(c.rads![i][0]), c.rads![i][2]), told: (i, c) => `${[...c.rads![i][0]][0]} ${c.rads![i][1]}, ${c.rads![i][2]}`,
+  },
+  old: {
+    all: () => SCRIPTS.map(([h, py, en, when], i) => lsEl("div", "ls-wd cp-old", partOld(i), lsEl("span", "", lsZhText(h, "b"), " ", pyNode(py), lsEl("small", "", `${en}, ${when}`)))),
+    ask: "", pick: i => partOld(i), told: i => `${SCRIPTS[i][0]} ${SCRIPTS[i][1]}, ${SCRIPTS[i][2]}`,
+  },
+  kinds: {
+    all: () => KINDS.map(([h, py, how, x, en]) => lsEl("div", "cp-k", lsEl("p", "", lsZhText(h, "b"), " ", pyNode(py), lsEl("small", "", how)), lsEl("p", "", partSum(x), lsEl("small", "", ...zhRuns(en))))),
+    ask: "How was it made?", pick: i => lsEl("span", "cp-o", lsZhText(KINDS[i][0], "b"), KINDS[i][2]), told: i => `${KINDS[i][0]} ${KINDS[i][1]}, ${KINDS[i][2]}`,
+  },
+};
 
 function partShow(box: HTMLElement, p: LsPart) {
   const c = partCard(p)!;
-  box.append(lsEl("p", "ls-sub", "How characters are built"), lsEl("h3", "ls-h3", c.t), lsEl("p", "", ...zhRuns(c.p)));
-  const say = (py: string, en: string) => [pyNode(py), lsEl("small", "", en)];
-  if (c.k === "parts") {
-    PARTS.filter(x => x[3]).forEach(([h, py, en, of]) => box.append(lsEl("div", "ls-wd cp-eq", lsZhText(h, "b"), lsEl("span", "", partSum(of), lsEl("small", "", pyNode(py), " " + en)))));
-  } else {
-    box.append(lsEl("div", "cp-g " + c.k,
-      ...(c.k === "stroke" ? STROKES.map(([h, py, en, d, x]) => lsEl("div", "", partDraw(d, true), lsZhText(h, "b"), ...say(py, en), lsZhText(x, "i")))
-        : c.k === "layout" ? LAYOUTS.map(([d, x]) => lsEl("div", "", partDraw(d, false), lsZhText([...x].join(" "), "b")))
-          : c.rads!.map(([h, py, en, x]) => lsEl("div", "", lsZhText([...h].join(" "), "b"), ...say(py, en), lsZhText([...x].join(" "), "i"))))));
-  }
+  const all = PART_KINDS[c.k].all(c);
+  box.append(lsEl("p", "ls-sub", c.k === "old" || c.k === "kinds" ? "How characters came about" : "How characters are built"), lsEl("h3", "ls-h3", ...zhRuns(c.t)), lsEl("p", "", ...zhRuns(c.p)),
+    ...(c.k === "stroke" || c.k === "layout" || c.k === "radical" ? [lsEl("div", "cp-g " + c.k, ...all)] : all));
   lsBtnMain("Try two", () => lsTo(lsw.s + 1));
 }
 
 function partAsk(box: HTMLElement, p: LsPart, st: LsStep) {
   const c = partCard(p)!;
   const x = c.ask[st.n];
-  const q = lsEl("div", "ls-q1 cp-q", c.k === "parts" ? partSum(x.h) : lsZhText(c.k === "radical" ? [...x.h].join(" ") : x.h));
-  box.append(lsEl("p", "ls-ask", { stroke: "Which way is it written?", layout: "How do its parts fit together?", parts: "Which character is it?", radical: "Which radical do they share?" }[c.k]), q);
+  const kind = PART_KINDS[c.k];
+  const q = lsEl("div", "ls-q1 cp-q", partSum(x.h));
   if (c.k === "stroke") {
     q.append(pyNode(STROKES[x.ok][1]));
   }
-  const pic = c.k !== "radical";
-  const el = (i: number) => c.k === "stroke" ? partDraw(STROKES[i][3], true) : c.k === "layout" ? partDraw(LAYOUTS[i][0], false) : c.k === "parts" ? lsZhText(PARTS[i][0])
-    : lsEl("span", "cp-o", lsZhText([...c.rads![i][0]].join(" "), "b"), c.rads![i][2]);
-  const r = c.rads?.[x.ok];
-  const t = c.k === "stroke" ? `${x.h} ${STROKES[x.ok][1]}, ${STROKES[x.ok][2]}` : c.k === "layout" ? x.h : c.k === "parts" ? `${PARTS[x.ok][0]} ${PARTS[x.ok][1]}, ${PARTS[x.ok][2]}` : `${[...r![0]][0]} ${r![1]}, ${r![2]}`;
-  lsPick(box, st, lsMix([x.ok, ...x.no]).map(i => ({ ok: i === x.ok, el: el(i), pic })), (ok): LsSaid => ({ ok, t, why: x.why }));
+  box.append(lsEl("p", "ls-ask", ...zhRuns(x.ask || kind.ask)), q);
+  const pic = c.k !== "radical" && c.k !== "kinds";
+  lsPick(box, st, lsMix([x.ok, ...x.no]).map(i => ({ ok: i === x.ok, el: kind.pick(i, c), pic })), (ok): LsSaid => ({ ok, t: kind.told(x.ok, c) || x.h, why: x.why }));
   if (pic) {
     box.querySelector(".ls-ops")!.classList.add("cp-3");
   }

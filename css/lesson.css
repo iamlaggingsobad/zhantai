@@ -303,7 +303,14 @@ html:is([data-tc=p],[data-tc=h]) :is(.zv,.zy-read>span).tn5{color:var(--t5)}
 #ls .cp-eq span>b{font-size:var(--f5)}
 .cp-q{align-items:baseline;gap:var(--p2)}
 #ls .cp-q .ls-zh,.cp-q>[lang]{font:700 36px/1.2 var(--tc)}
+.cp-o b{white-space:nowrap}
 .cp-o{display:flex;align-items:baseline;gap:var(--p3)}
+#ls .cp-old .ls-pic{width:64px;height:auto;margin:0;border-radius:var(--r)}
+.cp-old b{font-size:var(--f5)}
+.cp-k{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--p3);padding:var(--p2) 0;border-top:1px solid var(--rule)}
+#ls .cp-k p{margin:0}
+.cp-k b{font:700 var(--f5)/1.3 var(--tc)}
+.cp-k small{display:block;color:var(--mut);font-size:var(--f2);line-height:1.35}
 .ls-ops.cp-3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .cp-3 .ls-op{min-height:104px;font-size:var(--f6)}
 /* a line in the groups it is said in: a bar under each */

@@ -246,6 +246,7 @@ async function openLesson(g: string, did: string, half?: 1 | 2, part?: number) {
     ls.en = `Lesson ${l.n}${half ? ", part " + half : ""} · ${l.en}`;
     lsOpen(part);
     void lsAhead(run);
+    partAhead(l.parts);
   }
   catch (e) {
     if (run !== ls.run) {
