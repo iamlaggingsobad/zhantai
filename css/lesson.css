@@ -315,6 +315,8 @@ html:is([data-tc=p],[data-tc=h]) :is(.zv,.zy-read>span).tn5{color:var(--t5)}
 .ls-ops.cp-3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .cp-3 .ls-op{min-height:104px;font-size:var(--f6)}
 /* what the book says you can do now: rows to tick */
+#ls :lang(zh-Hans){font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC","Noto Sans CJK SC",sans-serif;font-weight:400}
+#ls .xc-read{width:100%;max-width:440px;height:auto;max-height:none}
 .xc-cans{margin-top:var(--p5);text-align:left}
 .xc-cans em{font-style:normal;color:var(--mut);font-size:var(--f3)}
 .xc-can{display:flex;gap:var(--p3);align-items:center;width:100%;min-height:48px;padding:var(--p2) 0;border:0;border-top:1px solid var(--rule);background:none;color:inherit;font:inherit;text-align:left}

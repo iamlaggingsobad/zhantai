@@ -6,8 +6,8 @@
    Some have a drawing of their own (w): XC_DRAW, by its name. */
 
 /** a quick question. q: in English; zh: what it is about, in words; o: the choices, the right one first; pics: a place in
-    the pages for each choice */
-interface XAsk { q: string; zh?: string; o: string[]; pics?: LsPic[]; why?: string }
+    the pages for each choice; see: the card's picture or drawing stays under the question */
+interface XAsk { q: string; zh?: string; o: string[]; pics?: LsPic[]; why?: string; see?: 1 }
 interface XCard {
   /** its name in the part */
   id: string;
@@ -17,6 +17,10 @@ interface XCard {
   t: string;
   p?: string[];
   pic?: LsPic;
+  /** the picture is there to be read (a form, a menu): as wide as the text */
+  read?: 1;
+  /** what comes after "mainland" in its English and its questions is simplified: the mainland's word beside Taiwan's */
+  cn?: 1;
   /** a drawing of XC_DRAW */
   w?: string;
   /** words: characters, pinyin, English; more: this many are shown at first */
@@ -41,17 +45,37 @@ function xcCuts(p: LsPart, at?: "start", g?: string[]): LsStep[] {
   ]);
 }
 
+/** English with simplified words in it: our own font lacks most of those characters, so they all get the device's */
+function xcCn(c: XCard, e: HTMLElement) {
+  if (c.cn) {
+    const all = [...e.childNodes];
+    const from = all.findIndex(x => x instanceof Text && x.data.includes("mainland"));
+    all.slice(from).forEach(x => x instanceof HTMLElement && (x.lang = "zh-Hans"));
+  }
+  return e;
+}
+
+/** the card's picture */
+const xcSee = (c: XCard): HTMLElement[] => {
+  const pic = c.pic ? [lsPic(c.pic)] : [];
+  if (c.read) {
+    pic[0]?.classList.add("xc-read");
+  }
+  return pic;
+};
+
 function xcShow(box: HTMLElement, _p: LsPart, st: LsStep) {
   const c = st.card!;
   box.append(lsEl("p", "ls-sub", c.sub), lsEl("h3", "ls-h3", ...zhRuns(c.t)));
-  if (c.pic) {
-    box.append(lsPic(c.pic));
-  }
-  box.append(...(c.p || []).map(x => lsEl("p", "", ...zhRuns(x))));
+  box.append(...xcSee(c), ...(c.p || []).map(x => lsEl("p", "", ...zhRuns(x))));
   if (c.w) {
     box.append(XC_DRAW[c.w](c));
   }
-  const row = ([h, p, en]: [string, string, string]) => toneRow({ h, p, en });
+  const row = ([h, p, en]: [string, string, string]) => {
+    const r = toneRow({ h, p, en });
+    xcCn(c, r.querySelector("small")!);
+    return r;
+  };
   const rows = (c.rows || []).map(row);
   const later = c.more ? rows.splice(c.more) : [];
   box.append(...rows, ...(c.ex || []).map(x => lsLine(x[0], x[1])));
@@ -73,15 +97,20 @@ function xcShow(box: HTMLElement, _p: LsPart, st: LsStep) {
 }
 
 function xcAsk(box: HTMLElement, _p: LsPart, st: LsStep) {
-  const x = st.card!.ask![st.n];
-  box.append(lsEl("p", "ls-ask", ...zhRuns(x.q)));
+  const c = st.card!;
+  const x = c.ask![st.n];
+  box.append(xcCn(c, lsEl("p", "ls-ask", ...zhRuns(x.q))));
   if (x.zh) {
     box.append(lsLine(x.zh, ""));
+  }
+  // under the question: a menu can be taller than the screen
+  if (x.see) {
+    box.append(...xcSee(c), ...(c.w ? [XC_DRAW[c.w](c)] : []));
   }
   const say = LS_HAN.test(x.o[0]) ? lsPlain(x.o[0]) : "";
   lsPick(box, st, lsMix(x.o.map((o, i) => ({ o, i }))).map(({ o, i }) => ({
     ok: !i, pic: !!x.pics, el: x.pics ? lsPic(x.pics[i]) : LS_HAN.test(o) ? lsZh(o, false) : document.createTextNode(o),
-  })), (ok): LsSaid => ({ ok, t: ok ? "" : lsPlain(x.o[0]), why: x.why, say }));
+  })), (ok): LsSaid => ({ ok, t: ok ? "" : say || x.o[0], why: x.why, say }));
 }
 
 /** at the end of a lesson: what its book says you can do now. Ticks are only for now */
