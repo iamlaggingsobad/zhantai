@@ -400,6 +400,41 @@ test("the books' people: met together after the other words, asked by their face
   await page.context().close();
 });
 
+test("tones that change: a card and two questions after a part's ordinary words, before its people; a wrong one comes back; other parts have none", async () => {
+  const { page, errors } = await open("tones");
+  const keys = await page.evaluate((people) => {
+    Object.assign(ls.l.words, { 陳月美: ["Chén Yuèměi", "a woman from Vietnam", "Name"] });
+    ls.l.people = people;
+    Object.assign(ls.l.parts[1], { id: "b1.l01.v1", words: ["陳月美", "你", "來"] });
+    lsGo(1);
+    return lsw.steps.map((s) => s.key);
+  }, PEOPLE);
+  assert.deepEqual([keys.slice(0, 2), keys.slice(4)], [["w你", "w來"], ["tone", "tone0", "tone1", "w陳月美", "t陳月美"]]);
+  // a day cut after these words takes the card along
+  assert.deepEqual(await page.evaluate(() => dayPieces(ls.l, ls.l.parts, () => false, () => false).filter((x) => x.k === "w").map((x) => [x.a, x.z])), [["w你", "w陳月美"], ["w陳月美", ""]]);
+  await page.evaluate(() => lsTo(4));
+  assert.match(await page.innerText("#lsm"), /Two ˇ together[\s\S]*nǐ hǎo\s*written[\s\S]*ní hǎo\s*said/);
+  await page.click("#lsnx");
+  assert.match(await page.innerText("#lsm"), /How is it said\?/);
+  await page.locator("#lsm .ls-op", { hasText: "xiǎojiě" }).click();
+  assert.match(await page.innerText("#lsbn"), /Not yet[\s\S]*小姐 xiáojiě, Miss, Ms\.[\s\S]*Why: Two ˇ together/);
+  await page.click("#lsnx");
+  await page.locator("#lsm .ls-op", { hasText: "Lǐ xiáojiě" }).click();
+  assert.match(await page.getAttribute("#lsf", "class"), /told ok/);
+  await page.click("#lsnx");
+  await page.locator("#lsm .ls-op", { hasText: "xiáojiě" }).click();
+  await page.click("#lsnx");
+  assert.match(await page.innerText("#lsm"), /Meet someone in the next dialogue/);
+  // every rule: its question has one right answer, and the wrong ones are other tones of the same syllables
+  assert.deepEqual(await page.evaluate(() => Object.values(TONE_RULES).flatMap((r) => r.ask).filter((x) => {
+    const bare = (p) => pySyls(p).map((s) => pyBase(s.s)).join(" ");
+    return x.no.length !== 2 || new Set([x.p, ...x.no]).size !== 3 || x.no.some((p) => bare(p) !== bare(x.p)) || pySyls(x.p).length !== x.h.length;
+  }).map((x) => x.h)), []);
+  assert.deepEqual(await page.evaluate(() => lsCuts({ id: "b1.l03.v1", type: "vocab", words: ["你", "來"] }).filter((s) => /^tone/.test(s.key))), []);
+  assert.deepEqual(errors, []);
+  await page.context().close();
+});
+
 test("pinyin: each syllable stands centred over its own character, with room between them", async () => {
   const { page, context, errors } = await open("aligner");
   const r = await page.evaluate(() => {

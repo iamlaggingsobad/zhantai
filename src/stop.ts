@@ -216,11 +216,7 @@ async function openStop(code: string, did: string) {
 
 /** the side trip starts with the tones, in short */
 function stTips() {
-  const row = (hs: string, py: string, en: string) => {
-    const b = lsEl("b", "", hs);
-    b.lang = "zh-TW";
-    return lsEl("div", "ls-wd", b, lsEl("span", "", pyNode(py), lsEl("small", "", en)), lsSnd(hs));
-  };
+  const row = (h: string, p: string, en: string) => toneRow({ h, p, en });
   const h = (zh: string, en: string) => {
     const e = lsEl("h2", "", zh + " ", Object.assign(lsEl("small", "", en), { lang: "en" }));
     e.lang = "zh-TW";

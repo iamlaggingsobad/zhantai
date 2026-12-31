@@ -194,6 +194,13 @@ const wordsDone = async (page) => {
     if (await page.evaluate(() => lsw.steps[lsw.s].k === "try")) {
       await say(page, true);
     }
+    // how tones change comes among the words, with questions of its own
+    await page.evaluate(() => {
+      const st = lsw.steps[lsw.s];
+      if (st.k === "tsaid") {
+        [...document.querySelectorAll("#lsm .ls-op")].find((b) => b.textContent.includes(TONE_RULES[st.w].ask[st.n].p)).click();
+      }
+    });
     await page.evaluate(() => {
       while (lsw.mile.length) {
         lsw.mile.pop();

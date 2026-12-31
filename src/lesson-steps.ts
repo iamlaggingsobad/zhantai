@@ -7,7 +7,7 @@
 
 /** one screen of a part. key: its place, for coming back to it; n of of: where it stands in its group or set */
 interface LsStep {
-  k: "text" | "say" | "word" | "try" | "rule" | "ask" | "zsym" | "ztrap" | "zpick" | "zhear" | "zread" | "ztype";
+  k: "text" | "say" | "word" | "try" | "rule" | "ask" | "zsym" | "ztrap" | "zpick" | "zhear" | "zread" | "ztype" | "tone" | "tsaid";
   key: string;
   n: number;
   of: number;
@@ -130,9 +130,12 @@ function lsCuts(p: LsPart, opt = false, l: Lesson = ls.l!): LsStep[] {
     const who = p.words.filter(w => pplOf(l, w));
     const rest = p.words.filter(w => !who.includes(w));
     const groups = [...(rest.length ? lsGroups([...rest.filter(w => !name(w)), ...rest.filter(name)]) : []), ...(who.length ? [who] : [])];
+    const last = groups.findLast(g => g !== who);
     return groups.flatMap(g => [
       ...g.map((w, n): LsStep => ({ k: "word", key: "w" + w, w, g, n, of: g.length })),
       ...lsMix(g).map((w, n): LsStep => ({ k: "try", key: "t" + w, w, g, n, of: g.length })),
+      // how tones change, right after the words that need it
+      ...(g === last ? toneCuts(p.id, g) : []),
     ]);
   }
   if (!p.sets) {
@@ -575,7 +578,7 @@ function lsDraw() {
     h.lang = "zh-TW";
     box.append(h);
     const st = lsw.steps[lsw.s];
-    ({ text: lsText, say: lsAloudIt, word: lsMeet, try: lsTryIt, rule: lsRule, ask: lsAsk, zsym: zyMeet, ztrap: zyTrap, zpick: zyPickIt, zhear: zyPickIt, zread: zyRead, ztype: zyTyping })[st.k](box, p, st);
+    ({ text: lsText, say: lsAloudIt, word: lsMeet, try: lsTryIt, rule: lsRule, ask: lsAsk, zsym: zyMeet, ztrap: zyTrap, zpick: zyPickIt, zhear: zyPickIt, zread: zyRead, ztype: zyTyping, tone: toneShow, tsaid: toneAsk })[st.k](box, p, st);
   } else if (lsw.v === "hub") {
     lsStart(box);
   } else if (lsw.v === "hand") {
