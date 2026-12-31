@@ -293,6 +293,7 @@ html:is([data-tc=p],[data-tc=h]) :is(.zv,.zy-read>span).tn5{color:var(--t5)}
 /* how characters are built: a grid of strokes, layouts or radicals */
 .cp-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--p2);margin-top:var(--p3)}
 .cp-g:is(.stroke,.layout){grid-template-columns:repeat(4,minmax(0,1fr))}
+.cp-g.marks{grid-template-columns:repeat(2,minmax(0,1fr))}
 .cp-g>div{display:grid;align-content:start;justify-items:center;padding:var(--p1);border:1px solid var(--rule);border-radius:var(--r);background:var(--card);text-align:center}
 .cp-g b{font:700 22px/1.3 var(--tc)}
 .cp-g small{color:var(--mut);font-size:var(--f2)}

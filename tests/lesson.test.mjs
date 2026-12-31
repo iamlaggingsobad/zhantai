@@ -506,6 +506,8 @@ test("how characters are built: a card and two questions after a dialogue; a wro
   assert.equal(await page.locator("#lsm .cp-k").count(), 6);
   await go("b1.l06.t1", "char");
   assert.equal(await page.locator("#lsm .cp-old .ls-pic, #lsm .cp-old .ls-msg").count(), 5);
+  await go("b1.l07.t1", "char");
+  assert.equal(await page.locator("#lsm .cp-g.marks > div").count(), 10);
   // every question has one right choice and different wrong ones; the radicals are the book's 35, each once
   assert.deepEqual(await page.evaluate(() => {
     const all = Object.values(PART_CARDS);
