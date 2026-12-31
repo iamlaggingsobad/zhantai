@@ -149,8 +149,6 @@ li{margin:3px 0;font-size:14px}
 details[open]>:not(summary){animation:rise .28s var(--ease) both}
 .press{animation:stamp .5s var(--ease) both}
 #thm svg{animation:spin .4s var(--ease)}
-.deck .dk-st{transition:transform .25s var(--ease)}
-.deck:hover .dk-st{transform:rotate(-6deg) scale(1.05)}
 /* quiz: each card is dealt like a slip of paper, answers land with a thud and a stamp */
 .slip.deal{animation:deal .42s var(--ease) both}
 .fb:not(.hid),#hb:not(.hid),.kbtip:not(.hid),#ov:not(.hid){animation:rise .3s var(--ease) both}
@@ -158,7 +156,6 @@ input[type=text].ans.r-bad,input[type=text].ans.r-warn{animation:shake .36s ease
 input[type=text].ans.r-ok{animation:pop .3s ease-out}
 .pick button.ok,.topt.ok{animation:pop .32s ease-out}
 .pick button.bad,.topt.bad{animation:shake .36s ease-out}
-.bktabs button{transition:background .2s,color .2s,border-color .2s}
 /* less motion: Settings › Reduce motion, or the device's own on Auto, never on Off (html.rm, src/core.ts) */
 .rm *,.rm *::before,.rm *::after{transition:none!important;animation:none!important}
 html.calm *,html.calm *::before,html.calm *::after{animation:none!important;transition:none!important}

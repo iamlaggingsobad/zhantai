@@ -53,8 +53,6 @@ html.tabs-on .app{padding-bottom:calc(78px + env(safe-area-inset-bottom) + var(-
   .tb.dot::after{display:none}}
 
 /* the Trip tab's header */
-.hd-t h1{font-size:24px;line-height:1.2}
-.hd-t h1 .tzh{font-family:var(--tc);font-size:15px;font-weight:700;color:var(--mut);margin-left:4px}
 
 /* ---------- banners: what happened and what to do. The strip says the kind: grey info, gold warning, red error,
    green good news. Not during a ride. ---------- */

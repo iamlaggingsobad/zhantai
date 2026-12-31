@@ -1,9 +1,6 @@
 /* Zhàntái · Header, your card, the ride, the line page's ticket, books, calendar, stamp-book row */
 /* ---------- printed header ---------- */
 .hd{display:flex;align-items:center;gap:12px;padding:max(16px,env(safe-area-inset-top)) 0 16px;margin-bottom:12px;border:0;border-image:linear-gradient(to top,var(--ac) 4px,color-mix(in srgb,var(--ac) var(--bandk),var(--paper)) 4px) fill 0//0 100vmax}
-.hd-t{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.15}
-.hd-t b{font-size:22px;font-weight:700;letter-spacing:.005em}
-.hd-t small{font-size:12.5px;margin-top:3px}
 .hd h1{flex:1;min-width:0;font-size:20px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .hd h1 small{display:block;font-size:12.5px;font-weight:400}
 /* the logo, as on the app icon: the six line colours across and a tilted seal with a bold 學 over them, dark on light
@@ -13,9 +10,6 @@
 .seal.lg{width:240px}
 
 /* ---------- section headings (Trip) ---------- */
-.sec-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:26px 0 4px;padding-bottom:7px;border-bottom:1px solid var(--rule)}
-.sec-h h2{display:flex;align-items:center;gap:9px;font-size:17px}
-.sec-h .zi{font-size:13px}
 
 /* ---------- Home: the header (its name and the streak; on a computer, the brand is in the sidebar) */
 #home .lnk{color:var(--ac-tx)}
@@ -28,8 +22,6 @@
 html.preview .hd.ph{min-height:52px;padding-top:0}
 .ph h1{flex:none;display:block;font:700 22px/1.1 var(--sans);letter-spacing:-.01em;-webkit-line-clamp:unset;overflow:visible;white-space:nowrap}
 .ph h1 .tzh{font:500 14px/1 var(--tc);color:var(--mut);margin-left:1px;letter-spacing:0}
-.ph .phn{margin-left:auto;font:600 13px/1 var(--sans);color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
-.ph .phn b{color:var(--ink);font-weight:700}
 .ph>.ib{width:36px;height:36px;border:0;background:none;color:var(--mut)}
 .ph>.ib:first-child{margin-left:-10px}
 .tdh{gap:8px;min-height:calc(52px + env(safe-area-inset-top));margin:0 -16px 6px;padding:env(safe-area-inset-top) 16px 0;border-image:none;border-bottom:3px solid var(--ac)}
@@ -223,7 +215,6 @@ html.rm .idc>.cd-f,html.rm .idc>.cd-b{transition:none}
   .td{gap:12px}
   .rl-s>button{min-height:52px}
 }
-.tcard{background:var(--card);border-radius:14px;box-shadow:var(--sh);padding:14px 16px}
 .tc-h{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .tc-h h2{font-size:17px}
 .tc-h .lnk{flex:none;white-space:nowrap;text-decoration:underline;text-underline-offset:3px;min-height:36px}
@@ -233,8 +224,6 @@ html.rm .idc>.cd-f,html.rm .idc>.cd-b{transition:none}
 .btn2{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border:1px solid var(--rule);border-radius:24px;background:var(--card);color:var(--ink);font:700 15.5px/1.2 var(--sans);cursor:pointer}
 .btn2:hover{border-color:var(--ac)}
 
-.sg-ls{font-size:14px;color:var(--mut)}
-.sg-ls span{color:var(--ink);font-family:var(--tc)}
 
 /* setting up's first ticket, two-sided (canvas Today C): the line and where it's headed on a band; from the last station to the next;
    the lesson and its words; a stub past the perforation with the code and the minutes */
@@ -387,13 +376,9 @@ html.rm .idc>.cd-f,html.rm .idc>.cd-b{transition:none}
   /* the line page's ticket keeps its wide layout */}
 
 /* ---------- books list ---------- */
-.dk-st{flex:none;width:52px;height:52px;display:grid;place-items:center}
-.dk-st svg{width:52px;height:52px}
 .nm{flex:1;min-width:0}
 .nm b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .15s}
 .due{display:block;color:var(--mut);font-size:14px;margin-top:1px}
-.lslot{width:40px;height:40px;display:grid;place-items:center;border:1.4px dashed var(--pencil);border-radius:50%;font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
-.dk-st .lslot{width:46px;height:46px}
 .empty{text-align:center;color:var(--mut);padding:28px 0}
 .empty .seal{margin:0 auto 18px}
 /* no book yet: the app icon itself, light or dark to match the look */

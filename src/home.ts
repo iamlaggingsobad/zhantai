@@ -742,54 +742,6 @@ function newInRide(d: Deck, p: Prog) {
   return d.cards.filter((c, i) => usable(c, m, false) && wordOn(c, m, false, false) && !getRec(p, m, i) && (!a || !c.g || (c.g >= a && c.g <= b))).length;
 }
 
-function nextLesson(d: Deck, p: Prog) {
-  const n = nextNew(d, p);
-  const ln = n && lessonName(n.g, d);
-  return ln ? ", " + ln : "";
-}
-
-/* the lessons ("B1L01"...) that have reviews due in this book */
-
-function dueGroups(d: Deck, p: Prog) {
-  const m = rideMode(d);
-  const now = Date.now();
-  const gs = new Set<string>();
-  d.cards.forEach((k, i) => {
-    if (!k.g || !usable(k, m, false)) {
-      return;
-    }
-    const c = getRec(p, m, i);
-    if (c && c.d <= now) {
-      gs.add(k.g);
-    }
-  });
-  return [...gs].sort();
-}
-
-/* a short name for a set of lessons: "Lesson 1", "Lessons 1–3", "Lessons 1, 4" or "6 lessons" */
-
-function lessonSpan(gs: (string | undefined)[], d: Deck) {
-  const u = [...new Set(gs.filter((g): g is string => /^B\d+L\d+/i.test(g || "")))].sort();
-  if (!u.length) {
-    return "";
-  }
-  if (u.length === 1) {
-    return lessonName(u[0], d);
-  }
-  const books = new Set(u.map(g => /^B(\d+)/i.exec(g)![1]));
-  if (books.size > 1) {
-    return u.length + " lessons";
-  }
-  const first = lessonName(u[0], d);
-  const nums = u.map(g => +/L(\d+)/i.exec(g)![1]);
-  const run = nums.every((x, i) => !i || x === nums[i - 1] + 1);
-  const pre = first.replace(/Lesson \d+$/, "");
-  if (run) {
-    return pre + "Lessons " + nums[0] + "–" + nums[nums.length - 1];
-  }
-  return nums.length <= 3 ? pre + "Lessons " + nums.join(", ") : nums.length + " lessons";
-}
-
 /* ---------- the line page: header, station map, ticket, side trips, this week; options in the ⋯ menu; the ride's
    settings in the Change ride sheet (change-ride.ts) ---------- */
 /* round buttons, one per line, as a radio group: the six books' lines for an ACICC book, the free lines for any other deck */

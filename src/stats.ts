@@ -155,7 +155,6 @@ function streak(m: Record<string, LogDay>): number {
   // today isn't over yet
   return streakTo(S, S.has(t) ? t : t - 1);
 }
-const pct = (a: number, b: number) => b ? Math.round(100 * a / b) + "%" : "–";
 
 /* sync at a glance (Home's header): a cloud with a tick while your account is in step, amber with ! when changes are
    stuck offline, still waiting after 10 minutes, or never synced; crossed out when progress lives only in this browser,

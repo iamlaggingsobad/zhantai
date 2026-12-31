@@ -1,45 +1,5 @@
 /* Zhàntái · Deck screen, statistics panels, import screen */
 /* ---------- deck screen ---------- */
-.stg-t{display:flex;align-items:center;gap:9px;width:100%;margin-top:14px;padding:12px 0 6px;border:0;border-top:1px dashed var(--rule);border-radius:0;background:none;text-align:left}
-.stg-t:hover{border-color:var(--rule)}
-.stg-t b{font-size:16px;font-weight:560;font-family:var(--serif);font-size-adjust:none;font-optical-sizing:none;font-variation-settings:"opsz" 30}
-.stg-t .zi{font-size:12.5px}
-.stg-t>.i{margin-left:auto;color:var(--mut);transform:rotate(-90deg);transition:transform .34s var(--ease)}
-.stg-t[aria-expanded="false"]>.i{transform:rotate(90deg)}
-.stg-s{font-size:13.5px;color:var(--mut);opacity:0;transform:translateX(-6px);transition:opacity .25s,transform .3s var(--ease);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.stg-t[aria-expanded="false"] .stg-s{opacity:1;transform:none}
-.stg-s em{font-style:normal;color:var(--ac-tx);font-weight:600}
-/* statistics: three separate panels (Overview, Activity and forecast, Trickiest words), each with the same heading */
-.stx>div{display:flex;flex-direction:column;gap:12px;padding-top:6px}
-.sblk{transition:padding .3s var(--ease);margin:0;background:color-mix(in srgb,var(--bg) 60%,var(--page));border:1px solid var(--rule2);border-radius:5px;padding:4px 14px 12px}
-.sb-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0 8px;margin-bottom:2px;border-bottom:1px solid var(--rule)}
-.sb-h b{font-family:var(--serif);font-size-adjust:none;font-optical-sizing:none;font-variation-settings:"opsz" 30;font-size:15.5px;font-weight:560;letter-spacing:.01em;color:var(--tx)}
-.sb-h small{font-size:12.5px;color:var(--mut)}
-/* collapsible panels: the heading is the toggle; content slides open from its own height */
-.pnl-t{width:100%;margin:0;border-width:0 0 1px;border-style:solid;border-color:var(--rule);border-radius:0;background:none;text-align:left;cursor:pointer;transition:border-color .3s,padding .3s var(--ease)}
-.pnl-t:hover{border-color:var(--rule)}
-.pnl-t:hover b{color:var(--ac-tx)}
-.pnl-t b{transition:color .15s}
-.pnl-t small{margin-left:auto;font-variant-numeric:tabular-nums}
-.pnl-t small{transition:opacity .25s,transform .3s var(--ease)}
-.pnl[data-k=ov]:not(.shut) .pnl-t small,.pnl[data-k=act]:not(.shut) .pnl-t small{opacity:0;transform:translateX(6px)}
-.pnl-c{width:17px;height:17px;color:var(--mut);transform:rotate(-90deg);transition:transform .34s var(--ease);flex:none}
-.pnl-t[aria-expanded="false"] .pnl-c{transform:rotate(90deg)}
-.pnl-t[aria-expanded="false"]{border-bottom-color:transparent;padding-bottom:6px}
-.pnl-x{display:grid;grid-template-rows:1fr;transition:grid-template-rows .36s var(--ease),opacity .28s ease}
-.pnl-x>div{min-height:0;overflow:hidden}
-.pnl.shut .pnl-x{grid-template-rows:0fr;opacity:0}
-.pnl.shut .pnl-x>div{visibility:hidden;transition:visibility 0s .36s}
-.pnl.shut{padding-bottom:4px}
-.pnl-x>div>.ledg{padding-top:2px}
-.sb-p+.sb-p{margin-top:6px;padding-top:2px;border-top:1px dashed var(--rule)}
-.sb-p .lbl{margin:12px 0 8px}
-.ledg .lr:nth-last-child(-n+2){border-bottom:0}
-.stx{display:grid;grid-template-rows:1fr;transition:grid-template-rows .38s var(--ease),opacity .3s}
-.stx>div{overflow:hidden;min-height:0}
-.stx.shut{grid-template-rows:0fr;opacity:0}
-.stx.shut>div{visibility:hidden;transition:visibility 0s .38s}
-.ledg{display:grid;grid-template-columns:1fr 1fr;column-gap:22px}
 .lr{display:flex;align-items:baseline;gap:6px;padding:8px 0;border-bottom:1px solid var(--rule2);font-size:14.5px;min-width:0}
 .lr span{color:var(--mut);white-space:nowrap}
 .lr i{flex:1;min-width:8px;border-bottom:1.5px dotted var(--rule);transform:translateY(-4px)}
@@ -51,7 +11,6 @@
 .tt th+th,.tt td+td{border-left:1px solid var(--rule2)}
 .tt td.hot{color:var(--ac-tx)}
 .tt td.z{color:var(--pencil);font-weight:400}
-.stk{display:none!important}
 .fc{display:flex;gap:6px;align-items:flex-end;margin-top:8px}
 .fc div{flex:1;text-align:center;font-size:12px;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:3px;justify-content:flex-end}
 .fc i{display:block;width:100%;background:var(--ac);opacity:.8;border-radius:2px 2px 0 0}
