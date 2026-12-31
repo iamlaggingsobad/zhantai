@@ -7,6 +7,7 @@ import { readFile, stat } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { join, extname, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { watch as closeSelf } from "../../scripts/test-close.mjs";
 
 const require = createRequire(import.meta.url);
 const playwright = require("playwright");
@@ -61,11 +62,16 @@ export async function serveApp(extra) {
 }
 
 let browser;
+let closing = false;
 export async function launch() {
   // The test API runs on its own local port. Newer Chromium (Local Network Access) refuses a page's requests to another
   // local port unless a person allows it, and no one is there to click Allow in a test. Only this test browser is
   // changed; the live site and its CSP are not.
   const args = BROWSER === "chromium" ? ["--disable-features=LocalNetworkAccessChecks,LocalNetworkAccessChecksWebSockets"] : [];
+  if (!closing) {
+    closing = true;
+    closeSelf();
+  }
   browser ??= await playwright[BROWSER].launch({ args });
   return browser;
 }
@@ -241,5 +247,11 @@ export async function startSession(page, mode = "h") {
   await page.evaluate(() => start());
   await page.waitForTimeout(400);
 }
+
+/** waits until what sel holds has finished coming in: its animations are over (endless ones don't count) */
+export const still = (page, sel) => page.waitForFunction((sel) => {
+  const e = document.querySelector(sel);
+  return e.getClientRects().length && !document.getAnimations().some((a) => e.contains(a.effect?.target) && a.playState === "running" && a.effect.getComputedTiming().endTime !== Infinity);
+}, sel);
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

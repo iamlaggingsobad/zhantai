@@ -74,7 +74,9 @@ for (const [n, min, words] of [[1, "10", "5"], [2, "20", "10"]]) {
     assert.equal(await page.innerText("#tnext"), "On to your first ride");
     await page.click("#tnext");
     await scr(page, "quiz");
-    assert.deepEqual(await ls(page, "mode", "mode@d1", "mins", "nwcap", "nn", "ob", "pk"), ["h", null, min, words, words, "1", "1"]);
+    assert.deepEqual(await ls(page, "mode", "mins", "nwcap", "nn", "ob", "pk"), ["h", min, words, words, "1", "1"]);
+    // the book's own is written only when the choices are saved again with the book already here; without it, "mode" counts
+    assert.ok([null, "h"].includes((await ls(page, "mode@d1"))[0]));
     for (let i = 0; i < 6; i++) await answer(page);
     await scr(page, "ls");
     assert.match(await page.innerText("#lsm"), /好的開始\s*A good start\s+Your first 3 words\. Today counts\./);

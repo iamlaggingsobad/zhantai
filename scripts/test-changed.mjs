@@ -1,6 +1,6 @@
 /* Runs only the tests that the changes since origin/main can break, with a quiet reporter. CI still runs them all.
-   The pre-push hook runs it too (scripts/hooks/pre-push). An app test file that fails runs once more on its own, as
-   in CI, so a flaky test doesn't hold up a push. A test file that passed is skipped while the code is still exactly as
+   For while you work: a push doesn't wait for them (scripts/hooks/pre-push). An app test file that fails runs once more on
+   its own, as in CI. Test browsers left over from a run that was cut off are closed first (test-close.mjs). A test file that passed is skipped while the code is still exactly as
    it was then (test-results/passed.json): a change to any file but another test runs it again.
 
    npm run test:changed              build, then run them
@@ -13,6 +13,7 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "no
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { next } from "./test-ci.mjs";
+import { sweep } from "./test-close.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -110,7 +111,7 @@ const OTHER = [
   [/^decks\//, ["deck-list", "grading", "measure-words"]],
   [/^scripts\/preview-phone\.mjs$/, ["preview-phone"]],
   [/^scripts\/docs\.mjs$|^package\.json$/, ["docs"]],
-  [/^scripts\/(test-|in-browsers)|^\.github\//, ["test-shards", "release", "docs"]],
+  [/^scripts\/(test-|in-browsers)|^\.github\//, ["test-shards", "release", "docs", "test-close"]],
   [/^shared\/|^server\/(src|migrations|migrations-help)\//, ["sync", "sync-code", "reset", "accounts", "accounts-safe", "errors", "feedback"]],
   [/^server\//, []],
 ];
@@ -217,6 +218,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
   if (args.includes("--list")) {
     process.exit(0);
+  }
+  const old = sweep();
+  if (old) {
+    console.log("closed " + old + " test browsers left over from an earlier run");
   }
   const run = (argv, cwd) => spawnSync(process.execPath, argv, { cwd, stdio: "inherit" }).status === 0;
   const node = ["--import", "tsx", "--test", "--test-reporter=dot", "--test-timeout=600000"];

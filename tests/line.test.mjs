@@ -3,7 +3,7 @@
    and book options, and importing a deck as a new line. */
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { serveApp, openApp, closeBrowser, fixture, seed } from "./helpers/app.mjs";
+import { serveApp, openApp, closeBrowser, fixture, seed, still } from "./helpers/app.mjs";
 
 let app, cards;
 before(async () => {
@@ -150,9 +150,11 @@ test("the strip under the mouse: press and slide changes the ticket and leaves n
 
 test("less motion: the strip and its frame are at the new station at once", async () => {
   const { page, context, errors } = await wide({ reducedMotion: "reduce" });
-  await page.click("#lpfw");
-  await page.waitForTimeout(80);
-  assert.deepEqual(await page.evaluate(() => [lpW.f, lpW.p, lpW.raf]), [1, 1, 0]);
+  /* the very next frame has it there, and nothing goes on moving */
+  assert.deepEqual(await page.evaluate(() => new Promise((ok) => {
+    $("lpfw").click();
+    requestAnimationFrame(() => ok([lpW.f, lpW.p, lpW.raf]));
+  })), [1, 1, 0]);
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -213,8 +215,7 @@ test("Your ticket: ten in Settings and the ⋯ menu, seven of them locked; the p
   assert.equal(await page.locator("#lptk .lt-hs").count(), 1, "the white High Speed Rail ticket first");
   await page.click("#dmo");
   await page.click("#dtkt");
-  await page.waitForSelector("#tkp:not(.hid)");
-  await page.waitForTimeout(350);
+  await still(page, "#tkp");
   const opt = page.locator("#tkpn [data-k]");
   assert.equal(await opt.count(), 10);
   assert.equal(await page.locator("#tkpn .no .cd-lk").count(), 7, "seven to earn");

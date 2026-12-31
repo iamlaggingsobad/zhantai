@@ -3,9 +3,13 @@
    Runs the real Worker locally (tests/helpers/api.mjs). */
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { serveApp, openApp, closeBrowser, ROOT, sleep } from "./helpers/app.mjs";
 import { startApi } from "./helpers/api.mjs";
+
+/* its bytes, not its path: Playwright's WebKit fails to read about half of the files it is given by path */
+const PNG = { name: "icon-192.png", mimeType: "image/png", buffer: readFileSync(join(ROOT, "icons", "icon-192.png")) };
 
 let app, api;
 before(async () => {
@@ -21,6 +25,18 @@ after(async () => {
 const open = () => openApp(app, { cloud: { api: api.url, googleClientId: "" } });
 const rows = () => api.rows("feedback");
 
+/* types into a field, again if it went nowhere: Settings moves the focus to its Back button just after it opens, and WebKit
+   can lose what is typed in that instant */
+async function write(page, sel, text) {
+  for (let i = 0; i < 5; i++) {
+    await page.fill(sel, text);
+    if ((await page.inputValue(sel)) === text) {
+      return;
+    }
+  }
+  throw new Error(sel + " didn't take the text");
+}
+
 async function openForm(page) {
   await page.evaluate(() => openSettings());
   await page.click('#sp-main [data-go="fb"]');
@@ -33,8 +49,8 @@ test("feedback: the message, its kind, a screenshot and the app details shown be
   await openForm(page);
   assert.ok(await page.getByText("Send feedback", { exact: true }).first().isVisible());
   await page.check('input[name="fbk"][value="idea"]', { force: true });
-  await page.fill("#fbm", "A dark Trip map, please");
-  await page.setInputFiles("#fbfile", join(ROOT, "icons", "icon-192.png"));
+  await write(page, "#fbm", "A dark Trip map, please");
+  await page.setInputFiles("#fbfile", PNG);
   await page.locator("#fbpics img").waitFor();
   await page.click(".hm-d summary");
   const shown = await page.locator("#fbdp").textContent();
@@ -58,7 +74,7 @@ test("feedback: empty is refused in the form; app details can be left out", asyn
   await openForm(page);
   await page.click("#fbgo");
   await page.getByText("Write a few words first.").waitFor();
-  await page.fill("#fbm", "Stamp didn't show");
+  await write(page, "#fbm", "Stamp didn't show");
   await page.uncheck("#fbd", { force: true });
   await page.click("#fbgo");
   await page.getByText("Thank you! Your feedback was sent.").waitFor();
@@ -86,7 +102,7 @@ test("feedback: offline it waits on the device and goes out once the app is onli
   await openForm(page);
   down = true;
   await context.setOffline(true);
-  await page.fill("#fbm", "Sent from the train");
+  await write(page, "#fbm", "Sent from the train");
   await page.click("#fbgo");
   await page.getByText("Saved. It will be sent when you’re back online.").waitFor();
   assert.equal(rows().length, 0);
@@ -98,7 +114,8 @@ test("feedback: offline it waits on the device and goes out once the app is onli
     await sleep(100);
   }
   assert.deepEqual(rows().map((x) => x.message), ["Sent from the train"]);
-  assert.equal(await page.evaluate(() => fbQueue().length), 0);
+  /* the server has it a moment before the app hears so */
+  await page.waitForFunction(() => fbQueue().length === 0, null, { timeout: 5000 });
   await context.close();
 });
 
@@ -109,12 +126,11 @@ const clearHelp = () => {
   api.exec("DELETE FROM feedback");
   ["help", "help_pics", "help_senders"].forEach((t) => api.execHelp("DELETE FROM " + t));
 };
-const PNG = join(ROOT, "icons", "icon-192.png");
 async function fillHelp(page) {
   await page.check('input[name="hmn"][value="code"]', { force: true });
-  await page.fill("#hmwho", "Mei");
-  await page.fill("#hmto", "mei@example.com");
-  await page.fill("#fbm", "New phone, and I can't find my code");
+  await write(page, "#hmwho", "Mei");
+  await write(page, "#hmto", "mei@example.com");
+  await write(page, "#fbm", "New phone, and I can't find my code");
 }
 
 test("help: signed out, from the sign-in page: the account, how to answer, and two pictures reach the server, and the form says so", async () => {
@@ -171,7 +187,7 @@ test("help: nothing goes without the account, a way to answer and words, or with
   await page.click("#fbgo");
   assert.deepEqual(await page.$$eval("#fbf .hm-e:not(.hid)", (e) => e.map((x) => x.id)), ["hmwhoe", "hmtoe", "fbme"]);
   await fillHelp(page);
-  await page.fill("#fbm", "It was ABCD-1234-EFGH-5678-JKMN");
+  await write(page, "#fbm", "It was ABCD-1234-EFGH-5678-JKMN");
   await page.click("#fbgo");
   assert.match(await page.textContent("#fbme"), /looks like a sync code/);
   assert.equal(help().length, 0);

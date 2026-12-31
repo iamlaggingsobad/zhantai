@@ -2,7 +2,7 @@
    once after an update, and the list in Settings. */
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { serveApp, openApp, closeBrowser, fixture, seed } from "./helpers/app.mjs";
+import { serveApp, openApp, closeBrowser, fixture, seed, still } from "./helpers/app.mjs";
 import { parseChangelog, plain } from "../scripts/changelog.mjs";
 
 /* ---------- the generator (no browser) ---------- */
@@ -214,7 +214,11 @@ test("the close button hides the note; All changes opens Settings at What's new,
 
   await page.evaluate(() => showWhatsNew(APPV, [CHANGES[0]]));
   await page.click("#wnall");
-  await page.waitForTimeout(500);
+  await until(page, () => {
+    const b = $("wnset").getBoundingClientRect();
+    return b.height && b.top < innerHeight && b.bottom > 0;
+  });
+  await still(page, "#set");
   const s = await page.evaluate(() => ({
     note: !$("wn").classList.contains("hid"),
     sheet: !$("set").classList.contains("hid"),
