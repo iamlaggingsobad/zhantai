@@ -311,7 +311,7 @@ test("numbers are back in the example sentences' pinyin, on a book already corre
   const bad = await page.evaluate((all) => all.flatMap(([, p]) => {
     const c = { h: "", p, e: "" };
     const plain = p.normalize("NFD").replace(/[\u0300\u0301\u0304\u030c]/g, "").normalize("NFC");
-    return gradeField("p", p, c) === "ok" && gradeField("p", p.replace(/ /g, " ").replace(/ ，/g, ","), c) === "ok" && gradeField("p", plain, c) !== "ok" ? [] : [p];
+    return gradeField("p", p, c) === "ok" && gradeField("p", p.replace(/ ，/g, ","), c) === "ok" && gradeField("p", plain, c) !== "ok" ? [] : [p];
   }), long);
   assert.deepEqual(bad, [], "the right pinyin is right, without its tones it isn't");
   assert.deepEqual(errors, []);
