@@ -36,7 +36,7 @@ test("the marker: straight where the lines aren't known, over whole lines where 
   assert.equal((await marks(page)).length, 1, "a tap marks nothing");
   await page.click('#mkt [data-a="hc2"]');
   await page.keyboard.press("ArrowRight");
-  await page.waitForFunction(() => bp.at === 1);
+  await page.waitForFunction(() => bp.at === 3);
   // while the page still turns
   await drag(page, [[0.4, 0.21], [0.3, 0.29]]);
   const [, m] = await marks(page);
@@ -52,10 +52,10 @@ test("the marker: straight where the lines aren't known, over whole lines where 
   await page.keyboard.press("Escape");
   assert.equal(await page.isVisible("#mkt"), false);
   assert.equal(await page.isVisible("#bp"), true, "Esc puts the tools away before it closes the book");
-  assert.equal(await page.locator(`[data-k="1"] .mk-w`).count(), 3);
+  assert.equal(await page.locator(`[data-k="3"] .mk-w`).count(), 3);
   await page.click("#bpb");
   await openBook(page, 1);
-  assert.equal(await page.locator(`[data-k="1"] .mk-w`).count(), 3, "still there");
+  assert.equal(await page.locator(`[data-k="3"] .mk-w`).count(), 3, "still there");
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -90,7 +90,7 @@ test("zoomed, marks stay on their place; the eraser takes whole marks; undo and 
   await drag(page, [[0.2, 0.5], [0.7, 0.5]]);
   await page.keyboard.press("+");
   const at = await page.evaluate(() => {
-    const c = bpCell(0).getBoundingClientRect(), m = bpCell(0).querySelector(".mk-w").getBoundingClientRect();
+    const c = bpCell(2).getBoundingClientRect(), m = bpCell(2).querySelector(".mk-w").getBoundingClientRect();
     return [(m.left - c.left) / c.width, (m.top - c.top) / c.height, m.width / c.width, m.height / c.height];
   });
   assert.ok(near(at, [0.2, 0.288, 0.5, 0.024]), "" + at);

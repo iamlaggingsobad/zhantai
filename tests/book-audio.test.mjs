@@ -86,8 +86,8 @@ test("a play button at each printed mark, none without; it plays on through page
   const { page, context, errors } = await reader("listener");
   await page.click("#bpgo");
   await ready(page);
-  assert.deepEqual(await page.evaluate(() => [0, 1, 2, 3, 4].map((k) => baBtns(k).map((b) => +b.dataset.n))), [[], [1], [2, 3], [3, 2], []]);
-  assert.equal(await page.locator('#bps [data-k="0"] .ba-b').count(), 0, "no button without a recording");
+  assert.deepEqual(await page.evaluate(() => [2, 3, 4, 5, 6].map((k) => baBtns(k).map((b) => +b.dataset.n))), [[], [1], [2, 3], [3, 2], []]);
+  assert.equal(await page.locator('#bps [data-k="2"] .ba-b').count(), 0, "no button without a recording");
   await page.click("#bpx");
   assert.equal(await page.getAttribute(btn(1), "aria-label"), "Play recording T-1");
   assert.equal(await page.isVisible("#bab"), false);
@@ -134,7 +134,7 @@ test("several on a page: from the one tapped to the page's last, or the one pick
   const { page, context, errors } = await reader("several");
   await page.click("#bpgo");
   await ready(page);
-  await page.evaluate(() => bpGo(2, false));
+  await page.evaluate(() => bpTo(4));
   await page.keyboard.press("p");
   await playing(page, 2);
   assert.deepEqual(await page.evaluate(() => [...$("bas").options].map((o) => o.textContent)), ["T-2 · p. 3", "T-3 · p. 3"]);
@@ -193,7 +193,7 @@ test("the player: 5 seconds back and forward, a place on the bar, speed kept, re
   await page.evaluate(() => baSeek(2));
   await page.keyboard.press("j");
   assert.equal(await at(), 0, "not before its start");
-  assert.equal(await count(page), "2 / 6", "the page stays");
+  assert.equal(await count(page), "2 / 8", "the page stays");
 
   await page.selectOption("#bav", "0.75");
   assert.equal(await page.evaluate(() => aud.playbackRate), 0.75);
@@ -236,12 +236,12 @@ test("two pages side by side: the recordings of both, each once, the bar covers 
   await page.click("#bpgo");
   await ready(page);
   await page.click("#bpx");
-  assert.equal(await count(page), "2–3 / 6");
+  assert.equal(await count(page), "2–3 / 8");
   assert.deepEqual(await page.evaluate(() => baHere()), { pages: [3, 4], q: [1, 2, 3] });
-  await page.waitForFunction(() => bpTnBox.hidden && Math.abs($("bps").scrollLeft - $("bps").clientWidth) < 2);
+  await page.waitForFunction(() => bpTnBox.hidden && Math.abs($("bps").scrollLeft - 2 * $("bps").clientWidth) < 2);
   await page.click(btn(1));
   await playing(page, 1);
-  const [pages, bar, cell] = [await box(page, "#bps"), await box(page, "#bab"), await box(page, '#bps [data-k="1"]')];
+  const [pages, bar, cell] = [await box(page, "#bps"), await box(page, "#bab"), await box(page, '#bps [data-k="3"]')];
   assert.ok((await box(page, "#bax")).top - bar.top < 12 && (await box(page, "#bat")).top - bar.top < 12, "one row on a computer");
   assert.ok(pages.bottom <= bar.top + 1 && cell.bottom <= bar.top + 1, "a whole page still fits, above the bar");
   assert.deepEqual(errors, []);
@@ -262,14 +262,14 @@ test("a phone 360 wide: each button on its mark, as large as the mark, 44 px to 
   };
   // the reader has come in
   await page.waitForFunction(() => !document.getAnimations().some((a) => a.playState === "running"));
-  await page.evaluate(() => bpGo(1, false));
+  await page.evaluate(() => bpTo(3));
   for (const z of [1, 2]) {
     await page.evaluate((x) => bpZoom(x), z);
-    const m = await on(1, 1);
+    const m = await on(1, 3);
     assert.ok(Math.abs(m.x - 0.4) < 0.004 && Math.abs(m.y - 0.2) < 0.004 && Math.abs(m.d - 0.042) < 0.002, `on its mark at zoom ${z}: ${m.x} ${m.y} ${m.d}`);
   }
   await page.evaluate(() => bpZoom(1));
-  await page.evaluate(() => bpGo(2, false));
+  await page.evaluate(() => bpTo(4));
   // only the layout counts here, so also where the browser has no sound (WebKit on Windows)
   await page.evaluate(() => (aud.play = async () => undefined));
   await page.click(btn(2));

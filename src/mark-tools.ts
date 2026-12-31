@@ -121,7 +121,7 @@ function mkOn(page: string): BookMark[] {
   mk.as.forEach(s => s.page === page && !s.gone && !mkRows?.has(s.id) && l.push(s));
   return l;
 }
-/** page k of the section with everything on it. What is being written in stays the same element, so typing goes on */
+/** page k with everything on it. What is being written in stays the same element, so typing goes on */
 function mkPaint(k: number) {
   const cell = bpCell(k);
   if (!cell?.querySelector("img")) {

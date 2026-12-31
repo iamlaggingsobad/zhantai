@@ -194,10 +194,10 @@ test("the list: all that is written in the book, by page, one kind alone, and a 
   await page.click('#mkp [data-k="n"]');
   assert.deepEqual(await rows(), ["課本 Page 10", "lesson two", "作業本 Page 1", "in the workbook"]);
   await page.click('#mkp [data-id="list-text-0001"]');
-  assert.deepEqual(await page.evaluate(() => [bp.kind, bp.sec, bp.at]), ["t", 2, 1]);
+  assert.deepEqual(await page.evaluate(() => [bp.kind, bp.sec, bp.at]), ["t", 2, 11]);
   assert.equal(await page.inputValue("#mkei"), "lesson two");
   await page.click('#mkp [data-id="list-work-0001"]');
-  assert.deepEqual(await page.evaluate(() => [bp.kind, bp.sec, bp.at]), ["w", 0, 0]);
+  assert.deepEqual(await page.evaluate(() => [bp.kind, bp.sec, bp.at]), ["w", 0, 1]);
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   assert.equal(await page.isVisible("#mkp"), false);

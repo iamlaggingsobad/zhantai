@@ -1,10 +1,13 @@
-/* ---------- Book pages: the scanned textbooks and workbooks, lesson by lesson (plan/BOOKS.md, step 0) ----------
-   Only for accounts the admin allowed or invited (server/src/books.ts), and the owner's sandbox; everyone else never sees a button. A lesson's pages are
-   downloaded when it is first opened and kept in the Cache Storage "zt-books", so it opens offline after that. */
+/* ---------- Book pages: the scanned textbooks and workbooks (plan/BOOKS.md, step 0) ----------
+   Only for accounts the admin allowed or invited (server/src/books.ts), and the owner's sandbox; everyone else never sees a button. A volume
+   is read from cover to cover; the list on top jumps to a lesson and follows along. A lesson's pages are downloaded when
+   it is first reached and kept in the Cache Storage "zt-books", so it opens offline after that. */
 const BP_CACHE = "zt-books";
 /* pages per request, as the server allows (PAGE_BATCH) */
 const BP_BATCH = 6;
 const BP_ZOOM = [1, 1.5, 2, 3];
+/** so many pages before and after the one in view are held ready, so the next lesson's first page is there in time */
+const BP_NEAR = 8;
 
 const bp = {
   /** the screen it was opened from */
@@ -12,9 +15,10 @@ const bp = {
   book: 1,
   /** textbook or workbook */
   kind: "t" as "t" | "w",
+  /** the section in view; -1: the pages before the first one (cover, foreword) */
   sec: 0,
-  /** the page in view, counted from 0 within the section */
-  at: 0,
+  /** the page in view, counted from 1 in the volume */
+  at: 1,
   zoom: 1,
   /** fit width is on: kept while pages turn and the window changes size */
   fit: false,
@@ -27,9 +31,15 @@ const bp = {
   why: "",
   /** the lesson last read, to keep it when switching between textbook and workbook */
   n: 1,
-  /** raised each time a section opens: a slower download of the one before then stops */
+  /** raised with each jump, another volume, and on closing: a slower download from before then stops */
   run: 0,
+  /** the run that is loading now, 0: none */
+  busy: 0,
+  /** the scans held ready, by page */
   urls: new Map<number, string>(),
+  /** pages known to be on this device, and known not to be */
+  got: new Set<number>(),
+  miss: new Set<number>(),
 };
 /** whose list was fetched since the start: the account (or sandbox) it was for */
 let bpTried = "";
@@ -94,13 +104,20 @@ async function bpJoin() {
 
 /** the volumes this account may read, as the server last listed them */
 function bpVols(): BooksResult["vols"] {
-  try {
-    return bpWho() ? JSON.parse(LS.get("books", "{}")) as BooksResult["vols"] : {};
+  const raw = bpWho() ? LS.get("books", "{}") : "{}";
+  if (raw !== bpRead.raw) {
+    // it is long and asked for with every page: read again only when it changed
+    bpRead = { raw, vols: {} };
+    try {
+      bpRead.vols = JSON.parse(raw) as BooksResult["vols"];
+    }
+    catch (e) {
+      // as if there were none
+    }
   }
-  catch (e) {
-    return {};
-  }
+  return bpRead.vols;
 }
+let bpRead = { raw: "{}", vols: {} as BooksResult["vols"] };
 const bpVol = () => bpVols()[`b${bp.book}${bp.kind}`];
 const bpReq = (vol: string, page: number, rev: string) => `${CL.api}/books/${vol}/${String(page).padStart(3, "0")}?r=${rev}`;
 
@@ -206,6 +223,8 @@ function closePages() {
   if (bp.tool) {
     bpTool(bp.tool);
   }
+  // a scroll that ends after this turns nothing
+  bp.slides = [];
   $("bps").replaceChildren();
   show_(bp.from, true);
 }
@@ -221,16 +240,31 @@ function bpKind(k: "t" | "w") {
   $("bpw").setAttribute("aria-pressed", String(k === "w"));
   $("bpw").parentElement!.classList.toggle("hid", !bpVols()[`b${bp.book}w`]);
   const titles = METRO_BOOKS[bp.book - 1].titles;
-  $("bpl").replaceChildren(...v.sections.map((s, i) => {
+  const front = v.sections[0].from - 1;
+  $("bpl").replaceChildren(...[...front ? [-1] : [], ...v.sections.keys()].map(i => {
+    const s = v.sections[i] ?? (front > 1 ? { zh: "封面、序", en: "Cover and foreword" } : { zh: "封面", en: "Cover" });
     const o = document.createElement("option");
     o.value = String(i);
     o.textContent = s.n ? `Lesson ${s.n} · ${titles[s.n - 1] || ""}` : `${s.en} · ${s.zh}`;
     return o;
   }));
-  bpOpen(Math.max(0, v.sections.findIndex(s => s.n === bp.n)));
+  bp.run++;
+  bpDrop();
+  mkLeave();
+  mkLineLoad();
+  bp.at = bpLast(Math.max(0, v.sections.findIndex(s => s.n === bp.n)));
+  bpLay();
 }
 
-const bpAtKey = () => `b${bp.book}${bp.kind}${bp.sec}`;
+/** the first and last page of section i */
+const bpSpan = (i: number) => bpVol().sections[i] ?? { from: 1, to: bpVol().sections[0].from - 1 };
+/** the section page k is in; a page between two belongs to the one before it */
+const bpSecOf = (k: number) => bpVol().sections.findLastIndex(s => k >= s.from);
+/** the page of section i last read, or its first */
+function bpLast(i: number) {
+  const s = bpSpan(i);
+  return Math.min(s.from + (bpAts()[`b${bp.book}${bp.kind}${i}`] || 0), s.to);
+}
 const bpAts = (): Record<string, number> => {
   try {
     return JSON.parse(LS.get("bpAt", "{}")) as Record<string, number>;
@@ -243,6 +277,9 @@ const bpAts = (): Record<string, number> => {
 function bpDrop() {
   bp.urls.forEach(u => URL.revokeObjectURL(u));
   bp.urls.clear();
+  bp.got.clear();
+  bp.miss.clear();
+  bp.why = "";
 }
 
 /* ---- one page or two: a wide screen shows the open book, the left and right page as printed ---- */
@@ -250,18 +287,39 @@ const bpWide = matchMedia("(min-width:1024px) and (min-aspect-ratio:5/4)");
 const bpTwo = () => bpWide.matches && LS.get("bpOne", "") !== "1";
 /** where the printed page 1 is: the first page of lesson 1, in all twelve volumes */
 const bpP1 = () => bpVol().sections.find(s => s.n)?.from ?? 1;
-
-/** the pages of each view. A lesson starts on a right-hand page (odd numbers); the contents before lesson 1 on a left one */
-function bpSlides(): number[][] {
-  const s = bpVol().sections[bp.sec];
-  const len = s.to - s.from + 1;
-  if (!bp.two) {
-    return Array.from({ length: len }, (_, k) => [k]);
+/** page k as the book numbers it: Roman before lesson 1, where the cover has no number and the page after it is I */
+function bpNo(k: number) {
+  const n = k - bpP1() + 1;
+  if (n > 0) {
+    return String(n);
   }
-  const out: number[][] = [];
+  let left = k - 1, out = "";
+  for (const [v, c] of [[10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]] as const) {
+    for (; left >= v; left -= v) {
+      out += c;
+    }
+  }
+  return out || "Cover";
+}
+const bpTotal = () => bpVol().pages - bpP1() + 1;
+
+/** the pages of each view. Two at a time, as printed: page 1 of lesson 1 is a right-hand page, the cover stands alone, and
+    so does a textbook's title page (I). Where a blank page wasn't scanned, the one across from it stands alone too */
+function bpSlides(): number[][] {
+  const { pages } = bpVol();
+  if (!bp.two) {
+    return Array.from({ length: pages }, (_, k) => [k + 1]);
+  }
   const p1 = bpP1();
-  for (let k = s.from >= p1 && (s.from - p1) % 2 === 0 ? -1 : 0; k < len; k += 2) {
-    out.push([k, k + 1 < len ? k + 1 : -1]);
+  const out: number[][] = [];
+  for (let k = 1; k <= pages;) {
+    const right = k === 1 || k === p1 || k === 2 && bp.kind === "t";
+    if (right) {
+      out.push([-1, k++]);
+    } else {
+      out.push([k, k < pages ? k + 1 : -1]);
+      k += 2;
+    }
   }
   return out;
 }
@@ -269,30 +327,26 @@ function bpSlides(): number[][] {
 const bpSl = (k = bp.at) => bp.slides.findIndex(p => p.includes(k));
 const bpCell = (k: number) => $("bps").querySelector<HTMLElement>(`[data-k="${k}"]`);
 
-/** shows a section, at page k or the page last read */
-function bpOpen(i: number, k?: number) {
-  const s = bpVol().sections[i];
-  bp.sec = i;
-  if (s.n) {
-    bp.n = s.n;
+/** jumps to page k, anywhere in the volume */
+function bpTo(k: number) {
+  if (!bp.urls.has(k)) {
+    // whatever is on its way isn't what is wanted now
+    bp.run++;
   }
-  bpDrop();
-  mkLeave();
-  mkLineLoad();
-  bp.why = "";
-  $("bpl").value = String(i);
-  bp.at = Math.min(k ?? (bpAts()[bpAtKey()] || 0), s.to - s.from);
-  bpLay();
-  void bpLoad();
+  if (bpSl(k) === bpSl()) {
+    bp.at = k;
+    bpPaint();
+  }
+  bpGo(bpSl(k), false, k);
 }
 
-/** the views of the section, one or two pages each, at the page in view */
+/** the views of the volume, one or two pages each, at the page in view */
 function bpLay() {
   bpTnEnd();
   $("bps").classList.toggle("flip", bpFlip());
   bp.two = bpTwo();
   bp.slides = bpSlides();
-  const len = bp.slides.flat().filter(k => k >= 0).length;
+  const all = bpTotal();
   const fit = bp.fit;
   $("bps").classList.toggle("two", bp.two);
   $("bp2").classList.toggle("hid", !bpWide.matches);
@@ -309,8 +363,7 @@ function bpLay() {
       } else {
         c.dataset.k = String(k);
         c.setAttribute("role", "group");
-        c.setAttribute("aria-label", `Page ${k + 1} of ${len}`);
-        c.innerHTML = "<p>Loading…</p>";
+        c.setAttribute("aria-label", k > 1 ? `Page ${bpNo(k)} of ${all}` : bpNo(k));
       }
       return c;
     }));
@@ -319,139 +372,184 @@ function bpLay() {
   bpZoom(1);
   bpGo(bpSl(), false);
   bpPaint();
-  bpFail();
   if (fit) {
     bpFit();
   }
 }
 
-/** every page of the section, from this device or the server: the ones from the page in view on first */
+/** the pages still to load, the most wanted first: those around the one in view, then the rest of its lesson, for offline */
+function bpWant(): number[] {
+  const { pages } = bpVol();
+  const { from, to } = bpSpan(bp.sec);
+  const near = [bp.at];
+  for (let d = 1; d <= BP_NEAR; d++) {
+    near.push(bp.at + d, bp.at - d);
+  }
+  const rest = Array.from({ length: to - from + 1 }, (_, i) => from + i);
+  return [
+    ...near.filter(k => k >= 1 && k <= pages && !bp.urls.has(k)),
+    ...[...rest.filter(k => k > bp.at), ...rest.filter(k => k < bp.at).reverse()].filter(k => !bpNear(k) && !bp.got.has(k)),
+  ];
+}
+const bpNear = (k: number) => Math.abs(k - bp.at) <= BP_NEAR;
+
+/** loads what is wanted, from this device or the server, until nothing is; turning a page changes what that is */
 async function bpLoad() {
-  const run = ++bp.run;
+  if (bp.busy === bp.run) {
+    return;
+  }
+  const run = bp.busy = bp.run;
   const v = bpVol();
   const vol = `b${bp.book}${bp.kind}`;
-  const s = v.sections[bp.sec];
-  const all = Array.from({ length: s.to - s.from + 1 }, (_, k) => k);
-  const order = [...all.slice(Math.max(0, bp.at)), ...all.slice(0, Math.max(0, bp.at)).reverse()];
   try {
     const c = await caches.open(BP_CACHE);
-    const need: number[] = [];
-    for (const k of order) {
-      const r = await c.match(bpReq(vol, s.from + k, v.rev));
-      const b = r && await r.blob();
-      if (run !== bp.run) {
+    while (run === bp.run) {
+      const want = bpWant();
+      // everything that is on this device first
+      const k = want.find(x => !bp.miss.has(x));
+      if (k) {
+        const r = await c.match(bpReq(vol, k, v.rev));
+        const b = r && bpNear(k) ? await r.blob() : null;
+        if (run !== bp.run) {
+          return;
+        }
+        (r ? bp.got : bp.miss).add(k);
+        if (b) {
+          bpPut(k, b);
+        }
+        continue;
+      }
+      const part = want.slice(0, BP_BATCH);
+      if (!part.length) {
         return;
       }
-      if (b) {
-        bpPut(k, b);
-      } else {
-        need.push(k);
-      }
-    }
-    for (let i = 0; i < need.length; i += BP_BATCH) {
-      const part = need.slice(i, i + BP_BATCH);
-      const key = (k: number) => `${vol}/${String(s.from + k).padStart(3, "0")}`;
+      const key = (x: number) => `${vol}/${String(x).padStart(3, "0")}`;
       const { pages } = await bpApi<BookPages>("/books/pages?keys=" + part.map(key).join(","));
-      for (const k of part) {
-        const b64 = pages[key(k)];
+      for (const x of part) {
+        const b64 = pages[key(x)];
         if (!b64) {
           throw new Error("a page is missing on the server");
         }
         const b = new Blob([Uint8Array.from(atob(b64), ch => ch.charCodeAt(0))], { type: "image/webp" });
         // a full disk only loses the offline copy, not the page
-        await c.put(bpReq(vol, s.from + k, v.rev), new Response(b, { headers: { "Content-Type": "image/webp" } })).catch(() => undefined);
+        await c.put(bpReq(vol, x, v.rev), new Response(b, { headers: { "Content-Type": "image/webp" } })).catch(() => undefined);
         if (run !== bp.run) {
           return;
         }
-        bpPut(k, b);
+        bp.miss.delete(x);
+        bp.got.add(x);
+        bp.why = "";
+        bpPut(x, b);
       }
     }
   }
   catch (e) {
-    if (run !== bp.run) {
-      return;
+    if (run === bp.run) {
+      bp.why = navigator.onLine ? "Couldn’t load this page: " + (e as Error).message + "." : "You’re offline, and this page isn’t on this device yet.";
+      bpShow();
     }
-    bp.why = navigator.onLine ? "Couldn’t load this page: " + (e as Error).message + "." : "You’re offline, and this lesson isn’t on this device yet.";
-    bpFail();
+  }
+  finally {
+    if (bp.busy === run) {
+      bp.busy = 0;
+    }
   }
 }
 
-/** the pages that couldn't be loaded say why */
-function bpFail() {
-  if (!bp.why) {
+function bpPut(k: number, b: Blob) {
+  if (bpNear(k) && !bp.urls.has(k)) {
+    bp.urls.set(k, URL.createObjectURL(b));
+    bpShow();
+  }
+}
+
+/** a page that isn't here yet: on its way, or why it can't be loaded */
+function bpBlank(c: HTMLElement) {
+  if (c.dataset.why === bp.why) {
     return;
   }
-  $("bps").querySelectorAll<HTMLElement>("[data-k]").forEach(d => {
-    if (!bp.urls.has(+d.dataset.k!)) {
-      const p = document.createElement("p");
-      p.textContent = bp.why;
-      const b = document.createElement("button");
-      b.className = "btn2";
-      b.type = "button";
-      b.textContent = "Try again";
-      b.onclick = () => bpOpen(bp.sec);
-      d.replaceChildren(p, b);
+  c.dataset.why = bp.why;
+  const p = document.createElement("p");
+  p.textContent = bp.why || "Loading…";
+  c.replaceChildren(p);
+  if (bp.why) {
+    const b = document.createElement("button");
+    b.className = "btn2";
+    b.type = "button";
+    b.textContent = "Try again";
+    b.onclick = () => {
+      bp.why = "";
+      bpShow();
+      void bpLoad();
+    };
+    c.append(b);
+  }
+}
+
+/** only the pages next to the ones in view are drawn, and only those around them held: more is too much memory for a phone */
+function bpShow() {
+  const now = bpSl(), by = bp.two ? 1 : 2;
+  const near = bp.slides.slice(Math.max(0, now - by), now + by + 1).flat().filter(k => k > 0);
+  $("bps").querySelectorAll<HTMLElement>(".bp-c:not(:empty)").forEach(c => {
+    if (!near.includes(+c.dataset.k!)) {
+      c.classList.add("wait");
+      delete c.dataset.why;
+      c.replaceChildren();
+    }
+  });
+  bp.urls.forEach((u, k) => {
+    if (!bpNear(k)) {
+      URL.revokeObjectURL(u);
+      bp.urls.delete(k);
+    }
+  });
+  near.forEach(k => {
+    const c = bpCell(k)!;
+    const url = bp.urls.get(k);
+    if (!url) {
+      bpBlank(c);
+    } else if (!c.querySelector("img")) {
+      const n = new Image();
+      n.decoding = "async";
+      n.src = url;
+      n.alt = "Book page " + bpNo(k);
+      n.draggable = false;
+      c.classList.remove("wait");
+      delete c.dataset.why;
+      c.replaceChildren(n, ...baBtns(k));
+      mkPaint(k);
     }
   });
 }
 
-function bpPut(k: number, b: Blob) {
-  bp.urls.set(k, URL.createObjectURL(b));
-  bpShow();
-}
-
-/** only the pages near the ones in view are decoded: a whole lesson at once is too much memory for a phone */
-function bpShow() {
-  const now = bpSl();
-  bp.slides.forEach((ks, i) => ks.forEach(k => {
-    const url = bp.urls.get(k);
-    if (!url) {
-      return;
-    }
-    const c = bpCell(k)!;
-    const img = c.querySelector("img");
-    if (Math.abs(i - now) > (bp.two ? 1 : 2)) {
-      if (img) {
-        c.classList.add("wait");
-        c.replaceChildren();
-      }
-      return;
-    }
-    if (!img) {
-      const n = new Image();
-      n.decoding = "async";
-      n.src = url;
-      n.alt = `Book page ${k + 1}`;
-      n.draggable = false;
-      c.classList.remove("wait");
-      c.replaceChildren(n, ...baBtns(k));
-      mkPaint(k);
-    }
-  }));
-}
-
-/** the counter and the arrows, and the scans around the view */
+/** the counter, the list and the arrows, and the scans around the view */
 function bpPaint() {
   const i = bpSl();
-  const ks = bp.slides[i].filter(k => k >= 0).map(k => k + 1);
-  $("bpn").textContent = `${ks.join("–")} / ${Math.max(...bp.slides.flat()) + 1}`;
+  const ks = bp.slides[i].filter(k => k > 0);
+  $("bpn").textContent = ks.map(bpNo).join("–") + (ks[ks.length - 1] >= bpP1() ? " / " + bpTotal() : "");
   $("bpp").disabled = i === 0;
   $("bpx").disabled = i === bp.slides.length - 1;
-  LS.set("bpAt", JSON.stringify({ ...bpAts(), [bpAtKey()]: bp.at }));
+  bp.sec = bpSecOf(bp.at);
+  bp.n = bpVol().sections[bp.sec]?.n || bp.n;
+  $("bpl").value = String(bp.sec);
+  LS.set("bpAt", JSON.stringify({ ...bpAts(), [`b${bp.book}${bp.kind}${bp.sec}`]: bp.at - bpSpan(bp.sec).from }));
   bpShow();
+  void bpLoad();
 }
 
-/** another view came up (a swipe, a button, an arrow key) */
-function bpSeen(i: number) {
+/** another view came up (a swipe, a button, an arrow key); k: which of its pages was asked for */
+function bpSeen(i: number, k?: number) {
   if (!bp.slides[i] || i === bpSl()) {
     return;
   }
   mkLeave();
-  bp.at = bp.slides[i].find(k => k >= 0)!;
+  // where a lesson begins on the right-hand page, that lesson is the one in view
+  const ks = bp.slides[i].filter(k => k > 0);
+  bp.at = k ?? ks.find(x => bpVol().sections.some(s => s.from === x)) ?? ks[0];
   bpPaint();
 }
 
-function bpGo(i: number, anim = true) {
+function bpGo(i: number, anim = true, k?: number) {
   const box = $("bps");
   const d = box.children[i] as HTMLElement | undefined;
   if (!d) {
@@ -467,26 +565,23 @@ function bpGo(i: number, anim = true) {
   }
   box.scrollTo({ left: d.offsetLeft, behavior: anim && !lessMotion() ? "smooth" : "instant" });
   d.scrollTo(0, 0);
-  bpSeen(i);
+  bpSeen(i, k);
 }
 
-/** to a page by the number printed on it, in any lesson of this volume */
+/** to a page by the number printed on it */
 async function bpAsk() {
   const v = bpVol();
   const p1 = bpP1();
-  const now = v.sections[bp.sec].from + bp.at - p1 + 1;
+  const now = bp.at - p1 + 1;
   const a = await uiDialog({ title: "Go to page", body: `The number printed on the page, 1 to ${v.pages - p1 + 1}.`, input: now > 0 ? String(now) : "", type: "number", ok: "Go", zi: "頁" });
   if (!a) {
     return;
   }
   const page = p1 + Math.round(+a) - 1;
-  const i = v.sections.findIndex(s => page >= p1 && page >= s.from && page <= s.to);
-  if (i < 0) {
-    toast("There’s no page " + a);
-  } else if (i === bp.sec) {
-    bpGo(bpSl(page - v.sections[i].from), false);
+  if (page >= p1 && page <= v.pages) {
+    bpTo(page);
   } else {
-    bpOpen(i, page - v.sections[i].from);
+    toast("There’s no page " + a);
   }
 }
 
@@ -583,7 +678,7 @@ function bpLens(e: PointerEvent) {
 }
 
 /** a page as the marks know it (marks.ts): the volume and its page, b1t/12 */
-const bpHlKey = (k: number) => `b${bp.book}${bp.kind}/${bpVol().sections[bp.sec].from + k}`;
+const bpHlKey = (k: number) => `b${bp.book}${bp.kind}/${k}`;
 
 /* ---- the page turn (2026-12-28): the next page or the one before turns like paper, as in the stamp book (page-turn.ts,
    the paper folding from its corner). It plays on a layer over the pages, with copies of them, so zoom, the marks, the
@@ -626,7 +721,7 @@ function bpTnView(i: number): TurnView {
     return n;
   };
   const [a, b] = [...$("bps").children[i].children];
-  const key = `${bp.kind}${bp.sec}:${i}`;
+  const key = bp.kind + i;
   if (!bp.two) {
     return { key, right: cell(a) ?? undefined };
   }
@@ -723,7 +818,7 @@ $("bpflip").onchange = () => {
 $("bpb").onclick = closePages;
 $("bpt").onclick = () => bpKind("t");
 $("bpw").onclick = () => bpKind("w");
-$("bpl").onchange = () => bpOpen(+$("bpl").value);
+$("bpl").onchange = () => bpTo(bpLast(+$("bpl").value));
 $("bpp").onclick = () => bpGo(bpSl() - 1);
 $("bpx").onclick = () => bpGo(bpSl() + 1);
 $("bpzo").onclick = () => bpStep(-1);
@@ -846,8 +941,9 @@ document.addEventListener("keydown", e => {
     PageUp: () => bpScroll(-1),
     PageDown: () => bpScroll(1),
     " ": () => bpScroll(e.shiftKey ? -1 : 1),
-    Home: () => bpGo(0),
-    End: () => bpGo(bp.slides.length - 1),
+    // of the lesson
+    Home: () => bpTo(bpSpan(bp.sec).from),
+    End: () => bpTo(bpSpan(bp.sec).to),
     "+": () => bpStep(1),
     "=": () => bpStep(1),
     "-": () => bpStep(-1),

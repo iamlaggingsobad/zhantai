@@ -48,15 +48,14 @@ const baOn = () => ba.load || baMine() && !aud.paused && !aud.ended;
 
 /** the pages in view and their tracks, each once */
 function baHere() {
-  const s = bpVol()?.sections[bp.sec];
-  const pages = s ? (bp.slides[bpSl()] || []).filter(k => k >= 0).map(k => s.from + k) : [];
+  const pages = (bp.slides[bpSl()] || []).filter(k => k > 0);
   return { pages, q: [...new Set(pages.flatMap(p => baMarks(bp.book, bp.kind, p).map(m => m[0])))] };
 }
 
-/** the play buttons of page k of the section, each on its printed headphones, as if they were the button; Book 1's grammar
+/** the play buttons of page k, each on its printed headphones, as if they were the button; Book 1's grammar
     has none printed: after the heading */
 function baBtns(k: number) {
-  return baMarks(bp.book, bp.kind, bpVol().sections[bp.sec].from + k).map(([n, y, x]) => {
+  return baMarks(bp.book, bp.kind, k).map(([n, y, x]) => {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "ba-b";

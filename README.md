@@ -197,7 +197,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   ride.ts           Home's ride: what Depart does, stop by stop (today's pieces of the lesson, then the reviews due)
   day.ts            the day's plan: minutes in, a list of lesson pieces and a number of reviews out; kept for the day
   met.ts            words met in a lesson become review cards, due the next day; five a day of lessons done before
-  book-pages.ts     Book pages: a lesson's book pages, for accounts the admin allowed or invited; kept offline once opened; two pages on a wide screen, fit width, go to page, magnifier
+  book-pages.ts     Book pages: the textbooks and workbooks from cover to cover, for accounts the admin allowed or invited; a lesson's pages are kept offline once it is reached; two pages on a wide screen, fit width, go to page, magnifier
   book-audio.ts     Book audio: a play button at each recording's mark on a book page, a player (skip, a bar to drag, speed, repeat, lock screen) that goes on through page turns, and "Download this book" (every recording of a book, for offline)
   marks.ts          Marks and notes on the book pages, how they are kept: on the device, synced, in backups; each account's own
   mark-tools.ts     the tools on a book page: the bar, undo and redo, the marker (along the lines of text where they are known) and the eraser

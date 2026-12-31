@@ -151,7 +151,7 @@ test("marker: its corner makes it longer or shorter, along the lines where they 
   await drag(page, [g, [0.6, g[1]]]);
   near((await marks(page)).find((m) => m.page === "b1t/2").look.b[0][2], 0.4);
   await page.keyboard.press("ArrowRight");
-  await page.waitForFunction(() => bp.at === 1);
+  await page.waitForFunction(() => bp.at === 3);
   assert.equal(await picked(page), 0);
   await page.waitForFunction(() => mkLinesOf("b1t/3").length === 4);
   await tapAt(page, 0.4, 0.21);

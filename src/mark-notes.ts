@@ -313,8 +313,9 @@ function mkListPaint() {
       head = r.page;
       const vol = r.page.slice(0, 3);
       const h = document.createElement("h3");
-      const p1 = vols[vol]?.sections.find(s => s.n)?.from ?? 1;
-      h.append(zhSpan(vol[2] === "t" ? "課本" : "作業本"), n(r) >= p1 ? ` Page ${n(r) - p1 + 1}` : " Contents");
+      const secs = vols[vol]?.sections ?? [];
+      const p1 = secs.find(s => s.n)?.from ?? 1;
+      h.append(zhSpan(vol[2] === "t" ? "課本" : "作業本"), n(r) >= p1 ? ` Page ${n(r) - p1 + 1}` : n(r) >= secs[0].from ? " Contents" : n(r) > 1 ? " Foreword" : " Cover");
       box.append(h);
     }
     const b = document.createElement("button");
@@ -405,18 +406,13 @@ function mkGo(id: string) {
   }
   const vol = r.page.slice(0, 3), n = +r.page.split("/")[1];
   const v = bpVols()[vol];
-  const i = v ? v.sections.findIndex(s => n >= s.from && n <= s.to) : -1;
-  if (i < 0) {
+  if (!v || n > v.pages) {
     return;
   }
   if (vol[2] !== bp.kind) {
     bpKind(vol[2] as "t" | "w");
   }
-  if (i !== bp.sec) {
-    bpOpen(i, n - v.sections[i].from);
-  } else {
-    bpGo(bpSl(n - v.sections[i].from), false);
-  }
+  bpTo(n);
   // on a phone the list lies over the page
   if (!mkWide()) {
     mkListShow(false);

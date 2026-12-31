@@ -118,7 +118,7 @@ test("a stylus: once it has written, a finger moves or turns the page and leaves
   await page.waitForTimeout(500);
   await stroke("touch", 7, 0.8, 0.3);
   assert.equal((await marks(page)).flatMap((m) => m.ink).length, 2);
-  await page.waitForFunction(() => bp.at === 1);
+  await page.waitForFunction(() => bp.at === 3);
   assert.deepEqual(errors, []);
   await context.close();
 });

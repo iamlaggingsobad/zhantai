@@ -114,25 +114,25 @@ test("access given while the app is open shows without a restart; an open lesson
 test("allowed: the lesson opens on its first page; next, swipe, workbook, lesson list, and back", async () => {
   const { page, context, errors } = await signedIn("reader", true, { device: PHONE });
   await page.click("#bpgo");
-  assert.equal(await count(page), "1 / 8");
+  assert.equal(await count(page), "1 / 11");
   await shown(page);
   assert.equal(await page.isVisible("#tabs"), false, "the page has the whole screen");
-  assert.equal(await page.isDisabled("#bpp"), true);
+  assert.equal(await page.isDisabled("#bpp"), false, "the contents are before it");
   await page.click("#bpx");
-  assert.equal(await count(page), "2 / 8");
-  await page.evaluate(() => $("bps").scrollTo({ left: $("bps").clientWidth * 4, behavior: "instant" }));
-  await page.waitForFunction(() => $("bpn").textContent === "5 / 8");
+  assert.equal(await count(page), "2 / 11");
+  await page.evaluate(() => $("bps").scrollTo({ left: $("bps").clientWidth * 5, behavior: "instant" }));
+  await page.waitForFunction(() => $("bpn").textContent === "5 / 11");
   await shown(page);
   assert.ok((await page.locator("#bps img").count()) <= 5, "only the pages nearby are decoded");
 
   await page.click("#bpw");
-  assert.equal(await count(page), "1 / 2", "the workbook's same lesson");
+  assert.equal(await count(page), "1 / 4", "the workbook's same lesson");
   await page.selectOption("#bpl", { label: "Lesson 2 · 我的家人" });
-  assert.equal(await count(page), "1 / 2");
+  assert.equal(await count(page), "3 / 4");
   await page.click("#bpt");
-  assert.equal(await count(page), "1 / 3", "the textbook follows to lesson 2");
+  assert.equal(await count(page), "9 / 11", "the textbook follows to lesson 2");
   await page.selectOption("#bpl", { index: 1 });
-  assert.equal(await count(page), "5 / 8", "back at the page last read");
+  assert.equal(await count(page), "5 / 11", "back at the page last read");
 
   await page.evaluate(() => appBack());
   assert.equal(await page.isVisible("#dk"), true, "back on the line page");
@@ -146,18 +146,18 @@ test("zoom: buttons, limits, and the next page opens whole-page again only with 
   await shown(page);
   const w = () => page.evaluate(() => document.querySelector(`#bps [data-k="${bp.at}"] img`).getBoundingClientRect().width);
   const w1 = await w();
-  assert.ok(await page.evaluate(() => { const i = $("bps").children[0].querySelector("img").getBoundingClientRect(); const b = $("bps").getBoundingClientRect(); return i.top >= b.top - 1 && i.bottom <= b.bottom + 1; }), "a whole page fits on a computer");
+  assert.ok(await page.evaluate(() => { const i = $("bps").children[bpSl()].querySelector("img").getBoundingClientRect(); const b = $("bps").getBoundingClientRect(); return i.top >= b.top - 1 && i.bottom <= b.bottom + 1; }), "a whole page fits on a computer");
   assert.equal(await page.isDisabled("#bpzo"), true);
   await page.click("#bpzi");
   await page.click("#bpzi");
   assert.ok(Math.abs((await w()) / w1 - 2) < 0.02, "twice as large");
-  assert.ok(await page.evaluate(() => { const d = $("bps").children[0]; return d.scrollTop > 0; }), "zooms on the middle");
+  assert.ok(await page.evaluate(() => { const d = $("bps").children[bpSl()]; return d.scrollTop > 0; }), "zooms on the middle");
   await page.click("#bpzi");
   assert.equal(await page.isDisabled("#bpzi"), true, "3x at most");
   for (let i = 0; i < 3; i++) await page.click("#bpzo");
   assert.ok(Math.abs((await w()) - w1) < 1);
   await page.keyboard.press("ArrowRight");
-  assert.equal(await count(page), "2–3 / 8");
+  assert.equal(await count(page), "2–3 / 11");
   await page.keyboard.press("Escape");
   assert.equal(await page.isVisible("#dk"), true);
   assert.deepEqual(errors, []);
@@ -169,28 +169,29 @@ test("a wide screen shows two pages as printed: odd numbers on the right; one pa
   await page.click("#bpgo");
   await shown(page);
   const views = () => page.evaluate(() => bp.slides.map((p) => p.join()).join(" "));
-  assert.equal(await views(), "-1,0 1,2 3,4 5,6 7,-1", "printed page 1 is a right-hand page");
+  assert.equal(await views(), "-1,1 -1,2 3,4 5,6 7,8 9,10 11,12", "printed page 1 is a right-hand page; the next lesson goes on beside this one's end");
   await page.click("#bpx");
-  assert.equal(await count(page), "2–3 / 8");
-  await page.waitForFunction(() => [1, 2].every((k) => bpCell(k).querySelector("img")?.naturalWidth));
-  await page.waitForFunction(() => $("bps").scrollLeft === $("bps").clientWidth);
-  const at = await page.evaluate(() => [1, 2].map((k) => bpCell(k).getBoundingClientRect().toJSON()));
+  assert.equal(await count(page), "2–3 / 11");
+  await page.waitForFunction(() => [3, 4].every((k) => bpCell(k).querySelector("img")?.naturalWidth));
+  await page.waitForFunction(() => $("bps").scrollLeft === 2 * $("bps").clientWidth);
+  const at = await page.evaluate(() => [3, 4].map((k) => bpCell(k).getBoundingClientRect().toJSON()));
   assert.ok(at[0].left >= 0 && at[0].right <= at[1].left && at[1].right <= 1280 && at[0].top === at[1].top, "side by side on the screen");
   assert.ok((await page.locator("#bps img").count()) <= 6, "only the pages nearby are decoded");
   await page.click("#bp2");
-  assert.equal(await count(page), "2 / 8");
+  assert.equal(await count(page), "2 / 11");
   await page.click("#bpx");
   /* the page has slid into place, and its number has settled */
-  await page.waitForFunction(() => $("bps").scrollLeft === 2 * $("bps").clientWidth && $("bpn").textContent === "3 / 8");
+  await page.waitForFunction(() => $("bps").scrollLeft === 3 * $("bps").clientWidth && $("bpn").textContent === "3 / 11");
   await page.keyboard.press("2");
-  assert.equal(await count(page), "2–3 / 8", "the spread the page is in");
+  assert.equal(await count(page), "2–3 / 11", "the spread the page is in");
   await page.setViewportSize({ width: 800, height: 900 });
-  await page.waitForFunction(() => $("bpn").textContent === "3 / 8");
+  await page.waitForFunction(() => $("bpn").textContent === "3 / 11");
   assert.equal(await page.isVisible("#bp2"), false);
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.waitForFunction(() => $("bpn").textContent === "2–3 / 8");
+  await page.waitForFunction(() => $("bpn").textContent === "2–3 / 11");
   await page.selectOption("#bpl", { index: 0 });
-  assert.equal(await views(), "0,-1", "the contents start on a left-hand page");
+  assert.equal(await count(page), "Cover");
+  assert.equal(await page.isDisabled("#bpp"), true, "the start of the book");
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -206,28 +207,28 @@ test("fit width, go to a printed page number in another lesson, and the keyboard
   assert.ok(Math.abs(await w() * 2 - 1262) < 4, "kept on the next page");
   await page.keyboard.press("PageDown");
   await page.waitForFunction(() => $("bps").children[bpSl()].scrollTop > 50);
-  assert.equal(await count(page), "2–3 / 8", "down the page first");
+  assert.equal(await count(page), "2–3 / 11", "down the page first");
   await page.keyboard.press("0");
   assert.equal(await page.getAttribute("#bpfw", "aria-pressed"), "false");
   await page.keyboard.press("PageDown");
-  assert.equal(await count(page), "4–5 / 8", "a page that fits: the next one");
+  assert.equal(await count(page), "4–5 / 11", "a page that fits: the next one");
   await page.keyboard.press("End");
-  assert.equal(await count(page), "8 / 8");
+  assert.equal(await count(page), "8–9 / 11", "the lesson's last page");
   await page.keyboard.press("Home");
-  assert.equal(await count(page), "1 / 8");
+  assert.equal(await count(page), "1 / 11");
   await page.keyboard.press("g");
   await page.waitForSelector("#dlgi", { state: "visible" });
   assert.equal(await page.inputValue("#dlgi"), "1");
   await page.fill("#dlgi", "10");
   await page.click("#dlgo");
-  await page.waitForFunction(() => $("bpn").textContent === "2–3 / 3");
+  await page.waitForFunction(() => $("bpn").textContent === "10–11 / 11");
   assert.equal(await page.locator("#bpl option:checked").innerText(), "Lesson 2 · 我的家人");
   await page.click("#bpn");
   await page.waitForSelector("#dlgi", { state: "visible" });
   await page.fill("#dlgi", "99");
   await page.click("#dlgo");
   await page.waitForFunction(() => /no page 99/.test($("toast").textContent));
-  assert.equal(await count(page), "2–3 / 3");
+  assert.equal(await count(page), "10–11 / 11");
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -237,7 +238,7 @@ test("the magnifier shows the spot under the pointer larger; Escape puts it down
   await page.click("#bpgo");
   await shown(page);
   await page.click("#bplb");
-  const r = await page.evaluate(() => bpCell(0).getBoundingClientRect().toJSON());
+  const r = await page.evaluate(() => bpCell(bp.at).getBoundingClientRect().toJSON());
   const [x, y] = [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2)];
   await page.mouse.move(x, y);
   assert.equal(await page.isVisible("#bpz"), true);
@@ -266,7 +267,7 @@ test("a phone keeps one page and only the tools that fit", async () => {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.click("#bpgo");
   await shown(page);
-  assert.equal(await count(page), "1 / 8");
+  assert.equal(await count(page), "1 / 11");
   assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll(".bp-f button")].filter((b) => b.offsetWidth).map((b) => b.id)), ["bpzo", "bpzi", "bph", "bpp", "bpn", "bpx"]);
   assert.ok(await page.evaluate(() => [...document.querySelectorAll(".bp-f button")].every((b) => !b.offsetWidth || (b.offsetWidth >= 44 && b.getBoundingClientRect().left >= 0 && b.getBoundingClientRect().right <= innerWidth))), "all on the screen, 44 px or more");
   assert.deepEqual(errors, []);
@@ -276,8 +277,8 @@ test("a phone keeps one page and only the tools that fit", async () => {
 test("an opened lesson works offline; one never opened says so; signing out removes the pages", async () => {
   const { page, context, errors } = await signedIn("offline", true, { device: PHONE });
   await page.click("#bpgo");
-  await page.waitForFunction(() => bp.urls.size === 8);
-  assert.equal(await cached(page), 8);
+  await page.waitForFunction(() => bp.got.size === 10 && !bp.busy);
+  assert.equal(await cached(page), 10, "the lesson, and the pages beside it");
   await page.evaluate(() => appBack());
   await context.setOffline(true);
   await page.click("#bpgo");
@@ -294,7 +295,7 @@ test("an opened lesson works offline; one never opened says so; signing out remo
   await page.evaluate(() => { bpTried = ""; return bpSync(); });
   assert.equal(await cached(page), 0);
   await page.click("#bpgo");
-  await page.waitForFunction(() => bp.urls.size === 8);
+  await page.waitForFunction(() => bp.got.size === 10 && !bp.busy);
   await page.evaluate(() => appBack());
 
   // taken off the list by the admin: nothing left on the device
@@ -437,15 +438,15 @@ test("the page turn: a page turns like paper over the pages and gets out of the 
   const gone = () => page.waitForFunction(() => bpTnBox.hidden && !bpTnBox.querySelector(".pt-fo"));
   assert.equal(await page.isVisible(".bp-tn"), false);
   assert.deepEqual(await tap("bpx"), [true, 1], "the paper folds over the pages");
-  assert.equal(await count(page), "2 / 8", "the number changes at once");
+  assert.equal(await count(page), "2 / 11", "the number changes at once");
   await gone();
-  assert.equal(await page.evaluate(() => $("bps").scrollLeft), await page.evaluate(() => $("bps").clientWidth), "the page under it is already there");
+  assert.equal(await page.evaluate(() => $("bps").scrollLeft), await page.evaluate(() => 2 * $("bps").clientWidth), "the page under it is already there");
   // back while it turns: the same leaf goes back
   await page.evaluate(() => {
     $("bpx").click();
     $("bpp").click();
   });
-  assert.equal(await count(page), "2 / 8");
+  assert.equal(await count(page), "2 / 11");
   await gone();
 
   // a swipe turns the page; up and down doesn't
@@ -456,18 +457,18 @@ test("the page turn: a page turns like paper over the pages and gets out of the 
     at("pointerup", r.left + r.width / 2 + dx, r.top + 200 + dy);
   }, [dx, dy]);
   await swipe(-150);
-  assert.equal(await count(page), "3 / 8");
+  assert.equal(await count(page), "3 / 11");
   await gone();
   await swipe(20, 200);
-  assert.equal(await count(page), "3 / 8", "scrolling down isn't a turn");
+  assert.equal(await count(page), "3 / 11", "scrolling down isn't a turn");
   await swipe(150);
-  assert.equal(await count(page), "2 / 8");
+  assert.equal(await count(page), "2 / 11");
   await gone();
 
   // with the marker in hand a drag marks; it doesn't turn (tests/marks.test.mjs)
   await page.click("#bph");
   await swipe(-150);
-  assert.equal(await count(page), "2 / 8");
+  assert.equal(await count(page), "2 / 11");
   await page.click("#bph");
   // zoomed, the page slides as it is panned
   await page.click("#bpzi");
@@ -515,7 +516,7 @@ test("the zoom in percent: shown, typed, and kept between 100 and 300; its keys 
   await page.keyboard.press("2");
   await page.keyboard.press("Escape");
   assert.equal(await page.isVisible("#bp"), true, "Escape leaves the box, not the book");
-  assert.equal(await count(page), "1 / 8");
+  assert.equal(await count(page), "1 / 11");
   const fits = await page.evaluate(() => [...document.querySelector(".bp-f").children].every((e) => e.getBoundingClientRect().right <= innerWidth));
   assert.ok(fits, "the whole footer fits a narrow phone");
   assert.deepEqual(errors, []);
@@ -539,4 +540,119 @@ test("a page on its own, two pages wide, stands in the middle, also after turnin
   assert.equal(await page.evaluate(() => $("bps").classList.contains("slides")), false);
   assert.deepEqual(errors, []);
   await context.close();
+});
+
+test("the book reads straight through: past a lesson's last page is the next lesson, and back again, up to the cover and the last page", async () => {
+  const { page, context, errors } = await signedIn("through", true, { device: PHONE });
+  await page.evaluate(() => openPages("B1L01", { kind: "t", page: 9 }));
+  await shown(page);
+  const now = () => page.evaluate(() => [$("bpn").textContent, $("bpl").selectedOptions[0].textContent.split(" · ")[0]]);
+  assert.deepEqual(await now(), ["8 / 11", "Lesson 1"]);
+  /* what stands on the pages next to it, before they are turned to */
+  await page.waitForFunction(() => [8, 10].every((k) => bpCell(k).querySelector("img")?.complete));
+  await page.click("#bpx");
+  assert.equal(await page.evaluate(() => /Loading/.test($("bps").children[bpSl()].textContent)), false, "no wait at the seam");
+  assert.deepEqual(await now(), ["9 / 11", "Lesson 2"], "the list follows");
+  assert.equal(await page.evaluate(() => bpHlKey(bp.at)), "b1t/10", "marks are kept by the volume's page, as before");
+  await page.click("#bpp");
+  assert.deepEqual(await now(), ["8 / 11", "Lesson 1"], "back to the last page of the lesson before");
+  assert.deepEqual(await page.evaluate(() => bpAts()), { b1t1: 7, b1t2: 0 }, "each lesson's own page, counted within it as before");
+
+  // a swipe, with the page turn on, and sliding without it
+  const gone = () => page.waitForFunction(() => bpTnBox.hidden);
+  await gone();
+  await page.evaluate(() => {
+    const r = $("bps").getBoundingClientRect();
+    const at = (type, x) => $("bps").dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, isPrimary: true, pointerType: "touch", clientX: x, clientY: r.top + 200 }));
+    at("pointerdown", r.left + 300);
+    at("pointerup", r.left + 100);
+  });
+  assert.deepEqual(await now(), ["9 / 11", "Lesson 2"]);
+  await gone();
+  await page.evaluate(() => $("bps").scrollTo({ left: $("bps").clientWidth * 8, behavior: "instant" }));
+  await page.waitForFunction(() => $("bpn").textContent === "8 / 11");
+  // the workbook opens at the lesson that was turned to
+  await page.click("#bpx");
+  await page.click("#bpw");
+  assert.deepEqual(await now(), ["3 / 4", "Lesson 2"]);
+  await page.click("#bpt");
+  assert.deepEqual(await now(), ["9 / 11", "Lesson 2"]);
+
+  // Home and End are the lesson's; the arrows stop at the ends of the book only
+  await page.keyboard.press("End");
+  assert.deepEqual(await now(), ["11 / 11", "Lesson 2"]);
+  assert.equal(await page.isDisabled("#bpx"), true);
+  await page.selectOption("#bpl", { index: 1 });
+  await page.keyboard.press("Home");
+  assert.deepEqual(await now(), ["1 / 11", "Lesson 1"]);
+  await page.click("#bpp");
+  assert.deepEqual(await now(), ["Cover", "Contents"]);
+  assert.equal(await page.isDisabled("#bpp"), true);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("two pages: a lesson's end and the next one's start lie side by side; scrolling down goes on into the next lesson", async () => {
+  const { page, context, errors } = await signedIn("seam", true, { device: "desktop" });
+  await page.evaluate(() => openPages("B1L01", { kind: "t", page: 7 }));
+  await shown(page);
+  assert.equal(await count(page), "6–7 / 11");
+  await page.keyboard.press("PageDown");
+  assert.equal(await count(page), "8–9 / 11");
+  assert.match(await page.locator("#bpl option:checked").innerText(), /^Lesson 2/, "the lesson that begins there");
+  await page.waitForFunction(() => bpTnBox.hidden && [9, 10].every((k) => bpCell(k).querySelector("img")?.naturalWidth));
+  const [a, b] = await page.evaluate(() => [9, 10].map((k) => bpCell(k).getBoundingClientRect().toJSON()));
+  assert.ok(a.right <= b.left && b.left - a.right < 5 && a.top === b.top, "one open book");
+  await page.keyboard.press("PageUp");
+  assert.equal(await count(page), "6–7 / 11");
+  assert.match(await page.locator("#bpl option:checked").innerText(), /^Lesson 1/);
+  // asked for by its number, the left page is the one in view, and the other lesson's place stays
+  await page.evaluate(() => LS.set("bpAt", JSON.stringify({ ...bpAts(), b1t2: 2 })));
+  await page.evaluate(() => bpTo(9));
+  assert.deepEqual(await page.evaluate(() => [bp.sec, bpAts().b1t2]), [1, 2]);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("a long volume: the cover and foreword before the contents are there, numbered as printed, and only the pages around the one in view are held", async () => {
+  const png = await openApp(app).then(async (o) => {
+    const b = await o.page.evaluate(() => {
+      const c = document.createElement("canvas");
+      c.width = 70;
+      c.height = 99;
+      return c.toDataURL("image/png").split(",")[1];
+    });
+    await o.context.close();
+    return b;
+  });
+  // cover, title page, foreword (3-6), contents (7-9): IX is a right-hand page, so a blank one before lesson 1 wasn't scanned
+  const v = { pages: 120, sections: [{ zh: "目次", en: "Contents", from: 7, to: 10 }, { n: 1, from: 11, to: 60 }, { n: 2, from: 61, to: 120 }] };
+  for (let n = 1; n <= v.pages; n++) {
+    api.execBooks("INSERT INTO page_parts VALUES (?, 0, ?)", `b2t/${String(n).padStart(3, "0")}`, png);
+  }
+  api.execBooks("INSERT INTO volumes VALUES ('b2t', 'aaa', ?)", JSON.stringify(v));
+  const { page, context, errors } = await signedIn("long", true, { device: "desktop" });
+  await page.evaluate(() => openPages("B2L01"));
+  await shown(page);
+  const held = () => page.evaluate(() => [bp.urls.size <= 17, $("bps").querySelectorAll("img").length <= 6]);
+  await page.waitForFunction(() => !bp.busy);
+  assert.deepEqual(await held(), [true, true]);
+  assert.equal(await cached(page), 58, "the whole lesson is kept for offline, and the pages beside it");
+  assert.equal(await page.evaluate(() => bp.slides.slice(0, 7).map((p) => p.join()).join(" ")), "-1,1 -1,2 3,4 5,6 7,8 9,10 -1,11", "the cover and the title page alone, then left and right as printed");
+  await page.click("#bpp");
+  assert.equal(await count(page), "VIII–IX");
+  await page.selectOption("#bpl", { index: 0 });
+  assert.equal(await page.locator("#bpl option:checked").innerText(), "Cover and foreword · 封面、序");
+  assert.equal(await count(page), "Cover");
+  await page.click("#bpx");
+  await page.click("#bpx");
+  assert.equal(await count(page), "II–III");
+  // far away: that page first, not the rest of the lesson left behind
+  await page.evaluate(() => bpTo(100));
+  await shown(page);
+  assert.equal(await count(page), "90–91 / 110");
+  assert.deepEqual(await held(), [true, true]);
+  assert.deepEqual(errors, []);
+  await context.close();
+  api.execBooks("DELETE FROM volumes WHERE vol = 'b2t'");
 });
