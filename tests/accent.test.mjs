@@ -101,6 +101,8 @@ test("the open page follows the look and another device's choice; before any boo
   await page.evaluate(() => openSettings("acc"));
   assert.equal(await auto(), "Follows the line you ride");
   await seed(page, { cards, local: { ob: "1" } });
+  // the line is named once Home has been drawn with the book
+  await page.waitForFunction(() => typeof appReady !== "undefined" && appReady);
   await page.evaluate(() => openSettings("acc"));
   assert.equal(await auto(), "Follows the line you ride, now the 淡水信義線");
   const ink = () => page.evaluate(() => document.querySelector('#cxg [data-v="ink"]').style.getPropertyValue("--c"));

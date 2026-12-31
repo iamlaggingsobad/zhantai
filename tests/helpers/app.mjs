@@ -196,8 +196,9 @@ export async function seed(page, { cards, name = "ACICC_Book1", prog = null, log
     },
     [cards, name, prog, logs, local],
   );
-  /* WebKit reports a download cut short by the reload (the list of books) as an error: let it finish first */
-  await page.waitForLoadState("networkidle");
+  /* WebKit reports a download cut short by the reload (the list of books) as an error: let it finish first. Not for long:
+     on a busy machine it now and then never says that all is done, though it is */
+  await page.waitForLoadState("networkidle", { timeout: 8000 }).catch(() => {});
   await page.reload();
   await page.waitForFunction(() => typeof home === "function");
   await page.waitForTimeout(300);

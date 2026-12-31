@@ -2,7 +2,7 @@
    is in the new grid, the 滿分 seal on a station, and the empty book. */
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { serveApp, openApp, closeBrowser, fixture, seed, openLines, mapStill, panelLinePage } from "./helpers/app.mjs";
+import { serveApp, openApp, closeBrowser, fixture, seed, openLines, mapStill, panelLinePage, still } from "./helpers/app.mjs";
 
 let app, cards;
 before(async () => {
@@ -609,7 +609,7 @@ test("Change cover and Edit card share one roomy layout on a computer; picking a
   await page.evaluate(() => openBook());
   await page.waitForTimeout(300);
   await page.click("#bkcv");
-  await page.waitForTimeout(400);
+  await still(page, "#cvdlg");
   const cv = pickerBoxes("cvpn");
   const a = await cv(page);
   assert.ok(a.w >= 900, "wide on a computer: " + a.w);
@@ -623,7 +623,7 @@ test("Change cover and Edit card share one roomy layout on a computer; picking a
   await page.evaluate(() => home());
   await page.waitForTimeout(300);
   await page.evaluate(() => openCardEd());
-  await page.waitForTimeout(400);
+  await still(page, "#cddlg");
   const cd = pickerBoxes("cdpn");
   const b = await cd(page);
   assert.equal(b.w, a.w, "the same layout as Change cover");
@@ -639,7 +639,7 @@ test("Change cover and Edit card share one roomy layout on a computer; picking a
   for (const [pn, ds, go, boxes, ks] of [["cdpn", "cdds", "openCardEd", cd, ["hsr", "easy", "tape"]], ["cvpn", "cvds", "openCovers", cv, ["forest", "old", "tie"]]]) {
     for (let n = 0; n < 2; n++) {
       await page.evaluate((f) => window.eval(f)(), go);
-      await page.waitForTimeout(300);
+      await still(page, pn === "cdpn" ? "#cddlg" : "#cvdlg");
       const at = await boxes(page);
       for (const k of ks) {
         await page.click(`#${pn} [data-k="${k}"]`);
