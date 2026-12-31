@@ -495,15 +495,15 @@ const sbxOrder = (d: Deck) => d.cards.map((k, i) => i).sort((a, b) => (d.cards[a
 const sbxBefore = (d: Deck, g: string) => d.cards.filter(k => k.g && (!g || k.g < g)).length;
 /* the stops as the app has them (a long lesson is two, then reviews and side trips; a deck on no line: its lessons),
    each with the number of words learned on arriving there */
-function sbxStops(d: Deck) {
+function sbxStops(d: Deck): { label: string; before: number; g?: string; half?: 1 | 2 }[] {
   const empty = { id: d.id, c: {} };
   if (acicc(d) < 0) {
-    return sbxLessons(d).map(g => ({ label: g, before: sbxBefore(d, g) }));
+    return sbxLessons(d).map(g => ({ label: g, g, before: sbxBefore(d, g) }));
   }
   let n = 0;
   return lineStamps(d, empty).map(o => {
     const sp = o.code ? stopAtCode(acicc(d), o.code) : null;
-    const at = { label: sp ? o.code + " " + sp.zh : o.g, before: n };
+    const at = { label: sp ? o.code + " " + sp.zh : o.g, g: o.g, half: o.plan?.k === "les" ? o.plan.half : undefined, before: n };
     if (o.plan?.k === "les") {
       n += stopCards(d, o.g, o.plan).length;
     }
@@ -511,6 +511,27 @@ function sbxStops(d: Deck) {
   });
 }
 const sbxLesson = (d: Deck, n: number) => sbxLessons(d)[Math.max(0, Math.min(n, sbxLessons(d).length - 1))] || "";
+
+/** a lesson walked to its last stop: every part and question of it */
+async function sbxWalked(g: string) {
+  const [, b, n] = /^B(\d+)L(\d+)$/.exec(g)!;
+  const l = JSON.parse(await (await lsPage(`b${+b}m`, +n)).text()) as Lesson;
+  lsAdd("lsOk", l.parts.flatMap(p => p.sets ? p.sets.flatMap(s => s.items.map(i => i.id)) : [p.id]));
+}
+
+/** opens a lesson one tap before its end (its last dialogue, once more), so the train's arrival can be watched again and
+    again: Go on rolls into the platform */
+async function sbxArrive(d: Deck, g: string, half?: 1 | 2) {
+  await sbxWalked(g);
+  ride = null;
+  await openLesson(g, d.id, half);
+  const i = ls.l ? lsOrder(ls.l.parts).filter(x => ls.l!.parts[x].lines).at(-1) : undefined;
+  if (i !== undefined) {
+    lsw.fresh = true;
+    lsw.pressed = false;
+    lsAgain([i]);
+  }
+}
 
 /** when a learned card is next due: now (due), later, tomorrow, a month overdue, or (mastered) far off */
 type SbxDue = "due" | "later" | "tomorrow" | "old" | "master";
@@ -583,8 +604,17 @@ async function sbxAllMastered() {
   if (ds.length < METRO_BOOKS.length) {
     await uiConfirm("Not every book installed", "Only " + ds.length + " of " + METRO_BOOKS.length + " books are filled" + (failed ? " (" + failed + ")" : "") + ". Press All mastered again to get the rest.", { note: true });
   }
+  let unread = 0;
+  await bpSync();
   for (const d of ds) {
     await sbxSetBook(d, d.cards.length, () => "master");
+    /* and every lesson this device may open, walked to its end */
+    for (const g of deckGroups(d).filter((x): x is string => lsHas(x))) {
+      await sbxWalked(g).then(() => lsAdd("lsFin", rideHalves(g).map(h => g + (h || ""))), () => unread++);
+    }
+  }
+  if (unread) {
+    await uiConfirm("Not every lesson marked", unread + " didn’t load. Press All mastered again when you’re online.", { note: true });
   }
   await sbxLog(Array.from({ length: 120 }, (_, i) => [i, 100] as [number, number]));
   const stamps = (await sbxStampPages()).filter(p => p.li == null || p.d).flatMap(p => p.items);
@@ -647,7 +677,7 @@ const SBX_PRESETS: Record<string, Record<string, SbxPreset>> = {
       await sbxSetBook(d, Math.round(d.cards.length * 2 / 3), () => "old");
       await sbxLog([[35, 30], [36, 20], [37, 25]]);
     } },
-    master: { label: "All mastered", hint: "All six books mastered (downloads the missing ones, about 220 MB for all), every stamp, seal, ID card, cover and ticket", books: 0, run: sbxAllMastered },
+    master: { label: "All mastered", hint: "All six books mastered (downloads the missing ones, about 220 MB for all), every lesson done, every stamp, seal, ID card, cover and ticket", books: 0, run: sbxAllMastered },
   },
   "Streak and stamps": {
     risk: { label: "Streak at risk", hint: "6 days, not today: study now for the 7-day stamp", run: async d => {
@@ -968,7 +998,7 @@ async function sbxOpen() {
     + "<p id=\"sbxst\"></p><p>Testing only: never on the live site. Hold a preset for what it makes. Each one starts from a wiped device.</p>"
     + sec("pre", "Presets", presets + "<p id=\"sbxhint\"></p>")
     + sec("ed", "Edit", "<div class=\"sbx-r\">Book <select id=\"sbxbk\">" + ds.map(d => opt(d.id, prettyDeck(d.name))).join("") + "</select></div>"
-      + "<div class=\"sbx-r\">Stop <select id=\"sbxst2\"></select>" + btn("data-a=\"jump\"", "Jump here") + "</div>"
+      + "<div class=\"sbx-r\">Stop <select id=\"sbxst2\"></select>" + btn("data-a=\"jump\"", "Jump here") + btn("data-a=\"arrive\"", "Watch the arrival") + "</div><p>Arrival: opens that stop’s lesson one tap before its end. Press Go on.</p>"
       + "<div class=\"sbx-r\">Words learned <input id=\"sbxw\" type=\"number\" min=\"0\" value=\"0\"> due now <input id=\"sbxdu\" type=\"number\" min=\"0\" value=\"0\">" + btn("data-a=\"words\"", "Set") + "</div>"
       + "<div class=\"sbx-r\">Streak <input id=\"sbxsk\" type=\"number\" min=\"0\" value=\"5\"> days <label><input id=\"sbxtd\" type=\"checkbox\" checked> incl. today</label>" + btn("data-a=\"streak\"", "Set") + "</div>")
     + sec("st", "Stamps and unlocks", "<div class=\"sbx-r\">Line <select id=\"sbxsl\"></select></div><div class=\"sbx-r\">Stamp <select id=\"sbxss\"></select>" + btn("data-a=\"stp\" aria-label=\"Previous stamp\"", "‹") + btn("data-a=\"stn\" aria-label=\"Next stamp\"", "›") + "</div>"
@@ -1231,6 +1261,23 @@ async function sbxOpen() {
           await sbxStamps();
         });
       }
+    } else if (a === "arrive") {
+      const d = needBook();
+      const at = d && sbxStops(d)[+q<HTMLSelectElement>("#sbxst2").value];
+      if (!d || !at) {
+        return;
+      }
+      /* the sandbox starts first, with its reload: then this button again */
+      if (!sbxOn()) {
+        await sbxDo(() => undefined);
+        return;
+      }
+      if (!lsHas(at.g)) {
+        toast("No lesson to open at this stop", 3000);
+        return;
+      }
+      close();
+      await sbxArrive(d, at.g!, at.half).catch(fail);
     } else if (a === "stp" || a === "stn") {
       const xs = pg().items;
       const i = xs.indexOf(pick()) + (a === "stn" ? 1 : -1);

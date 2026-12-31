@@ -1124,3 +1124,17 @@ test("the checker finds a word without pinyin and an id used twice; lessons beco
   assert.deepEqual(lessonVols(dir).b1m.info, { pages: 1, sections: [{ n: 1, from: 1, to: 1 }] });
   await rm(dir, { recursive: true });
 });
+
+test("sandbox: a lesson opens one tap before its end, and again, so the arrival can be watched", async () => {
+  const { page, context, errors } = await open("arriver");
+  for (let i = 0; i < 2; i++) {
+    await page.evaluate(async () => sbxArrive(await dbGet("decks", "d1"), "B1L02"));
+    await page.waitForFunction(() => document.querySelector("#ls").dataset.v === "again");
+    await page.click("#lsnx");
+    assert.equal(await page.getAttribute("#ls", "data-v"), "end");
+    assert.equal(await page.innerText("#lsm h2"), "Lesson 2 is done");
+    await page.waitForFunction(() => document.querySelector("#carled").textContent.includes("到了"));
+  }
+  assert.deepEqual(errors, []);
+  await context.close();
+});
