@@ -1138,3 +1138,16 @@ test("sandbox: a lesson opens one tap before its end, and again, so the arrival 
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test("sandbox: the lessons follow the words a state says are learned", async () => {
+  const { page, context, errors } = await open("stater");
+  const fin = (n) => page.evaluate(async (n) => {
+    const d = await dbGet("decks", "d1");
+    await sbxSetBook(d, n === "all" ? d.cards.length : 0, 0);
+    return [!!lsMap("lsFin").B1L02, !!lsMap("lsOk")["b1.l02.t1"]];
+  }, n);
+  assert.deepEqual(await fin("all"), [true, true]);
+  assert.deepEqual(await fin("none"), [false, false]);
+  assert.deepEqual(errors, []);
+  await context.close();
+});

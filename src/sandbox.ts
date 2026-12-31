@@ -512,17 +512,61 @@ function sbxStops(d: Deck): { label: string; before: number; g?: string; half?: 
 }
 const sbxLesson = (d: Deck, n: number) => sbxLessons(d)[Math.max(0, Math.min(n, sbxLessons(d).length - 1))] || "";
 
-/** a lesson walked to its last stop: every part and question of it */
+/** a lesson walked to its last stop: every part and question of it. false: it can't be read now */
 async function sbxWalked(g: string) {
   const [, b, n] = /^B(\d+)L(\d+)$/.exec(g)!;
-  const l = JSON.parse(await (await lsPage(`b${+b}m`, +n)).text()) as Lesson;
-  lsAdd("lsOk", l.parts.flatMap(p => p.sets ? p.sets.flatMap(s => s.items.map(i => i.id)) : [p.id]));
+  try {
+    const l = JSON.parse(await (await lsPage(`b${+b}m`, +n)).text()) as Lesson;
+    return { l, ids: (half?: 1 | 2) => (half ? lsHalf(l, half) : l).parts.flatMap(p => p.sets ? p.sets.flatMap(s => s.items.map(i => i.id)) : [p.id]) };
+  } catch {
+    sbxUnread++;
+    return null;
+  }
+}
+
+/* lessons that didn't load while a state was made: said once, before the reload */
+let sbxUnread = 0;
+
+/** today's ride as if not begun: its plan, its tick and what was answered in lessons today */
+function sbxNewDay() {
+  ["day", "rideD", "lsDay"].forEach(k => LS.del(k));
+}
+
+/** the book's lessons follow its words: a lesson (or half) with every word learned is done, the others are untouched. So
+    Home's ride goes on where the state says. Only lessons this device may open */
+async function sbxLessonsTo(d: Deck, learned: Set<number>) {
+  const li = acicc(d);
+  if (li < 0) {
+    return;
+  }
+  await bpSync();
+  /* what was walked in this book before goes */
+  const drop = (k: string, re: RegExp) => LS.set(k, JSON.stringify(Object.fromEntries(Object.entries(lsMap(k)).filter(x => !re.test(x[0])))));
+  drop("lsOk", new RegExp(`^b0?${li + 1}\\.`));
+  ["lsFin", "lsAt", "lsSp", "lsTry"].forEach(k => drop(k, new RegExp(`^B0?${li + 1}L`)));
+  sbxNewDay();
+  for (const g of deckGroups(d).filter((x): x is string => lsHas(x))) {
+    const lesson = +/L(\d+)$/.exec(g)![1];
+    const done = rideHalves(g).filter(half => {
+      const cards = half ? stopCards(d, g, { k: "les", a: lesson, half } as StopPlan) : d.cards.flatMap((c, i) => c.g === g ? [i] : []);
+      return cards.length > 0 && cards.every(i => learned.has(i));
+    });
+    const w = done.length ? await sbxWalked(g) : null;
+    if (w) {
+      done.forEach(half => lsAdd("lsOk", w.ids(half)));
+      lsAdd("lsFin", done.map(h => g + (h || "")));
+    }
+  }
 }
 
 /** opens a lesson one tap before its end (its last dialogue, once more), so the train's arrival can be watched again and
     again: Go on rolls into the platform */
 async function sbxArrive(d: Deck, g: string, half?: 1 | 2) {
-  await sbxWalked(g);
+  const w = await sbxWalked(g);
+  if (!w) {
+    throw new Error("the lesson didn’t load");
+  }
+  lsAdd("lsOk", w.ids(half));
   ride = null;
   await openLesson(g, d.id, half);
   const i = ls.l ? lsOrder(ls.l.parts).filter(x => ls.l!.parts[x].lines).at(-1) : undefined;
@@ -550,10 +594,12 @@ async function sbxSetBook(d: Deck, learned: number, due: number | ((n: number) =
   const old = await dbGet("prog", d.id);
   const R: RecMap = {};
   const k = typeof due === "function" ? due : (n: number) => (n < due ? "due" : "later") as SbxDue;
-  sbxOrder(d).slice(0, Math.max(0, learned)).forEach((i, n) => {
+  const got = sbxOrder(d).slice(0, Math.max(0, learned));
+  got.forEach((i, n) => {
     R[i] = sbxRec(now, i, k(n));
   });
   await dbPut("prog", { id: d.id, c: {}, m: { [rideMode(d)]: R }, ...(old && old.u ? { u: old.u } : {}) });
+  await sbxLessonsTo(d, new Set(got));
 }
 
 /* the day log: one day per entry, [days ago, answers] (8 of 10 right) */
@@ -604,17 +650,8 @@ async function sbxAllMastered() {
   if (ds.length < METRO_BOOKS.length) {
     await uiConfirm("Not every book installed", "Only " + ds.length + " of " + METRO_BOOKS.length + " books are filled" + (failed ? " (" + failed + ")" : "") + ". Press All mastered again to get the rest.", { note: true });
   }
-  let unread = 0;
-  await bpSync();
   for (const d of ds) {
     await sbxSetBook(d, d.cards.length, () => "master");
-    /* and every lesson this device may open, walked to its end */
-    for (const g of deckGroups(d).filter((x): x is string => lsHas(x))) {
-      await sbxWalked(g).then(() => lsAdd("lsFin", rideHalves(g).map(h => g + (h || ""))), () => unread++);
-    }
-  }
-  if (unread) {
-    await uiConfirm("Not every lesson marked", unread + " didn’t load. Press All mastered again when you’re online.", { note: true });
   }
   await sbxLog(Array.from({ length: 120 }, (_, i) => [i, 100] as [number, number]));
   const stamps = (await sbxStampPages()).filter(p => p.li == null || p.d).flatMap(p => p.items);
@@ -714,6 +751,7 @@ const SBX_TUTOR: Record<string, { label: string; run: () => void }> = {
   wn: { label: "What's new again", run: () => localStorage.setItem("seenV", "v1.0.0") },
   ios: { label: "Home Screen tip again", run: () => localStorage.removeItem("iosTip") },
   kb: { label: "Keyboard tip again", run: () => localStorage.removeItem("kbTip") },
+  mk: { label: "Book marks tip again", run: () => LS.del("mkTip") },
 };
 
 /* ---------- checking that progress is saved ---------- */
@@ -968,8 +1006,12 @@ async function sbxDo(f: () => Promise<void> | void, reload = true) {
     if (!(await sbxEnter())) {
       return;
     }
+    sbxUnread = 0;
     await f();
     LS.set("lastEdit", String(Date.now()));
+    if (sbxUnread) {
+      await uiConfirm("Not every lesson marked", plural(sbxUnread, "lesson") + " didn’t load. Do it again when you’re online.", { note: true });
+    }
     if (reload) {
       sbxReload();
     }
@@ -998,7 +1040,7 @@ async function sbxOpen() {
     + "<p id=\"sbxst\"></p><p>Testing only: never on the live site. Hold a preset for what it makes. Each one starts from a wiped device.</p>"
     + sec("pre", "Presets", presets + "<p id=\"sbxhint\"></p>")
     + sec("ed", "Edit", "<div class=\"sbx-r\">Book <select id=\"sbxbk\">" + ds.map(d => opt(d.id, prettyDeck(d.name))).join("") + "</select></div>"
-      + "<div class=\"sbx-r\">Stop <select id=\"sbxst2\"></select>" + btn("data-a=\"jump\"", "Jump here") + btn("data-a=\"arrive\"", "Watch the arrival") + "</div><p>Arrival: opens that stop’s lesson one tap before its end. Press Go on.</p>"
+      + "<div class=\"sbx-r\">Stop <select id=\"sbxst2\"></select>" + btn("data-a=\"jump\"", "Jump here") + btn("data-a=\"arrive\"", "Watch the arrival") + btn("data-a=\"newday\"", "Redo today’s ride") + "</div><p>Arrival: opens that stop’s lesson one tap before its end. Press Go on. Jump here, Set and the presets also mark the lessons before that point done.</p>"
       + "<div class=\"sbx-r\">Words learned <input id=\"sbxw\" type=\"number\" min=\"0\" value=\"0\"> due now <input id=\"sbxdu\" type=\"number\" min=\"0\" value=\"0\">" + btn("data-a=\"words\"", "Set") + "</div>"
       + "<div class=\"sbx-r\">Streak <input id=\"sbxsk\" type=\"number\" min=\"0\" value=\"5\"> days <label><input id=\"sbxtd\" type=\"checkbox\" checked> incl. today</label>" + btn("data-a=\"streak\"", "Set") + "</div>")
     + sec("st", "Stamps and unlocks", "<div class=\"sbx-r\">Line <select id=\"sbxsl\"></select></div><div class=\"sbx-r\">Stamp <select id=\"sbxss\"></select>" + btn("data-a=\"stp\" aria-label=\"Previous stamp\"", "‹") + btn("data-a=\"stn\" aria-label=\"Next stamp\"", "›") + "</div>"
@@ -1009,7 +1051,7 @@ async function sbxOpen() {
       + [["card", "ID cards"], ["cover", "covers"], ["ticket", "tickets"]].map(([k, t]) => "<div class=\"sbx-r\">" + btn("data-un=\"" + k + "\" data-on=\"1\"", "Unlock all " + t) + btn("data-un=\"" + k + "\"", "Lock " + t) + "</div>").join("")
       + "<p class=\"sbx-o\" id=\"sbxsc\"></p><p>Changes stamps only, never your words. A removed stamp stays off until you give it or reset. Reset puts back the stamps from before you changed any.</p>")
     + sec("dt", "Date", "<div class=\"sbx-r\">" + btn("data-t=\"1\"", "+1 day") + btn("data-t=\"7\"", "+1 week") + btn("data-t=\"30\"", "+30 days") + btn("data-a=\"midn\"", "Just before midnight") + btn("data-t=\"0\"", "Real date") + "</div><p>Due cards, streaks and stamps follow the fake date.</p>"
-      + "<div class=\"sbx-r\">Train window <select id=\"sbxwh\" aria-label=\"Time outside\">" + opt("", "Taipei time") + opt("6.75", "Sunrise") + opt("12", "Noon") + opt("17.25", "Sunset") + opt("21", "Night") + "</select><select id=\"sbxww\" aria-label=\"Weather outside\">" + opt("", "Real weather") + Object.keys(CAR_WX).map(k => opt(k, CAR_WX[k][1])).join("") + "</select></div>")
+      + "<div class=\"sbx-r\">Train window <select id=\"sbxwh\" aria-label=\"Time outside\">" + opt("", "Taipei time") + opt("6.75", "Sunrise") + opt("12", "Noon") + opt("17.25", "Sunset") + opt("21", "Night") + "</select><select id=\"sbxww\" aria-label=\"Weather outside\">" + opt("", "Real weather") + Object.keys(CAR_WX).map(k => opt(k, CAR_WX[k][1])).join("") + "</select>" + btn("data-a=\"train\"", "Send a train by") + "</div>")
     + sec("tu", "Tutorials and notes", "<div class=\"sbx-r\">" + Object.keys(SBX_TUTOR).map(k => btn("data-u=\"" + k + "\"", SBX_TUTOR[k].label)).join("") + btn("data-a=\"tuall\"", "All of them") + "</div><p>The first run (welcome, no books): preset Fresh install. Only its questions: Settings, Set up again.</p>")
     + sec("dl", "Books and downloads", "<div class=\"sbx-r\">Remove <select id=\"sbxrm\">" + ds.map(d => opt(d.id, prettyDeck(d.name))).join("") + "</select>" + btn("data-a=\"rm\"", "Remove") + btn("data-a=\"rmall\"", "Remove all") + "</div>"
       + "<p>Then install again from Trip › More books, to test the download. Its progress goes with it.</p>"
@@ -1260,6 +1302,15 @@ async function sbxOpen() {
           LS.set("lastDeck", d.id);
           await sbxStamps();
         });
+      }
+    } else if (a === "newday") {
+      await sbxDo(sbxNewDay);
+    } else if (a === "train") {
+      close();
+      if (carAlive()) {
+        void carBy();
+      } else {
+        toast("Open a lesson or practice with the window showing first", 3000);
       }
     } else if (a === "arrive") {
       const d = needBook();
