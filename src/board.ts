@@ -179,7 +179,8 @@ function foldRow() {
 }
 
 /** the board was drawn again: the row that was open stays open, unless another line was ridden since; at first it is the line
-    you ride. gh: More books was, which comes a moment later */
+    you ride. gh: More books was, which comes a moment later; each forgets only a row of its own, as the other list may just be
+    empty while it is drawn again */
 function keepRow(gh = false) {
   const last = LS.get("lastDeck", "");
   if (rowOpen.shut && rowOpen.last === last) {
@@ -196,7 +197,7 @@ function keepRow(gh = false) {
   const r = lineRows().find(x => rowOpen.id && rowId(x) === rowOpen.id && rowMore.has(x));
   if (r) {
     openRow(r, false);
-  } else if (gh || !rowOpen.id.startsWith("gh:")) {
+  } else if (!rowOpen.id || rowOpen.id.startsWith("gh:") === gh) {
     openRow(ridden(), false);
   }
 }

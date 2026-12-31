@@ -1116,6 +1116,29 @@ test("Your lines, rows open in place: a tap opens a closed row and a tap on the 
   }
 });
 
+test("Your lines: the open row stays open when More books is drawn while the lines are being drawn again", async () => {
+  const { page, context, errors } = await threeBooks({ device: "desktop" });
+  await page.locator('#decks .deck[data-id="b3"] .nm').click();
+  assert.deepEqual(await openRows(page), ["b3"]);
+  await page.evaluate(async () => {
+    /* the moment the list is empty, as a slow phone has it for a while */
+    let n = 0;
+    const o = new MutationObserver(() => {
+      if (!$("decks").children.length) {
+        n++;
+        keepRow(true);
+      }
+    });
+    o.observe($("decks"), { childList: true });
+    await home("trip");
+    o.disconnect();
+    if (!n) throw new Error("the list was never empty");
+  });
+  assert.deepEqual(await openRows(page), ["b3"], "not the line you ride instead");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("Your lines, the keyboard and the slide: Enter opens a row and then its card, Esc goes back to the line you ride; the page doesn't jump", async () => {
   const { page, context, errors } = await threeBooks({ device: "desktop" });
   const at = () => page.evaluate(() => [scrollY, document.querySelector("#tmap").getBoundingClientRect().top, document.querySelector("#trl").getBoundingClientRect().top].map(Math.round).join());
