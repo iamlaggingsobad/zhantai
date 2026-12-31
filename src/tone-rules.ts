@@ -26,9 +26,9 @@ const TONE_RULES: Record<string, ToneRule> = {
     ],
   },
   "b1.l01.v2": {
-    t: "不 before ˋ is said bú",
+    t: "不 before a 4th tone is said bú",
     p: ["不 is bù. Before a 4th tone it goes up: bú.", "This one is also written as it is said."],
-    two: [["bú yào", "before ˋ"], ["bù hē", "before the others"]],
+    two: [["bú yào", "before a 4th tone"], ["bù hē", "before the others"]],
     rows: [{ h: "不是", p: "bú shì", en: "is not" }, { h: "不客氣", p: "búkèqì", en: "you’re welcome" }, { h: "不來", p: "bù lái", en: "not coming" }, { h: "不喜歡", p: "bù xǐhuān", en: "to not like" }],
     ask: [
       { h: "不姓", from: "bù xìng", p: "bú xìng", en: "to not be surnamed", no: ["bù xìng", "bǔ xìng"], why: "姓 has the 4th tone, so 不 goes up" },
@@ -48,7 +48,7 @@ const TONE_RULES: Record<string, ToneRule> = {
   "b1.l02.v2": {
     t: "一 changes too",
     p: ["一 is yī. Before a 4th tone, and before 個, it is said yí. Before the other tones it is said yì.", "In names and in “first, second” it stays yī: 誠一 Chéngyī, 第一課 dì yī kè, Lesson 1."],
-    two: [["yí ge", "before ˋ and 個"], ["yì zhāng", "before the others"]],
+    two: [["yí ge", "before a 4th tone, 個"], ["yì zhāng", "before the others"]],
     rows: [{ h: "一個", p: "yí ge", en: "one (person, thing)" }, { h: "一共", p: "yígòng", en: "in total, in Lesson 4" }, { h: "一張", p: "yì zhāng", en: "one (photo, ticket)" }, { h: "一起", p: "yìqǐ", en: "together, in Lesson 3" }],
     ask: [
       { h: "一百", from: "yī bǎi", p: "yì bǎi", en: "one hundred", no: ["yī bǎi", "yí bǎi"], why: "百 has the 3rd tone, so 一 is yì" },
