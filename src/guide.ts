@@ -263,7 +263,7 @@ type TourStop = { k: string; at: () => HTMLElement | null; title: string; body: 
 const shown = (e: HTMLElement | null) => !!e && !!e.offsetParent && e.getBoundingClientRect().width > 0 ? e : null;
 const departBtn = () => shown(document.getElementById("allbtn")) || shown(document.getElementById("start"));
 const TOUR: TourStop[] = [
-  { k: "t-home", at: () => shown($("tbhome")), title: "Home", body: "Today’s ride, your ID card and where you are on the map. Come back here each day." },
+  { k: "t-home", at: () => shown($("tbhome")), title: "Home", body: "Today’s ride and your ID card. Come back here each day." },
   { k: "t-dep", at: departBtn, title: "Press Depart to ride", body: "The button says what it opens. Your lesson comes first, then the words due for review." },
   { k: "t-trip", at: () => shown($("tbtrip")), title: "Trip", body: "Every book is a metro line, and each lesson a station. Open a line to see its stations and change what you type." },
   { k: "t-book", at: () => shown($("tbbook")), title: "Stamps", body: "Finish a station and its stamp goes in your stamp book. A perfect ride adds the red seal." },
