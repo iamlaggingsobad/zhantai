@@ -2,11 +2,11 @@
 # no tag yet, i.e. the weekly "release: vX.Y.Z" push (or a fix pushed after a release that didn't go live).
 #   1. check: the commit is still main's newest, its app-version is untagged, and CI's preview job left what it
 #      uploaded: the built site (artifact "preview-site", the files the smoke test passed on at next.zhantai-app.pages.dev)
-#      and the old site Worker's version (artifact "preview-version").
+#      and the commit they were built from (artifact "preview-version").
 #   2. live (environment "cloudflare", which needs the owner's Approve): checks again that nothing newer reached main,
 #      bookmarks the database (D1 Time Travel), applies migrations, deploys the API and the admin panel, puts the
-#      previewed site live on Pages (zhantai-app.pages.dev) and its version on the old address (which then only says the
-#      app has moved), and only then tags vX.Y.Z. Nothing reaches users before the Approve, and a release
+#      previewed site live on Pages (zhantai-app.pages.dev),
+#      and only then tags vX.Y.Z. Nothing reaches users before the Approve, and a release
 #      that fails or isn't approved leaves no tag, so the next push to main releases again.
 #   3. live-sync: sync codes against the real API on the live site (deletes the account it makes).
 # Its own queue: waiting for the Approve (days, at most) never holds CI or the Next preview. A newer release run

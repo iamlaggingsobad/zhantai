@@ -1,7 +1,7 @@
 # Zhàntái API
 
 Accounts and synced progress for Zhàntái (站臺, was LearnTW): a Cloudflare Worker (TypeScript) with a D1 database (SQLite).
-The app is a static site (Cloudflare static assets, `wrangler.toml` at the top of the repo); this is the only server.
+The app is a static site (Cloudflare Pages); this is the only server.
 
 ## Setting it up (once, about 20 minutes)
 
@@ -51,11 +51,7 @@ You need Node.js 20 or newer, a free Cloudflare account and a Google account.
    Open `https://…workers.dev/health` in a browser: it should say `{"ok":true}`.
 
 5. **Point the app at it**: in `src/config.ts` at the top of the repo, fill in `api` (the address from step 4) and
-   `googleClientId` (from step 3). Push the site. Settings › Sync and save files now shows **Sign in with Google**.
-
-6. **Move your progress over**: sign in on the device with your progress first, then on your other devices.
-   Once every device shows "Synced", you can delete the `progress/` folder from the repo. (The old GitHub-file
-   sync has been removed from the app; it also forgets any GitHub token saved on a device.)
+   `googleClientId` (from step 3). Push the site. Settings › Sync and backup now shows **Sign in with Google**.
 
 Neither the client ID nor the API address is a secret: both are visible in the page by design. Who can read
 what is decided by the server, from the signed-in session.
@@ -75,7 +71,7 @@ what is decided by the server, from the signed-in session.
 
 ### Deploying from CI
 
-Once the repo has a `CLOUDFLARE_API_TOKEN` secret, every push to `main` that passes the tests applies new (add-only)
+Once the repo has a `CLOUDFLARE_API_TOKEN` secret, every push to `main` that passes all the tests applies new (add-only)
 migrations and uploads the API as the Next API (`.github/workflows/test.yml`); a release deploys it live after the
 owner's Approve (`.github/workflows/release.yml`). Without the secret those jobs are skipped with a note, and `npm run deploy` by hand still works (run `npm run db:migrate` before it, as CI does).
 
@@ -84,9 +80,9 @@ Workers**, then add the permission **Account › D1 › Edit**. Limit it to your
 Settings › Secrets and variables › Actions › New repository secret, name `CLOUDFLARE_API_TOKEN`. If the token can
 see more than one account, also add `CLOUDFLARE_ACCOUNT_ID` (shown on the Workers overview page).
 
-The same token publishes the site (CI's "Preview site", then `release.yml` after the Approve): the site is a Worker
-with only static assets, which **Edit Cloudflare Workers** covers. Optional narrower tokens: `CLOUDFLARE_SITE_TOKEN`
-(Workers Scripts Edit only) for the preview and its cleanup, `CLOUDFLARE_D1_TOKEN` (D1 Edit only) for the backup and
+The same token publishes the site (CI's "Preview site", then `release.yml` after the Approve): the site is a Pages project,
+so the token also needs **Account › Cloudflare Pages › Edit**. Optional narrower tokens: `CLOUDFLARE_SITE_TOKEN`
+(Cloudflare Pages Edit) for the preview, `CLOUDFLARE_D1_TOKEN` (D1 Edit only) for the backup and
 the error digest; each falls back to `CLOUDFLARE_API_TOKEN`.
 
 Each push to main also uploads this API as a version that is never live, on

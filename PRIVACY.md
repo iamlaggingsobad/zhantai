@@ -4,8 +4,8 @@ Zhàntái (站臺, formerly LearnTW) is a personal study app. This is what it st
 
 **Without an account** everything stays in your browser on your device: your decks, progress, notes and settings.
 
-**Your card on Home and stamp book cover**: without an account, the card, cover, signature, name, picture and stamp you pick stay in your browser. With an
-account they sync between your devices. A photo of your own is cut to a small square on your device, stays there and is
+**Your choices**: your card on Home (design, name, picture, stamp), stamp book cover and signature, train ticket, accent and tone
+colours, and the order and pins of your lines. Without an account they stay in your browser; with one they sync between your devices. A photo of your own is cut to a small square on your device, stays there and is
 never sent anywhere, with or without an account. Which cards and covers you earned is kept with your stamps.
 
 **Error reports**: if the app hits a bug, it sends a short report to the app's own server so the bug can be fixed:
@@ -44,8 +44,7 @@ hashed, deleted the next day).
   unless they may open the book pages.
 - **Stored on the server** (Cloudflare D1): that name and email, or your nickname; your study progress per card; your notes; how many
   answers you gave each day; a log of each answer (which word, when, how you did, how long you took); the stamps you
-  earned; which parts and exercises of the lessons you finished and where you were in each; the card, name, built-in
-  picture and stamp you picked for Home, and your stamp book's cover and the signature you drew in it; what you mark and write on the book pages, and where on them (never the pages themselves); whether you may open the book pages, and which invite link let you in; and sign-in sessions (stored as hashes).
+  earned; which parts and exercises of the lessons you finished and where you were in each; the choices listed above (never a photo of your own); what you mark and write on the book pages, and where on them (never the pages themselves); whether you may open the book pages, and which invite link let you in; and sign-in sessions (stored as hashes).
 - **Request full access**: if you ask for access to the lessons and book pages, the server keeps the name and the
   optional note you typed, when you asked, how many times, and the answer. The app's maker reads them in the admin
   panel to answer; the public daily summary only counts waiting requests, never names or notes. They are deleted with
@@ -59,7 +58,7 @@ hashed, deleted the next day).
   account out and deletes its progress from the device; what was synced stays in the account.
 - **Starting over**: Settings › Sync and backup › **Reset all progress** hides your old progress, and what you marked in the books, on the server and keeps it
   for 30 days, so you can put it back; within a few days after that it is deleted. Each of your devices also keeps its own copy for those 30 days.
-- **Deleting it**: Settings › Sync and save files › **Delete account** removes your account and everything stored
+- **Deleting it**: Settings › Sync and backup › **Delete account** removes your account and everything stored
   for it on the server straight away. Progress on your devices is left alone.
 
 Questions: open an issue at https://github.com/iamlaggingsobad/zhantai/issues.

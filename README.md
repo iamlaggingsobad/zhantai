@@ -46,6 +46,11 @@ The free lines, with their own city maps, are for decks of your own. Importing t
 
 ## Features
 
+- **One ride a day:** Depart on Home takes you through your lesson first, then the reviews due. A train window above
+  follows along.
+- **Book lessons and pages**, for accounts the owner lets in (the books are not in this repo): dialogues, words, grammar
+  and checked practice with the recordings, and the pages themselves with a marker, pen, text boxes and notes.
+- **Zhuyin:** bopomofo in ten short, optional stops, with the sound of each symbol.
 - **The app picks the question:** in the six books a review starts with a word's meaning, then asks it by ear, by its pinyin and
   by its characters, as it is known better. Missed, it comes back a little later with an easier question.
 - **Three directions:** type the hanzi, the pinyin or the English, with progress kept for each; a sentence mode too.
@@ -55,14 +60,16 @@ The free lines, with their own city maps, are for decks of your own. Importing t
 - **Drills:** a tone ear drill, a measure word drill (一＿書 → 本), listening, writing new words by hand.
 - **Offline first:** everything runs and saves on the device; the six books install from the site.
 - **Optional sync:** sign in with Google, or use a sync code (no account anywhere else needed), to keep progress on all your devices, or move it with a backup file.
-- **Trip and Stamps:** each book is a real Taipei Metro line and each lesson a real station, on a map you can pan and zoom; a stamp for each finished station (with a 滿分 seal on a perfect ride), milestones, a streak, a calendar, light and dark themes.
+- **Trip and Stamps:** each book is a real Taipei Metro line and each lesson a real station, on a map you can pan and zoom; a stamp book with each finished station's stamp (and a 滿分 seal on a perfect ride), milestone and whole-book stamps.
+- **Yours:** an ID card to earn and change, train tickets, stamp book covers, your own order and pins for your lines,
+  accent and tone colours, a streak, a timetable, light and dark themes.
 - **Private:** no ads, no tracking; see [PRIVACY.md](PRIVACY.md).
 
 ## Tech stack
 
 - **App:** strict TypeScript, no framework, plain scripts built into `dist/`; IndexedDB storage; a service worker
   for offline use; Anki `.apkg` files read in the browser (sql.js, JSZip, fzstd); stroke order by hanzi-writer.
-- **Hosting:** Cloudflare Workers static assets (each push gets a preview link; a release goes live after it passes).
+- **Hosting:** Cloudflare Pages (each push gets a preview link; a release goes live after it passes).
 - **Accounts (optional):** a Cloudflare Worker with a D1 (SQLite) database, Google sign-in or a sync code ([server/README.md](server/README.md)).
 - **Tests:** node:test and Playwright in Chromium and WebKit (iPhone), run by GitHub Actions on every push.
 
@@ -105,7 +112,6 @@ index.html        the page: markup only, loads the styles and scripts below
 manifest.json     app name, colours and icons for "Install app" / "Add to Home screen"
 manifest-next.json the same for the preview link ("Zhàntái Next", gold icons; src/preview.ts switches to it)
 _headers          response headers Cloudflare adds to every file (no framing by other sites)
-wrangler.toml     the site on Cloudflare: a Worker with only static assets, serving dist/ (CI publishes it)
 
 css/              styles, loaded in this order
   base.css          colour tokens (light/dark), base elements, animations
@@ -156,6 +162,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   book-covers.ts    the stamp book's covers, after real Taiwanese stamp books, Change cover (also Settings › Your things), the owner's name and signature
   page-turn.ts      a book whose pages turn: the stamp book, ready for the book reader
   stamps.ts         stamps and the Stamps tab
+  stamp-art.ts      the real station stamps: fetched from the server, kept for offline
   map-move.ts       how Trip's map moves by itself: to a line opened in Your lines, and back out
   line-page.ts      the line page: the line to hold and slide, the station's ticket, one main button for what's next, its
                     parts, the words board, All stations
@@ -211,6 +218,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   setup.ts          setting up: how much you know, how long a day, a look at tones and a short
                     tone drill, the 3-word first ride, Settings › Set up again
   guide.ts          beginner's guide: welcome tour of the tabs and Depart, first-ride tips with a spotlight, one-time tips (Home's ride, Change ride), Settings › Beginner's guide chapters (install, tabs, rides, stamps, typing, sign-in) with Show me
+  sandbox.ts        the testing panel (Settings › Testing, on a test device only): presets, fake date, test accounts
   main.ts           start-up
   types.d.ts        the types the scripts share (cards, progress, the review log…); the account API's come from
                     shared/api.ts
@@ -232,7 +240,7 @@ decks/            Anki decks (.apkg) that the app can install, and index.json li
 ── shared, server ──
 shared/           api.ts: the account API's requests and answers, for both the app and server/
 server/           the account server: a Cloudflare Worker + D1 database. Setup guide in server/README.md
-  src/              the Worker (index.ts routes; auth, sync, reviews, errors, weather)
+  src/              the Worker (index.ts routes; auth, sync, marks, books, errors, help, …)
   migrations/       the database schema, one numbered file per change (CI applies them before deploying)
   migrations-help/  the same for the help messages' own database (zhantai-help)
   test/             the server's tests
@@ -247,7 +255,7 @@ scripts/          build.mjs: builds the site into dist/ (`npm run build`)
                   deck-meta.mjs: makes data/deck-meta.json from the books in decks/; deck-readings.json: the example
                   sentences' wrong readings it corrects
                   fetch-fonts.mjs: downloads the fonts from Google Fonts into fonts/
-tests/            the app's tests (see the table below); helpers/, fixtures/ (a small deck), screenshots/ (CI's)
+tests/            the app's tests; helpers/, fixtures/ (a small deck), screenshots/ (CI's)
 .github/          CI: typecheck, tests, Next API, preview of dist/ on Cloudflare smoke-tested on phones; a release goes
                   live after Approve, then is tagged
 dist/             the built site (`npm run build`, not in git): what CI publishes and the tests serve
@@ -288,58 +296,8 @@ first run. After a change to a screen on purpose, run with `UPDATE_SCREENSHOTS=1
 run's `screenshots-chromium-N` / `screenshots-webkit-N` artifacts (one per test machine; the screenshot tests run on one). Every picture and any difference image also land in
 `test-results/screenshots/`.
 
-<details>
-<summary>What each test file checks</summary>
-
-| File | What it checks |
-|---|---|
-| `tests/docs.test.mjs` | Every command, workflow and secret has a description for the owner's guide; the out-of-date-docs warning names the right files |
-| `tests/release.test.mjs` | Release check, no browser: versions match and follow the naming rules, every src/css file is in `index.html` and `CORE`, CHANGELOG has this version, fonts are all there; the build keeps every line and column, refuses what it can't blank out, and cuts books into parts; CI previews the site before making it live; the API accepts the site's addresses |
-| `tests/test-shards.test.mjs` | CI's split of the test files between machines (`scripts/test-shards.mjs`): balanced by each file's last time, no more machines than help (at most 9 a browser, free), new files guessed, times averaged run to run; Next waits for the quick checks, the database and a release for every machine; browser tests run in Playwright's image of the `package.json` version |
-| `tests/test-close.test.mjs` | Test browsers close by themselves (`scripts/test-close.mjs`): a test program that hangs, or whose starter is gone, ends with its browser; only browsers nothing runs any more are swept up |
-| `tests/whats-new.test.mjs` | What's new: only lines for people using the app reach `js/changelog.js`; the note shows once after an update (not on a first install), and Settings lists every version |
-| `tests/idcard.test.mjs` | Your card on Home: it turns over, studying earns cards (older days count), a card not earned can only be looked at, the name, photo and stamp you pick, Edit card on a small phone |
-| `tests/storage.test.mjs` | A v1 database upgrades (the review log store is added); a future storage version opens without losing data |
-| `tests/grading.test.mjs` | Every meaning, pinyin and zhuyin in the six books: right answers in any normal form are accepted, wrong ones aren't |
-| `tests/setup.test.mjs` | Setting up: the two questions and Try it, the defaults of every Skip, tones and the short drill, the 3-word first ride, Set up again, Settings › Cards ask for |
-| `tests/shell.test.mjs` | Tabs and the PC sidebar, back from a tab, the first run (its steps, pick a line, pace, Depart), banners, the error screen |
-| `tests/study.test.mjs` | Sessions, FSRS and Simple scheduling, undo, Back, lesson tags, the daily limit, flashcards, moving on to the next lesson |
-| `tests/ride.test.mjs` | Home's ride: the lesson first (which one, where you stopped), then reviews, then new words; done for today, leaving midway, a lesson's end, many reviews piled up, back after a week, no lesson to open and why, the first run, a station's button, the stamp once every part is done |
-| `tests/review-log.test.mjs` | Every answer is logged with grade, timing and FSRS state; Undo, Mark correct, flashcards, backup and restore |
-| `tests/measure-words.test.mjs` | Measure word drill: the noun list matches the books, only lessons so far are used, no wrong choice that also fits |
-| `tests/settings-and-backup.test.mjs` | Settings redraws, tone colours and zhuyin, saving and restoring a backup file |
-| `tests/feedback.test.mjs` | Send feedback: message, kind, screenshot and the app details shown reach the server; empty refused; offline it waits and goes out once online. Help with my account: reachable signed out, three pictures, a sync code refused, Send again never sends twice |
-| `tests/accent.test.mjs` | The accent colour: Auto, a ready colour, My own (sliders, code), every colour readable in light and dark, painted before the scripts run, the line's own pieces and green right answers left alone |
-| `tests/tones.test.mjs` | The tone colours: the ready sets, From my accent, My own (one tone at a time, what looks alike), every set readable and told apart, the pitch line |
-| `tests/settings-pages.test.mjs` | Settings as pages: every setting one or two taps away, back and Esc step back a page, the use-a-sync-code page checks the code as you type, centred and dark on PC |
-| `tests/guide.test.mjs` | Beginner's guide: the welcome tour rings the real tabs once and can be taken again, the 4 first-ride tips show once, Skip tips turns them all off, the ride and Change ride tips, the guide's chapters two taps from Settings, read ones marked, tips shown again |
-| `tests/accounts.test.mjs` | More than one account on a device: progress, notes and settings never mix, here or on the server, whatever happens (offline, a sync cut off, closed halfway, two tabs, a book update, removing one, a reset) |
-| `tests/accounts-safe.test.mjs` | The rarer ways to lose or mix them: a tab left open, the sandbox, an account deleted and made again, a lost list, a book update that fails for one of them |
-| `tests/reset.test.mjs` | Reset all progress: what goes and what stays, on every device, offline ones and old versions too, and putting it back |
-| `tests/sync.test.mjs` | Two devices and a second person syncing through the real server code, the review log included |
-| `tests/pwa.test.mjs` | The site as CI publishes it, service worker on: installs with no missing file, works offline, an installed copy updates (Update ready, old cache removed, What's new), a deploy missing a file keeps the old version working, sign-in and sync |
-| `tests/errors.test.mjs` | Error reports: sent once and counted, personal data removed (same rules as the server), at most five a visit, other sites' errors ignored |
-| `tests/screens.test.mjs` | The key screens on a phone (home, answer card with the example's pinyin and meaning, Hint and More help, measure word drill, Settings): what must be on screen, then a screenshot compared with the last good one |
-| `tests/devices.test.mjs` | Start a book and answer a card by tapping on an iPhone, an Android phone and a computer, with nothing wider than the screen |
-| `tests/failures.test.mjs` | The account server down, slow, never answering, rate-limiting or answering garbage; GitHub refusing a download; a slow list of books; offline: studying keeps working, the message is plain, and sync catches up. A full phone: progress is held, said, and saved once there is room |
-| `tests/data-safety.test.mjs` | Updating a book, saving answers quickly, and imported copies: progress and notes are never lost or mixed up |
-| `tests/deck-list.test.mjs` | The list of books to install comes from the site, not GitHub's API, and the last list that worked is kept; a book kept in parts downloads as one file |
-| `tests/marks.test.mjs` | Marks on the book pages: the marker, the eraser, undo; synced both ways with deletions, backed up, reset and put back, apart for each account, kept when access to the books goes, a full phone, and an older server |
-| `tests/mark-notes.test.mjs` | Notes on the book pages: written, opened, moved, deleted and undone; one changed on two devices; the list and its jump to the page |
-| `tests/mark-text.test.mjs` | Text boxes on the book pages: written on the page or on a phone's sheet, moved, made wider and larger, and undone |
-| `tests/mark-pen.test.mjs` | The pen on the book pages: pieces, inks and widths, the eraser and undo stroke by stroke, synced both ways, and a stylus: only it writes, fingers move the page |
-| `tests/mark-select.test.mjs` | Selecting on the book pages: one thing or a loop, strokes out of a piece, moved, sized, recoloured, copied, deleted and undone |
-| `tests/help.test.mjs` | Hint, More help, Show answer: More help never gives the answer away, and stays on an iPhone-sized screen |
-| `tests/word-info.test.mjs` | Word types and people's names: the label, its legend, the setting, older books getting the labels |
-| `tests/draw.test.mjs` | "Draw after the answer": the practice pad under the answer |
-| `tests/ios-tip.test.mjs` | The iPhone tip: shows once in an iPhone's browser with a book on it; never when opened from the Home Screen, on Android or a computer; waits for the Updated note; Sign in when accounts are on |
-| `tests/preview-mark.test.mjs` | The preview link shows "Zhàntái Next" with its own manifest, icons, bar colour and a strip with version and build; the live address shows none of it; Settings shows the build |
-| `tests/preview.smoke.mjs` | Not in `npm test`: CI runs it on the preview link before it can go live (`SITE_URL=… npm run test:preview`). On an iPhone and an Android phone: the new version shows with the preview strip, Book 1 installs from the site, three cards are answered, it opens offline, no errors |
-| `server/test/api.test.ts` | Sign-in checks, data isolation, conflict rules, paging, input validation, rate limits, error reports, feedback |
-| `server/test/marks.test.ts` | Marks and notes: two devices changing the same one, deletions, resets, backups, the limits, and that they go with the account |
-| `server/test/help.test.ts` | Help messages: what is stored, the limits, sync codes refused, only the admin reads them, mark done, delete, and what the daily clean-up deletes |
-
-</details>
+Each test file starts with a comment saying what it checks (`tests/`, `server/test/`). `tests/preview.smoke.mjs` is
+not part of `npm test`: CI runs it on the preview link (`SITE_URL=… npm run test:preview`).
 
 GitHub runs all of them on every push (`.github/workflows/test.yml`); results show on the repo's Actions tab.
 The app tests are split over several machines per browser, picked each run from how long each file took last time

@@ -1,6 +1,6 @@
 # Third-party notices
 
-LearnTW's own code is under the MIT License (see `LICENSE`). These parts come from other people and keep their own terms.
+Zhàntái's own code is under the MIT License (see `LICENSE`). These parts come from other people and keep their own terms.
 
 ## Libraries in `vendor/`
 
@@ -35,3 +35,4 @@ terms before sharing them more widely; others can download the decks from his pa
 ## Services
 
 Google Sign-In (Google Identity Services) and Cloudflare Workers / D1 are used under their providers' terms of service.
+The train window's weather is from [Open-Meteo](https://open-meteo.com) (free for non-commercial use, CC BY 4.0).
