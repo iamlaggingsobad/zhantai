@@ -53,12 +53,15 @@ test("the matrix names each machine, and the saved times average with the last r
   assert.ok(Object.keys(seed.webkit).every((f) => all.includes(f)), "the seed times name only test files that exist");
 });
 
-test("CI runs the app tests on the planned machines, and nothing is published until all of them pass", async () => {
+test("CI runs the app tests on the planned machines, Next waits for the quick checks, and the database and a release for every test", async () => {
   const ci = await readFile(new URL("../.github/workflows/test.yml", import.meta.url), "utf8");
   assert.match(ci, /\n  app:\n[^]*?needs: \[plan\][^]*?include: \$\{\{ fromJSON\(needs\.plan\.outputs\.matrix\) \}\}/);
   assert.match(ci, /npm run test:ci -- \$\{\{ matrix\.files \}\}/);
   assert.match(ci, /\n  admin:\n[^\n]*\n\s+needs: \[server, app\]/);
-  assert.match(ci, /\n  preview:\n[^\n]*\n\s+needs: \[server, app\]/);
+  /* the Next site: after lint, types and the server's tests; an older commit never replaces a newer one */
+  assert.match(ci, /\n  preview:\n[^\n]*\n\s+needs: \[server\]\n/);
+  assert.match(ci.slice(ci.indexOf("\n  server:"), ci.indexOf("\n  plan:")), /npm run lint\n\s+npm run typecheck\n/);
+  assert.match(ci, /"\$newest" -gt "\$GITHUB_RUN_NUMBER"/);
   /* a release starts only from a CI run that passed (release.yml) */
   const rel = await readFile(new URL("../.github/workflows/release.yml", import.meta.url), "utf8");
   assert.match(rel, /workflows: \[CI\][^]*?conclusion == 'success'/);

@@ -2,13 +2,14 @@
 # by side: in Chromium (Android, Windows) and in WebKit (iPhone), each split over several machines by how long each file
 # takes (scripts/test-shards.mjs), so the run takes about as long as the slowest file. Every browser test runs in
 # Playwright's own image, browsers ready (scripts/in-browsers.mjs), so no machine waits on installing them.
-# On a push to main that passes, it then:
-#   - applies new (add-only) database migrations, deploys the admin panel and uploads the Next API (never live);
-#   - uploads the built site (dist/) to Cloudflare Pages as a preview (https://next.zhantai-app.pages.dev), and the
-#     same build to the old site Worker (next-learntw…, whose moved note sends people on), and smoke-tests the Pages
-#     link on an iPhone and an Android phone (tests/preview.smoke.mjs).
-# A push with a new app-version is a release: once this run passes, release.yml waits for the owner's Approve, then
-# deploys the API and makes that same previewed version live. Other pushes stop at the preview.
+# On a push to main it also:
+#   - as soon as the quick checks pass (the server job: lint, types, the server's tests), uploads the built site (dist/) to
+#     Cloudflare Pages as a preview (https://next.zhantai-app.pages.dev) and smoke-tests it on an iPhone and an Android
+#     phone (tests/preview.smoke.mjs). The app's tests are still running then, so Next can be ahead of them;
+#   - once every app test has passed too, applies new (add-only) database migrations, deploys the admin panel and uploads
+#     the Next API (never live).
+# A push with a new app-version is a release: only once this whole run has passed, every test included, release.yml waits
+# for the owner's Approve, then deploys the API and makes that same previewed version live. Other pushes stop at the preview.
 # A pull request from this repo gets its own preview link too (pr-N.zhantai-app.pages.dev), and never goes live.
 # The app is TypeScript (src/): `npm run build` makes the site in dist/, and every job that runs the app builds it
 # first (npm test does). The branch itself has no js/ folder, so the site is only ever published from this workflow.
@@ -72,12 +73,14 @@ jobs:
       - run: npx wrangler deploy --dry-run --outdir dist
       # the admin panel Worker (wrangler.admin.toml), checked the same way
       - run: npx wrangler deploy --dry-run --config wrangler.admin.toml --outdir dist-admin
-      # lint the whole repo (eslint.config.mjs); here because it needs server/'s types too, and this job blocks a release
-      - name: Lint
+      # lint the whole repo (eslint.config.mjs), and the app's types with the account API's it shares with the server
+      # (shared/api.ts); here because lint needs server/'s types too, and the preview waits for this job only
+      - name: Lint and app types
         working-directory: .
         run: |
           npm install --no-audit --no-fund --ignore-scripts
           npm run lint
+          npm run typecheck
 
   # Splits the app's test files between machines by how long each took last time, so that they all finish together and
   # the run is as short as it can be (scripts/test-shards.mjs says how). The times come from the last run (a cache),
@@ -129,7 +132,7 @@ jobs:
     needs: [plan]
     runs-on: ubuntu-latest
     # A newer push stops an older commit's tests that are still running, so it doesn't wait for machines. The older run
-    # then deploys and previews nothing; the newer commit holds its changes too.
+    # then deploys and releases nothing; the newer commit holds its changes too.
     concurrency:
       group: ci-app-${{ github.ref }}-${{ matrix.name }}
       cancel-in-progress: true
@@ -152,9 +155,6 @@ jobs:
       - name: Install test tools
         run: npm install --no-audit --no-fund
       - uses: ./.github/actions/browsers
-      # the app's types, and the account API's types it shares with the server (shared/api.ts): once per run is enough
-      - if: strategy.job-index == 0
-        run: npm run typecheck
       # only this machine's files, with the usual output, and each file's time in test-results/times.json; in
       # Playwright's image, browsers ready (scripts/in-browsers.mjs)
       - name: Run the tests
@@ -300,9 +300,13 @@ jobs:
   # accept it); a pull request gets pr-N.zhantai-app.pages.dev. The built site is kept as an artifact: a release puts exactly
   # these files live. The books are cut into parts under Cloudflare's 25 MiB limit by the build (scripts/build.mjs).
   # Skipped with a note without the token (and on pull requests from forks, which get no secrets).
+  # It waits for the quick checks only, not for the app's tests; a release still needs all of them (release.yml).
   preview:
     name: Preview site (Cloudflare)
-    needs: [server, app]
+    needs: [server]
+    permissions:
+      contents: read
+      actions: read
     # one upload at a time to a preview link
     concurrency:
       group: ci-preview-${{ github.ref }}
@@ -327,11 +331,22 @@ jobs:
         with:
           fetch-depth: 0
           filter: blob:none
-      - name: Check for the Cloudflare token
+      # and an older commit never replaces a newer one on Next: its checks may end later, or it may be run again
+      - name: Check for the Cloudflare token and a newer push
         id: token
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          newest=0
+          if [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then
+            newest=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/test.yml/runs?branch=main&per_page=30" \
+              --jq '[.workflow_runs[] | select(.event != "pull_request") | .run_number] | max // 0') || newest=0
+          fi
           if [ "$HAS_TOKEN" != "true" ]; then
             echo "::notice::No CLOUDFLARE_API_TOKEN secret: the site was not uploaded to Cloudflare."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          elif [ "$newest" -gt "$GITHUB_RUN_NUMBER" ]; then
+            echo "::notice::A newer push is on its way to Next: this one was not uploaded."
             echo "ok=false" >> "$GITHUB_OUTPUT"
           else
             echo "ok=true" >> "$GITHUB_OUTPUT"

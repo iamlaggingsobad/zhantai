@@ -1,6 +1,7 @@
 #!/bin/sh
-# Before a push to GitHub's public repo: lint, typecheck and the tests the changes can break (npm run test:changed),
-# so CI doesn't go red over something checkable here.
+# Before a push to GitHub's public repo: lint, typecheck and the tests that need no browser, all in under a minute, so CI
+# doesn't go red over something this quick to check. The app's tests run on GitHub, which runs every one of them anyway;
+# while you work, npm run test:changed runs the ones your changes can break.
 # Turn on once per clone:  git config core.hooksPath scripts/hooks
 # It checks the files as they are on disk. Backups to other remotes are not held up.
 # Without the tests:  SKIP_TESTS=1 git push   (PowerShell: $env:SKIP_TESTS=1, then push). Without anything: --no-verify.
@@ -18,5 +19,4 @@ fail() {
 }
 npm run --silent lint && npm run --silent typecheck && npm --prefix server run --silent typecheck || fail "lint or typecheck"
 [ -z "$SKIP_TESTS" ] || exit 0
-echo "pre-push: testing what changed (SKIP_TESTS=1 skips this)"
-SKIP_SCREENSHOTS=1 SKIP_SPEED=1 npm run --silent test:changed || fail "tests"
+npm run --silent build >/dev/null && node --import tsx --test --test-reporter=dot tests/release.test.mjs tests/docs.test.mjs tests/test-changed.test.mjs tests/test-shards.test.mjs || fail "the quick tests"

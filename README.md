@@ -295,7 +295,8 @@ run's `screenshots-chromium-N` / `screenshots-webkit-N` artifacts (one per test 
 |---|---|
 | `tests/docs.test.mjs` | Every command, workflow and secret has a description for the owner's guide; the out-of-date-docs warning names the right files |
 | `tests/release.test.mjs` | Release check, no browser: versions match and follow the naming rules, every src/css file is in `index.html` and `CORE`, CHANGELOG has this version, fonts are all there; the build keeps every line and column, refuses what it can't blank out, and cuts books into parts; CI previews the site before making it live; the API accepts the site's addresses |
-| `tests/test-shards.test.mjs` | CI's split of the test files between machines (`scripts/test-shards.mjs`): balanced by each file's last time, no more machines than help (at most 9 a browser, free), new files guessed, times averaged run to run; nothing is published until every machine passes; browser tests run in Playwright's image of the `package.json` version |
+| `tests/test-shards.test.mjs` | CI's split of the test files between machines (`scripts/test-shards.mjs`): balanced by each file's last time, no more machines than help (at most 9 a browser, free), new files guessed, times averaged run to run; Next waits for the quick checks, the database and a release for every machine; browser tests run in Playwright's image of the `package.json` version |
+| `tests/test-close.test.mjs` | Test browsers close by themselves (`scripts/test-close.mjs`): a test program that hangs, or whose starter is gone, ends with its browser; only browsers nothing runs any more are swept up |
 | `tests/whats-new.test.mjs` | What's new: only lines for people using the app reach `js/changelog.js`; the note shows once after an update (not on a first install), and Settings lists every version |
 | `tests/idcard.test.mjs` | Your card on Home: it turns over, studying earns cards (older days count), a card not earned can only be looked at, the name, photo and stamp you pick, Edit card on a small phone |
 | `tests/storage.test.mjs` | A v1 database upgrades (the review log store is added); a future storage version opens without losing data |
@@ -349,10 +350,10 @@ installing them. A test file that fails runs once more (`scripts/test-ci.mjs`); 
 with a "Flaky test" warning naming it. A draft pull request runs the app tests in Chromium only; marking it ready
 runs WebKit (iPhone) too, and it merges only after both pass. A change to READMEs only starts no run.
 A newer push to `main` stops the older commit's app tests. Before a push, `scripts/hooks/pre-push` runs lint,
-typecheck and only the affected tests (`npm run test:changed`, which skips those already passed on the same code;
-turn it on once per clone: `git config core.hooksPath scripts/hooks`). `npm run ci:why` shows why CI is red.
-When the tests pass on `main`, CI deploys the admin panel and the Next API, uploads the site as a preview
-(https://next.zhantai-app.pages.dev) and smoke-tests it on phones (`tests/preview.smoke.mjs`). A new
+typecheck and the few tests that need no browser (turn it on once per clone: `git config core.hooksPath scripts/hooks`);
+`npm run test:changed` runs only the tests your changes can break. `npm run ci:why` shows why CI is red.
+On `main`, once lint, types and the server's tests pass, CI uploads the site as a preview (https://next.zhantai-app.pages.dev)
+and smoke-tests it on phones (`tests/preview.smoke.mjs`); when every test has passed, it deploys the admin panel and the Next API. A new
 `app-version` also releases (`release.yml`): after the owner's Approve the API and that same site version go live,
 then it is tagged `vX.Y.Z`. See the comments at the top of the workflows.
 If CI is red on `main`, `.github/workflows/ci-autofix.yml` re-runs the failed jobs once; still red, Claude fixes it
