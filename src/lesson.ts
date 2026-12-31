@@ -59,6 +59,8 @@ interface LsPart {
   nopic?: 1;
   lines?: LsSay[];
   words?: string[];
+  /** how tones change, after these words (tone-rules.ts) */
+  tone?: ToneRule;
   sets?: LsSet[];
   /** a stop of the zhuyin branch (zhuyin.ts) */
   zy?: ZyStop;
