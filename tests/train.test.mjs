@@ -19,6 +19,8 @@ after(async () => {
 async function ride(n = 3, opts = {}, local = {}) {
   const o = await openApp(app, opts);
   await seed(o.page, { cards: cards.slice(0, n), local: { si: "0", aa: "0", ob: "1", ap: "0", ...local } });
+  // what happens outside comes by chance, the first half a second in: here only when a test asks for it
+  await o.page.evaluate(() => { carSoon = () => {}; });
   await startSession(o.page, "p");
   return o;
 }
