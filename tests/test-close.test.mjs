@@ -3,13 +3,23 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { ROOT } from "./helpers/app.mjs";
 import { orphans } from "../scripts/test-close.mjs";
 
+/* a process that ended but whose new parent (init, after its starter was killed) never collects it stays a zombie, which
+   process.kill(pid, 0) still counts as there; on Linux /proc tells it apart */
+const zombie = (pid) => {
+  try {
+    return /^\d+ \(.*\) Z/.test(readFileSync("/proc/" + pid + "/stat", "utf8"));
+  } catch {
+    return false;
+  }
+};
 const alive = (pid) => {
   try {
     process.kill(pid, 0);
-    return true;
+    return !zombie(pid);
   } catch {
     return false;
   }
