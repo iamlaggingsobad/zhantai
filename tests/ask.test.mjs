@@ -165,6 +165,41 @@ test("tones left out get one more go, then the word comes back tomorrow; a wrong
   await page.context().close();
 });
 
+test("the light tone is a dot before its syllable, tapped or typed as 5, and judged as before", async () => {
+  const { page } = await open({ h: { 喜歡: R(2) } });
+  await go(page);
+  const tone = (n) => page.evaluate((n) => document.querySelectorAll(".wp-t button")[n - 1].click(), n);
+  const box = () => page.inputValue("#askin");
+  await page.fill("#askin", "xi3huan");
+  await tone(5);
+  assert.equal(await box(), "xǐ·huan");
+  await tone(5);
+  assert.equal(await box(), "xǐ·huan", "one dot, however often");
+  await tone(1);
+  assert.equal(await box(), "xǐhuān", "another tone takes the dot away");
+  await page.fill("#askin", "xi3huan5");
+  assert.equal(await box(), "xǐ·huan");
+  await page.press("#askin", "End");
+  await page.press("#askin", "Backspace");
+  await page.keyboard.type("n ma5");
+  assert.equal(await box(), "xǐ·huan ·ma");
+  // the grader reads the dot as it read the 5
+  const judged = await page.evaluate(() => [["péng·you", "péngyou"], ["péng·you", "péngyǒu"], ["xǐ·huan", "xǐhuan"], ["xǐ·huan", "xǐhuān"], ["·ma", "ma"]]
+    .map(([v, a]) => pyGrade(v, a) + " " + pyGrade(v.replace(/·(\p{L}+)/u, "$15"), a)));
+  assert.deepEqual(judged, ["ok ok", "warn warn", "ok ok", "warn warn", "ok ok"]);
+  await page.context().close();
+});
+
+test("a light tone already dotted is passed over when tapping the missing tones", async () => {
+  const { page } = await open({ h: { 喜歡: R(2) } });
+  await go(page);
+  await page.fill("#askin", "xihuan5");
+  assert.equal(await page.inputValue("#askin"), "xi·huan");
+  await page.evaluate(() => { ask.st = "tones"; document.querySelectorAll(".wp-t button")[2].click(); });
+  assert.equal(await page.inputValue("#askin"), "xǐ·huan");
+  await page.context().close();
+});
+
 test("“I don’t know” counts as missed and shows the answer; Undo takes an answer back and asks it again", async () => {
   const { page } = await open({ h: { 咖啡: R(3), 你: R(0, 4, { d: Date.now() - 5e6 }) } });
   await go(page);

@@ -209,7 +209,7 @@ function askField(q: AskQ): HTMLElement {
   inp.oninput = e => {
     // ma3 becomes mǎ as it is typed; not while a Chinese keyboard is composing, nor in the middle of the word
     if (q.k === "p" && !(e as InputEvent).isComposing && inp.selectionStart === inp.value.length) {
-      const v = pyParts(inp.value).map(x => typeof x === "string" ? x : /[1-4]$/.test(x.s) ? askMark(x.s, +x.s.slice(-1)) : x.s).join("");
+      const v = askMarks(inp.value);
       if (v !== inp.value) {
         inp.value = v;
       }
@@ -232,8 +232,28 @@ function askField(q: AskQ): HTMLElement {
   }
   return box;
 }
-/** a typed syllable with tone t on it; the light tone is a 5, so it is known to be meant */
-const askMark = (s: string, t: number) => t === 5 ? pyBase(s) + "5" : sylMark(pyBase(s).replace(/ü/g, "v"), t);
+/** typed pinyin with its tones written: numbers become marks, and a 5 a dot before the syllable, so a light tone
+    is known to be meant. at, t: a tapped tone, and the part of pyParts(v) that gets it */
+function askMarks(v: string, at?: number, t?: number): string {
+  const out: string[] = [];
+  pyParts(v).forEach((x, i) => {
+    if (typeof x === "string") {
+      out.push(x);
+      return;
+    }
+    const n = i === at ? t! : /[1-5]$/.test(x.s) ? +x.s.slice(-1) : 0;
+    if (!n) {
+      out.push(x.s);
+      return;
+    }
+    // a dot from before goes: the new tone replaces it
+    if (out.length) {
+      out[out.length - 1] = out.at(-1)!.replace(/·$/, "");
+    }
+    out.push(n === 5 ? "·" + pyBase(x.s) : sylMark(pyBase(x.s).replace(/ü/g, "v"), n));
+  });
+  return out.join("");
+}
 /** a tapped tone: on the last syllable typed, or, when only the tones are missing, on the first one without */
 function askTone(t: number) {
   const q = ask!;
@@ -243,10 +263,11 @@ function askTone(t: number) {
   }
   const ps = pyParts(inp.value);
   const at = ps.map((x, i) => typeof x === "string" ? -1 : i).filter(i => i >= 0);
-  const bare = q.st === "tones" ? at.find(i => /[^1-5]$/.test((ps[i] as PySyl).s) && (ps[i] as PySyl).t === 5) : undefined;
+  const dotted = (i: number) => String(ps[i - 1] || "").endsWith("·");
+  const bare = q.st === "tones" ? at.find(i => /[^1-5]$/.test((ps[i] as PySyl).s) && (ps[i] as PySyl).t === 5 && !dotted(i)) : undefined;
   const k = bare ?? at.at(-1);
   if (k !== undefined) {
-    inp.value = q.val = ps.map((x, i) => typeof x === "string" ? x : i === k ? askMark(x.s, t) : x.s).join("");
+    inp.value = q.val = askMarks(inp.value, k, t);
   }
   inp.focus({ preventScroll: true });
 }
