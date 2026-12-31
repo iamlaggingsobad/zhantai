@@ -479,6 +479,41 @@ test("a tone card that comes with the lesson: a line in the groups it is said in
   await page.context().close();
 });
 
+test("how characters are built: a card and two questions after a dialogue; a wrong one comes back; a dialogue taken again leaves them out", async () => {
+  const { page, errors } = await open("parts");
+  const go = (id, key) => page.evaluate(([i, k]) => {
+    const at = ls.l.parts.findIndex((p) => p.type === "text");
+    ls.l.parts[at].id = i;
+    lsGo(at);
+    lsTo(lsw.steps.findIndex((s) => s.key === k));
+  }, [id, key]);
+  await go("b1.l01.t2", "char");
+  assert.equal(await page.locator("#lsm .cp-g.stroke > div").count(), 8);
+  await page.click("#lsnx");
+  assert.match(await page.innerText("#lsm"), /Which way is it written\?/);
+  const n = await page.evaluate(() => lsw.steps.length);
+  await page.evaluate(() => {
+    const x = PART_CARDS["b1.l01.t2"].ask[0];
+    const wrong = STROKES[x.no[0]][3];
+    [...document.querySelectorAll("#lsm .ls-op")].find((b) => b.querySelector("path").getAttribute("d") === wrong).click();
+  });
+  assert.match(await page.getAttribute("#lsf", "class"), /told/);
+  assert.equal(await page.evaluate(() => lsw.steps.length), n + 1, "it comes back");
+  await go("b1.l04.t1", "char0");
+  await page.locator("#lsm .ls-op", { hasText: "mouth" }).click();
+  assert.match(await page.getAttribute("#lsf", "class"), /told ok/);
+  // every question has one right choice and different wrong ones; the radicals are the book's 35, each once
+  assert.deepEqual(await page.evaluate(() => {
+    const all = Object.values(PART_CARDS);
+    const rads = all.flatMap((c) => c.rads || []).map((r) => r[0]);
+    return [all.flatMap((c) => c.ask).filter((x) => new Set([x.ok, ...x.no]).size !== x.no.length + 1).length, rads.length, new Set(rads).size, STROKES.length, LAYOUTS.length];
+  }), [0, 35, 35, 8, 12]);
+  // the step a dialogue taken again stops before
+  assert.equal(await page.evaluate(() => lsCuts({ id: "b1.l01.t2", type: "text", lines: [] }).findIndex((s) => s.key === "char")), 1);
+  assert.deepEqual(errors, []);
+  await page.context().close();
+});
+
 test("pinyin: each syllable stands centred over its own character, with room between them", async () => {
   const { page, context, errors } = await open("aligner");
   const r = await page.evaluate(() => {

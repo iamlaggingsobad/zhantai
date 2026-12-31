@@ -7,7 +7,7 @@
 
 /** one screen of a part. key: its place, for coming back to it; n of of: where it stands in its group or set */
 interface LsStep {
-  k: "text" | "say" | "word" | "try" | "rule" | "ask" | "zsym" | "ztrap" | "zpick" | "zhear" | "zread" | "ztype" | "tone" | "tsaid";
+  k: "text" | "say" | "word" | "try" | "rule" | "ask" | "zsym" | "ztrap" | "zpick" | "zhear" | "zread" | "ztype" | "tone" | "tsaid" | "char" | "cask";
   key: string;
   n: number;
   of: number;
@@ -141,7 +141,7 @@ function lsCuts(p: LsPart, opt = false, l: Lesson = ls.l!): LsStep[] {
   }
   if (!p.sets) {
     const say = lsAloud(p.lines || []);
-    return [{ k: "text", key: "text", n: 0, of: 1 }, ...say.map((i, n): LsStep => ({ k: "say", key: "s" + i, line: p.lines![i], n, of: say.length }))];
+    return [{ k: "text", key: "text", n: 0, of: 1 }, ...say.map((i, n): LsStep => ({ k: "say", key: "s" + i, line: p.lines![i], n, of: say.length })), ...partCuts(p)];
   }
   return p.sets.flatMap((s, i): LsStep[] => !!s.opt !== opt ? [] : [
     ...(s.text || s.ex || s.vid ? [{ k: "rule", key: "r" + i, s, n: i, of: p.sets!.length } satisfies LsStep] : []),
@@ -579,7 +579,7 @@ function lsDraw() {
     h.lang = "zh-TW";
     box.append(h);
     const st = lsw.steps[lsw.s];
-    ({ text: lsText, say: lsAloudIt, word: lsMeet, try: lsTryIt, rule: lsRule, ask: lsAsk, zsym: zyMeet, ztrap: zyTrap, zpick: zyPickIt, zhear: zyPickIt, zread: zyRead, ztype: zyTyping, tone: toneShow, tsaid: toneAsk })[st.k](box, p, st);
+    ({ text: lsText, say: lsAloudIt, word: lsMeet, try: lsTryIt, rule: lsRule, ask: lsAsk, zsym: zyMeet, ztrap: zyTrap, zpick: zyPickIt, zhear: zyPickIt, zread: zyRead, ztype: zyTyping, tone: toneShow, tsaid: toneAsk, char: partShow, cask: partAsk })[st.k](box, p, st);
   } else if (lsw.v === "hub") {
     lsStart(box);
   } else if (lsw.v === "hand") {

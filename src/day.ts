@@ -213,7 +213,7 @@ async function dayAgain(d: Deck, les: RideLesson): Promise<DayStop | null> {
 function dayKnown(l: Lesson, g: string, half: 1 | 2 | undefined, parts: LsPart[]): DayStop | null {
   const part = parts.findLastIndex(p => !!p.lines && lsDone(p.id));
   const p = parts[part];
-  return p ? { g, half, id: p.id, part, k: "t", a: "text", z: "", n: p.lines!.length, of: p.lines!.length, min: lsLineMin(p), zh: p.zh, en: p.en, again: 1 } : null;
+  return p ? { g, half, id: p.id, part, k: "t", a: "text", z: partCard(p) ? "char" : "", n: p.lines!.length, of: p.lines!.length, min: lsLineMin(p), zh: p.zh, en: p.en, again: 1 } : null;
 }
 async function dayOld(g: string): Promise<DayStop | null> {
   const half = rideHalves(g).at(-1);
