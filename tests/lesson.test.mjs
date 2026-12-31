@@ -426,11 +426,30 @@ test("tones that change: a card and two questions after a part's ordinary words,
   await page.click("#lsnx");
   assert.match(await page.innerText("#lsm"), /Meet someone in the next dialogue/);
   // every rule: its question has one right answer, and the wrong ones are other tones of the same syllables
-  assert.deepEqual(await page.evaluate(() => Object.values(TONE_RULES).flatMap((r) => r.ask).filter((x) => {
+  assert.deepEqual(await page.evaluate(() => Object.values(TONE_RULES).filter((r) => !r.sp).flatMap((r) => r.ask).filter((x) => {
     const bare = (p) => pySyls(p).map((s) => pyBase(s.s)).join(" ");
     return x.no.length !== 2 || new Set([x.p, ...x.no]).size !== 3 || x.no.some((p) => bare(p) !== bare(x.p)) || pySyls(x.p).length !== x.h.length;
   }).map((x) => x.h)), []);
-  assert.deepEqual(await page.evaluate(() => lsCuts({ id: "b1.l03.v1", type: "vocab", words: ["你", "來"] }).filter((s) => /^tone/.test(s.key))), []);
+  assert.deepEqual(await page.evaluate(() => lsCuts({ id: "b1.l07.v1", type: "vocab", words: ["你", "來"] }).filter((s) => /^tone/.test(s.key))), []);
+  assert.deepEqual(errors, []);
+  await page.context().close();
+});
+
+test("spelling rules: plain letters, also where the app shows zhuyin; the wrong spellings are all different", async () => {
+  const { page, errors } = await open("spell");
+  await page.evaluate(() => {
+    LS.set("py", "z");
+    Object.assign(ls.l.parts[1], { id: "b1.l03.v1" });
+    lsGo(1);
+    lsTo(lsw.steps.findIndex((s) => s.key === "tone"));
+  });
+  assert.match(await page.innerText("#lsm"), /How pinyin is spelled[\s\S]*iě\s*the sound[\s\S]*yě\s*the spelling/);
+  await page.click("#lsnx");
+  assert.match(await page.innerText("#lsm"), /How is it spelled\?[\s\S]*to want/);
+  assert.deepEqual((await page.locator("#lsm .ls-op span").allInnerTexts()).sort(), ["iào", "yiào", "yào"].sort());
+  await page.locator("#lsm .ls-op", { hasText: /^yào/ }).click();
+  assert.match(await page.getAttribute("#lsf", "class"), /told ok/);
+  assert.deepEqual(await page.evaluate(() => Object.values(TONE_RULES).filter((r) => r.sp).flatMap((r) => r.ask).filter((x) => !x.no.length || new Set([x.p, ...x.no]).size !== x.no.length + 1)), []);
   assert.deepEqual(errors, []);
   await page.context().close();
 });

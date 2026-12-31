@@ -193,7 +193,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   lesson-ink.ts     the stamps in a lesson: right, wrong and milestones, and the wooden ones that press them
   people.ts         the books' people: met before their first dialogue, their faces in it, "Who is this?"
   lesson-steps.ts   the lesson on screen, stop by stop: its line, a word, a check, the dialogue, a rule, a question, the end
-  tone-rules.ts     tones that change (你好, 不, 一, the light tone): a card and two questions after the words of Lessons 1 and 2, or of a lesson that brings its own
+  tone-rules.ts     tones that change (你好, 不, 一, the light tone): a card and two questions after the words of Lessons 1 and 2, or of a lesson that brings its own; and how pinyin is spelled, Lessons 3 to 8
   zhuyin.ts         the zhuyin branch: bopomofo in ten optional stops on the lesson screen (symbols, what to watch for, typing on the Taiwanese keyboard)
   stop.ts           Stop: a review, the side trip or the book review, as a test that stamps the station
   ride.ts           Home's ride: what Depart does, stop by stop (today's pieces of the lesson, then the reviews due)

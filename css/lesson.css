@@ -297,6 +297,7 @@ html:is([data-tc=p],[data-tc=h]) :is(.zv,.zy-read>span).tn5{color:var(--t5)}
 .tn-q{column-gap:var(--p1)}
 .tn-ln{display:flex;flex-wrap:wrap;gap:var(--p2) var(--p3);font-size:var(--f5);line-height:1.3}
 .tn-ln>span{display:inline-flex;gap:var(--p1);padding-bottom:var(--p1);border-bottom:2px solid var(--rule)}
+.ls-sub.tn-en{text-align:center;margin:calc(-1*var(--p3)) 0 var(--p4)}
 .zy-cmp small{display:flex;align-items:center;justify-content:center;gap:var(--p1);font-size:var(--f2)}
 .zy-cmp small .i{width:16px;height:16px;color:var(--logo)}
 .zy-cmp .bad small .i{color:var(--seal)}
