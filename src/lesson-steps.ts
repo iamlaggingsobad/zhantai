@@ -30,9 +30,8 @@ interface LsSaid {
   mine?: string[];
   right?: string[];
   why?: string;
-  /** to hear, and where the recording says it */
+  /** to hear */
   say?: string;
-  au?: LsAu;
   /** shows what was said in the recording, once the answer is kept */
   show?: () => void;
 }
@@ -136,7 +135,7 @@ function lsCuts(p: LsPart, opt = false, l: Lesson = ls.l!): LsStep[] {
       ...g.map((w, n): LsStep => ({ k: "word", key: "w" + w, w, g, n, of: g.length })),
       ...lsMix(g).map((w, n): LsStep => ({ k: "try", key: "t" + w, w, g, n, of: g.length })),
       // how tones change, right after the words that need it
-      ...(g === last ? toneCuts(p, g) : []),
+      ...(g === last ? toneCuts(p.id, g) : []),
     ]);
   }
   if (!p.sets) {
@@ -1564,7 +1563,7 @@ function lsNote(r: LsSaid, again = false) {
   h.after(says);
   const row = lsEl("div", "ls-bh", mark, text);
   if (r.say) {
-    const b = lsBtn("ls-rd", "", () => r.au ? lsHear(b, r.say!, r.au) : void lsSay(r.say!));
+    const b = lsBtn("ls-rd", "", () => void lsSay(r.say!));
     b.innerHTML = ic("volume");
     b.setAttribute("aria-label", "Hear the answer");
     row.append(b);

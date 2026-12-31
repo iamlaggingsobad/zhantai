@@ -69,19 +69,6 @@ export function checkLesson(l) {
       }
     });
     p.words?.forEach(w => zh(w, p.id));
-    // how tones change: a line's groups make the line, and a question's choices are the same sounds in other tones
-    if (p.tone) {
-      const bare = t => t.normalize("NFD").replace(/[\u0300\u0301\u0304\u030c]/g, "").toLowerCase();
-      [...p.tone.rows, ...p.tone.ask].forEach(x => {
-        au(x.au, p.id);
-        if (x.g && x.g.map(y => y[0]).join("") !== x.h) {
-          bad.push(`${p.id}: the groups of ${x.h} don't make it`);
-        }
-        if (x.no && (new Set([x.p, ...x.no]).size !== 3 || x.no.some(o => bare(o) !== bare(x.p)))) {
-          bad.push(`${p.id}: bad choices for ${x.h}`);
-        }
-      });
-    }
     for (const s of p.sets ?? []) {
       zh(s.zh ?? "", s.en);
       [s.read ?? []].flat().forEach(x => zh(x, s.en));
