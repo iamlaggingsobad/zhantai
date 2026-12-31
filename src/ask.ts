@@ -5,8 +5,8 @@
    ASK4 false: every review is asked in the one kind picked, on the screen own decks use, as before (filbert, 2026-12-30). */
 const ASK4 = true;
 
-/** meaning, listening, pinyin, writing (picked), and writing typed */
-type AskK = "m" | "l" | "p" | "w" | "t";
+/** meaning, listening, pinyin, writing (picked), writing typed, and who a name is (the books' people) */
+type AskK = "m" | "l" | "p" | "w" | "t" | "n";
 /** a question on screen, and after its answer what Back shows of it */
 interface AskQ {
   k: AskK;
@@ -23,10 +23,10 @@ interface AskQ {
   /** missed before in this ride */
   again: boolean;
 }
-const ASK_SAYS: Record<AskK, string> = { m: "What does it mean?", l: "What do you hear?", p: "Pinyin with tones", w: "Which characters?", t: "Type the characters" };
+const ASK_SAYS: Record<AskK, string> = { m: "What does it mean?", l: "What do you hear?", p: "Pinyin with tones", w: "Which characters?", t: "Type the characters", n: "Who is this?" };
 /** the review log's letter for it (db.ts) */
-const ASK_LOG: Record<AskK, string> = { m: "e", l: "l", p: "p", w: "h", t: "h" };
-const ASK_EASIER: Record<AskK, AskK> = { m: "m", l: "m", p: "l", w: "p", t: "p" };
+const ASK_LOG: Record<AskK, string> = { m: "e", l: "l", p: "p", w: "h", t: "h", n: "e" };
+const ASK_EASIER: Record<AskK, AskK> = { m: "m", l: "m", p: "l", w: "p", t: "p", n: "n" };
 const ASK_HARD: AskK[] = ["l", "p", "w"];
 const ASK_TONE = ["is light", "stays high", "rises", "dips and rises", "falls"];
 
@@ -80,10 +80,38 @@ function askOthers(c: Card, k: AskK): Card[] {
   }
   return out;
 }
+/** the people of a book (people.ts), by its number: they come with its lessons, for who has those. Until they are here, or without
+    them, a name is asked as before */
+const askCast = new Map<number, Person[]>();
+async function askMeet(d: Deck | null) {
+  const n = d ? acicc(d) + 1 : 0;
+  const s = bpVols()[`b${n}m`]?.sections[0];
+  if (s && !askCast.has(n) && lsHas(`B${n}L${s.n}`)) {
+    askCast.set(n, (JSON.parse(await (await lsPage(`b${n}m`, s.from)).text()) as Lesson).people || []);
+  }
+}
+/** who a name's card is */
+const askWho = (c: Card) => c.nm ? askCast.get(+(/^B(\d+)L/.exec(c.g || "")?.[1] || 0))?.find(p => p.zh === c.h || p.as.includes(c.h)) : undefined;
+/** three other people to pick instead, each by their card */
+function askFaces(c: Card, p: Person): Card[] {
+  const of = new Map<Person, Card>();
+  for (const x of deck!.cards) {
+    const who = askWho(x);
+    if (who && !of.has(who)) {
+      of.set(who, x);
+    }
+  }
+  return pplOthers([...of.keys()], p, c.g || "").map(x => of.get(x)!);
+}
 /** can this be asked of the card? A name has no meaning to ask: it is heard or spelled */
 const askCan = (c: Card, k: AskK) => k === "l" ? !!c.a && !askHush() : k === "p" ? !!c.p : k === "m" ? !c.nm && !!c.e : !c.nm && !!c.p && CJK.test(c.h);
 function askNew(it: Item): AskQ {
   const { c, i } = it;
+  const who = askWho(c);
+  const others = who ? askFaces(c, who) : [];
+  if (others.length) {
+    return { k: "n", o: lsMix([c, ...others]), st: "", pick: null, val: "", off: false, again: seen.has(i) };
+  }
   const r = getRec(prog!, sess.mk || sess.a, i);
   const b = r?.b || 0;
   const turn: AskK = it.k || (b < 1 ? "m" : ASK_HARD[b < 4 ? b - 1 : r!.s % 3]);
@@ -143,7 +171,7 @@ function askCard() {
   paintScore();
   paintUndo();
   paintBack();
-  if (cur!.intro || ask.k === "l" || ask.k === "m") {
+  if (cur!.intro || ask.k === "l" || ask.k === "m" || ask.k === "n") {
     askSay(ask.k === "l" && !cur!.intro);
   }
   void guideAsk(!!askWas?.ok);
@@ -164,7 +192,7 @@ function askTag(q: AskQ): Node | string {
 function askOpts(q: AskQ, c: Card): HTMLElement {
   const zh = q.k === "w" || (q.k === "l" && !!c.nm);
   const told = q.st === "ok" || q.st === "no";
-  return lsEl("div", "wp-k" + (zh ? " zh" : ""), ...q.o.map((x, n) => {
+  return lsEl("div", "wp-k" + (zh ? " zh" : q.k === "n" ? " who" : ""), ...q.o.map((x, n) => {
     const ok = told && x === c;
     const bad = told && x === q.pick;
     const b = lsBtn("ls-op" + (ok ? " ok" : bad ? " bad" : told ? " dm" : ""), "", () => {
@@ -173,7 +201,8 @@ function askOpts(q: AskQ, c: Card): HTMLElement {
         askPick(x);
       }
     });
-    b.append(zh ? x.h : x.e);
+    const who = q.k === "n" && askWho(x);
+    b.append(who ? pplPick(who) : zh ? x.h : x.e);
     if (zh) {
       b.lang = "zh-TW";
     }
@@ -287,7 +316,8 @@ function askStrip(slide: boolean): HTMLElement {
 
 /** two words side by side: the right one, and what was picked or typed */
 function askBox(name: string, c: Card, yours = false): HTMLElement {
-  return lsEl("div", yours ? "yo" : "", lsEl("span", "wp-l", name), askHero(c, true), lsEl("small", "", c.e), askSnd(c, "ls-snd"));
+  const who = askWho(c);
+  return lsEl("div", yours ? "yo" : "", lsEl("span", "wp-l", name), who ? pplFace(who) : "", askHero(c, true), lsEl("small", "", who?.en || c.e), askSnd(c, "ls-snd"));
 }
 /** what was typed, against the answer: the syllables that were wrong are struck out, and a wrong tone is named */
 function askTyped(q: AskQ, c: Card): HTMLElement {
@@ -327,8 +357,9 @@ function askDraw(slide = false) {
   }
   const big = c.nm && q.k === "p" ? "" : c.e;
   const top: (Node | string)[] = [cap];
+  const said = q.k === "l" || q.k === "m" || q.k === "n";
   if (no) {
-    top.push(q.k === "l" || q.k === "m" ? askHero(c, true) : "", lsEl("p", q.k === "l" || q.k === "m" ? "wp-m" : "wp-e", c.e));
+    top.push(said ? askHero(c, true) : "", lsEl("p", said ? "wp-m" : "wp-e", askWho(c)?.en || c.e));
   } else if (q.k === "l") {
     const slow = lsBtn("wp-half", "½×", () => void askPlay(c, SLOW));
     slow.setAttribute("aria-label", "Slowly");
@@ -336,7 +367,7 @@ function askDraw(slide = false) {
   } else if (q.k === "w" || q.k === "t") {
     top.push(lsEl("p", "wp-e", c.e), lsEl("p", "ls-mean", pyNode(pyOf(c))));
   } else {
-    top.push(askHero(c, false), q.k === "p" ? lsEl("p", "wp-m", big) : "", c.a && (q.k === "m" || q.st === "tones") ? askSnd(c) : "");
+    top.push(askHero(c, q.k === "n"), q.k === "p" ? lsEl("p", "wp-m", big) : "", c.a && (q.k === "m" || q.k === "n" || q.st === "tones") ? askSnd(c) : "");
   }
   const question = lsEl("div", "wp-q", ...top);
   if (no) {
@@ -537,7 +568,7 @@ document.addEventListener("keydown", e => {
   }
   if (e.key === "Enter" && e.ctrlKey) {
     // the sound of what is asked would be its answer, but for the ones that say it
-    if (checked || cur!.intro || ask.k === "l" || ask.k === "m" || ask.st === "tones") {
+    if (checked || cur!.intro || /[lmn]/.test(ask.k) || ask.st === "tones") {
       e.preventDefault();
       void askPlay(cur!.c, e.shiftKey ? SLOW : 1);
     }

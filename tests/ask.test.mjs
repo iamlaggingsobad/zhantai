@@ -244,6 +244,40 @@ test("“Can’t listen now”: no listening until tomorrow, with an Undo; a wor
   await page.context().close();
 });
 
+test("a name with a person of the book is asked by who they are, on the same schedule, and again the same way when missed", async () => {
+  const { page, errors } = await open({ h: { 李明華: R(2), 王開文: R(1, 4, { d: Date.now() - 5e6 }) } });
+  await page.evaluate(async () => {
+    const d = await dbGet("decks", "d1");
+    const g = d.cards.find((c) => c.h === "李明華").g;
+    const n = acicc(d) + 1;
+    const p = (zh, en) => ({ zh, as: [], g, en, say: "", vol: `b${n}t`, page: 1, fig: [0, 0, 1, 1], face: [0, 0, 1, 1] });
+    const people = [p("李明華", "a man from Taiwan"), p("陳月美", "a woman from Vietnam"), p("來", "not a name")];
+    window.bpVols = () => ({ [`b${n}m`]: { pages: 1, sections: [{ n: 1, from: 1, to: 1 }] } });
+    window.lsPage = async (vol) => { if (vol[2] !== "m") throw new Error("offline"); return new Blob([JSON.stringify({ people })]); };
+    await askMeet(d);
+  });
+  await go(page);
+  const first = await see(page);
+  assert.deepEqual([first.h, first.k, first.cap], ["李明華", "n", "Who is this?"]);
+  assert.match(await page.innerText("#ask .wp-q"), /李明華|明/);
+  assert.deepEqual((await page.locator("#ask .ppl-o").allInnerTexts()).sort(), ["a man from Taiwan", "a woman from Vietnam"]);
+  await pick(page, false);
+  assert.match(await page.innerText("#ask .wp-n"), /Not yet[\s\S]*a man from Taiwan[\s\S]*a woman from Vietnam/);
+  assert.doesNotMatch(await page.innerText("#ask .wp-n"), /easier/);
+  await page.click("#ask .wp-n .btn");
+  // someone the book has no picture of: as before
+  const second = await see(page);
+  assert.deepEqual([second.h, second.k], ["王開文", "l"]);
+  await pick(page, true);
+  const third = await see(page);
+  assert.deepEqual([third.h, third.k], ["李明華", "n"]);
+  await pick(page, true);
+  assert.equal((await revs(page))[0][0], "e", "the server knows the letter in the log");
+  assert.equal((await rec(page, "李明華")).w, 1);
+  assert.deepEqual(errors, []);
+  await page.context().close();
+});
+
 test("a name is heard or spelled, never asked for its English; the choices never mean or sound the same", async () => {
   const { page } = await open({ h: { 李明華: R(0), 王開文: R(3, 4, { d: Date.now() - 5e6 }) } });
   await go(page);

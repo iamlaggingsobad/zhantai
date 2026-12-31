@@ -625,6 +625,7 @@ async function openDeck(id: string, back?: boolean) {
     rowPage = null;
   }
   deck = (await dbGet("decks", id))!;
+  void askMeet(deck).catch(() => undefined); // offline: names are asked as before
   /* a book installed before v1.4.0 gets its word types and names (once; in the background) */
   if (!(deck.mv! >= META_V)) {
     deckMetaAll().then(() => {
