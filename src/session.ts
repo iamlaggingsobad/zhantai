@@ -148,6 +148,13 @@ function rubyNode(h: string, p: string | undefined) {
   if (!rbOn() || !h || !p) {
     return null;
   }
+  if (p.includes(" / ")) {
+    const root = hzRoot([...h].length);
+    const t = document.createElement("rt");
+    t.append(pyNode(p));
+    root.append(lsEl("ruby", "", lsEl("span", "hz", h), t));
+    return root;
+  }
   const ch = [...h];
   const n = ch.filter(x => ZH.test(x)).length;
   let syl = pySyls(p);
@@ -392,7 +399,7 @@ function fillPrompt(force?: boolean) {
   const q = $("qp");
   q.textContent = "";
   q.className = "prompt filled";
-  const rb = rubyNode(c.h, c.p);
+  const rb = rubyNode(c.h, pyOf(c));
   q.appendChild(rb || gridNode(c.h));
   const ln = (t: string | undefined, k: string) => {
     if (!t) {
@@ -409,7 +416,7 @@ function fillPrompt(force?: boolean) {
     return d;
   };
   if (!rb) {
-    ln(c.p, "pf-p");
+    ln(pyOf(c), "pf-p");
   }
   const pe = ln(c.e, "pf-e");
   if (pe) {

@@ -220,10 +220,10 @@ function showInfo() {
     p.appendChild(d);
   };
   const asked = cur.intro ? "" : sess.a;
-  const val = (f: "h" | "p" | "e") => asked.includes(f) ? hintStr(f, c, 2) : c[f];
+  const val = (f: "h" | "p" | "e") => asked.includes(f) ? hintStr(f, c, 2) : f === "p" ? pyOf(c) : c[f];
   /* skipped when the question already shows the hanzi with pinyin over it */
   if (!$("qp").querySelector("ruby")) {
-    const rb = asked.includes("h") || asked.includes("p") ? null : rubyNode(c.h, c.p);
+    const rb = asked.includes("h") || asked.includes("p") ? null : rubyNode(c.h, pyOf(c));
     if (rb) {
       const d = document.createElement("div");
       d.className = "prompt";

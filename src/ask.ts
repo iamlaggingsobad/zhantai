@@ -109,7 +109,7 @@ const askBtn = (cls: string, icon: string, name: string, f: () => void) => {
 };
 /** the word, its pinyin over it, or only its place kept */
 function askHero(c: Card, on: boolean): HTMLElement {
-  const h = lsEl("div", "ls-hero", ...lsOver(c.h, c.p));
+  const h = lsEl("div", "ls-hero", ...lsOver(c.h, pyOf(c)));
   h.lang = "zh-TW";
   h.classList.toggle("s", [...c.h].length > 2);
   h.classList.toggle("long", [...c.h].length > 5);
@@ -118,10 +118,10 @@ function askHero(c: Card, on: boolean): HTMLElement {
   }
   return h;
 }
-const askSnd = (c: Card, cls = "ls-rd") => askBtn(cls, "volume", "Hear " + c.h, () => void askPlay(c));
+const askSnd = (c: Card, cls = "ls-rd", did?: string) => askBtn(cls, "volume", "Hear " + c.h, () => void askPlay(c, 1, did));
 /** says a card, also one that isn't the one asked */
-async function askPlay(c: Card, rate = 1) {
-  const u = c.a ? await getUrl(c.a).catch(() => null) : null;
+async function askPlay(c: Card, rate = 1, did?: string) {
+  const u = c.a ? await getUrl(c.a, did).catch(() => null) : null;
   if (u) {
     aud.src = u;
     aud.defaultPlaybackRate = aud.playbackRate = rate;
@@ -180,7 +180,7 @@ function askOpts(q: AskQ, c: Card): HTMLElement {
     if (told) {
       b.setAttribute("aria-disabled", "true");
       if (!zh) {
-        b.append(lsEl("span", "wp-was", pyNode(x.p), lsZhText(x.h)));
+        b.append(lsEl("span", "wp-was", pyNode(pyOf(x)), lsZhText(x.h)));
       }
       if (ok || bad) {
         const s = lsEl("span", "ls-sg");
@@ -259,7 +259,7 @@ function askStrip(slide: boolean): HTMLElement {
     const rec = getRec(prog!, sess.mk || sess.a, cur!.i); // none: a new word, which has waited for nothing
     return lsEl("div", "wp-s", lsEl("span", "", plural(n, "word") + "." + (!rec ? "" : isMet(rec) ? " Yesterday’s come first." : " The ones that wait longest come first.")));
   }
-  const e = lsEl("div", "wp-s" + (w.ok ? " on" : "") + (slide ? " in" : ""), ...(w.mark ? [inkMark(w.mark, true, !slide)] : []), lsZhText(w.c.h, "b"), pyNode(w.c.p), lsEl("span", "wp-en", w.c.e), lsEl("em", "", w.back));
+  const e = lsEl("div", "wp-s" + (w.ok ? " on" : "") + (slide ? " in" : ""), ...(w.mark ? [inkMark(w.mark, true, !slide)] : []), wordB(w.c.h), pyNode(pyMain(pyOf(w.c))), lsEl("span", "wp-en", w.c.e), lsEl("em", "", w.back));
   e.setAttribute("role", "status");
   return e;
 }
@@ -313,7 +313,7 @@ function askDraw(slide = false) {
     slow.setAttribute("aria-label", "Slowly");
     top.push(lsEl("div", "wp-hear", askBtn("ls-rd big", "volume", "Hear it again", () => void askPlay(c)), slow));
   } else if (q.k === "w" || q.k === "t") {
-    top.push(lsEl("p", "wp-e", c.e), lsEl("p", "ls-mean", pyNode(c.p)));
+    top.push(lsEl("p", "wp-e", c.e), lsEl("p", "ls-mean", pyNode(pyOf(c))));
   } else {
     top.push(askHero(c, false), q.k === "p" ? lsEl("p", "wp-m", big) : "", c.a && (q.k === "m" || q.st === "tones") ? askSnd(c) : "");
   }

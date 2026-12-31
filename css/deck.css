@@ -17,6 +17,7 @@
 .fc span{color:var(--tx);font-variant-numeric:tabular-nums}
 #dw:empty{display:none}
 #dw{margin-top:0}
+#dw>*{flex:none}
 /* ---------- the line page: a book as a metro line ---------- */
 /* the header (2026-12-15): like Today's, back, the line's square, its name over the book and stamps, ⋯; the band in
    the accent under it */

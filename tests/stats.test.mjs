@@ -114,3 +114,54 @@ test("Trickiest words: the most missed first, by tones, one that rests isn't pra
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+/** long two-form words and two with a second reading, all missed, with a recording each in the book "d1" */
+const TWO = [["臺灣（＝台灣）", "tái wān （ ＝ tái wān ）", "Taiwan"], ["公共汽車（公車）", "gōng gòng qì chē （ gōng chē ）", "bus"], ["這", "zhè", "this"], ["那邊", "nà biān", "over there, yonder"], ["那", "nà", "then, in that case"]];
+async function openTwo(o) {
+  const x = await openApp(app, o);
+  const two = [...TWO.map(([h, p, e], i) => ({ h, p, e, x: "", xe: "", xp: "", g: "B1L01", a: i + ".mp3" })), ...cards.slice(5, 20)];
+  const h = Object.fromEntries(two.map((_, i) => [i, rec({ w: 3 })]));
+  await seed(x.page, { cards: two, prog: { m: { h, hpel: h, hp: h } }, logs: [{ id: key(1), n: 5, ok: 5 }], local: { ob: "1", tipx: "1", ap: "0", ask4: "1", stampsInit: "1", stamps: "{}" } });
+  await x.page.evaluate(async () => {
+    for (let i = 0; i < 5; i++) {
+      await dbPut("media", { id: "d1|" + i + ".mp3", d: new Uint8Array(64), t: "audio/mpeg" });
+    }
+    await home();
+  });
+  await x.page.waitForSelector("#gset:not(.hid)");
+  await stats(x.page);
+  return x;
+}
+
+test("Trickiest words from All stats play, with no book open: the recording is the word's own book's", async () => {
+  const { page, context, errors } = await openTwo();
+  assert.equal(await page.evaluate(() => deck), null);
+  await page.click(".sa-t .ls-tile");
+  await page.waitForFunction(() => aud.src.startsWith("blob:"));
+  const first = await page.evaluate(() => aud.src);
+  await page.click(".sa-t .ls-tx-b");
+  await page.locator("#dw .trk-r .ls-snd").nth(1).click();
+  await page.waitForFunction((was) => aud.src.startsWith("blob:") && aud.src !== was, first);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("a word written two ways keeps to its row, the other form small under it; two readings are both shown", async () => {
+  const { page, context, errors } = await openTwo({ viewport: { width: 360, height: 700 } });
+  await page.click(".sa-t .ls-tx-b");
+  const rows = await page.$$eval("#dw .trk-r", (l) => l.map((r) => ({
+    word: r.querySelector("b").firstChild.textContent,
+    other: r.querySelector("b .wf")?.textContent || "",
+    py: r.querySelector(".pyx").textContent,
+    fits: r.scrollHeight <= r.clientHeight + 1 && r.scrollWidth <= r.clientWidth + 1,
+  })));
+  const of = (w) => rows.find((r) => r.word === w);
+  assert.deepEqual([of("臺灣").other, of("臺灣").py], ["（＝台灣）", "tái wān"]);
+  assert.equal(of("公共汽車").other, "（公車）");
+  assert.equal(of("這").py, "zhè / zhèi");
+  assert.equal(of("那邊").py, "nà biān / nèi biān");
+  assert.equal(of("那").py, "nà", "那 \"then\" has one reading");
+  assert.deepEqual(rows.filter((r) => !r.fits), [], "no row's word runs over the next");
+  assert.deepEqual(errors, []);
+  await context.close();
+});

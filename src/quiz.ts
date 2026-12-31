@@ -64,7 +64,7 @@ function next() {
   const x = $("qx");
   x.textContent = "";
   if (cur.intro && !flash) {
-    const rb = rubyNode(c.h, c.p);
+    const rb = rubyNode(c.h, pyOf(c));
     q.textContent = "";
     q.appendChild(rb || gridNode(c.h));
     q.className = "prompt";
@@ -84,7 +84,7 @@ function next() {
       return d;
     };
     if (!rb) {
-      add("py", c.p);
+      add("py", pyOf(c));
     }
     const en = add("en", c.e);
     if (en) {
@@ -140,7 +140,7 @@ function next() {
       q.textContent = "🔊";
       q.className = "prompt";
     } else {
-      const rbp = shown.includes("h") && shown.includes("p") ? rubyNode(c.h, c.p) : null;
+      const rbp = shown.includes("h") && shown.includes("p") ? rubyNode(c.h, pyOf(c)) : null;
       const sh = rbp ? shown.filter(f => f !== "p").map(f => f === "h" ? "hp" : f) : shown;
       sh.forEach((f, i) => {
         const d = document.createElement("div");
@@ -149,7 +149,7 @@ function next() {
         } else if (f === "h") {
           d.appendChild(gridNode(c.h));
         } else if (f === "p") {
-          setPy(d, c.p);
+          setPy(d, pyOf(c));
         } else {
           d.textContent = c[f as "h" | "p" | "e"];
         }

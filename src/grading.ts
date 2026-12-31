@@ -316,6 +316,18 @@ const ALSO_P: Record<string, string> = {
 };
 const readings = (c: Card): string[] => [...altForms(c.p), ...(Object.hasOwn(ALSO_P, kk(c)) ? [ALSO_P[kk(c)]] : [])];
 
+/** the pinyin as it is shown, with the second reading the recording also says: "zhè / zhèi". By the word, its first
+    reading and how its meaning starts, so that a lesson's word is found too and 那 "then" (only nà) is not */
+function pyShow(h: string, p: string, e: string): string {
+  const bare = (x: string) => x.replace(/\s/g, "").replace("bian", "biān");
+  const k = Object.keys(ALSO_P).find(x => {
+    const [kh, kp, ke] = x.split("|");
+    return kh === h && bare(kp) === bare(p) && e.toLowerCase().startsWith(ke.toLowerCase());
+  });
+  return k ? p + " / " + ALSO_P[k] : p;
+}
+const pyOf = (c: Card) => pyShow(c.h, c.p, c.e);
+
 function gradeField(f: string, v: string, c: Card): Res {
   v = String(v || "").normalize("NFC");
   if (f === "h") {

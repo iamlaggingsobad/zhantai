@@ -141,8 +141,9 @@ async function saDrill() {
   await openDeck(d.id);
   tnStart();
 }
-const saTile = (c: Card) => {
-  const b = lsBtn("ls-tile", c.h, () => void askPlay(c));
+const saTile = ({ c, did }: SaWord) => {
+  const b = lsBtn("ls-tile", "", () => void askPlay(c, 1, did));
+  b.append(wordB(c.h, "span"));
   b.lang = "zh-TW";
   b.setAttribute("aria-label", "Hear " + c.h);
   return b;
@@ -152,7 +153,7 @@ function saTricky(ds: [Deck, Prog][]): HTMLElement {
   if (!w.length) {
     return saBox("sa-t", "Trickiest words", lsEl("p", "sa-s", "Words you miss twice show up here."));
   }
-  return saBox("sa-t", "Trickiest words", lsEl("div", "ls-tiles", ...w.slice(0, 4).map(x => saTile(x.c)), lsBtn("ls-tx-b", w.length > 4 ? "All " + w.length : "See " + (w.length > 1 ? "them" : "it"), () => openTrickiest(w, 0))));
+  return saBox("sa-t", "Trickiest words", lsEl("div", "ls-tiles", ...w.slice(0, 4).map(saTile), lsBtn("ls-tx-b", w.length > 4 ? "All " + w.length : "See " + (w.length > 1 ? "them" : "it"), () => openTrickiest(w, 0))));
 }
 
 /* ---------- the words missed most: from All stats (every book), or from a line's ⋯ menu ---------- */
@@ -170,9 +171,9 @@ function openTrickiest(all: SaWord[], li: number, only = false) {
   const filter = lsEl("div", "trk-f", pick("All " + all.length, !only, () => openTrickiest(all, li)), pick("Mostly tones " + tones.length, only, () => openTrickiest(all, li, true)));
   filter.setAttribute("role", "group");
   filter.setAttribute("aria-label", "Show");
-  $("dw").replaceChildren(...(all.length ? [...(tones.length && tones.length < all.length ? [filter] : []), ...w.map(({ c, r }) => {
+  $("dw").replaceChildren(...(all.length ? [...(tones.length && tones.length < all.length ? [filter] : []), ...w.map(({ c, r, did }) => {
     const n = lsEl("em", "", lsEl("b", "", r.w + "×"), lsEl("small", "", saRests(r) ? "rests to " + new Date(r.d).toLocaleDateString("en", { month: "short", day: "numeric" }) : r.tw ? r.tw + " for tones" : "missed"));
-    return lsEl("div", "ls-mr trk-r", lsZhText(c.h, "b"), lsEl("span", "", pyNode(c.p), lsEl("small", "", c.e)), n, askSnd(c, "ls-snd"));
+    return lsEl("div", "ls-mr trk-r", wordB(c.h), lsEl("span", "", pyNode(pyMain(pyOf(c))), lsEl("small", "", c.e)), n, askSnd(c, "ls-snd", did));
   })] : [lsEl("div", "trk-0", lsEl("b", "", "None yet"), lsEl("p", "", "Words you miss twice show up here, with their sound."))]));
   $("trkg").classList.toggle("hid", !go.length);
   $("trkgo").textContent = "Practise " + plural(go.length, "word");

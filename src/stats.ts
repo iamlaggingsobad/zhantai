@@ -2,8 +2,9 @@
 
 /* ---------- audio ---------- */
 
-async function getUrl(name: string): Promise<string | null> {
-  const k = deck!.id + "|" + name;
+/** did: the book the recording is in, when it may not be the open one */
+async function getUrl(name: string, did?: string): Promise<string | null> {
+  const k = (did ?? deck!.id) + "|" + name;
   if (urls[k]) {
     return urls[k];
   }

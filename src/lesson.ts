@@ -676,7 +676,7 @@ function lsWord(w: string, from: HTMLElement) {
   if (ps) {
     m.prepend(posChip(ps));
   }
-  $("lss").replaceChildren(lsEl("div", "ls-sr", h, pyNode(p), lsSnd(w), x), m);
+  $("lss").replaceChildren(lsEl("div", "ls-sr", h, pyNode(pyShow(w, p, e)), lsSnd(w), x), m);
   $("lss").classList.remove("hid");
 }
 /** closes the word; false when none was open */

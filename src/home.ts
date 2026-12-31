@@ -313,7 +313,7 @@ function paintWord(d: Deck, p: Prog) {
   box.classList.remove("hid");
   box.innerHTML = '<small class="wd-k">Word of the day</small><span class="wd-h" lang="zh-TW"></span><span class="wd-p"></span><span class="wd-e"><span></span><span class="wd-k2"> · word of the day</span></span>' + (c.a ? '<button class="ib wd-a" type="button">' + ic("volume") + "</button>" : "");
   box.querySelector(".wd-h")!.textContent = c.h;
-  box.querySelector(".wd-p")!.append(pyNode(c.p));
+  box.querySelector(".wd-p")!.append(pyNode(pyOf(c)));
   box.querySelector(".wd-e span")!.textContent = c.e;
   const a = box.querySelector<HTMLButtonElement>(".wd-a");
   if (a) {

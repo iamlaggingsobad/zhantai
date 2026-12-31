@@ -208,19 +208,19 @@ function reveal(r: Res, skip: boolean, res: Record<string, Res>) {
   if (L.length === 1) {
     const m = L[0];
     const b = document.createElement("b");
-    const rb = m !== "e" ? rubyNode(c.h, c.p) : null;
+    const rb = m !== "e" ? rubyNode(c.h, pyOf(c)) : null;
     if (rb) {
       b.appendChild(rb);
     } else if (!c.p) {
       b.textContent = m === "e" ? c.e : c.h;
     } else if (m === "p") {
-      b.append(pyNode(c.p), "  ·  " + c.h);
+      b.append(pyNode(pyOf(c)), "  ·  " + c.h);
     } else {
-      b.append(m === "h" ? c.h + "  " : c.e + "  ·  ", pyNode(c.p));
+      b.append(m === "h" ? c.h + "  " : c.e + "  ·  ", pyNode(pyOf(c)));
     }
     f.appendChild(b);
   } else {
-    const rb = c.h && c.p ? rubyNode(c.h, c.p) : null;
+    const rb = c.h && c.p ? rubyNode(c.h, pyOf(c)) : null;
     ["h", "p", "e"].forEach(k => {
       if (!c[k as "h" | "p" | "e"]) {
         return;
@@ -246,7 +246,7 @@ function reveal(r: Res, skip: boolean, res: Record<string, Res>) {
       const mk = L.includes(k) && res[k] ? (res[k] === "ok" ? "✓ " : res[k] === "warn" ? "~ " : "✗ ") : "";
       d.textContent = mk + FLD[k] + ": ";
       if (k === "p") {
-        d.append(pyNode(c[k as "p"]));
+        d.append(pyNode(pyOf(c)));
       } else {
         d.append(c[k as "h" | "e"]);
       }
@@ -315,7 +315,7 @@ function reveal(r: Res, skip: boolean, res: Record<string, Res>) {
             b.append("  ·  ");
           }
           if (k === "p") {
-            b.append(pyNode(c.p));
+            b.append(pyNode(pyOf(c)));
           } else {
             b.append(sess.cl && k === "h" ? clozeOf(cur!).ans : c[k as "h" | "e"]);
           }

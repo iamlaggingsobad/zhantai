@@ -200,7 +200,7 @@ function tnStrip(slide: boolean): HTMLElement {
   if (!w) {
     return lsEl("div", "wp-s", lsEl("span", "", tn!.then ? `${plural(tn!.qs.length, "short word")} from your first lesson.` : `${plural(tn!.qs.length, "word")} from your lessons. The tones you mix up come first.`));
   }
-  const e = lsEl("div", "wp-s" + (w.mark ? " on" : "") + (slide ? " in" : ""), ...(w.mark ? [inkMark(w.mark, true, !slide)] : []), lsZhText(w.c.h, "b"), pyNode(w.c.p), lsEl("span", "wp-en", w.c.e || ""), lsEl("em", "", w.mark ? `${tn!.ok} right` : "missed"));
+  const e = lsEl("div", "wp-s" + (w.mark ? " on" : "") + (slide ? " in" : ""), ...(w.mark ? [inkMark(w.mark, true, !slide)] : []), wordB(w.c.h), pyNode(pyMain(pyOf(w.c))), lsEl("span", "wp-en", w.c.e || ""), lsEl("em", "", w.mark ? `${tn!.ok} right` : "missed"));
   e.setAttribute("role", "status");
   return e;
 }

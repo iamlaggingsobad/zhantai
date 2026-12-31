@@ -275,6 +275,29 @@ function lsRoute(now: number, press = -1): HTMLElement {
 }
 const lsZhText = (t: string, tag = "span") => Object.assign(lsEl(tag, "", t), { lang: "zh-TW" });
 
+/** a word the book writes two ways: the main form, and the other as printed. "臺灣（＝台灣）" → 臺灣 and （＝台灣） */
+function wordForms(h: string): [string, string] {
+  const other = (h.match(/（[^）]*）|\([^)]*\)/g) || []).join("");
+  const main = h.replace(/（[^）]*）|\([^)]*\)/g, "").trim();
+  if (main && other) {
+    return [main, other];
+  }
+  const at = h.indexOf("＝");
+  return at > 0 ? [h.slice(0, at), h.slice(at)] : [h, ""];
+}
+/** a word in a list: the main form large, the other small under it */
+function wordB(h: string, tag = "b"): HTMLElement {
+  const [main, other] = wordForms(h);
+  const b = lsZhText(main, tag);
+  b.classList.toggle("wl", [...main].length > 4);
+  if (other) {
+    b.append(lsEl("small", "wf", other));
+  }
+  return b;
+}
+/** a list's pinyin: of the main form alone */
+const pyMain = (p: string) => wordForms(p)[0];
+
 /** how far the open part is walked, 0 to 1: the bar and the train both go by it */
 const lsFar = () => (lsw.s + +lsw.told) / lsw.steps.length;
 /** a part's end is worth this many steps of the train: finishing one is the bigger ride */
@@ -716,7 +739,7 @@ function lsCard(w: string) {
   const [py, en, ps] = ls.l!.words[w];
   const cut = lsEl("div", "ls-hero");
   cut.lang = "zh-TW";
-  cut.append(...lsOver(w, py));
+  cut.append(...lsOver(w, pyShow(w, py, en)));
   // the pitch line of each syllable, between it and its character
   const sy = pySyls(py);
   const cols = cut.querySelectorAll(".ls-k .ls-py");
@@ -738,7 +761,7 @@ function lsSide(g: string[], now: string) {
   $("lsr").append(lsEl("h3", "", "Words in this group"), ...g.map(w => {
     const [py, en] = ls.l!.words[w];
     const b = lsZhText(w, "b");
-    const r = lsEl("div", "ls-wd" + (w === now ? " on" : ""), b, lsEl("span", "", pyNode(py), lsEl("small", "", en)), lsSnd(w));
+    const r = lsEl("div", "ls-wd" + (w === now ? " on" : ""), b, lsEl("span", "", pyNode(pyShow(w, py, en)), lsEl("small", "", en)), lsSnd(w));
     return r;
   }));
 }
@@ -816,7 +839,7 @@ function lsTryIt(box: HTMLElement, p: LsPart, st: LsStep) {
 const lsOverBox = (w: string) => {
   const c = lsEl("span", "ls-c");
   c.lang = "zh-TW";
-  c.append(...lsOver(w, lsPy() ? ls.l!.words[w][0] : ""));
+  c.append(...lsOver(w, lsPy() ? pyShow(w, ls.l!.words[w][0], ls.l!.words[w][1]) : ""));
   return c;
 };
 

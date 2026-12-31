@@ -60,7 +60,7 @@ function endWord([did, c]: EndMiss) {
   });
   snd.innerHTML = ic("volume");
   snd.setAttribute("aria-label", "Hear " + c.h);
-  return lsEl("div", "ls-mr", lsZhText(c.h, "b"), lsEl("span", "", pyNode(c.p), lsEl("small", "", c.e)), snd);
+  return lsEl("div", "ls-mr", wordB(c.h), lsEl("span", "", pyNode(pyMain(pyOf(c))), lsEl("small", "", c.e)), snd);
 }
 /** the tone drill, from the end of a ride: on the book with the most of the words missed for their tones, those first */
 async function endDrill(miss: EndMiss[]) {
