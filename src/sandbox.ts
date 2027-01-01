@@ -242,7 +242,7 @@ interface Seed {
    sandbox itself, the preview strip,
    this device's id, the theme and sounds, the books list cache, and your card's photo: it is only on this device (no
    account brings it back), so a preset must not wipe it and a seed must not carry it */
-const SBX_KEEP = /^(cl|sbx|rs|acct|bookOn$|bookNm$|own$|pv|devId$|errSent$|theme$|sfx|gh|idPhoto$)/;
+const SBX_KEEP = /^(cl|sbx|rs|acct|bookOn$|bookNm$|own$|pv|devId$|errSent$|theme$|sfx|gh|idPhoto$|books$)/;
 const SBX_CODE = "LTW1.";
 
 function sbxKeys() {

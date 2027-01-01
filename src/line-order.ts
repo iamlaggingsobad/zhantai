@@ -147,7 +147,6 @@ function linesPlace(slide = false, from?: Map<HTMLElement, number>) {
     }
     r.style.setProperty("--i", String(i));
     const on = g.pin.includes(id);
-    r.classList.toggle("lp", on && id === g.pin.at(-1) && i < ids.length - 1);
     r.querySelector(".lb-pn")?.remove();
     const b = r.querySelector(".lb-r")!;
     if (!lnSay.has(b)) {

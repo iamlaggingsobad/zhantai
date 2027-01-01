@@ -53,26 +53,28 @@ const done1 = { lsOk: JSON.stringify({ "b1.l01.t2": 1, "b1.l01.g1": 1 }) };
 const met = Object.fromEntries([0, 1, 2, 3, 4, 5].map((i) => [i, rec]));
 const kept = (page) => page.evaluate(() => JSON.stringify(["lsOk", "lsSp", "lsAt", "lsTry", "lsFin", "lastDeck"].map((k) => LS.get(k, ""))));
 
-test("someone new: no drills and no extras yet, only the way to today's ride", async () => {
+test("someone new: no drills and no pick yet, the extras open and none called New", async () => {
   const { page, context, errors } = await open();
   await tab(page);
   assert.match(await page.innerText("#prm"), /The drills use words you have met/);
-  assert.equal(await page.locator("#prm .lp-row").count(), 0);
+  assert.equal(await page.locator("#prm .pr-one .lp-row").count(), 0);
+  assert.equal(await row(page, "Extra questions").count(), 1);
+  assert.equal(await page.locator("#prm .pr-n").count(), 0);
   await page.getByText("To today’s ride").click();
   assert.equal(await page.evaluate(() => cur_()), "home");
   assert.deepEqual(errors, []);
   await context.close();
 });
 
-test("a lesson's extras show once their part is done, and all of a lesson's once a later one was begun", async () => {
+test("every lesson's extras are there from the start, and only those of parts reached are called New or offered", async () => {
   const { page, context, errors } = await open({ h: met, local: { lsOk: JSON.stringify({ "b1.l01.t2": 1 }) } });
-  const has = () => page.evaluate(() => prNow.items.map((x) => x.kind + x.g.at(-1)).sort());
+  const has = (f) => page.evaluate((f) => prNow.items.filter((x) => !f || x.met).map((x) => x.kind + x.g.at(-1)).sort(), f);
   await tab(page);
-  assert.deepEqual(await has(), ["char1", "read1"], "the grammar isn't done yet");
-  await page.evaluate(() => LS.set("lsOk", JSON.stringify({ "b1.l02.t2": 1 })));
-  await page.evaluate(() => prac());
-  await page.waitForFunction(() => prNow.items.some((x) => x.g === "B1L02"));
-  assert.deepEqual(await has(), ["char1", "char2", "gram1", "more1", "read1", "read2"]);
+  assert.deepEqual(await has(), ["char1", "char2", "gram1", "gram2", "more1", "more2", "read1", "read2"]);
+  assert.deepEqual(await has(true), ["char1", "read1"], "the grammar isn't done yet");
+  // an extra answered in a lesson not reached doesn't count as reaching it
+  await page.evaluate(() => LS.set("lsOk", JSON.stringify({ "b1.l01.t2": 1, "b1.l02.oq1.1": 1 })));
+  assert.equal(await page.evaluate(() => rideBegun("B1L02")), false);
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -116,7 +118,8 @@ test("a day planned before the cards moved still runs its whole part", async () 
 test("extra questions are kept as the lesson keeps them; a grammar point opens alone; back goes list, tab, Home", async () => {
   const { page, context, errors } = await open({ h: met, local: done1 });
   await tab(page);
-  await row(page, "Extra questions").click();
+  // the day's pick can be the same thing: the list is the row in its own card
+  await page.locator("#prm .lp-crd:not(.pr-one) .lp-row", { hasText: "Extra questions" }).click();
   await row(page, "More of lesson 1").click();
   await page.waitForFunction(() => cur_() === "ls" && ls.l);
   await page.locator("#lsm .ls-op", { hasText: "right" }).click();
@@ -151,10 +154,12 @@ test("an extra is also at its place in the book: at its station, and after its p
   const rows = page.locator("#lpxt .lp-row");
   const firsts = () => rows.locator("b").allInnerTexts();
   assert.equal((await firsts()).includes("Tea in lesson 1"), true);
-  assert.equal((await firsts()).includes("More of lesson 1"), false, "its part isn't done yet");
+  assert.equal((await firsts()).includes("More of lesson 1"), true, "there before its part is done");
+  assert.doesNotMatch(await rows.filter({ hasText: "More of lesson 1" }).innerText(), /New/);
   assert.match(await rows.filter({ hasText: "Tea in lesson 1" }).innerText(), /Culture, after Dialogue 2[\s\S]*New/);
   await station("B1L02");
-  assert.equal(await page.isVisible("#lpxt"), false, "a lesson not begun shows none");
+  assert.equal((await firsts()).includes("More of lesson 2"), true, "a lesson not begun has them too");
+  assert.doesNotMatch(await page.innerText("#lpxt"), /New/);
   await station("B1L01");
   const was = await kept(page);
   const read = async () => {

@@ -4,8 +4,8 @@
    - your words: the drills, over the words met so far in the book you ride;
    - from your lessons: extra questions, and short reads (culture, Taiwan's own words, the map);
    - look up: grammar, tones and pinyin, how characters are built, the book's pages.
-   Something of a lesson is here once its part is done, or a later lesson was begun, so the tab starts small and grows. An extra
-   is also where the book has it: at its station (lpExtras) and after its part in the lesson's stops (lsRoute). It opens on the
+   Every lesson's things are here from the start (filbert, 2027-01-02). Only those of a part reached are called New or offered
+   as the pick. An extra is also where the book has it: at its station (lpExtras) and after its part in the lesson's stops (lsRoute). It opens on the
    lesson's screen, alone (ls.solo in lesson-steps.ts). Nothing here changes what a lesson has done: questions are
    kept as the lesson keeps them, and a read is only ticked on this device (xtSeen). */
 
@@ -13,7 +13,7 @@ type PrKind = "more" | "read" | "gram" | "tone" | "char";
 type PrView = "" | PrKind;
 type PrDrill = "weak" | "listen" | "tone" | "write" | "sent" | "blank" | "mw" | "cards";
 /** one thing of a lesson. key: which step or set of its part (soloCuts); d: a line about it; fresh: not done or read yet */
-interface PrItem { kind: PrKind; g: string; id: string; key: string; t: string; d: string; fresh: boolean; /** the part it follows */ part: string }
+interface PrItem { kind: PrKind; g: string; id: string; key: string; t: string; d: string; fresh: boolean; /** its part was reached: only those are called New or offered */ met: boolean; /** the part it follows */ part: string }
 interface PrBook {
   d: Deck;
   /** the words met, by their place in the book */
@@ -64,16 +64,14 @@ async function prLesson(g: string): Promise<Lesson | null> {
     return null;
   }
 }
-/** what a lesson has for this tab. all: a later one was begun, so its parts count as met */
+/** what a lesson has for this tab. all: a later one was begun, so its parts count as reached */
 function prItems(g: string, l: Lesson, all: boolean): PrItem[] {
   const out: PrItem[] = [];
   const parts = lsFit(l).parts;
   for (const i of lsOrder(parts)) {
     const p = parts[i];
-    if (!all && !lsPartDone(p)) {
-      continue;
-    }
-    const add = (kind: PrKind, key: string, t: string, d: string, fresh = false) => out.push({ kind, g, id: p.id, key, t, d, fresh, part: p.en });
+    const met = all || lsPartDone(p);
+    const add = (kind: PrKind, key: string, t: string, d: string, fresh = false) => out.push({ kind, g, id: p.id, key, t, d, fresh, met, part: p.en });
     (p.sets || []).forEach((s, k) => {
       if (s.opt) {
         const ok = lsOkSet(s);
@@ -105,7 +103,8 @@ function prHere(g: string, l: Lesson, all: boolean, half?: 1 | 2): PrItem[] {
   const has = half ? prItems(g, lsFit(l, half), all) : null;
   return prItems(g, l, all).filter(x => PR_XT.includes(x.kind) && (!has || has.some(y => y.id === x.id && y.t === x.t)));
 }
-async function prBook(d: Deck, p: Prog): Promise<PrBook> {
+/** every: all the book's lessons, as the tab lists them; else up to the last one begun, enough for a pick (Home) */
+async function prBook(d: Deck, p: Prog, every = true): Promise<PrBook> {
   const had = new Set<number>();
   const tones = new Set<number>();
   for (const R of [p.c || {}, ...Object.entries(p.m || {}).filter(([m]) => !m.startsWith("s:")).map(x => x[1])]) {
@@ -123,10 +122,13 @@ async function prBook(d: Deck, p: Prog): Promise<PrBook> {
   const weak = d.cards.filter((c, i) => usable(c, m, false) && wordOn(c, m, false, false) && isWeak(getRec(p, m, i))).length;
   const gs = deckGroups(d).filter((g): g is string => lsHas(g));
   const at = gs.findLastIndex(rideBegun);
-  const ls_ = await Promise.all(gs.slice(0, at + 1).map(prLesson));
+  const ls_ = await Promise.all((every ? gs : gs.slice(0, at + 1)).map(prLesson));
+  // the lesson you are on first, then the ones after it, then those behind you, the nearest first
+  const from = Math.max(at, 0);
+  const per = ls_.map((l, i) => l ? prItems(gs[i], l, i < at) : []);
   return {
     d, met, weak, tones: tones.size, upTo: met.reduce((a, i) => (d.cards[i].g || "") > a ? d.cards[i].g! : a, ""),
-    items: ls_.flatMap((l, i) => l ? [prItems(gs[i], l, i < at)] : []).reverse().flat(),
+    items: [...per.slice(from), ...per.slice(0, from).reverse()].flat(),
     at: gs[at] || "", miss: ls_.includes(null),
   };
 }
@@ -186,7 +188,7 @@ function prPick(b: PrBook): PrPick | null {
     why.push(drill("tone", `You missed the tones of ${plural(b.tones, "word")}`));
   }
   for (const kind of ["more", "read"] as const) {
-    const it = b.items.find(x => x.kind === kind && x.fresh);
+    const it = b.items.find(x => x.kind === kind && x.fresh && x.met);
     if (it) {
       why.push({ k: kind, zh: PR_LISTS[kind].zh, t: it.t, d: `${kind === "more" ? "Extra questions" : "A short read"} from Lesson ${lessonNum(it.g)}`, go: () => prOpen(it) });
     }
@@ -226,7 +228,7 @@ function prRow(zh: string, t: string, d: string, go: () => void, tag = "", more 
 /** one thing of a lesson: new, or ticked; one to look up is neither */
 function prItem(it: PrItem, d: string, go: () => void): HTMLElement {
   const tick = it.kind === "more" || it.kind === "read";
-  const r = prRow(PR_LISTS[it.kind].zh, it.t, d, go, tick && it.fresh ? "New" : "", !tick || it.fresh);
+  const r = prRow(PR_LISTS[it.kind].zh, it.t, d, go, tick && it.fresh && it.met ? "New" : "", !tick || it.fresh);
   if (tick && !it.fresh) {
     r.append(Object.assign(lsEl("span", "pr-ok"), { innerHTML: ic("check"), role: "img", ariaLabel: "Done" }));
   }
@@ -286,7 +288,7 @@ function prMain(b: PrBook, ds: Deck[]): HTMLElement[] {
   const of = (k: PrKind) => b.items.filter(x => x.kind === k);
   const list = (k: PrKind, d: string) => {
     const n = of(k);
-    const fresh = n.filter(x => x.fresh).length;
+    const fresh = n.filter(x => x.fresh && x.met).length;
     return n.length ? prRow(PR_LISTS[k].zh, PR_LISTS[k].t, d, () => void prac(k), fresh ? fresh + " new" : "", true) : null;
   };
   const one = pick ? prCard("", "Good for you now", "", "pr-one", prRow(pick.zh, pick.t, pick.d, pick.go), lsBtn("btn", "Start", pick.go)) : null;
@@ -294,7 +296,7 @@ function prMain(b: PrBook, ds: Deck[]): HTMLElement[] {
     : prCard("單字", "Your words", "", "pr-one", lsEl("p", "", "The drills use words you have met. Ride today’s lesson first, then come back."), lsBtn("btn", "To today’s ride", () => void home()));
   const less = [list("more", plural(of("more").length, "set")), list("read", "Culture and life in Taiwan")];
   const look = [
-    list("gram", plural(of("gram").length, "point") + " so far"), list("tone", plural(of("tone").length, "rule") + " so far"), list("char", "Strokes, parts and radicals"),
+    list("gram", plural(of("gram").length, "point")), list("tone", plural(of("tone").length, "rule")), list("char", "Strokes, parts and radicals"),
     b.at && bpHas(b.at) ? prRow("書", "Book pages", "Textbook and workbook", () => openPages(b.at), "", true) : null,
   ];
   const top = ds.length > 1 ? prBooks(ds, b.d.id) : null;
@@ -334,7 +336,7 @@ $("prbk").onclick = () => void prac();
 /* ---------- Home, once the day is done ---------- */
 /** the same pick as a dashed stop after the last one: there for who wants it, never asked for. still: Home wasn't drawn again */
 async function prHome(d: Deck, p: Prog, still: () => boolean) {
-  const b = await prBook(d, p);
+  const b = await prBook(d, p, false);
   const pick = prPick(b);
   if (!pick || !still()) {
     return;

@@ -117,11 +117,12 @@ function rideHalves(g: string, first?: 1 | 2): (1 | 2 | undefined)[] {
   const [, b, n] = /^B(\d+)L(\d+)$/.exec(g)!;
   return !lineStops(+b - 1).some(s => s.lesson === +n && s.plan?.half) ? [undefined] : first === 2 ? [2, 1] : [1, 2];
 }
-/** a lesson was begun: something of it is done, or was open on this device */
+/** a lesson was begun: something of it is done, or was open on this device. Extra questions (ids "o…", "y…") don't count:
+    they can be answered in any lesson, from Practise or its station */
 function rideBegun(g: string) {
   const [, b, n] = /^B(\d+)L(\d+)$/.exec(g)!;
   const id = `b${+b}.l${pad2(+n)}.`;
-  return rideHalves(g).some(h => !!lsMap("lsSp")[g + (h || "")] || !!lsMap("lsFin")[g + (h || "")]) || Object.keys(lsMap("lsOk")).some(x => x.startsWith(id));
+  return rideHalves(g).some(h => !!lsMap("lsSp")[g + (h || "")] || !!lsMap("lsFin")[g + (h || "")]) || Object.keys(lsMap("lsOk")).some(x => x.startsWith(id) && !/^[oy]/.test(x.slice(id.length)));
 }
 
 /** the lesson to go on with: the one stood in last, while something of it is left; else the next one, after it and not

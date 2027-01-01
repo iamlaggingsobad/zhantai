@@ -3,7 +3,7 @@
    Cards come with the lesson (cards of a text or word part), so what they say is never in this file. They stand before (at) or
    after what the part has, and may end with quick questions. They are steps of the part (lsCuts in lesson-steps.ts), so nothing
    of their own is kept, and a finished part stays finished.
-   The nice-to-know ones (XC_OUT) are no step of a lesson: they are on the Practise tab once their part is done (practise.ts).
+   The nice-to-know ones (XC_OUT) are no step of a lesson: they are on the Practise tab and at their station (practise.ts).
    Some have a drawing of their own (w): XC_DRAW, by its name. */
 
 /** a quick question. q: in English; zh: what it is about, in words; o: the choices, the right one first; pics: a place in

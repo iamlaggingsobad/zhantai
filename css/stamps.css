@@ -505,10 +505,9 @@
 .lb-n:has(.due){gap:5px}
 .lb .open .lb-n .due{display:none}
 /* the order and the pins (src/line-order.ts). A pin stands before the book's name: an outline while the app pins the line you
-   ride, filled when you pinned it. The pinned lines end in a stronger rule */
+   ride, filled when you pinned it. */
 .lb-pn .i{width:16px;height:16px;margin:-1px 1px 0 -3px;color:var(--ln-tx);vertical-align:-3px}
 .lb-pn.mine .i{fill:currentColor}
-.lb .deck.lp{z-index:1;border-bottom-color:var(--empty);box-shadow:0 1px 0 var(--empty)}
 /* a line is held to move it, so a long press selects nothing */
 #decks{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .pull>.deck:not(.mv){transition:transform .15s var(--ease)}

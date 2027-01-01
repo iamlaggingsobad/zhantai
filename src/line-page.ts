@@ -442,7 +442,7 @@ function lpPanel() {
   lpExtras(s);
   lpFit();
 }
-/** what this station's lesson has beside a day's work, each once its part is done (practise.ts) */
+/** what this station's lesson has beside a day's work, there from the start (practise.ts) */
 function lpExtras(s: LpStop) {
   const l = lpIsLes(s) && lsHas(s.g) ? lpText.get(lpTextKey(s.g)) : undefined;
   const gs = deckGroups(deck!).filter((g): g is string => lsHas(g));
