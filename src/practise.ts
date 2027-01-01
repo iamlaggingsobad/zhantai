@@ -1,7 +1,8 @@
 /* ---------- Practise: everything that isn't today's ride ----------
    One tab (filbert's pick, 2027-01-01) for the drills, what the lessons have beside what a day needs, and things to look up:
    - one pick, with the reason for it. Home offers the same one once the day is done (prHome);
-   - your words: the drills, over the words met so far in the book you ride;
+   - words: the drills, over the words met so far, one lesson's, or the whole book's (filbert, 2027-01-02: anyone can practise any
+     word from the start). A word not met yet stays new: no card, no new word of the day, nothing ticked (Sess.free);
    - from your lessons: extra questions, and short reads (culture, Taiwan's own words, the map);
    - look up: grammar, tones and pinyin, how characters are built, the book's pages.
    Every lesson's things are here from the start (filbert, 2027-01-02). Only those of a part reached are called New or offered
@@ -25,7 +26,9 @@ interface PrBook {
   tones: number;
   /** newest lesson first */
   items: PrItem[];
-  /** the last lesson begun, for the book's pages */
+  /** the lessons its words are from */
+  gs: string[];
+  /** the last lesson begun, else the first, for the book's pages */
   at: string;
   /** a lesson couldn't be loaded */
   miss: boolean;
@@ -39,8 +42,9 @@ let prNow: PrBook | null = null;
 let prN = 0;
 /** how far down the tab was when a list was opened */
 let prAt = 0;
-/** the drill started last, for Again */
+/** the drill started last and its words, for Again */
 let prLast: PrDrill = "listen";
+let prLastSc = "met";
 
 const prSee = (it: { g: string; id: string; key: string }) => LS.set("xtSeen", JSON.stringify({ ...lsMap("xtSeen"), [`${it.g}|${it.id}|${it.key}`]: 1 }));
 
@@ -129,48 +133,60 @@ async function prBook(d: Deck, p: Prog, every = true): Promise<PrBook> {
   return {
     d, met, weak, tones: tones.size, upTo: met.reduce((a, i) => (d.cards[i].g || "") > a ? d.cards[i].g! : a, ""),
     items: [...per.slice(from), ...per.slice(0, from).reverse()].flat(),
-    at: gs[at] || "", miss: ls_.includes(null),
+    gs: deckGroups(d) as string[], at: gs[at] || gs[0] || "", miss: ls_.includes(null),
   };
 }
 
 /* ---------- the drills ---------- */
-/** only: for Listening and Flashcards, the words met and no new ones */
-const PR_DRILLS: Record<PrDrill, { zh: string; t: string; d: string; only?: 1; go: () => unknown }> = {
+/** which words the drills take: "met", "all" (the whole book) or a lesson. The one picked last for this book; without one, the words
+    met, and for someone new the first lesson's */
+function prScope(b: PrBook): string {
+  const s = String(lsMap("prW")[b.d.id] || "");
+  return s === "all" || b.gs.includes(s) || s === "met" && b.met.length ? s : b.met.length ? "met" : b.gs[0] || "all";
+}
+/** their places in the book */
+const prWordsOf = (b: PrBook, sc: string) => sc === "met" ? b.met : b.d.cards.flatMap((c, i) => sc === "all" || c.g === sc ? [i] : []);
+/** only: for Listening and Flashcards, the words met and no new ones. any: words not met too, picked by lesson */
+const PR_DRILLS: Record<PrDrill, { zh: string; t: string; d: string; only?: 1; go: (ix: number[], any: boolean) => unknown }> = {
   weak: { zh: "弱", t: "Weak spots", d: "the words you miss most", go: () => lpLineRide(() => start(true)) },
   listen: { zh: "耳", t: "Listening", d: "hear it, type it", only: 1, go: () => practise("ao") },
-  tone: { zh: "調", t: "Tone drill", d: "pick the tones", go: () => tnStart(undefined, [], new Set(prNow?.met)) },
-  write: { zh: "寫", t: "Writing", d: "stroke by stroke", go: () => skStart() },
+  tone: { zh: "調", t: "Tone drill", d: "pick the tones", go: ix => tnStart(undefined, [], new Set(ix)) },
+  write: { zh: "寫", t: "Writing", d: "stroke by stroke", go: (ix, any) => skStart(any ? ix : undefined) },
   sent: { zh: "句", t: "Sentences", d: "type the examples", go: () => practise("sm") },
   blank: { zh: "空", t: "Fill the blank", d: "one word is missing", go: () => practise("cl") },
   mw: { zh: "量", t: "Measure words", d: "which one fits", go: () => mwStart() },
   cards: { zh: "卡", t: "Flashcards", d: "flip and rate", only: 1, go: () => flashcards() },
 };
-const prDrills = (b: PrBook) => (Object.keys(PR_DRILLS) as PrDrill[]).filter(k => k === "weak" ? b.weak > 0 : k !== "mw" || mwHas(b.d));
+const prDrills = (b: PrBook, sc = "met") => (Object.keys(PR_DRILLS) as PrDrill[]).filter(k => k === "weak" ? sc === "met" && b.weak > 0 : k !== "mw" || mwHas(b.d));
 
-async function prStart(k: PrDrill) {
+/** sc: its words (prScope). The pick and Home's are about the words met */
+async function prStart(k: PrDrill, sc = "met") {
   const b = prNow;
   if (!b) {
     return;
   }
   prLast = k;
+  prLastSc = sc;
   prMark(k);
   // the day's ride is over, or waits on Home: this is no stop of it
   ride = null;
   await openDeck(b.d.id);
   fromPrac = true;
-  const first = deckGroups(b.d)[0];
-  lr = b.upTo && first ? [first, b.upTo] : null;
-  if (PR_DRILLS[k].only) {
+  const any = sc !== "met";
+  lr = any ? sc === "all" ? null : [sc, sc] : b.upTo && b.gs[0] ? [b.gs[0], b.upTo] : null;
+  if (any) {
+    freeStart = k === "listen" || k === "sent" || k === "cards";
+  } else if (PR_DRILLS[k].only) {
     lsRet = "";
     lsWords = lsMet = new Set(b.met.map(i => b.d.cards[i].h));
   }
-  await PR_DRILLS[k].go();
+  await PR_DRILLS[k].go(prWordsOf(b, sc), any);
   if (cur_() === "dk") {
     // nothing to ask: it said why
     void prac("", true);
   }
 }
-const prAgain = () => void prStart(prLast);
+const prAgain = () => void prStart(prLast, prLastSc);
 
 /* ---------- one pick ---------- */
 /** the picks started today, so the next one comes up */
@@ -292,8 +308,6 @@ function prMain(b: PrBook, ds: Deck[]): HTMLElement[] {
     return n.length ? prRow(PR_LISTS[k].zh, PR_LISTS[k].t, d, () => void prac(k), fresh ? fresh + " new" : "", true) : null;
   };
   const one = pick ? prCard("", "Good for you now", "", "pr-one", prRow(pick.zh, pick.t, pick.d, pick.go), lsBtn("btn", "Start", pick.go)) : null;
-  const words = b.met.length ? prCard("單字", "Your words", `${b.met.length} so far`, "pr-w", ...prDrills(b).map(k => prRow(PR_DRILLS[k].zh, PR_DRILLS[k].t, k === "weak" ? plural(b.weak, "word") : PR_DRILLS[k].d, () => void prStart(k))))
-    : prCard("單字", "Your words", "", "pr-one", lsEl("p", "", "The drills use words you have met. Ride today’s lesson first, then come back."), lsBtn("btn", "To today’s ride", () => void home()));
   const less = [list("more", plural(of("more").length, "set")), list("read", "Culture and life in Taiwan")];
   const look = [
     list("gram", plural(of("gram").length, "point")), list("tone", plural(of("tone").length, "rule")), list("char", "Strokes, parts and radicals"),
@@ -303,9 +317,31 @@ function prMain(b: PrBook, ds: Deck[]): HTMLElement[] {
   return [
     ...(top ? [top] : []),
     ...col(one, less.some(x => x) ? prCard("課文", "From your lessons", "", "", ...less) : null, prMiss(b)),
-    ...col(words),
+    ...col(prWords(b)),
     ...(look.some(x => x) ? [...col(prCard("查", "Look up", "", "", ...look))] : []),
   ];
+}
+/** the drills, and which words they ask */
+function prWords(b: PrBook): HTMLElement {
+  const sc = prScope(b);
+  const s = document.createElement("select");
+  s.id = "prwords";
+  const add = (t: string, v: string) => s.add(new Option(`${t} (${prWordsOf(b, v).length})`, v, false, v === sc));
+  if (b.met.length) {
+    add("Words met", "met");
+  }
+  add("Whole book", "all");
+  b.gs.forEach(g => add(lessonName(g, b.d) || g, g));
+  const from = lsEl("label", "pr-b", lsEl("span", "", "From"), s);
+  (from as HTMLLabelElement).htmlFor = s.id;
+  const card = prCard("單字", "Words", "", "pr-w", from, sc === "met" ? null : lsEl("p", "pr-p", "Words you haven’t met stay new, and no lesson is ticked off."),
+    ...prDrills(b, sc).map(k => prRow(PR_DRILLS[k].zh, PR_DRILLS[k].t, k === "weak" ? plural(b.weak, "word") : PR_DRILLS[k].d, () => void prStart(k, sc))));
+  s.onchange = () => {
+    LS.set("prW", JSON.stringify({ ...lsMap("prW"), [b.d.id]: s.value }));
+    card.replaceWith(prWords(b));
+    document.getElementById("prwords")?.focus();
+  };
+  return card;
 }
 const prMiss = (b: PrBook) => b.miss ? lsEl("p", "pr-p", "Some lessons aren’t on this device yet. They show up here when you’re online.") : null;
 /** which book, when there are more */

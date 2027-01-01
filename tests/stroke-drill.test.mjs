@@ -188,3 +188,17 @@ test("a backup file keeps what was written by hand; the later writing wins, and 
   assert.deepEqual(r, { 人: 1790000000009, 一: 1790000000000 });
   assert.deepEqual(errors, []);
 });
+
+test("any words, none learned: written all the same, and no card is made", async () => {
+  const { page, context, errors } = await writing({ learned: [], start: false });
+  const before = await kept(page);
+  await page.evaluate(() => skStart([0, 2, 4]));
+  await at(page, "watch");
+  assert.deepEqual(await page.evaluate(() => sk.qs.map((x) => x.c.h).sort()), ["一", "人"], "a name is left out");
+  assert.doesNotMatch(await page.innerText("#skask"), /you have learned/);
+  await page.evaluate(() => { skDone(false); skDone(false); });
+  await ended(page);
+  assert.equal(await kept(page), before);
+  assert.deepEqual(errors, []);
+  await context.close();
+});

@@ -206,6 +206,8 @@ interface Sess {
   mk?: string;
   fc?: boolean;
   cl?: boolean;
+  /** practice of any words (practise.ts): one not learned yet stays new, its answers only count for the day */
+  free?: boolean;
   /** the app picks each word's question (ask.ts) */
   ask?: boolean;
   /** the 3-word ride at the end of setting up (setup.ts) */
@@ -226,6 +228,8 @@ interface LastRec {
   first: boolean;
   done: boolean;
   undone?: boolean;
+  /** a word not learned yet, in practice of any words (Sess.free): no card was made or moved */
+  loose?: boolean;
   /** the card's record before the answer, as JSON */
   prev: string | null;
   m: string;

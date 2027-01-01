@@ -53,15 +53,101 @@ const done1 = { lsOk: JSON.stringify({ "b1.l01.t2": 1, "b1.l01.g1": 1 }) };
 const met = Object.fromEntries([0, 1, 2, 3, 4, 5].map((i) => [i, rec]));
 const kept = (page) => page.evaluate(() => JSON.stringify(["lsOk", "lsSp", "lsAt", "lsTry", "lsFin", "lastDeck"].map((k) => LS.get(k, ""))));
 
-test("someone new: no drills and no pick yet, the extras open and none called New", async () => {
-  const { page, context, errors } = await open();
+/** what practising words not met must leave alone: cards, reviews, lessons, and the day's new words */
+const still = (page) => page.evaluate(async () => JSON.stringify([((await dbGet("prog", "d1")) || {}).m, await dbAll("revs"), ["lsOk", "lsSp", "lsFin", "nwd", "stamps"].map((k) => LS.get(k, ""))]));
+const drillWords = (page) => page.evaluate(() => [cur, ...queue].map((x) => x.c.g));
+
+test("someone new practises from the start: Lesson 1, any lesson, or the whole book, and every word stays new", async () => {
+  // a limit of no more new words today doesn't stop practice
+  const { page, context, errors } = await open({ local: { nwcap: "1", nwd: JSON.stringify({ d: td(), n: 1 }), si: "0" } });
+  const was = await still(page);
   await tab(page);
-  assert.match(await page.innerText("#prm"), /The drills use words you have met/);
-  assert.equal(await page.locator("#prm .pr-one .lp-row").count(), 0);
+  assert.equal(await page.inputValue("#prwords"), "B1L01");
+  // the extras are open too, none called New, and nothing is offered yet
+  assert.equal(await page.locator("#prm .pr-one").count(), 0);
   assert.equal(await row(page, "Extra questions").count(), 1);
   assert.equal(await page.locator("#prm .pr-n").count(), 0);
-  await page.getByText("To today’s ride").click();
-  assert.equal(await page.evaluate(() => cur_()), "home");
+  assert.equal(await page.locator("#prwords option[value=met]").count(), 0);
+  assert.equal(await row(page, "Weak spots").count(), 0);
+  await row(page, "Flashcards").click();
+  await page.waitForFunction(() => cur_() === "quiz");
+  assert.ok((await drillWords(page)).every((g) => g === "B1L01"));
+  // one right, one missed: no dates on the buttons, no card made
+  await page.evaluate(() => flip());
+  assert.equal((await page.locator('#fcr [data-g="3"] small').innerText()).trim(), "");
+  await page.evaluate(() => rate(3));
+  await page.evaluate(() => { flip(); rate(1); });
+  await page.evaluate(() => lastRec.p);
+  assert.equal(await still(page), was);
+  assert.deepEqual(await page.evaluate(async () => (({ n, ok }) => [n, ok])(await dbGet("log", today()))), [2, 1], "the answers count for the day");
+  await page.evaluate(() => undo());
+  assert.deepEqual(await page.evaluate(async () => (({ n, ok }) => [n, ok])(await dbGet("log", today()))), [1, 1]);
+  assert.equal(await still(page), was);
+  await page.evaluate(() => backFromSession());
+  await page.waitForFunction(() => cur_() === "prac" && document.getElementById("prwords"));
+  await page.selectOption("#prwords", "B1L02");
+  for (const k of ["cards", "sent"]) {
+    await page.evaluate((k) => prStart(k, prScope(prNow)), k);
+    await page.waitForFunction(() => cur_() === "quiz");
+    assert.ok((await drillWords(page)).every((g) => g === "B1L02"), k);
+    await page.evaluate(() => backFromSession());
+    await page.waitForFunction(() => cur_() === "prac");
+  }
+  await page.waitForFunction(() => document.getElementById("prwords")?.value === "B1L02", null, { timeout: 5000 });
+  await page.selectOption("#prwords", "all");
+  await page.evaluate(() => LS.set("n@d1", "500"));
+  await row(page, "Flashcards").click();
+  await page.waitForFunction(() => cur_() === "quiz");
+  const gs = new Set(await drillWords(page));
+  assert.ok(gs.has("B1L01") && gs.has("B1L02"));
+  assert.equal(await still(page), was);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("a word not met is shown first, and a right answer marked by hand makes no card", async () => {
+  const { page, context, errors } = await open({ local: { si: "1" } });
+  const was = await still(page);
+  await tab(page);
+  const r = await page.evaluate(async () => {
+    await openDeck("d1");
+    lr = ["B1L01", "B1L01"];
+    freeStart = true;
+    start();
+    const shown = [cur, ...queue].every((x) => x.intro) && queue.length < 10;
+    finishIntro();
+    cur = { i: cur.i, c: cur.c };
+    answered("bad", false);
+    await lastRec.p;
+    await override();
+    const l = await dbGet("log", today());
+    return [shown, l.n, l.ok, right];
+  });
+  assert.deepEqual(r, [true, 1, 1, 1]);
+  assert.equal(await still(page), was);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("with words met, the drills start on those; a word met that is practised among others is reviewed as ever", async () => {
+  const { page, context, errors } = await open({ h: met, local: done1 });
+  await tab(page);
+  assert.equal(await page.inputValue("#prwords"), "met");
+  await page.selectOption("#prwords", "all");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "prwords");
+  await tab(page);
+  assert.equal(await page.inputValue("#prwords"), "all", "the choice is kept");
+  const r = await page.evaluate(async () => {
+    await prStart("cards", "all");
+    cur = { i: 0, c: deck.cards[0] };
+    answered("ok", false);
+    await lastRec.p;
+    return [lastRec.loose, getRec(prog, sess.mk, 0).s];
+  });
+  assert.deepEqual(r, [false, 4]);
+  // the one pick stays about the words met
+  await page.evaluate(() => prStart("tone"));
+  assert.equal(await page.evaluate(() => prLastSc), "met");
   assert.deepEqual(errors, []);
   await context.close();
 });

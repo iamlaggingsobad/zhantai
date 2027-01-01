@@ -120,6 +120,9 @@ function newLeft(id: string, fresh: number) {
   return Math.min(fresh, Math.max(0, pace - newCount()));
 }
 
+/** is the card on screen a word not learned yet, in practice of any words? It gets no card, so no next review */
+const curLoose = () => !!sess.free && !!cur && !getRec(prog!, sess.mk || sess.a, cur.i);
+
 /** keeps an answer to the card on screen: its record and the day's log (its first answer of the ride only), the ride's score, and a
     missed card's place three cards on. done: it can't be marked correct afterwards; easy: a flashcard's own; lm: record(); again: what
     it is asked when it comes back (ask.ts) */
@@ -127,7 +130,11 @@ function answered(r: Res, hint: boolean, o: { done?: boolean; easy?: boolean; lm
   const ok = r === "ok";
   const m = sess.mk || sess.a;
   const { i, c } = cur!;
-  lastRec = { card: cur!, first: false, done: !!o.done, prev: null, m, lm: o.lm, p: null, r, h: hint, s: sess, ins: null };
+  const loose = curLoose();
+  if (sess.free) {
+    freeHad.add(deck!.id + "|" + m + "|" + i);
+  }
+  lastRec = { card: cur!, loose, first: false, done: !!o.done, prev: null, m, lm: o.lm, p: null, r, h: hint, s: sess, ins: null };
   if (!seen.has(i)) {
     seen.add(i);
     total++;
@@ -139,7 +146,7 @@ function answered(r: Res, hint: boolean, o: { done?: boolean; easy?: boolean; lm
     dayAns(i, ok && !hint);
     lastRec.first = true;
     lastRec.prev = JSON.stringify(getRec(prog!, m, i));
-    lastRec.p = sess.cl ? Promise.resolve() : record(i, m, ok, false, hint, o.easy, null, o.lm).catch(saveFail);
+    lastRec.p = sess.cl ? Promise.resolve() : loose ? logBump(today(), 1, ok && !hint ? 1 : 0).then(() => LS.set("lastEdit", String(Date.now()))).catch(saveFail) : record(i, m, ok, false, hint, o.easy, null, o.lm).catch(saveFail);
   }
   if (!ok) {
     const it: Item = { i, c, ...(o.again ? { k: o.again } : {}) };
@@ -194,7 +201,7 @@ function reveal(r: Res, skip: boolean, res: Record<string, Res>) {
     n.textContent = "That’s the literal meaning. It’s used to mean: " + litHit;
     queueMicrotask(() => hd.after(n));
   }
-  hd.textContent = r === "ok" ? (hinted ? "Correct, with a hint. It will come back tomorrow." : "Correct!") : r === "warn" ? "Letters right, tones missing. Check them:" : skip ? "Answer:" : "Not quite. Answer:";
+  hd.textContent = r === "ok" ? (hinted ? curLoose() ? "Correct, with a hint." : "Correct, with a hint. It will come back tomorrow." : "Correct!") : r === "warn" ? "Letters right, tones missing. Check them:" : skip ? "Answer:" : "Not quite. Answer:";
   f.appendChild(hd);
   const pi = ins().find(i => i.dataset.f === "p");
   toneMiss = false;
@@ -363,6 +370,9 @@ function nextNote() {
   const n = document.createElement("div");
   n.className = "note nxr";
   const L = lastRec;
+  if (curLoose()) {
+    return n;
+  }
   if (hinted) {
     n.textContent = "Back tomorrow";
     return n;
@@ -396,7 +406,11 @@ async function override() {
     queue.splice(k, 1);
   }
   missed = missed.filter(x => x.i !== L.card.i);
-  if (L.first && !sess.cl) {
+  if (L.first && L.loose) {
+    await L.p;
+    right++;
+    await logBump(today(), 0, 1, true);
+  } else if (L.first && !sess.cl) {
     const was = await L.p;
     const R = MP(prog!, L.m);
     if (L.prev && L.prev !== "null") {
@@ -452,7 +466,11 @@ async function undo() {
         missed.splice(k, 1);
       }
     }
-    if (!sess.cl) {
+    if (L.loose) {
+      await L.p;
+      await logBump(today(), -1, L.r === "ok" && !L.h ? -1 : 0, true);
+      LS.set("lastEdit", String(Date.now()));
+    } else if (!sess.cl) {
       const rv = await L.p;
       const R = MP(prog!, L.m);
       if (L.prev && L.prev !== "null") {

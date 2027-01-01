@@ -177,7 +177,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   train.ts          the train window: the LED board (下一站 …) and the view outside, and what happens there by chance
   train-light.ts    its light: the sky, weather and colours by Taipei's clock and weather, or the scene picked in Settings
   tone-drill.ts     tone ear drill
-  stroke-drill.ts   writing (stroke mode): watch, trace, then write learned words from memory; no review date moves
+  stroke-drill.ts   writing (stroke mode): watch, trace, then write words from memory, learned ones or any picked on Practise; no review date moves
   measure-words.ts  measure word drill (一＿書 → 本), and which measure words go with which of the books' nouns
   quiz.ts           showing cards, the help button
   ask.ts            the reviews of the six books: the app picks each word's question (meaning, listening, pinyin, writing); one switch, ASK4, turns it off
@@ -199,7 +199,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   tone-rules.ts     tones that change (你好, 不, 一, the light tone): a card and two questions after the words of Lessons 1 and 2, or of a lesson that brings its own; and how pinyin is spelled, Lessons 3 to 8
   char-parts.ts     how characters are built and came about (strokes, layouts, components, 35 radicals, old scripts, the six kinds): a card and two questions after a dialogue, Book 1 Lessons 1 to 6, and punctuation in Lesson 7
   extra-cards.ts    what else a book has (culture, useful words, maps, questions): cards that come with the lesson, before or after a dialogue or words, and “I can…” at its end
-  practise.ts       the Practise tab: one pick (Home offers it too once the day is done), the drills, extra questions and short reads from the lessons, grammar, tones and characters to look up; extras are also at their station and after their part in the lesson
+  practise.ts       the Practise tab: one pick (Home offers it too once the day is done), the drills (on the words met, one lesson's or the whole book's), extra questions and short reads from the lessons, grammar, tones and characters to look up; extras are also at their station and after their part in the lesson
   mrt-trip.ts       the drawing of an extra card with a metro trip: the stretch of the two lines it needs, with every name
   zhuyin.ts         the zhuyin branch: bopomofo in ten optional stops on the lesson screen (symbols, what to watch for, typing on the Taiwanese keyboard)
   stop.ts           Stop: a review, the side trip or the book review, as a test that stamps the station

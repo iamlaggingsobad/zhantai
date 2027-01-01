@@ -17,13 +17,14 @@
 .pr-ok .i{width:16px;height:16px}
 .pr-b{display:flex;align-items:center;gap:12px;font-size:var(--fs-sm)}
 .pr-b select{flex:1;min-width:0}
+.pr-w :is(.pr-b,.pr-p){margin-bottom:8px}
 /* Home, the day done: a dashed stop, for who wants more */
 .pr-hm{margin:0 0 16px}
 .pr-hm .rl-s:first-child .rl-d{border-style:dashed;background:var(--paper);color:var(--ln-tx)}
 @media (max-width:1023.98px){
   /* the drills two by two, so the whole tab is one short scroll */
   .pr-w{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
-  .pr-w h2{grid-column:1/-1}
+  .pr-w :is(h2,.pr-b,.pr-p){grid-column:1/-1}
   .pr-w .lp-row{gap:10px;min-height:60px}}
 @media (min-width:1024px){
   .pr{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;max-width:none;align-items:start}

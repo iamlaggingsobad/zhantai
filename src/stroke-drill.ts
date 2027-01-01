@@ -1,6 +1,7 @@
 /* Zhàntái · Writing (stroke mode, filbert's pick, 2027-01-01): a word's meaning and pinyin, and you write its characters by
    hand. A character that is new to your hand is watched, traced, then written from memory; one you wrote from memory before is
    only written from memory. hanzi-writer checks each stroke, with the stroke data saved with the book (drawData in draw.ts).
+   Practise can ask any words, learned or not (any).
    A drill of its own: an answer counts for the day, as in the tone drill, but no card's review date moves. */
 
 /** words in one drill */
@@ -19,6 +20,8 @@ interface SkWord {
 type SkStep = "watch" | "trace" | "mem";
 /** a drill under way: k words behind, ok written without help, skip skipped; n the character, slip: this word needed help */
 interface SkDrill {
+  /** of any words picked, not only learned ones */
+  any: boolean;
   qs: SkWord[];
   k: number;
   ok: number;
@@ -67,25 +70,24 @@ function skTake(ch: string, good: boolean, t: number): boolean {
   return was !== o[ch];
 }
 
-/** the words learned so far (met in a lesson, or answered in any kind of question but sentences), each once; people's names are left out */
-function skPool(d: Deck, p: Prog): SkWord[] {
+/** of these cards, the words that can be written, each once; people's names are left out */
+function skWords(cs: [c: Card | undefined, i: number][]): SkWord[] {
   const seen_ = new Set<string>();
   const out: SkWord[] = [];
-  for (const [m, R] of [["", p.c || {}] as const, ...Object.entries(p.m || {})]) {
-    if (m.startsWith("s:")) {
-      continue;
-    }
-    for (const k in R) {
-      const c = d.cards[+k];
-      const chars = drawChars(c?.h);
-      const w = chars.join("");
-      if (R[k] && !c.nm && w && chars.length <= DRAW_MAX && !seen_.has(w)) {
-        seen_.add(w);
-        out.push({ c, i: +k, chars });
-      }
+  for (const [c, i] of cs) {
+    const chars = drawChars(c?.h);
+    const w = chars.join("");
+    if (c && !c.nm && w && chars.length <= DRAW_MAX && !seen_.has(w)) {
+      seen_.add(w);
+      out.push({ c, i, chars });
     }
   }
   return out;
+}
+/** the words learned so far: met in a lesson, or answered in any kind of question but sentences */
+function skPool(d: Deck, p: Prog): SkWord[] {
+  const Rs = [p.c || {}, ...Object.entries(p.m || {}).filter(([m]) => !m.startsWith("s:")).map(x => x[1])];
+  return skWords(Rs.flatMap(R => Object.keys(R).filter(k => R[k as unknown as number]).map((k): [Card | undefined, number] => [d.cards[+k], +k])));
 }
 /** the words of one drill: some with characters still to trace, and the ones written longest ago */
 function skPick(pool: SkWord[]): SkWord[] {
@@ -99,13 +101,14 @@ function skPick(pool: SkWord[]): SkWord[] {
   return tshuf([...fresh.slice(0, n), ...old.slice(0, SK_N - n)]);
 }
 
-async function skStart() {
+/** any: these words (their places in the book), learned or not */
+async function skStart(any?: number[]) {
   const d = deck!;
   // from the book, or Again at a drill's end
   const from = cur_();
-  const pool = skPool(d, prog!);
+  const pool = any ? skWords(any.map(i => [d.cards[i], i])) : skPool(d, prog!);
   if (!pool.length) {
-    void uiAlert("No words to write yet", "Writing uses words you have already learned. Finish a lesson’s words first, then come back.");
+    void uiAlert(any ? "Nothing to write here" : "No words to write yet", any ? "These words have no characters to write. Pick another lesson." : "Writing uses words you have already learned. Finish a lesson’s words first, then come back.");
     return;
   }
   try {
@@ -135,7 +138,7 @@ async function skStart() {
     return;
   }
   skStop();
-  sk = { qs, k: 0, ok: 0, skip: 0, missed: [], n: 0, step: "mem", slip: false, at: 0, help: false, data: [], w: null, t: 0 };
+  sk = { any: !!any, qs, k: 0, ok: 0, skip: 0, missed: [], n: 0, step: "mem", slip: false, at: 0, help: false, data: [], w: null, t: 0 };
   skRide++;
   lineRidden(d.id);
   show_("sk");
@@ -160,7 +163,7 @@ function skStop() {
 function skStrip(): HTMLElement {
   const w = sk!.was;
   if (!w) {
-    return lsEl("div", "wp-s", lsEl("span", "", `${plural(sk!.qs.length, "word")} you have learned. Your reviews stay as they are.`));
+    return lsEl("div", "wp-s", lsEl("span", "", `${plural(sk!.qs.length, "word")}${sk!.any ? "" : " you have learned"}. Your reviews stay as they are.`));
   }
   const e = lsEl("div", "wp-s in" + (w.mark ? " on" : ""), ...(w.mark ? [inkMark(w.mark, true)] : []), wordB(w.c.h), pyNode(pyMain(pyOf(w.c))), lsEl("span", "wp-en", w.c.e || ""), lsEl("em", "", w.mark ? `${sk!.ok} right` : "again soon"));
   e.setAttribute("role", "status");

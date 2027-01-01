@@ -239,7 +239,7 @@ async function finishSession(o: SessionResult) {
   const d = deck;
   const g = (!drill && cur && cur.c.g) || "";
   /* a perfect ride on a station: its stamp in the Stamps tab carries the 滿分 seal */
-  if (!drill && tot >= 5 && o.right === tot && d && g) {
+  if (!drill && !sess.free && tot >= 5 && o.right === tot && d && g) {
     award("M:" + d.name + ":" + g);
   }
   const rode = !!ride?.on && fromHome;

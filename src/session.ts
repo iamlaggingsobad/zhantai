@@ -581,6 +581,12 @@ function reviewsOnly() {
   }
 }
 let fcStart = false;
+/** the next session is practice of any words of the lessons picked (lr), learned or not, past the day's limit on new ones */
+let freeStart = false;
+/** new words shown first, then asked, in one such session */
+const FREE_NEW = 10;
+/** what such sessions asked since the app was opened ("deck|mode|card"), so the next one brings others */
+const freeHad = new Set<string>();
 /** what goes on after the ride about to start, for its "Next station" (the line page's rides); and after the one on now */
 let rideOn: (() => void) | null = null;
 let rideThenGo: (() => void) | null = null;
@@ -635,6 +641,8 @@ function dueFirst(a: Card, r: Rec, b: Card, q: Rec) {
 function start(weak?: boolean) {
   const fc = fcStart;
   fcStart = false;
+  const free = freeStart;
+  freeStart = false;
   rideThenGo = rideOn;
   rideOn = null;
   /* a lesson's word list (lesson.ts): only those words, this once, and back to the lesson after */
@@ -644,7 +652,7 @@ function start(weak?: boolean) {
   if (!only) {
     lsRet = "";
   }
-  if (!only && offerNextLesson(weak, fc)) {
+  if (!only && !free && offerNextLesson(weak, fc)) {
     return;
   }
   if (!only && $("cl").checked && weak !== true) {
@@ -694,6 +702,23 @@ function start(weak?: boolean) {
     missed = [];
     $("qn").textContent = "Weak-spot practice: your most-missed cards, due or not.";
     $("qn").classList.remove("hid");
+    lineRidden(deck!.id);
+    show_("quiz");
+    return next();
+  }
+  if (free) {
+    const show = $("si").checked && !sent && !fc;
+    const had = (x: Item) => +freeHad.has(deck!.id + "|" + mk + "|" + x.i);
+    let nw = show ? FREE_NEW : n;
+    queue = namesLast(tshuf(all)).sort((x, y) => had(x) - had(y)).filter(x => rec(x) || nw-- > 0).slice(0, n).map(x => show && !rec(x) ? { ...x, intro: true } : x);
+    reviewAhead = false;
+    sess = { a, ao, sb: $("sb").checked, sx: $("sx").checked, sent, mk, fc, free };
+    total0 = queue.length;
+    right = 0;
+    total = 0;
+    seen = new Set();
+    missed = [];
+    $("qn").classList.add("hid");
     lineRidden(deck!.id);
     show_("quiz");
     return next();

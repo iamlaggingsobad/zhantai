@@ -346,7 +346,7 @@ function paintHelp() {
   if (!st.length) {
     return;
   }
-  const lab = { hint: ["bulb", "Hint", "A clue to the answer. The word comes back tomorrow."], more: ["book", "More help", "Shows the full card. Still comes back tomorrow."], show: ["eye", "Show answer", "Reveals the answer. Counts as wrong."] }[nx as "hint" | "more" | "show"];
+  const lab = { hint: ["bulb", "Hint", "A clue to the answer." + (curLoose() ? "" : " The word comes back tomorrow.")], more: ["book", "More help", "Shows the full card." + (curLoose() ? "" : " Still comes back tomorrow.")], show: ["eye", "Show answer", "Reveals the answer. Counts as wrong."] }[nx as "hint" | "more" | "show"];
   b.innerHTML = `<span class="hl">${ic(lab[0])}<span>${lab[1]}</span></span>` + (st.length > 1 ? `<span class="dots">${st.map((_, i) => `<i class="${i < help ? "on" : ""}"></i>`).join("")}</span>` : "") + (nx === "show" && st.length > 1 ? "" : "");
   if (nx === "show" && st.length > 1) {
     b.querySelector(".dots")!.outerHTML = '<small>counts as wrong</small>';
@@ -729,10 +729,14 @@ function fcIvl(g: number) {
   if (g === 1) {
     return "again";
   }
+  if (curLoose()) {
+    // only practice: it gets no date
+    return "";
+  }
+  const R = getRec(prog!, sess.mk || sess.a, cur!.i) || { b: 0, s: 0 } as Partial<Rec>;
   if (g === 2) {
     return "1d";
   }
-  const R = getRec(prog!, sess.mk || sess.a, cur!.i) || { b: 0, s: 0 } as Partial<Rec>;
   const now = Date.now();
   if (fsrsOn()) {
     const st = FSRS.next(R.S && R.L === R.t ? { S: R.S, D: R.D!, L: R.L! } : FSRS.from(R, now), g, now);
