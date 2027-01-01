@@ -320,14 +320,16 @@ html:is([data-tc=p],[data-tc=h]) :is(.zv,.zy-read>span).tn5{color:var(--t5)}
 /* a metro trip: the stretch of its two lines (mrt-trip.ts) */
 .mt{max-width:400px;margin:0 auto var(--p3)}
 .mt svg{display:block;width:100%;height:auto;overflow:visible}
-.mt-l{fill:none;stroke-width:9}
-.mt-s{fill:var(--card);stroke:var(--ink);stroke-width:2.5}
-.mt-s.me{fill:var(--ink)}
-.mt text{fill:var(--ink);font:500 14px/1 var(--tc)}
-.mt .mt-b{font-weight:700;font-size:15px}
-.mt .mt-w{fill:var(--mut);font-size:13px}
+.mt-l{fill:none;stroke-width:8}
+.mt-a{fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.mt-f{fill:var(--card);stroke:var(--ink);stroke-width:2.5}
+.mt-me{fill:var(--ink)}
+.mt text{fill:var(--ink);font-family:var(--tc);font-weight:600;text-anchor:middle}
+.mt .mt-n{font-family:var(--sans);font-weight:800;font-variant-numeric:tabular-nums}
+.mt .mt-w{font-weight:700}
+.mt .mt-b{fill:var(--paper);font-weight:700}
 .mt-k{display:flex;flex-wrap:wrap;gap:var(--p1) var(--p4)}
-.mt-k>span::before{content:"";display:inline-block;width:20px;height:9px;margin-right:var(--p2);background:var(--ln)}
+.mt-k i{display:inline-grid;place-items:center;width:22px;height:22px;margin-right:var(--p2);border-radius:var(--r);font:900 14px/1 var(--tc);vertical-align:1px}
 .mt-k small{color:var(--mut)}
 .xc-cans{margin-top:var(--p5);text-align:left}
 .xc-cans em{font-style:normal;color:var(--mut);font-size:var(--f3)}

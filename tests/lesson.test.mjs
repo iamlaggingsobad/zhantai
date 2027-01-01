@@ -522,7 +522,7 @@ test("an extra card with a metro trip: the two lines with every name, and a ques
   for (const x of ["公館", "台電大樓", "古亭", "中正紀念堂", "台大醫院", "台北車站", "往松山", "往新店", "往淡水", "往廣慈/奉天宮"]) {
     assert.ok(says.includes(x), x);
   }
-  assert.match(await page.innerText("#lsm .mt-k"), /松山新店線.*\s.*淡水信義線/);
+  assert.match(await page.innerText("#lsm .mt-k"), /松山新店線[^]*淡水信義線/);
   await page.click("#lsnx");
   assert.equal(await page.locator("#lsm .mt").count(), 1);
   assert.equal(await page.locator("#lsm .ls-ask [lang=zh-Hans]").innerText(), "车");
