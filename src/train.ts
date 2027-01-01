@@ -498,6 +498,8 @@ function carSet(r: CarRide, right = false) {
   const [red, big, small] = here ? ["到了", r.zh || r.big, r.en || r.small] : [r.red, r.big, r.small];
   const words = [red, big, small].join("|");
   const led = $("carled");
+  // the same words again, which come in where these go out (train.css)
+  const two = led.nextElementSibling!;
   if (led.dataset.t !== words) {
     led.dataset.t = words;
     const dir = was?.key === r.key ? Math.sign((r.part ?? 0) - (was.part ?? 0)) : 0;
@@ -508,13 +510,14 @@ function carSet(r: CarRide, right = false) {
       a.textContent = red;
       b.textContent = big;
       c.textContent = small;
+      two.innerHTML = led.innerHTML;
       if (anew) {
-        led.classList.remove("led-run");
+        [led, two].forEach(e => e.classList.remove("led-run"));
       }
     }, () => {
       if (anew) {
         void led.offsetWidth;
-        led.classList.add("led-run");
+        [led, two].forEach(e => e.classList.add("led-run"));
       }
     });
   }

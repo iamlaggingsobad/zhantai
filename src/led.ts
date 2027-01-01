@@ -45,11 +45,11 @@ function ledCopy(p: HTMLElement) {
   [el, ...el.querySelectorAll("*")].forEach(e => ["id", "aria-live"].forEach(a => e.removeAttribute(a)));
   el.setAttribute("aria-hidden", "true");
   el.classList.add("led-old");
-  const [was, now] = [p, el].map(e => e.firstElementChild as HTMLElement | null);
-  if (was && now) {
+  [...p.children].forEach((was, i) => {
+    const now = el.children[i] as HTMLElement;
     now.style.transform = getComputedStyle(was).transform;
     now.style.animation = "none";
-  }
+  });
   return el;
 }
 

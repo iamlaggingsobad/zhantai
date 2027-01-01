@@ -18,11 +18,13 @@
 .car-hw small{margin-left:var(--sp-1);font:400 var(--fs-xs)/1.2 var(--sans)}
 .nv .car-hw,#ls .nv .car-hw{color:#d8d5cc}
 .car-r b,#qhd #left{margin-left:auto;font:700 14px/1 var(--sans);color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
-/* the board: one line that leaves on the left now and then and comes back in from the right, as in a real car. A name too
-   long for the board is read whole on its way out. */
+/* the board: one line that leaves on the left now and then and comes back in from the right, as in a real car. What goes out
+   on one side is at once back on the other, on a board of any width: a second copy (.two) follows one board behind, or
+   close behind a name too long for the board. */
 .car-b{container-type:inline-size;border-radius:6px;box-shadow:inset 0 0 0 1px #34363a}
 /* each side of a slide keeps to the board's own width, also when its words are longer (src/led.ts) */
 .car-b>*{overflow:hidden}
+.car-b>:not(.led-old){position:relative}
 .car-b p,#ls .car-b p{display:flex;align-items:baseline;gap:8px;width:max-content;min-width:100%;margin:0;padding:0 12px;font-size:16px;line-height:40px;white-space:nowrap}
 .car-b .r{color:var(--led-red);font-size:16px}
 .car-b .z{font-size:22px}
@@ -30,13 +32,19 @@
 .led-run{animation:led-run 20s 6s linear infinite}
 @keyframes led-run{
   0%{transform:none}
-  15%{transform:translateX(-100%)}
-  15.01%{transform:translateX(100cqw)}
-  30%,100%{transform:none}}
+  15%{transform:translateX(-100%);animation-timing-function:step-end}
+  15.01%,100%{transform:none}}
+#ls .car-b .two,.car-b .two{position:absolute;top:0;left:0;transform:translateX(100%)}
+.led-run.two{animation-name:led-run2}
+@keyframes led-run2{
+  0%{transform:translateX(100%)}
+  15%{transform:none;animation-timing-function:step-end}
+  15.01%,100%{transform:translateX(100%)}}
 /* a wider board: the same speed */
 @media (min-width:600px){
   .led-run{animation-duration:32s}}
 .rm .car-b p{width:auto}
+.rm .car-b .two{display:none}
 .rm .car-b p>:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
 /* the window: 92 px high whatever the width, in a 4 px frame. Its height folds away: the one place height may animate */
 .car-w{height:112px;padding-top:12px;overflow:hidden;transition:height .25s var(--ease),opacity .15s}

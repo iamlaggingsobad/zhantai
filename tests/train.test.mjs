@@ -59,24 +59,35 @@ test("the train rides on after a right answer, waits after a wrong one, and arri
   await context.close();
 });
 
-test("the board's words leave on the left and come back in from the right, now and then; not with less motion", async () => {
+test("the board's words leave on the left and are at once back on the right, on any width; not with less motion", async () => {
   const { page, context } = await ride(1);
-  const run = await page.evaluate(() => {
-    const a = $("carled").getAnimations()[0];
-    a.pause();
-    const x = (s) => {
-      a.currentTime = 6000 + s * 1000;
-      return Math.round($("carled").getBoundingClientRect().left - $("carled").parentElement.getBoundingClientRect().left);
-    };
-    return { w: $("carled").parentElement.clientWidth, n: a.effect.getTiming().iterations, x: [x(0), x(1.5), x(2.99), x(3.02), x(6.1), x(15)] };
-  });
-  const [rest, going, gone, back, home, still] = run.x;
-  assert.deepEqual([rest, home, still], [0, 0, 0]);
-  assert.ok(going < 0 && gone < -run.w * .95 && back > run.w * .95, JSON.stringify(run));
-  assert.equal(run.n, Infinity);
+  for (const [width, long] of [[320, false], [390, false], [390, true], [1280, false]]) {
+    await page.setViewportSize({ width, height: 844 });
+    const run = await page.evaluate((long) => {
+      const two = document.querySelector("#carldw .two");
+      const all = [$("carled"), two];
+      all.forEach((p) => { p.lastElementChild.textContent = long ? "National Taipei University of Education and Technology Building" : "Tamsui"; });
+      const board = $("carldw").getBoundingClientRect();
+      const a = all.map((p) => p.getAnimations()[0]);
+      a.forEach((x) => x.pause());
+      const at = (s) => {
+        a.forEach((x) => { x.currentTime = 6000 + s * (x.effect.getTiming().duration / 20000) * 1000; });
+        return all.map((p) => Math.round(p.getBoundingClientRect().left - board.left));
+      };
+      return { same: $("carled").textContent === two.textContent, hidden: two.getAttribute("aria-hidden"), w: Math.round(board.width), p: Math.round($("carled").getBoundingClientRect().width), n: a.map((x) => x.effect.getTiming().iterations), rest: [at(0), at(3.1), at(15)], going: [at(.5), at(1.5), at(2.9)] };
+    }, long);
+    const say = JSON.stringify([width, long, run]);
+    assert.ok(run.same && run.hidden === "true", say);
+    assert.equal(run.p > run.w, long, say);
+    // at rest the words alone; on the way the second ones follow one board behind, or close behind a longer name
+    assert.ok(run.rest.every(([x, y]) => x === 0 && y >= run.w - 1), say);
+    assert.ok(run.going.every(([x, y]) => x < 0 && Math.abs(y - x - run.p) <= 1), say);
+    assert.deepEqual(run.n, [null, null].map(() => Infinity));
+  }
   await context.close();
   const calm = await ride(2, { reducedMotion: "reduce" });
   assert.equal(await calm.page.evaluate(() => $("carled").getAnimations().length), 0);
+  assert.equal(await calm.page.isVisible("#carldw .two"), false);
   await answer(calm.page);
   assert.deepEqual(await calm.page.evaluate(() => [car.at, car.raf]), [1, 0], "there at once");
   await calm.context.close();

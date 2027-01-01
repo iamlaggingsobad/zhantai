@@ -221,7 +221,7 @@ const signs = () => {
       return { ms: a.effect.getComputedTiming().duration, from: x[0], to: x.at(-1), dots: x.every((v) => v % 4 === 0), on: x.every((v, i) => !i || Math.abs(v - x.at(-1)) <= Math.abs(x[i - 1] - x.at(-1))) };
     })[0];
     const say = (e) => e.textContent.replace(/\s+/g, " ").trim();
-    return { words: say($("carled")), slide: slide($("carldw")), loop: $("carled").classList.contains("led-run"), old: [...document.querySelectorAll("#car .led-old")].map((e) => ({ words: say(e), hidden: e.getAttribute("aria-hidden"), ids: e.querySelectorAll("[id]").length, slide: slide(e) })) };
+    return { words: say($("carled")), slide: slide($("carldw")), loop: $("carled").classList.contains("led-run"), old: [...document.querySelectorAll("#car .led-old")].map((e) => ({ words: say(e.querySelector("p:not(.two)")), hidden: e.getAttribute("aria-hidden"), ids: e.querySelectorAll("[id]").length, slide: slide(e) })) };
   };
   window.boxes = () => ["lshd", "lsm"].map((i) => $(i)).concat(document.querySelector(".car-b")).map((e) => JSON.stringify(e.getBoundingClientRect()));
 };
