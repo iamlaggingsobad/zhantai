@@ -271,7 +271,7 @@ async function finishSession(o: SessionResult) {
   /* the 3-word ride at the end of setting up: a warmer word, and one way on, to Home and its tour */
   const first = !!sess.first && !drill;
   const back = drill ? 0 : backTomorrow();
-  const on = drill || fromHome || !rideThenGo ? null : lpOnTo();
+  const on = drill || fromHome || fromPrac || !rideThenGo ? null : lpOnTo();
   const again = rideThenGo || (() => start());
   endShow({
     led: drill ? ["支線", drill[0], drill[1]] : ["到了", d ? prettyDeck(d.name) : "", ""],
@@ -279,8 +279,8 @@ async function finishSession(o: SessionResult) {
     note: first ? `Your first ${plural(tot, "word")}. Today counts.` : drill ? (o.title || "").split("\n").slice(1).join(" ") : "",
     rows: [tot ? kept : null, endStamps(nw), back ? endRow(plural(back, "word") + " back tomorrow", "The rest later, as well as you knew them", "clock") : null],
     ...(on ? { a: [on.t, again], b: ["Back to book", backFromSession] } : {
-      a: [first ? "On to Home" : fromHome ? "Home" : lsRet ? "Back to the lesson" : "Back to book", backFromSession],
-      b: first || fromHome || lsRet ? null : ["Again", drill ? drill[3] : again],
+      a: [first ? "On to Home" : fromPrac ? "Back to Practise" : fromHome ? "Home" : lsRet ? "Back to the lesson" : "Back to book", backFromSession],
+      b: first || fromHome || lsRet ? null : fromPrac ? ["Again", prAgain] : ["Again", drill ? drill[3] : again],
     }),
     out: backFromSession,
   }, d);

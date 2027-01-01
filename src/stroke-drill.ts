@@ -361,11 +361,14 @@ function skFinish() {
   const note = s.skip ? plural(s.skip, "word") + " skipped" : s.missed.length ? "You’ll trace the ones that needed help again" : "All from memory";
   void finishSession({ right: s.ok, total: done, missed: s.missed.map(q => ({ i: q.i, c: q.c })), kind: "write", title: "Writing\n" + note });
 }
-$("psk").onclick = () => void skStart();
 $("skq").onclick = () => {
   skStop();
   aud.pause();
   sk = null;
+  if (fromPrac) {
+    backFromSession();
+    return;
+  }
   void openDeck(deck!.id, true);
 };
 document.addEventListener("keydown", e => {

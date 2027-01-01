@@ -23,10 +23,10 @@ const departText = (b: HTMLElement, what: string, on = false) => {
   b.replaceChildren(s);
 };
 /* the screens; a ride (a session, a drill, its end), the first run and the error screen hide the tab bar */
-const SCREENS = ["home", "sta", "trip", "imp", "dk", "quiz", "tn", "sk", "mw", "book", "bp", "ls", "ob", "crash"];
+const SCREENS = ["home", "sta", "trip", "imp", "dk", "quiz", "tn", "sk", "mw", "book", "bp", "ls", "ob", "crash", "prac"];
 const NO_TABS = ["bp", "ls", "quiz", "tn", "sk", "mw", "ob", "crash"];
 /* which tab a screen belongs to: a book and Add a deck sit under Trip */
-const TAB_OF: Record<string, string> = { home: "home", sta: "home", trip: "trip", dk: "trip", imp: "trip", book: "book" };
+const TAB_OF: Record<string, string> = { home: "home", sta: "home", trip: "trip", dk: "trip", imp: "trip", book: "book", prac: "prac" };
 /** how far down each screen was when it was left */
 const scrAt: Record<string, number> = {};
 /* back: from what was opened over it, so the screen is where it was left; otherwise it starts at the top. The screen
@@ -109,6 +109,8 @@ let groups: NoteGroup[] = [];
 let deck: Deck | null = null;
 /* the session was started from Home's ride: its end goes back Home, not to the book (B15) */
 let fromHome = false;
+/* ... and here from the Practise tab (practise.ts) */
+let fromPrac = false;
 let prog: Prog | null = null;
 let cur: Item | null = null;
 let queue: Item[] = [];

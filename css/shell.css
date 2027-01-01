@@ -3,7 +3,7 @@
 
 /* ---------- tabs ---------- */
 .tabs,.tb-brand{display:none}
-html.tabs-on .tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;touch-action:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:4px 0 max(6px,env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--rule)}
+html.tabs-on .tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;touch-action:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:4px 0 max(6px,env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--rule)}
 html.tabs-on .app{padding-bottom:calc(78px + env(safe-area-inset-bottom) + var(--kb,0px))}
 /* a new version waiting: a small card, tap to reload. On a computer under the sidebar's name; on a phone at the top of
    Settings, with a dot on the Settings tab. Nothing in the header. */

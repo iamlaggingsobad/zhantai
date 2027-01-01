@@ -34,7 +34,7 @@ async function writing({ learned = [0], chars = ["一", "丁", "人"], local = {
     await openDeck("d1");
   }, [chars, STROKE]);
   if (start) {
-    await o.page.evaluate(() => $("psk").click());
+    await o.page.evaluate(() => skStart());
   }
   return o;
 }
@@ -144,7 +144,7 @@ test("Escape and × leave for the book; less motion skips the watching", async (
   assert.equal(await page.innerText("#skst"), "Trace\nMemory");
   await page.keyboard.press("Escape");
   await page.waitForFunction(() => cur_() === "dk" && !sk);
-  await page.evaluate(() => $("psk").click());
+  await page.evaluate(() => skStart());
   await at(page, "trace");
   await page.click("#skq");
   await page.waitForFunction(() => cur_() === "dk" && !sk);
@@ -157,7 +157,7 @@ test("everything is on the screen at once and nothing overlaps, on phones and a 
     await page.setViewportSize({ width, height });
     await page.evaluate(() => $("skq").click());
     await page.evaluate(() => openDeck("d1"));
-    await page.evaluate(() => $("psk").click());
+    await page.evaluate(() => skStart());
     await page.waitForFunction(() => !!sk && !!document.querySelector("#skpad svg"));
     await page.waitForTimeout(400);
     const r = await page.evaluate(() => {

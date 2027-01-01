@@ -45,7 +45,7 @@ test("Chinese text on every screen has a Chinese lang", async () => {
     for (const b of await page.evaluate(untagged)) bad.add(where + ": " + b);
   };
   await look("Today");
-  for (const tab of ["trip", "book", "set"]) {
+  for (const tab of ["trip", "prac", "book", "set"]) {
     await page.click(`#tb${tab}`);
     await look(tab);
   }

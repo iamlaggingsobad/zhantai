@@ -22,7 +22,7 @@ const tip = (page, want) => (want ? page.waitForSelector(`#tipl[data-tip="${want
   .then(() => page.getAttribute("#tipl", "data-tip"));
 const seen = (page) => page.evaluate(() => localStorage.getItem("tips") || "");
 /* the welcome tour, seen: so it doesn't come first in tests about the other tips */
-const TOUR = "t-home,t-dep,t-trip,t-book,t-set";
+const TOUR = "t-home,t-dep,t-trip,t-prac,t-book,t-set";
 
 async function fresh(opts = {}, local = { tips: "ticket," + TOUR }) {
   const o = await openApp(app, { tips: true, ...opts });
@@ -48,7 +48,7 @@ test("first ride: card, typing and Hint tips on the first card, then why the wor
   assert.equal(await tip(page, "next"), "next");
   assert.match(await page.innerText("#tipt"), /^Why (in \d+ days|tomorrow)\?$/);
   await page.click("#tipgo");
-  assert.deepEqual((await seen(page)).split(",").sort(), ["card", "hint", "next", "t-book", "t-dep", "t-home", "t-set", "t-trip", "ticket", "type"]);
+  assert.deepEqual((await seen(page)).split(",").sort(), ["card", "hint", "next", "t-book", "t-dep", "t-home", "t-prac", "t-set", "t-trip", "ticket", "type"]);
   await page.click("#go");
   await page.waitForTimeout(700);
   assert.equal(await page.$("#tipl"), null, "no tips on the next card");
@@ -96,7 +96,7 @@ test("one-time tips: what the ride holds, and what 字 / 拼 / A mean in Change 
 test("the welcome tour: Home, Depart and the tabs, each ringing the real button, then what's on the ride; once", async () => {
   const { page, context, errors } = await fresh({ viewport: { width: 390, height: 844 } }, {});
   assert.equal(await tip(page, "t-home"), "t-home");
-  assert.match(await page.innerText("#tipl"), /Welcome tour, 1 of 5/);
+  assert.match(await page.innerText("#tipl"), /Welcome tour, 1 of 6/);
   const ring = await page.evaluate(() => {
     const a = document.querySelector(".tip-o").getBoundingClientRect(), b = document.querySelector("#tbhome").getBoundingClientRect();
     return a.left <= b.left && a.right >= b.right && a.top <= b.top && a.bottom >= b.bottom;
@@ -106,6 +106,8 @@ test("the welcome tour: Home, Depart and the tabs, each ringing the real button,
   assert.equal(await tip(page, "t-dep"), "t-dep");
   await page.click("#tipgo");
   assert.equal(await tip(page, "t-trip"), "t-trip");
+  await page.click("#tipgo");
+  assert.equal(await tip(page, "t-prac"), "t-prac");
   await page.click("#tipgo");
   assert.equal(await tip(page, "t-book"), "t-book");
   await page.click("#tipgo");
@@ -133,7 +135,7 @@ test("Skip tips in the tour stops it, and Settings can take it again", async () 
   await page.click('#sp-main [data-go="guide"]');
   await page.click("#gdtour");
   assert.equal(await tip(page, "t-home"), "t-home");
-  assert.match(await page.innerText("#tipl"), /Welcome tour, 1 of 5/);
+  assert.match(await page.innerText("#tipl"), /Welcome tour, 1 of 6/);
   assert.equal(await page.isVisible("#set"), false, "Settings closed for the tour");
   await page.keyboard.press("Escape");
   assert.equal(await tip(page, "t-dep"), "t-dep");
@@ -176,7 +178,7 @@ test("the guide: two taps from Settings, eight chapters on a line, read ones mar
   await page.click('#gdl [data-go="g2"]');
   await page.click('#sp-g2 [data-show="tabs"]');
   assert.equal(await tip(page, "t-home"), "t-home");
-  assert.match(await page.innerText("#tipl"), /Show me, 1 of 4/);
+  assert.match(await page.innerText("#tipl"), /Show me, 1 of 5/);
   assert.deepEqual(errors, []);
   await context.close();
 });

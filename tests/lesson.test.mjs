@@ -535,7 +535,7 @@ test("an extra card with a metro trip: the two lines with every name, and a ques
 test("extra cards: before and after a dialogue, words, questions; nothing is kept; a lesson's end lists what you can do", async () => {
   const cards = [
     { id: "q", at: "start", sub: "Before you read", t: "Think first", talk: [["你 來 不 來 ？", "Are you coming?"]] },
-    { id: "c", sub: "Culture", t: "Tea", p: ["People drink 茶."], rows: [["你", "nǐ", "you"], ["來", "lái", "to come"], ["是", "shì", "to be"]], more: 2,
+    { id: "c", sub: "Useful words", t: "Tea", p: ["People drink 茶."], rows: [["你", "nǐ", "you"], ["來", "lái", "to come"], ["是", "shì", "to be"]], more: 2,
       ask: [{ q: "Which one is a person?", o: ["小姐", "來"], why: "小姐 is Miss" }], vol: "b1t", page: 3 },
   ];
   const was = checkLesson(LESSON).length;
@@ -573,12 +573,13 @@ test("extra cards: before and after a dialogue, words, questions; nothing is kep
   await page.context().close();
 });
 
-test("how characters are built: a card and two questions after a dialogue; a wrong one comes back; a dialogue taken again leaves them out", async () => {
+test("how characters are built: a card and two questions, opened alone from Practise; a wrong one comes back; no step of the lesson", async () => {
   const { page, errors } = await open("parts");
   const go = (id, key) => page.evaluate(([i, k]) => {
     const at = ls.l.parts.findIndex((p) => p.type === "text");
     ls.l.parts[at].id = i;
-    lsGo(at);
+    ls.solo = { id: i, key: "char", kind: "char" };
+    lsSolo();
     lsTo(lsw.steps.findIndex((s) => s.key === k));
   }, [id, key]);
   await go("b1.l01.t2", "char");
@@ -608,8 +609,7 @@ test("how characters are built: a card and two questions after a dialogue; a wro
     const rads = all.flatMap((c) => c.rads || []).map((r) => r[0]);
     return [all.flatMap((c) => c.ask).filter((x) => new Set([x.ok, ...x.no]).size !== x.no.length + 1).length, rads.length, new Set(rads).size, STROKES.length, LAYOUTS.length];
   }), [0, 35, 35, 8, 12]);
-  // the step a dialogue taken again stops before
-  assert.equal(await page.evaluate(() => lsCuts({ id: "b1.l01.t2", type: "text", lines: [] }).findIndex((s) => s.key === "char")), 1);
+  assert.equal(await page.evaluate(() => lsCuts({ id: "b1.l01.t2", type: "text", lines: [] }).findIndex((s) => s.key === "char")), -1);
   assert.deepEqual(errors, []);
   await page.context().close();
 });

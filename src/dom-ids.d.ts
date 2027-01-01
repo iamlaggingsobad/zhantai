@@ -427,6 +427,7 @@ interface DomIds {
   "updc": HTMLElementTagNameMap["button"];
   "tbhome": HTMLElementTagNameMap["button"];
   "tbtrip": HTMLElementTagNameMap["button"];
+  "tbprac": HTMLElementTagNameMap["button"];
   "tbbook": HTMLElementTagNameMap["button"];
   "tbset": HTMLElementTagNameMap["button"];
   "warn": HTMLElementTagNameMap["div"];
@@ -471,6 +472,10 @@ interface DomIds {
   "stad": HTMLElementTagNameMap["span"];
   "stag": HTMLElementTagNameMap["div"];
   "stah": HTMLElementTagNameMap["div"];
+  "prac": HTMLElementTagNameMap["section"];
+  "prbk": HTMLElementTagNameMap["button"];
+  "prh": HTMLElementTagNameMap["h1"];
+  "prm": HTMLElementTagNameMap["div"];
   "trip": HTMLElementTagNameMap["section"];
   "tript": HTMLElementTagNameMap["h1"];
   "bm": HTMLElementTagNameMap["div"];
@@ -624,6 +629,8 @@ interface DomIds {
   "lpsth": HTMLElementTagNameMap["h2"];
   "lppts": HTMLElementTagNameMap["ol"];
   "lpcov": HTMLElementTagNameMap["div"];
+  "lpxth": HTMLElementTagNameMap["h2"];
+  "lpxt": HTMLElementTagNameMap["div"];
   "lpledh": HTMLElementTagNameMap["h2"];
   "lpled": HTMLElementTagNameMap["ul"];
   "lppx": HTMLElementTagNameMap["div"];
@@ -633,16 +640,7 @@ interface DomIds {
   "rvgo": HTMLElementTagNameMap["button"];
   "weak": HTMLElementTagNameMap["button"];
   "lstb": HTMLElementTagNameMap["button"];
-  "lpmdh": HTMLElementTagNameMap["h2"];
   "lpmo": HTMLElementTagNameMap["button"];
-  "lpsix": HTMLElementTagNameMap["div"];
-  "pfc": HTMLElementTagNameMap["button"];
-  "plis": HTMLElementTagNameMap["button"];
-  "tone": HTMLElementTagNameMap["button"];
-  "psk": HTMLElementTagNameMap["button"];
-  "psen": HTMLElementTagNameMap["button"];
-  "pclz": HTMLElementTagNameMap["button"];
-  "pmw": HTMLElementTagNameMap["button"];
   "n": HTMLElementTagNameMap["input"];
   "nn": HTMLElementTagNameMap["input"];
   "ao": HTMLElementTagNameMap["input"];

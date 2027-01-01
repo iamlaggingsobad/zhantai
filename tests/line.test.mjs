@@ -371,9 +371,6 @@ test("no width cuts text short or scrolls sideways; a wide window's three column
     await page.evaluate(() => openDeck("d1"));
     await page.waitForTimeout(500);
     await page.evaluate(() => document.fonts.ready);
-    if (await page.isVisible("#lpmo")) {
-      await page.click("#lpmo");
-    }
     for (const i of [0, 3, 7]) {
       await page.evaluate((i) => lpPick(i), i);
       await page.waitForTimeout(700);

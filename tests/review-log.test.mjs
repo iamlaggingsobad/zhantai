@@ -160,7 +160,7 @@ test("flashcards log their rating; the Simple scheduler logs no FSRS state", asy
   const { page, errors } = await fresh({ "mode@d1": "e", sched: "simple" }, prog);
   await page.evaluate(() => openDeck("d1"));
   await page.waitForTimeout(250);
-  await page.evaluate(() => $("pfc").click());
+  await page.evaluate(() => flashcards());
   await page.waitForTimeout(400);
   await page.keyboard.press("Space");
   await page.waitForTimeout(300);

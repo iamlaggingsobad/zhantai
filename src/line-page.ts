@@ -439,7 +439,16 @@ function lpPanel() {
       + `<span class="lp-tx"><b>${x.t}</b><small>${x.d}</small></span><span class="lp-r">${x.next ? '<span class="lp-nx">Next</span>' : x.done && x.do !== "stamp" ? "Again" : ""}${ic("chev")}</span></button></li>`;
   }).join("");
   lpCover(s);
+  lpExtras(s);
   lpFit();
+}
+/** what this station's lesson has beside a day's work, each once its part is done (practise.ts) */
+function lpExtras(s: LpStop) {
+  const l = lpIsLes(s) && lsHas(s.g) ? lpText.get(lpTextKey(s.g)) : undefined;
+  const gs = deckGroups(deck!).filter((g): g is string => lsHas(g));
+  const xs = l ? prHere(s.g, l, gs.indexOf(s.g) < gs.findLastIndex(rideBegun), s.half) : [];
+  $("lpxt").replaceChildren(...xs.map(it => prItem(it, `${it.kind === "char" ? "Characters" : it.d}, after ${it.part}`, () => prOpen(it, deck!.id))));
+  $("lpxt").parentElement!.classList.toggle("hid", !xs.length);
 }
 const LP_TONES = [["ˉ", "First", "high and level"], ["ˊ", "Second", "rising"], ["ˇ", "Third", "low"], ["ˋ", "Fourth", "falling"]];
 /** a station with only a test on it: what the test is about, in the room that leaves. A phone shows a review's lessons only */
@@ -472,8 +481,7 @@ function lpCover(s: LpStop) {
 /** a part of the line's words, as a whole percent that never says 0 for some */
 const lpPct = (n: number, all: number) => (n && n < all / 200 ? "<1" : Math.round(100 * n / Math.max(1, all))) + "%";
 const LP_BAR = 40;
-let lpMore = false;
-/** the words board, the reviews, and the other ways to practise */
+/** the words board, the reviews, and the way to Practise */
 function lpFoot() {
   const sum = deck!.cards.length;
   const { l, s: st } = lpCount(prog!, deck!.cards.map((_, i) => i));
@@ -502,10 +510,6 @@ function lpFoot() {
   $("rvgo").classList.toggle("lp-pc", !due || main);
   const rows = +(!!due && !main) + +!!weak;
   $("lpprc").classList.toggle("bare", !rows);
-  const six = [...$("lpsix").children].filter(x => !x.classList.contains("hid")).length;
-  $("lpprc").classList.toggle("open", lpMore);
-  $("lpmo").setAttribute("aria-expanded", String(lpMore));
-  $("lpmo").textContent = lpMore ? "Fewer ways to practise" : six + (rows ? " more" : "") + " ways to practise";
 }
 
 /** the ticket is scaled as one piece to the room its column gives it */
@@ -868,8 +872,8 @@ $("rvgo").onclick = () => reviewsOnly();
 $("weak").onclick = () => lpLineRide(() => start(true));
 $("lstb").onclick = $("dsb").onclick = () => void openBook(deck && deck.name);
 $("lpmo").onclick = () => {
-  lpMore = !lpMore;
-  lpFoot();
+  prDid = deck!.id;
+  void prac();
 };
 
 /* ---------- a station on Trip: its ticket and its main button, without leaving the map ---------- */

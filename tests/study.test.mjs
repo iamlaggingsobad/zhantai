@@ -148,7 +148,7 @@ test("flashcards: flip, rate, and Again brings the card back", async () => {
   const { page, errors } = await fresh({ "mode@d1": "e" }, prog);
   await page.evaluate(() => openDeck("d1"));
   await page.waitForTimeout(250);
-  await page.evaluate(() => $("pfc").click());
+  await page.evaluate(() => flashcards());
   await page.waitForTimeout(400);
   assert.equal(await page.evaluate(() => sess.fc), true);
   assert.equal(await page.locator("#ansbox input").count(), 0, "nothing to type");

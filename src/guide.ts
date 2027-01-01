@@ -257,7 +257,7 @@ function guideModes() {
   }, 380);
 }
 
-/* ---------- the welcome tour: the four tabs and Depart, on the first Home after setting up (2026-12-28) ----------
+/* ---------- the welcome tour: the five tabs and Depart, on the first Home after setting up (2026-12-28) ----------
    Each stop rings the real button. A stop whose button isn't on screen (no ride today, a tab bar hidden) is left out. */
 type TourStop = { k: string; at: () => HTMLElement | null; title: string; body: string };
 const shown = (e: HTMLElement | null) => !!e && !!e.offsetParent && e.getBoundingClientRect().width > 0 ? e : null;
@@ -266,6 +266,7 @@ const TOUR: TourStop[] = [
   { k: "t-home", at: () => shown($("tbhome")), title: "Home", body: "Today’s ride and your ID card. Come back here each day." },
   { k: "t-dep", at: departBtn, title: "Press Depart to ride", body: "The button says what it opens. Your lesson comes first, then the words due for review." },
   { k: "t-trip", at: () => shown($("tbtrip")), title: "Trip", body: "Every book is a metro line, and each lesson a station. Open a line to see its stations and change what you type." },
+  { k: "t-prac", at: () => shown($("tbprac")), title: "Practise", body: "Drills, extras from your lessons, and things to look up. None of it is a must: today’s ride is enough." },
   { k: "t-book", at: () => shown($("tbbook")), title: "Stamps", body: "Finish a station and its stamp goes in your stamp book. A perfect ride adds the red seal." },
   { k: "t-set", at: () => shown($("tbset")), title: "Settings", body: "Sign in to keep your progress safe. The Beginner’s guide is here too, with how to install the app." },
 ];
@@ -311,10 +312,10 @@ async function guideHome() {
 
 /* a chapter's Show me: close Settings, open the screen, and ring the real buttons */
 const SHOW: Record<string, { tab: string; ks: string[] }> = {
-  tabs: { tab: "tbhome", ks: ["t-home", "t-trip", "t-book", "t-set"] },
+  tabs: { tab: "tbhome", ks: ["t-home", "t-trip", "t-prac", "t-book", "t-set"] },
   depart: { tab: "tbhome", ks: ["t-dep"] },
   stamps: { tab: "tbhome", ks: ["t-card", "t-book"] },
-  tour: { tab: "tbhome", ks: ["t-home", "t-dep", "t-trip", "t-book", "t-set"] },
+  tour: { tab: "tbhome", ks: ["t-home", "t-dep", "t-trip", "t-prac", "t-book", "t-set"] },
 };
 TOUR.push({ k: "t-card", at: () => shown(document.getElementById("idc")), title: "Your ID card", body: "Your picture, name and numbers. Edit card changes it, and new cards come with streaks, answers and perfect rides." });
 

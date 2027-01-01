@@ -126,6 +126,7 @@ css/              styles, loaded in this order
   page-turn.css     a book whose pages turn
   stamps.css        stamps, Stamps tab, Trip map, end-of-session screen
   overlays.css      stroke order, dialogs, toasts, Settings pages, beginner tips and guide
+  practise.css      the Practise tab
   shell.css         tabs (bottom bar, PC sidebar), banners, loading screen, first run, error screen
   books.css         the Book pages reader (one page or two, magnifier)
   marks.css         marks and notes on the book pages: the tools and what they leave on a page
@@ -197,6 +198,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   tone-rules.ts     tones that change (你好, 不, 一, the light tone): a card and two questions after the words of Lessons 1 and 2, or of a lesson that brings its own; and how pinyin is spelled, Lessons 3 to 8
   char-parts.ts     how characters are built and came about (strokes, layouts, components, 35 radicals, old scripts, the six kinds): a card and two questions after a dialogue, Book 1 Lessons 1 to 6, and punctuation in Lesson 7
   extra-cards.ts    what else a book has (culture, useful words, maps, questions): cards that come with the lesson, before or after a dialogue or words, and “I can…” at its end
+  practise.ts       the Practise tab: one pick (Home offers it too once the day is done), the drills, extra questions and short reads from the lessons, grammar, tones and characters to look up; extras are also at their station and after their part in the lesson
   mrt-trip.ts       the drawing of an extra card with a metro trip: the stretch of the two lines it needs, with every name
   zhuyin.ts         the zhuyin branch: bopomofo in ten optional stops on the lesson screen (symbols, what to watch for, typing on the Taiwanese keyboard)
   stop.ts           Stop: a review, the side trip or the book review, as a test that stamps the station
@@ -218,7 +220,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
                     the version and build. Same build as live, so it checks its own address
   ios-tip.ts        on an iPhone's browser, a one-time tip to add the app to the Home Screen (Safari can delete
                     a site's data after about a week without a visit)
-  shell.ts          tabs (Home, Trip, Stamps, Settings), banners, loading and error screens, first run
+  shell.ts          tabs (Home, Trip, Practise, Stamps, Settings), banners, loading and error screens, first run
   change-ride.ts    the Change ride sheet: minutes a day, what is asked, stations; a deck of your own sets its numbers
   all-stats.ts      All stats, behind the flame: minutes a day, each skill, the trickiest words and a ride of them
   setup.ts          setting up: how much you know, how long a day, a look at tones and a short

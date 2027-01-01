@@ -1,8 +1,8 @@
 /* ---------- How characters are built ----------
    Book 1 ends its first lessons with an Introduction to Chinese Characters: the eight strokes (Lesson 1), how the parts of a
    character stand (2), its components (3), 35 common radicals (4), its scripts from old to new (5) and the six ways characters
-   were made (6); Lesson 7 has its punctuation marks. Here each comes at the end of a dialogue, as a card and two questions; the radicals are cut into four cards, by
-   what they are about. They are steps of a dialogue part (lsCuts in lesson-steps.ts), so nothing of their own is kept. What they
+   were made (6); Lesson 7 has its punctuation marks. Here each is a card and two questions, on the Practise tab once its dialogue is done (practise.ts); the radicals are cut into four cards, by
+   what they are about. Nothing of their own is kept. What they
    say, and every example, is the book's; the old scripts are cut out of its scanned page. */
 
 /** name, pinyin, English, the way it is written (a path in a box of 48), an example */
@@ -104,7 +104,7 @@ const PART_CARDS: Record<string, PartCard> = {
 };
 const partCard = (p: LsPart): PartCard | undefined => Object.hasOwn(PART_CARDS, p.id) ? PART_CARDS[p.id] : undefined;
 
-/** the steps after a dialogue */
+/** its card, then its questions */
 function partCuts(p: LsPart): LsStep[] {
   const c = partCard(p);
   return !c ? [] : [
@@ -174,10 +174,11 @@ const PART_KINDS: Record<PartCard["k"], { all: (c: PartCard) => Node[]; ask: str
   },
 };
 
+const partSub = (c: PartCard) => c.k === "marks" ? "Punctuation" : c.k === "old" || c.k === "kinds" ? "How characters came about" : "How characters are built";
 function partShow(box: HTMLElement, p: LsPart) {
   const c = partCard(p)!;
   const all = PART_KINDS[c.k].all(c);
-  box.append(lsEl("p", "ls-sub", c.k === "marks" ? "Punctuation" : c.k === "old" || c.k === "kinds" ? "How characters came about" : "How characters are built"), lsEl("h3", "ls-h3", ...zhRuns(c.t)), lsEl("p", "", ...zhRuns(c.p)),
+  box.append(lsEl("p", "ls-sub", partSub(c)), lsEl("h3", "ls-h3", ...zhRuns(c.t)), lsEl("p", "", ...zhRuns(c.p)),
     ...(c.k === "stroke" || c.k === "layout" || c.k === "radical" || c.k === "marks" ? [lsEl("div", "cp-g " + c.k, ...all)] : all));
   lsBtnMain("Try two", () => lsTo(lsw.s + 1));
 }

@@ -173,7 +173,7 @@ test("flashcards: the pad shows after the flip, Skip closes it, and grading stil
   }, STROKE);
   await page.evaluate(() => openDeck("d1"));
   await page.waitForTimeout(250);
-  await page.evaluate(() => $("pfc").click());
+  await page.evaluate(() => flashcards());
   await page.waitForTimeout(500);
   assert.equal(await page.evaluate(() => cur.c.h), "一");
   assert.equal(await padShown(page), false, "not before the flip");
@@ -356,7 +356,7 @@ test("flashcards: Skip closes the pad and stroke order goes back to the note dra
   }, STROKE);
   await page.evaluate(() => openDeck("d1"));
   await page.waitForTimeout(250);
-  await page.evaluate(() => $("pfc").click());
+  await page.evaluate(() => flashcards());
   await page.waitForTimeout(500);
   await page.keyboard.press(" ");
   await page.waitForTimeout(500);

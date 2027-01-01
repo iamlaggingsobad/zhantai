@@ -144,7 +144,7 @@ function lsCuts(p: LsPart, opt = false, l: Lesson = ls.l!): LsStep[] {
   }
   if (!p.sets) {
     const say = lsAloud(p.lines || []);
-    return [...xcCuts(p, "start"), { k: "text", key: "text", n: 0, of: 1 }, ...say.map((i, n): LsStep => ({ k: "say", key: "s" + i, line: p.lines![i], n, of: say.length })), ...partCuts(p), ...xcCuts(p)];
+    return [...xcCuts(p, "start"), { k: "text", key: "text", n: 0, of: 1 }, ...say.map((i, n): LsStep => ({ k: "say", key: "s" + i, line: p.lines![i], n, of: say.length })), ...xcCuts(p)];
   }
   return p.sets.flatMap((s, i): LsStep[] => !!s.opt !== opt ? [] : [
     ...(s.text || s.ex || s.vid ? [{ k: "rule", key: "r" + i, s, n: i, of: p.sets!.length } satisfies LsStep] : []),
@@ -152,6 +152,18 @@ function lsCuts(p: LsPart, opt = false, l: Lesson = ls.l!): LsStep[] {
     // nothing of these is kept: a set is done by its own questions
     ...(s.not || []).map((_, n): LsStep => ({ k: "not", key: `n${i}.${n}`, s, n, of: s.not!.length })),
   ]);
+}
+
+/** one thing of a part, opened from Practise by its key: o2: its third set of questions, r2: that set's rule, x…: a card, tone,
+    char: the part's rule or character card */
+function soloCuts(p: LsPart, key: string): LsStep[] {
+  const s = /^[or]\d+$/.test(key) ? p.sets?.[+key.slice(1)] : undefined;
+  if (s) {
+    const all = lsCuts({ ...p, sets: [s] }, !!s.opt);
+    return key[0] === "r" ? all.filter(x => x.k === "rule" || x.k === "not") : all;
+  }
+  const c = p.cards?.find(x => "x" + x.id === key);
+  return c ? xcSteps(c) : key === "tone" ? toneCuts(p, []) : key === "char" ? partCuts(p) : [];
 }
 
 /* ---------- where it was left ---------- */
@@ -173,8 +185,10 @@ function lsFrom(p: LsPart, steps: LsStep[]): number {
 function lsToday(p: LsPart, day: DayStop): number {
   const keys = lsw.steps.map(s => s.key);
   const [id, key] = String(lsMap("lsSp")[lsSpot()] ?? "").split("|");
-  const from = keys.indexOf(day.a);
-  const to = day.z ? keys.indexOf(day.z) : keys.length;
+  // a plan kept from before an update can name a step the lesson no longer has: from its start, to its end
+  const from = Math.max(0, keys.indexOf(day.a));
+  const end = day.z ? keys.indexOf(day.z) : -1;
+  const to = end < 0 ? keys.length : end;
   const was = id === p.id ? keys.indexOf(key) : -1;
   let at = keys[was >= from && was < to ? was : from];
   lsw.late = new Set(keys.slice(to));
@@ -187,6 +201,9 @@ function lsToday(p: LsPart, day: DayStop): number {
   return Math.max(0, lsw.steps.findIndex(s => s.key === at));
 }
 function lsKeep() {
+  if (ls.solo) {
+    return;
+  }
   const p = ls.l!.parts[ls.at];
   LS.set("lsSp", JSON.stringify({ ...lsMap("lsSp"), [lsSpot()]: p.id + "|" + lsw.steps[lsw.s].key }));
 }
@@ -194,6 +211,9 @@ function lsKeep() {
 interface LsTry { n: number; ok: number; miss: Record<string, number> }
 const lsTryGet = (): LsTry => (lsMap("lsTry") as unknown as Record<string, LsTry>)[lsSpot()] || { n: 0, ok: 0, miss: {} };
 function lsTried(id: string, ok: boolean, words: string[]) {
+  if (ls.solo) {
+    return;
+  }
   const t = lsTryGet();
   if (!lsw.tried.has(id)) {
     lsw.tried.add(id);
@@ -283,6 +303,11 @@ function lsRoute(now: number, press = -1): HTMLElement {
       x.append(lsEl("span", "", "Extra: " + p.en.toLowerCase()), lsEl("em", "", plural(n, "question")));
       ol.append(lsEl("li", "ls-xt up dn", x));
     }
+    for (const it of done && !ls.l!.zy ? prItems(ls.g, { ...ls.l!, parts: [p] }, true).filter(x => x.kind === "read" || x.kind === "char") : []) {
+      const x = lsBtn("lp-pt", "", () => lsXt(it));
+      x.append(lsEl("span", "", ...zhRuns("Extra: " + it.t)), lsEl("em", "", it.kind === "char" ? "Characters" : it.fresh ? it.d : "Read"));
+      ol.append(lsEl("li", "ls-xt up dn", x));
+    }
   }
   return ol;
 }
@@ -332,6 +357,14 @@ function lsWay(o: number[]): { gone: number; all: number } {
 /** the header: the parts as segments, the one open filled as far as it is walked */
 function lsNav() {
   const parts = ls.l!.parts;
+  if (ls.solo) {
+    lsRide(PR_LISTS[ls.solo.kind].tzh, PR_LISTS[ls.solo.kind].t, 0, 1, false, { gone: (lsw.s + +lsw.told) / lsw.steps.length, all: 1 });
+    $("lsct").textContent = "";
+    const bar = lsEl("span", "one");
+    bar.style.setProperty("--k", Math.round(100 * lsFar()) + "%");
+    $("lsn").replaceChildren(bar);
+    return;
+  }
   const o = lsOrder(parts);
   const at = lsw.v === "end" ? o.length - 1 : o.indexOf(ls.at);
   const now = parts[ls.at];
@@ -402,6 +435,49 @@ function lsGo(i: number, opt = false) {
   pickSet("at:" + lsSpot(), String(i));
   lsDraw();
 }
+/** an extra opened from the lesson's own stops */
+function lsXt(it: PrItem) {
+  ls.solo = { id: it.id, key: it.key, kind: it.kind, at: ls.at, hub: lsw.v !== "part" || lsw.opt };
+  lsSolo();
+}
+/** and back to where the lesson was */
+function lsSoloBack() {
+  const { at, hub } = ls.solo!;
+  lsHush();
+  ls.solo = null;
+  if (hub) {
+    lsHub(at!);
+  } else {
+    lsGo(at!);
+  }
+}
+/** the one thing asked for from Practise (ls.solo): its steps alone, and back there after them */
+function lsSolo() {
+  const { id, key } = ls.solo!;
+  const i = ls.l!.parts.findIndex(p => p.id === id);
+  lsw.steps = i < 0 ? [] : soloCuts(ls.l!.parts[i], key);
+  if (!lsw.steps.length) {
+    closeLesson();
+    return;
+  }
+  if (key === "char") {
+    partAhead([ls.l!.parts[i]]);
+  }
+  ls.at = i;
+  lsw.tried.clear();
+  lsw.mile = [];
+  lsw.due = [];
+  lsw.late.clear();
+  lsw.v = "part";
+  lsw.opt = true;
+  lsw.past = lsw.redo = lsw.had = false;
+  // questions answered before aren't asked again, while some are left
+  const first = lsw.steps.findIndex(s => s.it && !lsDone(s.it.id));
+  lsw.s = first > 0 && lsw.steps.slice(0, first).some(s => s.it) ? first : 0;
+  lsw.ln = 0;
+  lsw.rep = false;
+  lsDraw();
+}
 /** the lesson's line, part i next */
 function lsHub(i: number) {
   ls.at = i;
@@ -443,7 +519,7 @@ function lsMile(k: InkMile, s: number) {
     if (s < lsw.steps.length) {
       lsw.s = s;
       lsKeep();
-    } else if (p.type !== "sets") {
+    } else if (p.type !== "sets" && !ls.solo) {
       lsMark(p.id);
     }
     closeLesson();
@@ -478,6 +554,14 @@ function lsUp(): { t: string; go: () => void } | null {
 }
 /** the open part is walked through, or today's piece of it, up to step s */
 function lsPast(s = lsw.steps.length) {
+  if (ls.solo) {
+    if (ls.solo.kind === "read") {
+      prSee({ g: ls.g, ...ls.solo });
+    }
+    sfx("pick");
+    closeLesson();
+    return;
+  }
   const parts = ls.l!.parts;
   const p = parts[ls.at];
   const today = lsw.opt ? undefined : rideHere();
@@ -585,6 +669,10 @@ function lsDraw() {
     box.append(h);
     const st = lsw.steps[lsw.s];
     ({ text: lsText, say: lsAloudIt, word: lsMeet, try: lsTryIt, rule: lsRule, ask: lsAsk, zsym: zyMeet, ztrap: zyTrap, zpick: zyPickIt, zhear: zyPickIt, zread: zyRead, ztype: zyTyping, tone: toneShow, tsaid: toneAsk, char: partShow, cask: partAsk, not: lsNot, card: xcShow, cardq: xcAsk })[st.k](box, p, st);
+    if (ls.solo && lsw.s === lsw.steps.length - 1 && ["rule", "card", "not"].includes(st.k)) {
+      // nothing comes after it
+      $("lsnx").textContent = "Done";
+    }
   } else if (lsw.v === "hub") {
     lsStart(box);
   } else if (lsw.v === "hand") {
@@ -596,7 +684,7 @@ function lsDraw() {
   } else {
     lsEnd(box);
   }
-  if (lsw.v !== "hub") {
+  if (lsw.v !== "hub" && !ls.solo) {
     $("lsl").append(lsEl("h3", "", ls.en.split(" · ")[0]), lsRoute(ls.at));
   }
   $("lsm").replaceChildren(box);
@@ -1116,7 +1204,7 @@ function lsRuleIn(s: LsSet, n = 9): HTMLElement[] {
 function lsRule(box: HTMLElement, p: LsPart, st: LsStep) {
   const s = st.s!;
   const rules = lsw.steps.filter(x => x.k === "rule");
-  box.append(lsEl("p", "ls-sub", `${p.en} ${rules.indexOf(st) + 1} of ${rules.length}`), lsEl("h3", "ls-h3", ...zhRuns(s.en)));
+  box.append(lsEl("p", "ls-sub", p.en + (rules.length > 1 ? ` ${rules.indexOf(st) + 1} of ${rules.length}` : "")), lsEl("h3", "ls-h3", ...zhRuns(s.en)));
   if (s.zh) {
     box.append(lsPattern(s));
   }
@@ -1631,8 +1719,8 @@ $("lsmo").onclick = () => {
   const p = ls.l.parts[ls.at];
   const part = lsw.v === "part" ? p : undefined;
   carMenu($("lsmo"), [head,
-    lsw.v === "hub" ? null : item("map", ls.l.zy ? "All stops" : "All stops of this lesson", () => lsHub(ls.at)),
-    part?.words?.some(w => ls.cards.has(w)) ? item("keys", "Quiz me on these words", () => void lsQuiz(p.words!, lsPartDone(p))) : null,
+    lsw.v === "hub" || ls.solo ? null : item("map", ls.l.zy ? "All stops" : "All stops of this lesson", () => lsHub(ls.at)),
+    !ls.solo && part?.words?.some(w => ls.cards.has(w)) ? item("keys", "Quiz me on these words", () => void lsQuiz(p.words!, lsPartDone(p))) : null,
     ...(ls.l.zy ? [] : [aid("lsPy", ({ p: "Pinyin", z: "Zhuyin", b: "Pinyin and zhuyin" } as Record<string, string>)[pyMode()], "Above the characters", lsPy()),
     aid("lsEn", "English", "Under the lines", lsEn())])]);
 };

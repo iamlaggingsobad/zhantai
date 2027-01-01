@@ -857,7 +857,7 @@ async function clSyncOnce(quiet?: boolean): Promise<SyncDone> {
     unbanner("sync");
     const busy = !$("quiz").classList.contains("hid") || !$("tn").classList.contains("hid") || !$("sk").classList.contains("hid");
     if (pulled && !busy) {
-      if (!$("home").classList.contains("hid") || !$("trip").classList.contains("hid")) {
+      if (!$("home").classList.contains("hid") || !$("trip").classList.contains("hid") || !$("prac").classList.contains("hid")) {
         void redraw();
       } else if (!$("dk").classList.contains("hid") && deck) {
         void deckSynced();

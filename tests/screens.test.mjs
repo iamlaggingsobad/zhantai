@@ -231,7 +231,7 @@ test("measure word drill: a noun and the measure words to choose from", async ()
   const { page, context, errors } = await phone(deck);
   await page.evaluate(() => openDeck("d1"));
   await page.waitForTimeout(250);
-  await page.evaluate(() => $("pmw").click());
+  await page.evaluate(() => mwStart());
   await page.waitForFunction(() => typeof mw === "object" && mw && mw.cur);
   await settle(page);
   /* acceptance: the noun is shown and the right measure word is one of the choices */

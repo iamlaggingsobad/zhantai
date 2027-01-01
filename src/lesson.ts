@@ -84,6 +84,8 @@ const ls = {
   half: undefined as 1 | 2 | undefined,
   /** a stop's test is open (stop.ts): told of each answer; nothing is kept as done */
   test: null as ((ok: boolean) => void) | null,
+  /** opened from Practise: one thing of the part id, alone (soloCuts). Nothing of the lesson moves by it */
+  solo: null as { id: string; key: string; kind: PrKind; /** opened from the lesson's own stops, at this part: back there after it */ at?: number; hub?: boolean } | null,
   /** the end of a ride or of practice is shown (session-end.ts): where its × leads */
   end: null as (() => void) | null,
   /** the installed book, for its word audio and practice */
@@ -197,13 +199,16 @@ async function lsFetch(vol: string, page: number): Promise<Blob> {
 }
 
 /** opens a lesson, "B1L01", of the installed book did, at the part last read; half: only that stop's part of it */
-/** part: open it at this part of its file */
-async function openLesson(g: string, did: string, half?: 1 | 2, part?: number) {
+/** part: open it at this part of its file; solo: only that one thing of it */
+async function openLesson(g: string, did: string, half?: 1 | 2, part?: number, solo: typeof ls.solo = null) {
   const m = /^B(\d+)L(\d+)$/.exec(g);
   if (!m || !lsHas(g)) {
     return;
   }
-  lineRidden(did);
+  // looking something up rides no line
+  if (!solo) {
+    lineRidden(did);
+  }
   const run = ++ls.run;
   const from = cur_() || "home";
   if (from !== "ls") {
@@ -212,6 +217,7 @@ async function openLesson(g: string, did: string, half?: 1 | 2, part?: number) {
   ls.g = g;
   ls.did = did;
   ls.half = half;
+  ls.solo = solo;
   ls.test = null;
   ls.end = null;
   ls.l = null;
@@ -247,9 +253,12 @@ async function openLesson(g: string, did: string, half?: 1 | 2, part?: number) {
     }));
     ls.l = lsFit(l, half);
     ls.en = `Lesson ${l.n}${half ? ", part " + half : ""} · ${l.en}`;
+    if (solo) {
+      lsSolo();
+      return;
+    }
     lsOpen(part);
     void lsAhead(run);
-    partAhead(l.parts);
   }
   catch (e) {
     if (run !== ls.run) {
@@ -258,7 +267,7 @@ async function openLesson(g: string, did: string, half?: 1 | 2, part?: number) {
     const p = document.createElement("p");
     p.className = "ls-msg";
     p.textContent = navigator.onLine ? "Couldn’t load this lesson: " + (e as Error).message + "." : "You’re offline, and this lesson isn’t on this device yet.";
-    const b = lsBtn("btn2", "Try again", () => void openLesson(g, did, half, part));
+    const b = lsBtn("btn2", "Try again", () => void openLesson(g, did, half, part, solo));
     $("lsm").replaceChildren(p, b);
   }
 }
@@ -273,6 +282,7 @@ function lsLeave() {
   $("lsm").replaceChildren();
   ls.test = null;
   ls.end = null;
+  ls.solo = null;
 }
 function closeLesson() {
   const { end } = ls;
@@ -281,7 +291,17 @@ function closeLesson() {
     end();
     return;
   }
+  const { solo } = ls;
+  if (solo?.at !== undefined) {
+    lsSoloBack();
+    return;
+  }
   lsLeave();
+  if (solo) {
+    stNew = false;
+    void (ls.from === "prac" ? prac(prView, true) : ls.from === "dk" ? openDeck(ls.did, true) : home());
+    return;
+  }
   if (ride?.on) {
     // left midway: Home plans the ride again from what is done
     stNew = false;

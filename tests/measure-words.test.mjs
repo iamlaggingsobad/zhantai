@@ -48,7 +48,7 @@ const openD = async (page, id = "d1") => {
 };
 /* the button sits in the closed Practice modes list */
 const drill = async (page) => {
-  await page.evaluate(() => $("pmw").click());
+  await page.evaluate(() => mwStart());
   await page.waitForTimeout(300);
 };
 /* the question on screen: its noun, the right choice and every choice */
@@ -89,10 +89,10 @@ test("一 is yí before a 4th tone and yì before the others, and the phrase has
 test("the drill is offered only for a book with measure words", async () => {
   const { page, errors } = await book();
   await openD(page);
-  assert.equal(await page.evaluate(() => $("pmw").classList.contains("hid")), false, "shown for a book with measure words");
+  assert.equal(await page.evaluate(() => mwHas(deck)), true, "shown for a book with measure words");
   await seed(page, { cards: await fixture("cards.json"), local: { si: "0" } });
   await openD(page);
-  assert.equal(await page.evaluate(() => $("pmw").classList.contains("hid")), true, "hidden for a book without");
+  assert.equal(await page.evaluate(() => mwHas(deck)), false, "hidden for a book without");
   assert.deepEqual(errors, []);
 });
 

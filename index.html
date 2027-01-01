@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="css/forms.css">
 <link rel="stylesheet" href="css/deck.css">
 <link rel="stylesheet" href="css/line.css">
+<link rel="stylesheet" href="css/practise.css">
 <link rel="stylesheet" href="css/quiz.css">
 <link rel="stylesheet" href="css/page-turn.css">
 <link rel="stylesheet" href="css/stamps.css">
@@ -388,7 +389,7 @@
   <div class="rd-f" id="trkg"><button class="btn" id="trkgo" type="button"></button></div></div></div>
 <div id="splash" class="splash" aria-hidden="true"><svg class="sp-mark"><use href="#mark"/></svg><b class="sp-zh">站臺</b><span class="sp-en">Zhàntái</span><div class="sp-bar"><i></i></div><small>Loading words</small></div>
 <nav id="tabs" class="tabs" aria-label="Main"><div class="tb-brand"><svg class="logo-s" aria-hidden="true"><use href="#logo"/></svg><span class="tb-pl"><b lang="zh-TW">站臺</b><i aria-hidden="true"></i><span>Zhàntái</span></span><span class="vb" role="note"><b class="vb-z" lang="zh-TW">版本</b><span class="vb-v"></span></span><button class="upc hid" id="updc" type="button"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg><span class="upc-t"><b><span lang="zh-TW">新版</span> Update ready</b><small>Tap to reload</small></span></button></div>
-  <button type="button" class="tb" id="tbhome" data-tab="home"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg><span>Home</span></button><button type="button" class="tb" id="tbtrip" data-tab="trip"><svg class="i" aria-hidden="true"><use href="#i-map"/></svg><span>Trip</span></button><button type="button" class="tb" id="tbbook" data-tab="book"><svg class="i" aria-hidden="true"><use href="#i-stamp"/></svg><span>Stamps</span></button><button type="button" class="tb" id="tbset" data-tab="set"><svg class="i" aria-hidden="true"><use href="#i-sliders"/></svg><span>Settings</span></button></nav>
+  <button type="button" class="tb" id="tbhome" data-tab="home"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg><span>Home</span></button><button type="button" class="tb" id="tbtrip" data-tab="trip"><svg class="i" aria-hidden="true"><use href="#i-map"/></svg><span>Trip</span></button><button type="button" class="tb" id="tbprac" data-tab="prac"><svg class="i" aria-hidden="true"><use href="#i-pen"/></svg><span>Practise</span></button><button type="button" class="tb" id="tbbook" data-tab="book"><svg class="i" aria-hidden="true"><use href="#i-stamp"/></svg><span>Stamps</span></button><button type="button" class="tb" id="tbset" data-tab="set"><svg class="i" aria-hidden="true"><use href="#i-sliders"/></svg><span>Settings</span></button></nav>
 <div class="app">
 <div id="warn" class="bn bad hid" title="Tap to dismiss" role="alert"></div>
 <div id="bnr" class="bnr" aria-live="polite"></div>
@@ -424,6 +425,11 @@
   <header class="hd"><button class="ib" id="stab" type="button" data-i="back" aria-label="Back"></button><h1 id="stat">All stats <span class="tzh" lang="zh-TW">統計</span></h1><span class="sa-f"><svg class="i" aria-hidden="true"><use href="#i-flame"/></svg><span id="stad"></span></span></header>
   <div class="sa-g" id="stag"></div>
   <div id="stah"></div>
+</section>
+
+<section id="prac" class="scr hid" aria-labelledby="prh">
+  <header class="hd ph"><button class="ib hid" id="prbk" type="button" data-i="back" aria-label="Back to Practise"></button><h1 id="prh">Practise <span class="tzh" lang="zh-TW">練習</span></h1></header>
+  <div class="pr" id="prm"></div>
 </section>
 
 <section id="trip" class="scr hid" aria-labelledby="tript">
@@ -571,6 +577,7 @@
             <div class="lp-sub"><span id="lpsub"></span><button class="lnk" id="dcr" type="button" aria-label="Change ride" aria-haspopup="dialog" aria-controls="ride">Change</button></div>
             <div class="pv" id="mcap"></div></div></div>
         <section class="lp-crd lp-st" aria-labelledby="lpsth"><h2 id="lpsth">At this station</h2><ol class="lp-pts" id="lppts"></ol><div class="lp-cov hid" id="lpcov"></div></section>
+        <section class="lp-crd lp-xt hid" aria-labelledby="lpxth"><h2 id="lpxth"><span lang="zh-TW">順遊</span> Extras here</h2><div id="lpxt"></div></section>
       </div>
       <div class="lp-ft">
         <section class="led-b lp-led" aria-labelledby="lpledh"><h2 id="lpledh"><span lang="zh-TW">單字</span> Words</h2>
@@ -582,17 +589,7 @@
             <button class="lp-row" id="rvgo" type="button"><span class="lp-zi" lang="zh-TW" aria-hidden="true">複</span><span class="lp-tx"><b></b><small></small></span></button>
             <button class="lp-row" id="weak" type="button"><span class="lp-zi" lang="zh-TW" aria-hidden="true">弱</span><span class="lp-tx"><b></b><small></small></span></button>
             <button class="lp-row" id="lstb" type="button"><span class="lp-zi" lang="zh-TW" aria-hidden="true">章</span><span class="lp-tx"><b>Stamp book</b><small></small></span></button></section>
-          <section class="lp-mds" aria-labelledby="lpmdh"><h2 id="lpmdh">More ways to practise</h2>
-            <button class="lnk" id="lpmo" type="button" aria-expanded="false" aria-controls="lpsix"></button>
-            <div class="lp-six" id="lpsix">
-              <button class="lp-row" id="pfc" type="button"><span class="lp-zi" lang="zh-TW" aria-hidden="true">卡</span><span class="lp-tx"><b>Flashcards</b><small>flip and rate<span class="lp-ph">, no typing</span></small></span></button>
-              <button class="lp-row" id="plis" type="button"><span class="lp-zi" lang="zh-TW" aria-hidden="true">耳</span><span class="lp-tx"><b>Listening</b><small>hear a word, type it</small></span></button>
-              <button class="lp-row" id="tone" type="button"><span class="lp-zi" lang="zh-TW" aria-hidden="true">調</span><span class="lp-tx"><b>Tone drill</b><small>hear it, pick the tones</small></span></button>
-              <button class="lp-row" id="psk" type="button"><span class="lp-zi" lang="zh-TW" aria-hidden="true">寫</span><span class="lp-tx"><b>Writing</b><small>trace, then from memory</small></span></button>
-              <button class="lp-row" id="psen" type="button"><span class="lp-zi" lang="zh-TW" aria-hidden="true">句</span><span class="lp-tx"><b>Sentences</b><small>type the examples</small></span></button>
-              <button class="lp-row" id="pclz" type="button"><span class="lp-zi" lang="zh-TW" aria-hidden="true">空</span><span class="lp-tx"><b>Fill the blank</b><small>one word is missing</small></span></button>
-              <button class="lp-row" id="pmw" type="button"><span class="lp-zi" lang="zh-TW" aria-hidden="true">量</span><span class="lp-tx"><b>Measure words</b><small>which one fits</small></span></button>
-            </div></section>
+          <section class="lp-mds"><button class="lp-row" id="lpmo" type="button"><span class="lp-zi" lang="zh-TW" aria-hidden="true">練</span><span class="lp-tx"><b>More ways to practise</b><small>Drills, extras and look-ups, on Practise</small></span><svg class="i" aria-hidden="true"><use href="#i-chev"/></svg></button></section>
         </div>
       </div>
     </div>
@@ -768,6 +765,7 @@
 <script src="js/extra-cards.js"></script>
 <script src="js/mrt-trip.js"></script>
 <script src="js/lesson-steps.js"></script>
+<script src="js/practise.js"></script>
 <script src="js/people.js"></script>
 <script src="js/book-audio.js"></script>
 <script src="js/marks.js"></script>

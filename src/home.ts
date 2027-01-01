@@ -346,6 +346,7 @@ async function drawHome(to?: "trip") {
   }
   updSync();
   lr = null;
+  fromPrac = false;
   // before anything is awaited: a ride started meanwhile must not be wiped
   chain = [];
   ride = null;
@@ -590,6 +591,7 @@ async function drawHome(to?: "trip") {
     // worked out from the lesson's text: it comes a moment later
     void dayNext(r.did).then(([t, more]) => w.querySelector("small")!.textContent = `Tomorrow: ${[t, more].filter(Boolean).join(", ")}.`, () => undefined);
   }
+  void prHome(rideD, P.get(rideD.id)!, () => run === homeRun).catch(() => undefined);
   const more = r.en ? "One more piece" : last && lnOn ? "Ride 5 extra new words" : "";
   if (!more) {
     return;
@@ -620,7 +622,7 @@ const lineRidden = (id: string) => LS.set("lastDeck", id);
 
 /* back: from what was opened from its page, so it is where it was left */
 async function openDeck(id: string, back?: boolean) {
-  fromHome = false;
+  fromHome = fromPrac = false;
   if (rowPage?.id !== id) {
     rowPage = null;
   }
@@ -693,7 +695,6 @@ function renderDeck() {
   const s = stats(deck!, prog!, m, (sent ? "s:" : "") + m, sent);
   $("mcap").classList.toggle("hid", m.length === 1 && !$("ao").checked && !sent);
   $("mcap").textContent = modeLabel(m, $("ao").checked) + (sent ? (s.tot ? "  ·  sentences" : "  ·  no sentences found: re-import this deck so its sentences, translations and pinyin load (your progress is kept)") : "");
-  mwPaint();
   paintLineHead();
   $("dtrk").classList.toggle("hid", !saWords([[deck!, prog!]]).length);
   lpPaint();

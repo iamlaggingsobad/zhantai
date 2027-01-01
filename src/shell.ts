@@ -1,7 +1,7 @@
 /* LearnTW · The app shell: tabs (a bottom bar on a phone, a sidebar on a computer), banners, the loading screen,
    the first run and the error screen.
 
-   - Four tabs: Home (#home), Trip (#trip: the books, each one a line), Stamps (#book) and Settings (the sheet).
+   - Five tabs: Home (#home), Trip (#trip: the books, each one a line), Practise (#prac, practise.ts), Stamps (#book) and Settings (the sheet).
      A book's page and Add a deck belong to Trip (TAB_OF in core.ts). Rides (a session, a drill, its end), the first
      run and the error screen hide the tabs.
    - Banners sit above the screen and say what happened and what to do: offline, couldn't sync, a new version, storage
@@ -11,13 +11,16 @@
 function trip() {
   return home("trip");
 }
-/* redraws Home or Trip in place, whichever is open; any other screen is left as it is */
+/* redraws Home, Trip or Practise in place, whichever is open; any other screen is left as it is */
 function redraw(): Promise<void> {
   if (!$("trip").classList.contains("hid")) {
     return home("trip");
   }
   if (!$("home").classList.contains("hid")) {
     return home();
+  }
+  if (!$("prac").classList.contains("hid")) {
+    return prac(prView);
   }
   return Promise.resolve();
 }
@@ -35,6 +38,8 @@ function goTab(b: HTMLElement) {
     void openBook();
   } else if (t === "trip") {
     void trip();
+  } else if (t === "prac") {
+    void prac();
   } else {
     void home();
   }

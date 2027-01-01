@@ -107,7 +107,7 @@ test("first run Depart: the book installs, the pace is kept and the first ride s
   await context.close();
 });
 
-test("tabs: Home, Trip, Stamps and Settings; a book is under Trip; back goes to Home", async () => {
+test("tabs: Home, Trip, Practise, Stamps and Settings; a book is under Trip; back goes to Home", async () => {
   const { page, context, errors } = await openApp(app, { device: "android" });
   await seed(page, { cards, local: { si: "0" } });
   assert.equal(await scr(page), "home");
@@ -125,6 +125,11 @@ test("tabs: Home, Trip, Stamps and Settings; a book is under Trip; back goes to 
   assert.equal(await scr(page), "trip", "back from a book: Trip");
   await back(page);
   assert.equal(await scr(page), "home", "back from Trip, whose card went when its page opened: Home");
+  await page.tap("#tbprac");
+  assert.equal(await scr(page), "prac");
+  assert.equal(await current(page), "prac");
+  await back(page);
+  assert.equal(await scr(page), "home", "back from Practise: Home");
   await page.tap("#tbbook");
   assert.equal(await scr(page), "book");
   assert.equal(await page.isVisible("#bb"), false, "a tab has no back arrow");

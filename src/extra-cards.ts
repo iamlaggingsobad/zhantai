@@ -3,6 +3,7 @@
    Cards come with the lesson (cards of a text or word part), so what they say is never in this file. They stand before (at) or
    after what the part has, and may end with quick questions. They are steps of the part (lsCuts in lesson-steps.ts), so nothing
    of their own is kept, and a finished part stays finished.
+   The nice-to-know ones (XC_OUT) are no step of a lesson: they are on the Practise tab once their part is done (practise.ts).
    Some have a drawing of their own (w): XC_DRAW, by its name. */
 
 /** a quick question. q: in English; zh: what it is about, in words; o: the choices, the right one first; pics: a place in
@@ -37,15 +38,18 @@ interface XCard {
   vol?: string;
   page?: number;
 }
+/** the kinds of card that wait on the Practise tab, by their sub (filbert, 2027-01-01) */
+const XC_OUT = new Set(["Culture", "Taiwan words", "Taiwan on the map"]);
 const XC_DRAW: Record<string, (c: XCard) => HTMLElement> = {};
 
 /** the steps of a part's cards, before (at: "start") or after what it has. g: the words of the last group, in a word part */
 function xcCuts(p: LsPart, at?: "start", g?: string[]): LsStep[] {
-  return (p.cards || []).filter(c => c.at === at).flatMap((c): LsStep[] => [
-    { k: "card", key: "x" + c.id, card: c, g, n: 0, of: 1 },
-    ...(c.ask || []).map((_, n): LsStep => ({ k: "cardq", key: `x${c.id}.${n}`, card: c, g, n, of: c.ask!.length })),
-  ]);
+  return (p.cards || []).filter(c => c.at === at && !XC_OUT.has(c.sub)).flatMap(c => xcSteps(c, g));
 }
+const xcSteps = (c: XCard, g?: string[]): LsStep[] => [
+  { k: "card", key: "x" + c.id, card: c, g, n: 0, of: 1 },
+  ...(c.ask || []).map((_, n): LsStep => ({ k: "cardq", key: `x${c.id}.${n}`, card: c, g, n, of: c.ask!.length })),
+];
 
 /** English with simplified words in it: our own font lacks most of those characters, so they all get the device's */
 function xcCn(c: XCard, e: HTMLElement) {

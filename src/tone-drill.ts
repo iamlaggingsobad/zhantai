@@ -132,9 +132,11 @@ function tnOptions(q: TnQ, pool: TnQ[]) {
 let tn: ToneDrill | null = null;
 
 /* o: a short drill for setting up: n questions from lesson g, its shortest words. first: cards (by index) that come before all others,
-   the ones just missed for their tones. False when the book hasn't enough audio */
-function tnStart(o?: { n: number; g: string; then: () => void }, first: number[] = []) {
-  const pool = deck!.cards.map((c, i) => ({ c, i, w: tnWord(c) })).filter(x => x.w) as TnQ[];
+   the ones just missed for their tones. only: the cards met, when there are enough of them. False when the book hasn't enough audio */
+function tnStart(o?: { n: number; g: string; then: () => void }, first: number[] = [], only?: Set<number>) {
+  const all = deck!.cards.map((c, i) => ({ c, i, w: tnWord(c) })).filter(x => x.w) as TnQ[];
+  const met = only ? all.filter(x => only.has(x.i)) : [];
+  const pool = met.length < 4 ? all : met;
   if (o) {
     const near = pool.filter(x => x.c.g === o.g);
     const from = (near.length >= Math.max(4, o.n) ? near : pool).filter(x => x.w.every(y => y.t > 0));
@@ -333,15 +335,14 @@ function tnFinish() {
   tn = null;
   void finishSession({ right: t.ok, total: t.qs.length, missed: t.missed.map(q => ({ i: q.i, c: q.c })), kind: "tone", title: msg });
 }
-$("tone").onclick = () => void tnStart();
 $("tq").onclick = () => {
   if (tnThen()) {
     return;
   }
   aud.pause();
   tn = null;
-  if (fromHome) {
-    // from the end of Home's ride
+  if (fromHome || fromPrac) {
+    // from the end of Home's ride, or Practise
     backFromSession();
     return;
   }

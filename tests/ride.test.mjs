@@ -474,7 +474,7 @@ test("the reviews after listening practice still has every review, also words wi
     d.cards.forEach((c, i) => { c.a = i === 1 ? "x.mp3" : ""; });
     await dbPut("decks", d);
     await openDeck("d1");
-    $("plis").click();
+    practise("ao");
   });
   assert.deepEqual(await page.evaluate(() => [cur_(), sess.ao, cur.i]), ["quiz", true, 1], "listening: the word with a recording");
   await page.evaluate(() => home());

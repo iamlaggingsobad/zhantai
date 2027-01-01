@@ -41,6 +41,7 @@ export const SRC = {
   "extra-cards": ["lesson", "one-ride"],
   "mrt-trip": ["lesson"],
   "people": ["lesson", "ask"],
+  "practise": ["practise", "lesson", "shell"],
   "stop": ["stop"],
   "reset": ["reset"],
   "day": ["one-ride", "ride"],

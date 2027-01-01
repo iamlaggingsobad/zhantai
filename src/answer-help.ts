@@ -331,10 +331,9 @@ function practise(id: "ao" | "sm" | "cl") {
     LS.set("cl", "0");
   }
 }
-$("plis").onclick = () => practise("ao");
 
 /* Flashcards: the usual reviews and new words for this book, as flip cards (words only, never sentences or fill-the-blank) */
-$("pfc").onclick = () => {
+function flashcards() {
   const sv = { sm: $("sm").checked, cl: $("cl").checked };
   $("sm").checked = false;
   $("cl").checked = false;
@@ -347,9 +346,7 @@ $("pfc").onclick = () => {
     $("sm").checked = sv.sm;
     $("cl").checked = sv.cl;
   }
-};
-$("psen").onclick = () => practise("sm");
-$("pclz").onclick = () => practise("cl");
+}
 ["ao", "sm", "cl"].forEach(k => LS.set(k, "0"));
 
 /* ================= note + stroke order drawer ================= */
