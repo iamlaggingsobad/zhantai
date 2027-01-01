@@ -24,7 +24,7 @@ const rsUntil = (t: number) => rsDay(addDays(t, RS_DAYS));
 const rsFresh = (t: number) => t > 0 && Date.now() - t < RS_DAYS * DAY;
 
 /* localStorage that is progress. Not here: stampsInit (stamps from before the stamp book were handed out once already) */
-const RS_KEYS = ["lsOk", "lsFin", "lsAt", "lsSp", "lsTry", "lsDay", "lsMl", "metJ", "day", "stAt", "stF", "stamps", "idStamp", "rideD", "toneConf", "mwMiss", "nwd", "nwx", ...LN_PICKS];
+const RS_KEYS = ["lsOk", "lsFin", "lsAt", "lsSp", "lsTry", "lsDay", "lsMl", "metJ", "day", "stAt", "stF", "stamps", "idStamp", "rideD", "toneConf", "mwMiss", "skOk", "nwd", "nwx", ...LN_PICKS];
 const rsKeys = () => [...RS_KEYS, ...lsOwnKeys().filter(k => k.startsWith("lr_"))];
 /** a pick (cloud.ts) that is progress, not a choice, or goes with it: the order and pins of Your lines start over too. The
     server has the same list (noteIsProgress in server/src/reset.ts) */
@@ -225,7 +225,7 @@ async function rsWipe() {
 /* ---------- following the account (cloud.ts) ---------- */
 
 /** in the middle of something a reload would break: a ride, a lesson, a book page, first steps, a sheet or a dialog */
-const rsBusy = () => ["quiz", "tn", "mw", "ls", "bp", "ob"].some(x => !$(x)!.classList.contains("hid")) || !$("set").classList.contains("hid") || !$("dlg").classList.contains("hid");
+const rsBusy = () => ["quiz", "tn", "sk", "mw", "ls", "bp", "ob"].some(x => !$(x)!.classList.contains("hid")) || !$("set").classList.contains("hid") || !$("dlg").classList.contains("hid");
 let rsT = 0;
 
 /** The account's reset isn't the one this device follows. True: this sync ends here (it starts over now, or once the ride

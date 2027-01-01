@@ -831,7 +831,7 @@ async function clSyncOnce(quiet?: boolean): Promise<SyncDone> {
     void bpSync();
     paintAcct();
     unbanner("sync");
-    const busy = !$("quiz").classList.contains("hid") || !$("tn").classList.contains("hid");
+    const busy = !$("quiz").classList.contains("hid") || !$("tn").classList.contains("hid") || !$("sk").classList.contains("hid");
     if (pulled && !busy) {
       if (!$("home").classList.contains("hid") || !$("trip").classList.contains("hid")) {
         void redraw();

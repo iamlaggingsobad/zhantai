@@ -5,12 +5,18 @@
 
 let missed: Item[] = [];
 
-/** how a session went. kind: "tone" or "mw" for the drills (picked from choices, not typed) */
+/** the drills: the board's words, the heading, and how to do it again */
+const END_DRILL = {
+  tone: ["聲調", "Tone drill", "Tone drill done", () => void tnStart()],
+  mw: ["量詞", "Measure words", "Measure words done", () => void mwStart()],
+  write: ["寫字", "Writing", "Writing done", () => void skStart()],
+} as const;
+/** how a session went. kind: for the drills, "tone" and "mw" (picked from choices) and "write" (drawn): not typed */
 interface SessionResult {
   right: number;
   total: number;
   missed?: Item[];
-  kind?: "tone" | "mw";
+  kind?: keyof typeof END_DRILL;
   title?: string;
 }
 
@@ -222,8 +228,8 @@ function dayLine(now = ride?.stops.find(s => !s.done), press = false) {
 /* ---------- the end of a session ---------- */
 async function finishSession(o: SessionResult) {
   const tot = o.total || 0;
-  /* the tone and measure word drills pick from choices: no 滿分 seal */
-  const drill = o.kind === "tone" || o.kind === "mw";
+  /* the drills are no ride: no 滿分 seal */
+  const drill = o.kind ? END_DRILL[o.kind] : null;
   if (tot >= 10 && o.right === tot && !drill) {
     award("perfect");
   }
@@ -268,13 +274,13 @@ async function finishSession(o: SessionResult) {
   const on = drill || fromHome || !rideThenGo ? null : lpOnTo();
   const again = rideThenGo || (() => start());
   endShow({
-    led: drill ? ["支線", o.kind === "tone" ? "聲調" : "量詞", o.kind === "tone" ? "Tone drill" : "Measure words"] : ["到了", d ? prettyDeck(d.name) : "", ""],
-    zh: first ? "好的開始" : "完成", h: first ? "A good start" : drill ? (o.kind === "tone" ? "Tone drill done" : "Measure words done") : "Practice done",
+    led: drill ? ["支線", drill[0], drill[1]] : ["到了", d ? prettyDeck(d.name) : "", ""],
+    zh: first ? "好的開始" : "完成", h: first ? "A good start" : drill ? drill[2] : "Practice done",
     note: first ? `Your first ${plural(tot, "word")}. Today counts.` : drill ? (o.title || "").split("\n").slice(1).join(" ") : "",
     rows: [tot ? kept : null, endStamps(nw), back ? endRow(plural(back, "word") + " back tomorrow", "The rest later, as well as you knew them", "clock") : null],
     ...(on ? { a: [on.t, again], b: ["Back to book", backFromSession] } : {
       a: [first ? "On to Home" : fromHome ? "Home" : lsRet ? "Back to the lesson" : "Back to book", backFromSession],
-      b: first || fromHome || lsRet ? null : ["Again", drill ? () => void (o.kind === "tone" ? tnStart() : mwStart()) : again],
+      b: first || fromHome || lsRet ? null : ["Again", drill ? drill[3] : again],
     }),
     out: backFromSession,
   }, d);

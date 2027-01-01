@@ -1,11 +1,11 @@
 /* Zhàntái · A review, and the tone drill: the word on the paper, the answers under the thumb, the word before in a strip on top
    (src/ask.ts, src/tone-drill.ts) */
 .wp{--p1:4px;--p2:8px;--p3:12px;--p4:16px;--r:8px;--f1:.75rem;--f2:.875rem;--f3:1rem;--f4:1.125rem;--f5:1.375rem;--f6:1.75rem;display:none}
-#quiz.asks,#tn{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;max-width:none;margin:0;padding:0;background:var(--paper);color:var(--ink);font:1rem/1.5 var(--sans)}
+#quiz.asks,#tn,#sk{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;max-width:none;margin:0;padding:0;background:var(--paper);color:var(--ink);font:1rem/1.5 var(--sans)}
 #quiz.asks>:not(#qhd,#ask){display:none}
-#quiz.asks #qhd,#tn .car-h{flex:none;width:100%;max-width:640px;margin:0 auto;padding:env(safe-area-inset-top) 16px 0}
+#quiz.asks #qhd,:is(#tn,#sk) .car-h{flex:none;width:100%;max-width:640px;margin:0 auto;padding:env(safe-area-inset-top) 16px 0}
 /* the wall of the car goes edge to edge, as #qhd does (train.css) */
-#tn .car-h{border:0;border-image:linear-gradient(var(--car),var(--car)) fill 0//0 100vmax}
+:is(#tn,#sk) .car-h{border:0;border-image:linear-gradient(var(--car),var(--car)) fill 0//0 100vmax}
 #qbk{margin-left:auto}
 #qbk:not(.hid)+#left{margin-left:0}
 .asks .wp{display:flex;flex:1;flex-direction:column;width:100%;max-width:640px;min-height:0;margin:0 auto;padding:0 var(--p4);overflow:hidden auto;overscroll-behavior:contain}
@@ -72,6 +72,22 @@ html:is([data-tc=p],[data-tc=h]) :is(.wp-t,.wp-pit) .tn5{color:var(--t5)}
 .wp-py .pyx{font-size:var(--f6)}
 .wp-pit{display:inline-flex;gap:6px}
 .wp-pit .tpl{display:block;width:26px;height:16px;margin:0;color:var(--ink)}
+/* writing: the word's characters, the steps of this one, and the square to draw in */
+.sk-py{display:flex;align-items:center;justify-content:center;gap:var(--p2)}
+#sk .wp-q{flex:0 0 auto;min-height:0;padding:var(--p4) 0 var(--p2)}
+.sk-w{display:flex;flex:1 0 auto;flex-direction:column;align-items:center;justify-content:center;gap:var(--p2)}
+.sk-c{display:flex;gap:var(--p1)}
+.sk-c span{display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--rule);border-radius:4px;font:700 var(--f5)/1 var(--tc)}
+.sk-c .on{border:2px solid var(--ac)}
+.sk-st{display:flex;gap:var(--p4);color:var(--mut);font-size:var(--f2)}
+.sk-st span{display:flex;align-items:center;gap:var(--p1)}
+.sk-st .i{width:16px;height:16px}
+.sk-st .on{color:var(--ac-tx);font-weight:700}
+.sk-st .dn{color:var(--logo)}
+.sk-b{box-sizing:content-box;flex:none;width:min(300px,100vw - 48px,100dvh - 430px);min-width:180px;aspect-ratio:1;border:2px solid var(--ac);border-radius:4px;background:linear-gradient(var(--rule),var(--rule)) 50%/1px 100% no-repeat,linear-gradient(var(--rule),var(--rule)) 50%/100% 1px no-repeat,var(--card);touch-action:none;cursor:crosshair}
+.sk-b svg{display:block}
+.sk-m{min-height:1.5em;text-align:center}
+#sk .wp-f .ob{justify-content:center;min-width:120px;min-height:44px}
 /* the ways out are quiet */
 .wp-f{display:flex;flex:none;align-items:center;justify-content:center;gap:var(--p2);min-height:60px;padding-bottom:calc(env(safe-area-inset-bottom) + 4px)}
 .wp-f .ls-tx-b{color:var(--mut);font-weight:400}
@@ -117,7 +133,10 @@ html:is([data-tc=p],[data-tc=h]) :is(.wp-t,.wp-pit) .tn5{color:var(--t5)}
 }
 /* a computer: the word on the left, the answers on the right */
 @media (min-width:1024px){
-  #quiz.asks #qhd,#tn .car-h{max-width:1200px}
+  #quiz.asks #qhd,:is(#tn,#sk) .car-h{max-width:1200px}
+  #skask{grid-template-rows:56px minmax(min-content,1fr) auto auto}
+  .sk-w{grid-row:2;grid-column:2;align-self:center}
+  .sk-b{width:min(380px,100dvh - 490px)}
   .asks .wp:not([data-k=back]){display:grid;grid-template:56px minmax(0,1fr) auto auto/minmax(0,5fr) minmax(0,4fr);column-gap:48px;max-width:1120px;padding:0 24px}
   .wp-s{grid-column:1/-1;margin:0;border-radius:0 0 var(--r) var(--r)}
   .wp-q{grid-row:2/5;grid-column:1;padding:0 0 60px}
@@ -136,6 +155,11 @@ html:is([data-tc=p],[data-tc=h]) :is(.wp-t,.wp-pit) .tn5{color:var(--t5)}
   .wp-f{grid-row:4;grid-column:2;padding:0 0 24px}
   .wp-n{grid-row:2/5;grid-column:2;align-self:center;margin:0;padding:20px;border-radius:14px}
   .wp-n .btn{margin-top:var(--p3)}
+}
+/* writing needs the height for its square: the window folds on all but the tallest phones */
+@media (max-height:860px) and (max-width:1023px){
+  #sk .car-w{height:0;padding:0;opacity:0}
+  #sk .car-n{margin-top:10px}
 }
 /* a short phone: the window folds away for work, as in a lesson */
 @media (max-height:700px) and (max-width:1023px){

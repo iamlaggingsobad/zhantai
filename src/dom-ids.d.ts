@@ -639,6 +639,7 @@ interface DomIds {
   "pfc": HTMLElementTagNameMap["button"];
   "plis": HTMLElementTagNameMap["button"];
   "tone": HTMLElementTagNameMap["button"];
+  "psk": HTMLElementTagNameMap["button"];
   "psen": HTMLElementTagNameMap["button"];
   "pclz": HTMLElementTagNameMap["button"];
   "pmw": HTMLElementTagNameMap["button"];
@@ -723,6 +724,12 @@ interface DomIds {
   "tncar": HTMLElementTagNameMap["div"];
   "tnsg": HTMLElementTagNameMap["div"];
   "tnask": HTMLElementTagNameMap["div"];
+  "sk": HTMLElementTagNameMap["section"];
+  "skq": HTMLElementTagNameMap["button"];
+  "skleft": HTMLElementTagNameMap["b"];
+  "skcar": HTMLElementTagNameMap["div"];
+  "sksg": HTMLElementTagNameMap["div"];
+  "skask": HTMLElementTagNameMap["div"];
   "mw": HTMLElementTagNameMap["section"];
   "mwq": HTMLElementTagNameMap["button"];
   "mwpb": HTMLElementTagNameMap["i"];

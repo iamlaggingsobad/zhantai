@@ -588,6 +588,7 @@
               <button class="lp-row" id="pfc" type="button"><span class="lp-zi" lang="zh-TW" aria-hidden="true">卡</span><span class="lp-tx"><b>Flashcards</b><small>flip and rate<span class="lp-ph">, no typing</span></small></span></button>
               <button class="lp-row" id="plis" type="button"><span class="lp-zi" lang="zh-TW" aria-hidden="true">耳</span><span class="lp-tx"><b>Listening</b><small>hear a word, type it</small></span></button>
               <button class="lp-row" id="tone" type="button"><span class="lp-zi" lang="zh-TW" aria-hidden="true">調</span><span class="lp-tx"><b>Tone drill</b><small>hear it, pick the tones</small></span></button>
+              <button class="lp-row" id="psk" type="button"><span class="lp-zi" lang="zh-TW" aria-hidden="true">寫</span><span class="lp-tx"><b>Writing</b><small>trace, then from memory</small></span></button>
               <button class="lp-row" id="psen" type="button"><span class="lp-zi" lang="zh-TW" aria-hidden="true">句</span><span class="lp-tx"><b>Sentences</b><small>type the examples</small></span></button>
               <button class="lp-row" id="pclz" type="button"><span class="lp-zi" lang="zh-TW" aria-hidden="true">空</span><span class="lp-tx"><b>Fill the blank</b><small>one word is missing</small></span></button>
               <button class="lp-row" id="pmw" type="button"><span class="lp-zi" lang="zh-TW" aria-hidden="true">量</span><span class="lp-tx"><b>Measure words</b><small>which one fits</small></span></button>
@@ -645,6 +646,12 @@
   <div class="car-h"><div class="car-r"><button class="ib" id="tq" type="button" data-i="x" aria-label="End drill" title="End drill (Esc)"></button><button class="car-hw" type="button"></button><b id="tleft"></b></div>
     <div id="tncar"></div><div class="car-n" id="tnsg" aria-hidden="true"></div></div>
   <div id="tnask" class="wp" tabindex="-1"></div>
+</section>
+
+<section id="sk" class="scr asks hid">
+  <div class="car-h"><div class="car-r"><button class="ib" id="skq" type="button" data-i="x" aria-label="End drill" title="End drill (Esc)"></button><button class="car-hw" type="button"></button><b id="skleft"></b></div>
+    <div id="skcar"></div><div class="car-n" id="sksg" aria-hidden="true"></div></div>
+  <div id="skask" class="wp" tabindex="-1"></div>
 </section>
 
 <section id="mw" class="scr hid">
@@ -737,6 +744,7 @@
 <script src="js/session.js"></script>
 <script src="js/train.js"></script>
 <script src="js/tone-drill.js"></script>
+<script src="js/stroke-drill.js"></script>
 <script src="js/measure-words.js"></script>
 <script src="js/quiz.js"></script>
 <script src="js/ask.js"></script>

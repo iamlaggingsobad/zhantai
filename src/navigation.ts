@@ -3,7 +3,7 @@
 /* ================= system back button (Android, browser back) ================= */
 
 /* one extra history entry acts as a guard: back pops it, the app steps back one screen and puts the guard back */
-const cur_ = () => ["bp", "ls", "quiz", "tn", "mw", "book", "dk", "imp", "trip", "sta", "ob", "crash", "home"].find(x => !$(x)!.classList.contains("hid"));
+const cur_ = () => ["bp", "ls", "quiz", "tn", "sk", "mw", "book", "dk", "imp", "trip", "sta", "ob", "crash", "home"].find(x => !$(x)!.classList.contains("hid"));
 let exitArm = 0;
 
 function toast(t: string, ms?: number) {
@@ -78,6 +78,9 @@ async function appBack() {
     case "tn":
       $("tq").click();
       return true;
+    case "sk":
+      $("skq").click();
+      return true;
     case "mw":
       $("mwq").click();
       return true;
@@ -139,7 +142,7 @@ addEventListener("keydown", e => {
     return;
   }
   const s = cur_() || "";
-  if ((e.target as Element).closest?.("input[type=text],select,textarea") || !(["sta", "dk", "imp", "tn", "mw"].includes(s) || s === "book" && !$("bb").classList.contains("hid") || s === "trip" && !$("tpan").classList.contains("hid"))) {
+  if ((e.target as Element).closest?.("input[type=text],select,textarea") || !(["sta", "dk", "imp", "tn", "sk", "mw"].includes(s) || s === "book" && !$("bb").classList.contains("hid") || s === "trip" && !$("tpan").classList.contains("hid"))) {
     return;
   }
   e.preventDefault();

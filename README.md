@@ -175,6 +175,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   session.ts        starting a session: lessons, pinyin over hanzi, theme, strokes, examples
   train.ts          the train window: the LED board (下一站 …) and the view outside, by Taipei's clock and weather
   tone-drill.ts     tone ear drill
+  stroke-drill.ts   writing (stroke mode): watch, trace, then write learned words from memory; no review date moves
   measure-words.ts  measure word drill (一＿書 → 本), and which measure words go with which of the books' nouns
   quiz.ts           showing cards, the help button
   ask.ts            the reviews of the six books: the app picks each word's question (meaning, listening, pinyin, writing); one switch, ASK4, turns it off

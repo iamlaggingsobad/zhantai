@@ -275,6 +275,8 @@ declare function initSqlJs(o: { wasmBinary: ArrayBuffer }): Promise<{ Database: 
 interface StrokeQuizInfo {
   totalMistakes: number;
   mistakesOnStroke: number;
+  strokeNum: number;
+  strokesRemaining: number;
 }
 interface HanziWriterOptions {
   width: number;
@@ -295,9 +297,11 @@ interface HanziWriterOptions {
   onLoadCharDataError?: () => void;
 }
 interface HanziWriterChar {
-  quiz(o: { onMistake?: (s: StrokeQuizInfo) => void; onComplete?: (s: StrokeQuizInfo) => void }): void;
+  quiz(o: { onMistake?: (s: StrokeQuizInfo) => void; onCorrectStroke?: (s: StrokeQuizInfo) => void; onComplete?: (s: StrokeQuizInfo) => void }): void;
   cancelQuiz(): void;
-  animateCharacter(): void;
+  animateCharacter(o?: { onComplete?: () => void }): void;
+  /** shows one stroke for a moment, by its number from 0 */
+  highlightStroke(n: number): void;
 }
 declare const HanziWriter: { create(el: HTMLElement, ch: string, o: HanziWriterOptions): HanziWriterChar };
 
