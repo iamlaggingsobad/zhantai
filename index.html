@@ -73,6 +73,7 @@
     <header class="sh-h"><h2 id="rdt"><span lang="zh-TW">換車</span> Change ride</h2><button class="lnk" id="rdrst" type="button">Reset</button><button class="ib" id="rdx" type="button" data-i="x" aria-label="Close"></button></header>
     <div class="sh-b">
       <div id="rdday"><b class="rd-q" id="rdyl">How long a day?</b><div class="mns" id="rdmin" role="radiogroup" aria-labelledby="rdyl"></div><p class="rd-p" id="rdnote" aria-live="polite"></p>
+        <button type="button" class="rd-w rd-go" id="rdst" aria-haspopup="dialog" aria-controls="stsh"><b>Starting lesson</b><small id="rdsts"></small><svg class="i" aria-hidden="true"><use href="#i-chev"/></svg></button>
         <button type="button" class="rd-w" id="rdmore" aria-expanded="false" aria-controls="rdopt"><b>More</b><small id="rdms"></small><svg class="i" aria-hidden="true"><use href="#i-chev"/></svg></button></div>
       <p class="rd-p" id="rdown">Your own deck has no lessons, so you set the numbers yourself.</p>
       <div id="rdnum">
@@ -394,6 +395,10 @@
   <div class="sh-b" id="lplsb"></div>
   <div class="lpls-f"><small id="lplsjh">Jump to lessons</small><div class="lpls-j" id="lplsj" role="group" aria-labelledby="lplsjh"></div>
     <div class="lpls-a"><button class="btn2" id="lplsc" type="button">Close</button><button class="btn" id="lplsn" type="button"></button></div></div></div></div>
+<div id="stsh" class="sheet lpdl hid" role="dialog" aria-modal="true" aria-labelledby="stsht"><div class="sh-p">
+  <header class="sh-h"><h2 id="stsht"><span lang="zh-TW">起站</span> Starting lesson</h2><button class="ib" id="stshx" type="button" data-i="x" aria-label="Close"></button></header>
+  <div class="sh-b"><div class="ob-ls ob-sts" id="stshl" role="radiogroup" aria-labelledby="stsht"></div><p class="ob-n" id="stshn"></p></div>
+  <div class="rd-f"><button class="btn" id="stshg" type="button"></button></div></div></div>
 <div id="trk" class="sheet lpdl hid" role="dialog" aria-modal="true" aria-labelledby="trkt"><div class="sh-p">
   <header class="sh-h"><h2 id="trkt"><span lang="zh-TW">最難</span> Trickiest words</h2><button class="ib" id="trkx" type="button" data-i="x" aria-label="Close"></button></header>
   <div class="sh-b" id="dw"></div>
@@ -473,32 +478,30 @@
     <div class="ob-rt" aria-hidden="true"><span class="ob-ring">起點</span><b class="on"></b><i class="on"></i><b></b><i></i><b></b><i></i></div>
     <div class="ob-a"><button class="btn" id="obgo" type="button">Start learning</button><button class="lnk hid" id="obcode" type="button">I have a sync code</button><button class="lnk" id="obnone" type="button">Skip setup</button></div></div>
   <div class="ob-s hid" id="obq2" role="group" aria-labelledby="obq2t"><div class="ob-top"><button class="ib" id="obq2b" type="button" data-i="back" aria-label="Back"></button><small></small><button class="lnk" id="obq2s" type="button">Skip</button></div>
-    <h1 id="obq2t">How much do you know already?</h1><p class="ob-p">This picks where you start.</p>
+    <h1 id="obq2t">Have you learned Chinese before?</h1><p class="ob-p">You can change this any time.</p>
     <div class="ob-ls" id="obknow" role="radiogroup" aria-labelledby="obq2t"></div>
     <div class="ob-a"><button class="btn" id="obq2n" type="button">Next</button></div></div>
-  <div class="ob-s hid" id="ob2" role="group" aria-labelledby="ob2t"><div class="ob-top"><button class="ib" id="ob2b" type="button" data-i="back" aria-label="Back"></button><small></small><button class="lnk" id="ob2s" type="button">Skip</button></div>
-    <h1 id="ob2t">Pick your first line</h1><p class="ob-p">Each book of A Course in Contemporary Chinese is one metro line, and each lesson is a station. You can change line any time.</p>
-    <div class="ob-ls" id="oblines" role="radiogroup" aria-labelledby="ob2t"></div>
-    <p class="ob-n">Your own Anki decks get a line of their own. Add them later in Trip.</p>
-    <div class="ob-a"><button class="btn" id="ob2n" type="button">Next</button><button class="lnk" id="obown" type="button">I’ll add my own deck</button></div></div>
+  <div class="ob-s hid" id="obck" role="group" aria-labelledby="obckt"><div class="ob-top"><button class="ib" id="obckb" type="button" data-i="back" aria-label="Back"></button><small></small><button class="lnk" id="obcks" type="button">Skip</button></div>
+    <div class="ck-bar" aria-hidden="true"><i id="obckp"></i></div>
+    <div class="ck-q"><h1 id="obckt">What does it mean?</h1><b id="obckw" lang="zh-TW"></b></div>
+    <div class="ls-ops two" id="obcko" role="group" aria-labelledby="obckt"></div>
+    <div class="ob-a"><button class="ob wide" id="obckn" type="button">I don’t know this one</button><div class="pv c" id="obckm" aria-live="polite"></div></div></div>
+  <div class="ob-s hid" id="obrs" role="group" aria-labelledby="obrst"><div class="ob-top"><button class="ib" id="obrsb" type="button" data-i="back" aria-label="Back"></button><small></small><span></span></div>
+    <h1 id="obrst">Start around here</h1><p class="ob-p" id="obrsp"></p>
+    <div class="ck-at" id="obrsl"></div>
+    <p class="ck-n" id="obrse"></p>
+    <div class="ob-a"><button class="btn" id="obrsn" type="button"></button><button class="ob wide" id="obrso" type="button">Pick another lesson</button></div></div>
   <div class="ob-s hid" id="obon" role="group" aria-labelledby="obont"><div class="ob-top"><button class="ib" id="obonb" type="button" data-i="back" aria-label="Back"></button><small></small><button class="lnk" id="obonx" type="button">Skip</button></div>
-    <h1 id="obont">Where do you get on?</h1>
-    <div class="ob-ln" id="obonl"></div>
-    <div class="ob-ls" id="obonw" role="radiogroup" aria-labelledby="obont"></div>
-    <div class="ob-ls ob-sts hid" id="obons" role="radiogroup" aria-label="First lesson to study"></div>
-    <p class="ob-n hid" id="obonn2">Skipped stations stay unstamped. Ride back any time to stamp them.</p>
-    <div class="ob-a"><button class="btn" id="obonn" type="button">Next</button></div></div>
+    <h1 id="obont">Which lesson are you up to?</h1>
+    <div class="ob-bks" id="obonl" role="radiogroup" aria-label="Book"></div>
+    <div class="ob-ls ob-sts" id="obons" role="radiogroup" aria-labelledby="obont"></div>
+    <p class="ob-n" id="obonn2"></p>
+    <div class="ob-a"><button class="btn" id="obonn" type="button">Next</button><button class="lnk" id="obown" type="button">I’ll add my own deck</button></div></div>
   <div class="ob-s hid" id="ob3" role="group" aria-labelledby="ob3t"><div class="ob-top"><button class="ib" id="ob3b" type="button" data-i="back" aria-label="Back"></button><small></small><button class="lnk" id="ob3s" type="button">Skip</button></div>
     <h1 id="ob3t">How long a day?</h1><p class="ob-p">You can change it any time, and it never touches your progress.</p>
     <div class="ob-ls" id="obplan" role="radiogroup" aria-labelledby="ob3t"></div>
-    <!-- the first ticket: tkFace in home.ts, obTicket in shell.ts -->
-    <div class="ob-tk" id="obtk"><div class="tk tka">
-      <div class="tk-t"></div>
-      <div class="tk-kd"></div>
-      <div class="tk-a"><div class="tk-fr"><div class="tk-from"></div><svg class="i tk-ar" aria-hidden="true"><use href="#i-arrow"/></svg><div class="tk-to"><span class="tk-k"></span><b class="tk-tt"></b><span class="tk-e"></span></div></div>
-        <div class="tk-fd"><div class="tk-ls"><small>Lesson</small><span class="tk-lt"></span></div><div class="tk-w"><small>Words</small><span class="tk-ws"></span></div></div></div>
-      <div class="tk-s"><svg class="tk-qr" viewBox="-2 -2 37 37" shape-rendering="crispEdges" aria-hidden="true"><rect x="-2" y="-2" width="37" height="37" rx="1.5" fill="#fff"/><path fill="#111" d="M0 0h7v1h-7zM8 0h3v1h-3zM13 0h2v1h-2zM16 0h1v1h-1zM18 0h1v1h-1zM21 0h2v1h-2zM26 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h3v1h-3zM12 1h1v1h-1zM16 1h2v1h-2zM20 1h3v1h-3zM26 1h1v1h-1zM32 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM10 2h1v1h-1zM12 2h1v1h-1zM15 2h5v1h-5zM21 2h2v1h-2zM24 2h1v1h-1zM26 2h1v1h-1zM28 2h3v1h-3zM32 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM9 3h1v1h-1zM13 3h2v1h-2zM20 3h4v1h-4zM26 3h1v1h-1zM28 3h3v1h-3zM32 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM11 4h1v1h-1zM13 4h2v1h-2zM17 4h2v1h-2zM22 4h2v1h-2zM26 4h1v1h-1zM28 4h3v1h-3zM32 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM9 5h1v1h-1zM11 5h2v1h-2zM16 5h2v1h-2zM21 5h2v1h-2zM24 5h1v1h-1zM26 5h1v1h-1zM32 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM24 6h1v1h-1zM26 6h7v1h-7zM9 7h5v1h-5zM15 7h1v1h-1zM22 7h1v1h-1zM1 8h1v1h-1zM6 8h5v1h-5zM13 8h2v1h-2zM17 8h1v1h-1zM22 8h1v1h-1zM25 8h1v1h-1zM31 8h2v1h-2zM1 9h3v1h-3zM10 9h1v1h-1zM13 9h1v1h-1zM15 9h2v1h-2zM18 9h2v1h-2zM21 9h1v1h-1zM23 9h1v1h-1zM28 9h3v1h-3zM1 10h7v1h-7zM9 10h2v1h-2zM12 10h1v1h-1zM18 10h1v1h-1zM21 10h1v1h-1zM24 10h2v1h-2zM28 10h1v1h-1zM30 10h2v1h-2zM0 11h1v1h-1zM3 11h2v1h-2zM7 11h2v1h-2zM10 11h3v1h-3zM15 11h1v1h-1zM19 11h2v1h-2zM22 11h2v1h-2zM26 11h7v1h-7zM1 12h1v1h-1zM4 12h1v1h-1zM6 12h2v1h-2zM9 12h1v1h-1zM13 12h1v1h-1zM16 12h3v1h-3zM20 12h2v1h-2zM25 12h2v1h-2zM32 12h1v1h-1zM0 13h2v1h-2zM3 13h2v1h-2zM8 13h1v1h-1zM11 13h2v1h-2zM15 13h2v1h-2zM22 13h6v1h-6zM30 13h3v1h-3zM0 14h1v1h-1zM4 14h4v1h-4zM9 14h2v1h-2zM12 14h2v1h-2zM20 14h3v1h-3zM25 14h2v1h-2zM28 14h4v1h-4zM2 15h2v1h-2zM7 15h1v1h-1zM9 15h2v1h-2zM12 15h1v1h-1zM14 15h2v1h-2zM18 15h1v1h-1zM20 15h1v1h-1zM23 15h1v1h-1zM25 15h1v1h-1zM27 15h1v1h-1zM29 15h2v1h-2zM32 15h1v1h-1zM0 16h2v1h-2zM3 16h1v1h-1zM5 16h4v1h-4zM11 16h3v1h-3zM17 16h1v1h-1zM22 16h1v1h-1zM24 16h2v1h-2zM27 16h3v1h-3zM32 16h1v1h-1zM0 17h2v1h-2zM5 17h1v1h-1zM7 17h1v1h-1zM12 17h1v1h-1zM15 17h5v1h-5zM22 17h5v1h-5zM29 17h4v1h-4zM1 18h1v1h-1zM3 18h4v1h-4zM8 18h6v1h-6zM15 18h1v1h-1zM18 18h2v1h-2zM23 18h1v1h-1zM27 18h1v1h-1zM29 18h2v1h-2zM32 18h1v1h-1zM2 19h4v1h-4zM8 19h1v1h-1zM10 19h1v1h-1zM13 19h3v1h-3zM20 19h1v1h-1zM22 19h2v1h-2zM25 19h1v1h-1zM28 19h5v1h-5zM2 20h2v1h-2zM5 20h2v1h-2zM8 20h1v1h-1zM11 20h1v1h-1zM13 20h1v1h-1zM17 20h1v1h-1zM20 20h1v1h-1zM22 20h1v1h-1zM25 20h1v1h-1zM28 20h2v1h-2zM31 20h2v1h-2zM0 21h1v1h-1zM2 21h1v1h-1zM4 21h1v1h-1zM7 21h1v1h-1zM9 21h2v1h-2zM12 21h3v1h-3zM16 21h1v1h-1zM18 21h1v1h-1zM22 21h2v1h-2zM28 21h3v1h-3zM0 22h1v1h-1zM2 22h1v1h-1zM5 22h3v1h-3zM10 22h2v1h-2zM13 22h1v1h-1zM17 22h2v1h-2zM20 22h3v1h-3zM25 22h1v1h-1zM27 22h1v1h-1zM30 22h2v1h-2zM0 23h1v1h-1zM2 23h1v1h-1zM9 23h1v1h-1zM15 23h3v1h-3zM19 23h1v1h-1zM24 23h3v1h-3zM28 23h5v1h-5zM0 24h5v1h-5zM6 24h1v1h-1zM8 24h1v1h-1zM10 24h5v1h-5zM17 24h4v1h-4zM23 24h7v1h-7zM31 24h1v1h-1zM8 25h2v1h-2zM12 25h1v1h-1zM14 25h2v1h-2zM19 25h2v1h-2zM22 25h3v1h-3zM28 25h1v1h-1zM30 25h1v1h-1zM32 25h1v1h-1zM0 26h7v1h-7zM8 26h3v1h-3zM15 26h2v1h-2zM22 26h3v1h-3zM26 26h1v1h-1zM28 26h1v1h-1zM30 26h1v1h-1zM0 27h1v1h-1zM6 27h1v1h-1zM9 27h1v1h-1zM12 27h3v1h-3zM18 27h3v1h-3zM23 27h2v1h-2zM28 27h5v1h-5zM0 28h1v1h-1zM2 28h3v1h-3zM6 28h1v1h-1zM10 28h1v1h-1zM12 28h2v1h-2zM15 28h3v1h-3zM21 28h2v1h-2zM24 28h6v1h-6zM31 28h2v1h-2zM0 29h1v1h-1zM2 29h3v1h-3zM6 29h1v1h-1zM9 29h1v1h-1zM12 29h1v1h-1zM15 29h2v1h-2zM18 29h3v1h-3zM22 29h2v1h-2zM25 29h1v1h-1zM27 29h2v1h-2zM30 29h1v1h-1zM32 29h1v1h-1zM0 30h1v1h-1zM2 30h3v1h-3zM6 30h1v1h-1zM9 30h3v1h-3zM16 30h2v1h-2zM19 30h3v1h-3zM24 30h1v1h-1zM27 30h2v1h-2zM31 30h2v1h-2zM0 31h1v1h-1zM6 31h1v1h-1zM8 31h4v1h-4zM13 31h4v1h-4zM18 31h1v1h-1zM22 31h4v1h-4zM27 31h4v1h-4zM0 32h7v1h-7zM9 32h1v1h-1zM11 32h1v1h-1zM13 32h3v1h-3zM18 32h2v1h-2zM22 32h3v1h-3zM27 32h1v1h-1zM31 32h1v1h-1z"/></svg><span class="tk-min" aria-hidden="true"></span></div>
-    </div></div>
+    <!-- the ticket in use, to the lesson picked: obTicket in shell.ts -->
+    <div class="ob-tk" id="obtk"></div>
     <div class="ob-a"><button class="btn" id="obdep" type="button">Depart</button><div class="pv c" id="obst" aria-live="polite"></div><button class="lnk hid" id="obskip" type="button">Skip for now</button></div></div>
   <div class="ob-s hid" id="obtn" role="group" aria-labelledby="obtnt"><div class="ob-top"><button class="ib" id="obtnb" type="button" data-i="back" aria-label="Back"></button><small></small><span></span></div>
     <h1 id="obtnt">Tones and pinyin</h1><p class="ob-p">Pinyin writes the sound of a character in letters. The mark on top is its tone.</p>
@@ -797,5 +800,7 @@
 <script src="js/guide.js"></script>
 <script src="js/shell.js"></script>
 <script src="js/setup.js"></script>
+<script src="js/word-check.js"></script>
+<script src="js/start-lesson.js"></script>
 <script src="js/main.js"></script>
 </body></html>

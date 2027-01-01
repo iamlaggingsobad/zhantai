@@ -126,14 +126,18 @@ function rideBegun(g: string) {
 }
 
 /** the lesson to go on with: the one stood in last, while something of it is left; else the next one, after it and not
-    before the next new words (next); else the first one with something left. all: there are lessons, and each is done */
+    before the next new words (next); else the first one with something left, from where the book is started. null: each is done */
 async function rideLesson(d: Deck, p: Prog, next: string) {
   const gs = deckGroups(d).filter((x): x is string => lsHas(x));
   const t = pickTimes();
-  const [was, half] = Object.keys(lsMap("lsAt")).map(k => /^(B\d+L\d\d)([12]?)$/.exec(k)).filter(m => m && gs.includes(m[1]) && rideBegun(m[1]))
+  const from = startOf(d);
+  // one before the start counts when it was opened since the start was picked
+  const since = (k: string) => (t["at:" + k] || 1) > (t["from:" + startKey(d)] || 0);
+  const [was, half] = Object.keys(lsMap("lsAt")).map(k => /^(B\d+L\d\d)([12]?)$/.exec(k)).filter(m => m && gs.includes(m[1]) && rideBegun(m[1]) && (m[1] >= from || since(m[0])))
     .sort((a, b) => (t["at:" + b![0]] || 1) - (t["at:" + a![0]] || 1) || (b![0] > a![0] ? 1 : -1)).map(m => m!.slice(1))[0] || [];
   const at = Math.max(gs.indexOf(was || "") + 1, gs.indexOf(next));
-  for (const g of new Set([...(was ? [was] : []), ...gs.slice(at), ...gs])) {
+  // the lessons before the one the book is started at are never next by themselves
+  for (const g of new Set([...(was ? [was] : []), ...[...gs.slice(at), ...gs].filter(x => x >= from)])) {
     if (rideHalves(g).every(h => lsMap("lsFin")[g + (h || "")])) {
       continue;
     }
@@ -402,7 +406,8 @@ function rideWhy(g: string, d?: Deck, all?: boolean): [string, "" | "sign" | "re
     return [d ? "This deck has no lessons, so Depart opens its words." : "", ""];
   }
   if (all) {
-    return [`Every lesson of Book ${+m[1]} is done, so Depart opens words.`, ""];
+    const late = d && startLate(d);
+    return [`${late ? "Every lesson from your start to the end" : "Every lesson"} of Book ${+m[1]} is done.`, ""];
   }
   if (lsHas(m[0])) {
     return [rideMiss ? (navigator.onLine ? "The lesson didn’t load" : "You’re offline and the lesson isn’t on this device") + ", so Depart opens words." : "", ""];
@@ -474,7 +479,7 @@ function drawRide(d: Deck, li: number, done: boolean, tom = 0, wait = 0) {
     });
     $("tdrv").append(`${plural(wait, "more review")} ${wait === 1 ? "is" : "are"} waiting. `, b);
   }
-  const [why, help] = done || r.en ? ["", ""] : rideWhy(r.g, d, r.all);
+  const [why, help] = done && !r.all || r.en ? ["", ""] : rideWhy(r.g, d, r.all);
   const n = $("rdwhy");
   n.replaceChildren(why);
   const lnk = (t: string, go: () => void) => {
@@ -491,6 +496,12 @@ function drawRide(d: Deck, li: number, done: boolean, tom = 0, wait = 0) {
   const li2 = acicc(d) + 1;
   if (r.all && why && METRO_BOOKS[li2]) {
     lnk(`Get Book ${li2 + 1}`, () => void trip());
+  }
+  if (r.all && why && startLate(d)) {
+    lnk(`Ride ${startSkipped(d)}`, () => {
+      startSet(d, 1);
+      void home();
+    });
   }
   if (help) {
     if (reqSt() === "open") {

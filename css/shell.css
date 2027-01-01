@@ -136,8 +136,8 @@ html.preview .sp-bar i{box-shadow:inset 0 0 0 1px #24231f}
 .ob-ls{display:flex;flex-direction:column;gap:8px}
 .ob-o{position:relative;display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 12px;border:1px solid var(--rule);border-radius:14px;background:var(--card);cursor:pointer}
 .ob-o:has(input:checked){padding:7px 11px;border:2px solid var(--ac);background:var(--ac-soft)}
-#obonw .ob-o,#obplan .ob-o{align-items:flex-start;padding:12px}
-#obonw .ob-o:has(input:checked),#obplan .ob-o:has(input:checked){padding:11px}
+#obplan .ob-o{align-items:flex-start;padding:12px}
+#obplan .ob-o:has(input:checked){padding:11px}
 .ob-o input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .ob-o:has(input:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
 .ob-bd{flex:none;width:40px;height:40px;border-radius:11px;display:grid;place-items:center;background:var(--c);color:var(--on);font:900 21px/1 var(--tc)}
@@ -147,23 +147,32 @@ html.preview .sp-bar i{box-shadow:inset 0 0 0 1px #24231f}
 .ob-ck{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--empty);box-sizing:border-box;display:grid;place-items:center}
 .ob-o:has(input:checked) .ob-ck{border-color:var(--ac)}
 .ob-o:has(input:checked) .ob-ck::after{content:"";width:12px;height:12px;border-radius:50%;background:var(--ac)}
-/* a line to ride is picked in its own colour */
-#oblines{--ac:var(--ln);--ac-soft:var(--ln-soft)}
 /* where you get on, and how much a day: the dot comes first (canvas MT9 first run, start) */
-#obonw .ob-ck,#obplan .ob-ck{order:-1;margin-top:1px}
+#obplan .ob-ck{order:-1;margin-top:1px}
 .ob-n{font-size:14px;color:var(--mut);margin:14px 2px 0}
 .ob-ot b span{font:600 14px/1 var(--sans);color:var(--mut)}
-/* a line's name is display hanzi (canvas MT9 first run A) */
-.ob-ot b[lang]{font-family:var(--tc);font-size:17px}
-#oblines .ob-ot small{font-size:13px}
-.ob-ot .ob-x{color:var(--mut);font-size:14px}
-/* Book 1 is where someone new starts: said in the red line's own text colour */
-.ob-ot .ob-hi{color:var(--l1-tx);font-weight:700}
-/* where you get on: the line picked, then the first station or a later one (skipped ones say so) */
-.ob-ln{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center;margin:4px 0 16px}
-.ob-ln .ob-bd{grid-row:1/3}
-.ob-ln b{font:700 18px/1.25 var(--tc)}
-.ob-ln small{color:var(--mut);font-size:13.5px}
+/* which lesson: the six books' squares over the lessons of the one picked */
+.ob-bks{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:14px 0 16px}
+.ob-bks label{position:relative;display:grid;justify-items:center;gap:4px;padding:6px 0;border-radius:8px;color:var(--mut);font-size:14px;line-height:1.2;cursor:pointer}
+.ob-bks input{position:absolute;opacity:0;pointer-events:none}
+.ob-bks label:has(input:checked){background:var(--ln-soft);color:var(--ink);font-weight:700}
+.ob-bks label:has(input:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
+/* the twelve words */
+.ck-bar{height:6px;border-radius:3px;background:var(--rule);overflow:hidden}
+.ck-bar i{display:block;height:100%;background:var(--ac)}
+.ck-q{flex:1;min-height:200px;display:grid;align-content:center;justify-items:center;gap:4px;text-align:center}
+.ck-q h1{margin:0;font-size:16px;font-weight:400;color:var(--mut)}
+.ck-q b{font:700 clamp(56px,18vw,72px)/1.25 var(--tc)}
+#obcko{margin-top:0;gap:8px}
+#obcko .ls-op{padding:8px;border-radius:8px}
+#obck .ob-a{padding-top:12px}
+#obrs .ob-a{gap:12px}
+/* fifteen lessons are longer than the screen: the button stays in reach under them */
+#obon .ob-a{position:sticky;bottom:0;z-index:1;margin:auto -4px 0;width:auto;padding:12px 4px max(12px,env(safe-area-inset-bottom));background:var(--paper)}
+.ck-at{display:flex;align-items:center;gap:12px;margin:0 0 16px;padding:16px;border:1px solid var(--rule);border-radius:14px;background:var(--card)}
+.ck-at b{display:block;font:700 18px/1.3 var(--tc)}
+.ck-at small{font-size:14px;color:var(--mut)}
+.ck-n{margin:0;line-height:1.5}
 /* the later stations: one card, the line running down behind each station's tag, faded grey where you skip */
 .ob-sts{margin-top:10px;gap:0;padding:4px;border:1px solid var(--rule);border-radius:14px;background:var(--card)}
 .ob-sts .ob-o,.ob-sts .ob-o:has(input:checked){min-height:54px;padding:4px 12px 4px 0;border:0;border-radius:12px;background:none;overflow:hidden}
@@ -181,6 +190,7 @@ html.preview .sp-bar i{box-shadow:inset 0 0 0 1px #24231f}
 .ob-tg:empty{display:none}
 .ob-sts .ob-o:has(input:checked) .ob-tg{font-weight:700;color:var(--on-ln);background:var(--ln);border-radius:10px;padding:2px 8px}
 .ob-tk{margin-top:24px}
+.ob-tk .lt-cv{margin:0 auto}
 /* setting up (src/setup.ts): each step's Skip, and a new step's heading takes the focus without a ring */
 .ob-top .lnk{min-width:44px;min-height:44px;padding:0 var(--sp-2);font-size:var(--fs-md)}
 .ob-top small{white-space:nowrap}

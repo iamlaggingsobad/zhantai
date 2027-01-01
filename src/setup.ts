@@ -1,11 +1,11 @@
-/* Zhàntái · Setting up: the first run's two questions (how much you know, how long a day), a look at tones for a beginner,
+/* Zhàntái · Setting up: the first run's questions (learned Chinese before, which lesson, how long a day), a look at tones for a beginner,
    and a first ride: the first lesson, or 3 words where there is none to open; "Set up again" in Settings. The steps and the
-   line and station choices are in shell.ts, the minutes in day.ts.
+   lesson list are in shell.ts, the minutes in day.ts, the twelve words in word-check.ts, the lesson started at in start-lesson.ts.
 
    What to learn first isn't asked (filbert, 2026-12-30): a beginner can't judge it. Someone new starts with characters, picked
    from four. Skipping a step keeps its default: nothing yet (Book 1, lesson 1), 20 minutes a day. Nothing here needs an
    account; only getting the book needs the internet, once.
-   LS "oblv": how much they said they know (0 nothing yet, 1 a little, 2 some). */
+   LS "oblv": 0 new, 1 learned with these books, 2 learned another way. */
 
 type AskMode = "h" | "p" | "e";
 /** what each step holds before it is touched, for its Skip */
@@ -18,6 +18,8 @@ let obFresh = true;
 /* the choices made by hand. Setting up again changes only these */
 const obSet = new Set<"know" | "line" | "from" | "plan">();
 let obKnow = 0;
+/* the lesson is picked by hand after the twelve words */
+let obHand = false;
 let obInit: ObInit = { know: 0, line: 0, from: 1, plan: 1 };
 /* setting up again while riding a deck of their own: it stays unless they pick a line */
 let obOwn = "";
@@ -42,15 +44,17 @@ function obStart() {
   obGot = null;
   obFresh = !obAgain || !allDecks.length;
   obOwn = "";
+  obHand = false;
+  ckStart();
   obInit = { know: 0, line: 0, from: 1, plan: 1 };
   if (!obFresh) {
     const d = allDecks.find(x => x.id === LS.get("lastDeck", "")) || allDecks[0];
     const li = acicc(d);
-    const n = lessonNum(LS.get("lr_" + d.id, "").split("|")[0]) || 1;
+    const n = lessonNum(startOf(d)) || 1;
     obOwn = li < 0 ? d.id : "";
     obInit.line = Math.max(0, li);
     obInit.from = li >= 0 && n <= METRO_BOOKS[li].stations.length ? n : 1;
-    obInit.know = Math.max(+LS.get("oblv", "1") || 0, li !== 0 || obInit.from > 1 ? 1 : 0);
+    obInit.know = Math.min(1, Math.max(+LS.get("oblv", "1") || 0, li !== 0 || obInit.from > 1 ? 1 : 0));
     obInit.plan = DAY_PLANS.findIndex(p => p.min === dayMins());
   }
   obKnow = obInit.know;
@@ -61,13 +65,10 @@ function obStart() {
 
 /* ---------- the two questions: how much you know, and how long a day (day.ts) ---------- */
 const OB_KNOW = [
-  { t: "Nothing yet", s: "Start at Book 1, after a short look at tones" },
-  { t: "A little", s: "Pick the lesson to start from" },
-  { t: "Some", s: "Pick a later book" },
+  { t: "No, I’m new", s: "Start at Lesson 1, after a short look at tones" },
+  { t: "Yes, with these books", s: "Pick the lesson you’re up to" },
+  { t: "Yes, another way", s: "Find your place in about a minute" },
 ];
-/* the line a level starts from: Book 2 for someone who knows some, else Book 1; setting up again, the one they ride */
-const obLineFor = () => obFresh ? (obKnow === 2 ? 1 : 0) : obInit.line;
-
 function obAsk() {
   obOpts($("obknow"), "obk", OB_KNOW, obKnow, i => {
     obKnow = i;
@@ -76,19 +77,21 @@ function obAsk() {
     obCount();
   });
 }
-/* the line and the station follow from how much they know, until they pick them */
+/* the line and the lesson follow from the answer, until they pick them */
 function obKnew() {
   if (obKnow) {
     obSet.delete("line");
     obSet.delete("from");
-    obLine = obLineFor();
+    obLine = obInit.line;
     obFrom = obInit.from;
+    obHand = false;
+    ckStart();
   } else {
     obSet.add("line").add("from");
     obLine = 0;
     obFrom = 1;
   }
-  obLs();
+  setLine($("ob"), obLine);
 }
 
 /* ---------- a beginner's look at tones: the guide's own chapter, then its drill, while the book downloads ---------- */
@@ -174,11 +177,9 @@ async function obBook(on: (t: string) => void): Promise<Deck> {
       throw new Error("the book didn’t install");
     }
   }
-  /* got on at a later station: ride from it to the line's end; the stations before stay unstamped */
-  if (obFresh ? obFrom > 1 : obSet.has("from")) {
-    const gs = deckGroups(d) as string[];
-    const a = gs.find(g => lessonNum(g) === obFrom);
-    LS.set("lr_" + d.id, obFrom > 1 && a ? a + "|" + gs[gs.length - 1] : "");
+  /* started at a later lesson: the ones before stay open and unstamped (start-lesson.ts) */
+  if (acicc(d) >= 0 && (obFresh ? obFrom > 1 || startLate(d) : obSet.has("from")) && lessonNum(startOf(d)) !== obFrom) {
+    startSet(d, obFrom);
   }
   return d;
 }
@@ -227,8 +228,8 @@ function obFirst(n = 3) {
   const w = namesLast(deck!.cards.map((c, i) => ({ c, i })).filter(x => usable(x.c, m, false) && inL(x.c, deck) && wordOn(x.c, m, false, false) && !getRec(prog!, m, x.i)));
   return w.filter(x => x.c.g === w[0].c.g).slice(0, Math.min(n, left));
 }
-/** the book's own first lesson can be opened: setting up ends in it */
-const obLesson = () => lsHas("B" + (obLine + 1) + "L01");
+/** the lesson picked can be opened: setting up ends in it */
+const obLesson = () => lsHas("B" + (obLine + 1) + "L" + pad2(obFrom));
 async function firstRide(d: Deck) {
   if (obLesson()) {
     const st = [$("obst"), $("obst2")];
@@ -274,35 +275,38 @@ async function firstRide(d: Deck) {
 }
 
 /* ---------- the buttons ---------- */
-$("obgo").onclick = $("obq2n").onclick = $("ob2n").onclick = $("obonn").onclick = obNext;
-(["obq2b", "ob2b", "obonb", "ob3b", "obtnb"] as const).forEach(id => $(id).onclick = () => obBack());
+$("obgo").onclick = $("obq2n").onclick = $("obrsn").onclick = $("obonn").onclick = obNext;
+(["obq2b", "obckb", "obrsb", "obonb", "ob3b", "obtnb"] as const).forEach(id => $(id).onclick = () => obBack());
 /* Skip: the step goes back to its default and on to the next one */
 $("obq2s").onclick = () => {
   obSet.delete("know");
   obSet.delete("line");
   obSet.delete("from");
   obKnow = obInit.know;
-  obLine = obLineFor();
+  obLine = obInit.line;
   obFrom = obInit.from;
   obAsk();
-  obLs();
-  obNext();
-};
-$("ob2s").onclick = () => {
-  obSet.delete("line");
-  obSet.delete("from");
-  obLine = obLineFor();
-  obFrom = obInit.from;
-  obLs();
+  setLine($("ob"), obLine);
   obNext();
 };
 $("obonx").onclick = () => {
-  if (!obSet.has("line")) {
-    obSet.delete("from");
-  }
-  obFrom = obSet.has("line") ? 1 : obInit.from;
+  obSet.delete("line");
+  obSet.delete("from");
+  obLine = obInit.line;
+  obFrom = obInit.from;
+  setLine($("ob"), obLine);
   obNext();
 };
+/* the twelve words, skipped: the lesson is picked by hand */
+const obByHand = () => {
+  obHand = true;
+  obStep("obon");
+};
+$("obcks").onclick = () => {
+  ckStart();
+  obByHand();
+};
+$("obrso").onclick = obByHand;
 $("ob3s").onclick = () => {
   obSet.delete("plan");
   obPlan = obInit.plan;
@@ -321,7 +325,7 @@ $("obcode").onclick = () => {
 };
 /* Depart: install the book (it downloads once), then the first ride. A beginner sees the tones first */
 $("obdep").onclick = async () => {
-  if (!obKnow) {
+  if (obNew()) {
     obNext();
     return;
   }

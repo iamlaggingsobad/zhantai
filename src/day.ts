@@ -246,6 +246,8 @@ function rideStation(d: Deck, les: RideLesson | null): DayStation | null {
   const on = all.filter((x, i) => {
     const was = all.slice(0, i).findLast(y => !!y.lesson);
     return !!x.plan && ["rev", "x", "book"].includes(x.plan.k) && !stampsGot()["S:" + x.code]
+      // a book's own test asks about all of it, so not while its first lessons are skipped
+      && !(x.plan.k === "book" && startLate(d))
       && !!was && !!lsMap("lsFin")[`B${li + 1}L${pad2(was.lesson)}${was.plan?.half || ""}`]
       // and the next one is today's
       && (!les || all.slice(i).find(y => !!y.lesson) === all.find(y => y.lesson === lessonNum(les.g) && y.plan?.half === les.half));

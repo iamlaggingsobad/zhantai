@@ -48,6 +48,11 @@ function paintChange() {
   $("rdown").classList.toggle("hid", book);
   $("rdnum").classList.toggle("hid", book);
   $("rdrst").classList.toggle("hid", book);
+  if (book) {
+    const n = lessonNum(startOf(deck!)) || 1;
+    const sp = metroStopAt(acicc(deck!), n);
+    $("rdsts").replaceChildren(...zhRuns(`Lesson ${n}${sp?.title ? ", " + sp.title : ""}`));
+  }
   $("rdauto").checked = auto;
   $("rdautor").classList.toggle("hid", !book || !ASK4);
   $("rdkind").classList.toggle("hid", auto);
@@ -95,7 +100,7 @@ async function paintMins() {
   draw(x.says);
   $("rdnote").textContent = (x.begun ? "Today’s lesson has begun, so its part of the day changes tomorrow." : "It counts from this ride on.") + " No review dates move.";
   // stations picked by hand ride their words; otherwise it is the day's ride
-  say(lr || !x.next ? "" : x.next);
+  say(startPicked() || !x.next ? "" : x.next);
 }
 $("rdmin").onkeydown = e => {
   const by = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 0;
@@ -128,7 +133,7 @@ function openRide() {
   }
   dmenu(false);
   // what was set by hand is seen without opening More
-  $("rdmore").setAttribute("aria-expanded", String(!!lr || !askOn(deck)));
+  $("rdmore").setAttribute("aria-expanded", String(startPicked() || !askOn(deck)));
   $("rdmin").replaceChildren();
   $("rdnote").textContent = "";
   paintChange();
@@ -170,7 +175,7 @@ $("ride").addEventListener("click", e => {
   }
 });
 document.addEventListener("keydown", e => {
-  if (e.key !== "Escape" || !$("dlg").classList.contains("hid")) {
+  if (e.key !== "Escape" || e.defaultPrevented || !$("dlg").classList.contains("hid") || !$("stsh").classList.contains("hid")) {
     return;
   }
   if (rideOpen()) {
@@ -201,7 +206,7 @@ $("rdrst").onclick = () => {
   toast("Ride reset: hanzi, 20 words, 10 new");
 };
 $("rdgo").onclick = async () => {
-  const day = rdBook() && !lr;
+  const day = rdBook() && !startPicked();
   closeRide(true);
   if (day) {
     const r = await rideNow(deck!);

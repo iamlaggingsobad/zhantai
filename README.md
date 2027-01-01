@@ -205,7 +205,8 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   stop.ts           Stop: a review, the side trip or the book review, as a test that stamps the station
   ride.ts           Home's ride: what Depart does, stop by stop (today's pieces of the lesson, then the reviews due)
   day.ts            the day's plan: minutes in, a list of lesson pieces and a number of reviews out; kept for the day
-  met.ts            words met in a lesson become review cards, due the next day; five a day of lessons done before
+  met.ts            words met in a lesson become review cards, due the next day; five a day of lessons done before, and of the last ones skipped
+  start-lesson.ts   the lesson a book is started at: what comes next from there, and the list to pick it from (setting up, Change ride)
   book-pages.ts     Book pages: the textbooks and workbooks from cover to cover, for accounts the admin allowed or invited; a lesson's pages are kept offline once it is reached; two pages on a wide screen, fit width, go to page, magnifier
   book-audio.ts     Book audio: a play button at each recording's mark on a book page, a player (skip, a bar to drag, speed, repeat, lock screen) that goes on through page turns, and "Download this book" (every recording of a book, for offline)
   marks.ts          Marks and notes on the book pages, how they are kept: on the device, synced, in backups; each account's own
@@ -224,8 +225,9 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   shell.ts          tabs (Home, Trip, Practise, Stamps, Settings), banners, loading and error screens, first run
   change-ride.ts    the Change ride sheet: minutes a day, what is asked, stations; a deck of your own sets its numbers
   all-stats.ts      All stats, behind the flame: minutes a day, each skill, the trickiest words and a ride of them
-  setup.ts          setting up: how much you know, how long a day, a look at tones and a short
+  setup.ts          setting up: learned Chinese before or not, how long a day, a look at tones and a short
                     tone drill, the 3-word first ride, Settings › Set up again
+  word-check.ts     setting up, for someone who learned another way: twelve words that find the lesson to start at
   guide.ts          beginner's guide: welcome tour of the tabs and Depart, first-ride tips with a spotlight, one-time tips (Home's ride, Change ride), Settings › Beginner's guide chapters (install, tabs, rides, stamps, typing, sign-in) with Show me
   sandbox.ts        the testing panel (Settings › Testing, on a test device only): presets, fake date, test accounts
   main.ts           start-up
@@ -242,7 +244,7 @@ train/            the views from the train window, one file a station (s-*.json)
 icons/            app and browser icons, made by `npm run icons` (scripts/icons.mjs) from one seal drawing
 data/             deck-meta.json: each book word's part of speech and the people's names, for books installed before
                   v1.4.0, and corrections to the books' own mistakes (made by `npm run deck-meta` from decks/; run it
-                  again when a deck there changes)
+                  again when a deck there changes); check-words.json: a few words of every lesson, for word-check.ts
 decks/            Anki decks (.apkg) that the app can install, and index.json listing them (run `npm run deck-index`
                   after changing a book). The build cuts each into parts under Cloudflare's 25 MiB file limit
 
@@ -261,7 +263,7 @@ scripts/          build.mjs: builds the site into dist/ (`npm run build`)
                   dom-ids.mjs: makes src/dom-ids.d.ts from index.html
                   docs.mjs: before a push, warns which docs the changes probably need
                   deck-index.mjs: makes decks/index.json, the list of books the app shows (`npm run deck-index`)
-                  deck-meta.mjs: makes data/deck-meta.json from the books in decks/; deck-readings.json: the example
+                  deck-meta.mjs: makes data/deck-meta.json and check-words.json from the books in decks/; deck-readings.json: the example
                   sentences' wrong readings it corrects
                   fetch-fonts.mjs: downloads the fonts from Google Fonts into fonts/
 tests/            the app's tests; helpers/, fixtures/ (a small deck), screenshots/ (CI's)

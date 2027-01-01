@@ -478,7 +478,7 @@ async function openBook(target?: string | null) {
   /* the next stop of a line; of the milestones the one you're closest to (with none started, the first still to earn) */
   const near = (o: Stamp) => o.prog && o.prog.n ? o.prog.l / o.prog.n : 0;
   const nextOf = (t: BkTab) => t.li == null ? t.items.filter(o => !own(o)).sort((a, b) => near(b) - near(a))[0]
-    : nextStop(t.items.filter(o => isStop(o) && (o.plan || o.id.startsWith("L:"))), own);
+    : nextStop(startStops(t.items[0].dk!, t.items.filter(o => isStop(o) && (o.plan || o.id.startsWith("L:"))), own), own);
   const go = (key: string) => {
     pull();
     const at = place();

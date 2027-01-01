@@ -37,12 +37,13 @@ function calcLR() {
     [a, b] = [b, a];
   }
   lr = (a === o[0] && b === o[o.length - 1]) ? null : [a, b];
-  LS.set("lr_" + deck!.id, a + "|" + b);
+  // from where the book is started to its end: that is kept as the start alone (start-lesson.ts)
+  LS.set("lr_" + deck!.id, lsMap("lsFrom")[startKey(deck!)] && a === startOf(deck!) && b === o[o.length - 1] ? "" : a + "|" + b);
   paintLR(a, b, o);
 }
 
 function curLesson(o: string[]) {
-  const nx = lessonStamps(deck!, prog!).find(x => !x.ok);
+  const nx = startStops(deck!, lessonStamps(deck!, prog!), x => x.ok).find(x => !x.ok);
   const g = nx && nx.id.split(":").pop();
   return g && o.includes(g) ? g : o[o.length - 1];
 }
@@ -130,7 +131,7 @@ function setupLessons() {
     s.textContent = "";
     gs.forEach(g => s.add(new Option(lab(g), g)));
   }
-  const sv = LS.get("lr_" + deck!.id, "").split("|");
+  const sv = startRange(deck!);
   $("lf").value = gs.includes(sv[0]) ? sv[0] : gs[0];
   $("lt").value = gs.includes(sv[1]) ? sv[1] : gs[gs.length - 1];
   calcLR();
@@ -557,6 +558,12 @@ function dayAns(i: number, ok: boolean, d: 1 | -1 = 1) {
   }
   dayPut(x);
 }
+/** so many more new words today than the limit, asked for by hand */
+function newMore(n: number) {
+  const [d, x] = LS.get("nwx", "").split("|");
+  LS.set("nwx", today() + "|" + ((d === today() ? +x || 0 : 0) + n));
+}
+const NEW_MORE = 10;
 /** starts a ride of the open book's reviews, over the whole line */
 function reviewsOnly() {
   const sv = { ln: $("ln").checked, sm: $("sm").checked, cl: $("cl").checked, lln: LS.get("ln", "1"), lsm: LS.get("sm", "0"), lr };
@@ -735,7 +742,28 @@ function start(weak?: boolean) {
   const pool = $("ln").checked && left > 0 ? all : all.filter(x => rec(x));
   if (!queue.length && !pool.length) {
     if (capped || (cap && !left)) {
-      void uiAlert("Daily limit reached", "You’ve started " + newCount() + " new words today, the limit set in Settings. More can start tomorrow, or raise the limit.");
+      const was = { lr, on: rideThenGo, ret: lsRet, home: fromHome };
+      void uiConfirm(`You’ve started ${plural(newCount(), "new word")} today`, "That’s your limit for a day. More words now means more reviews in the next days.", { ok: `${NEW_MORE} more today`, cancel: "Not now", zi: "量" }).then(go => {
+        if (!go || !deck) {
+          return;
+        }
+        // the same words as asked for
+        newMore(NEW_MORE);
+        const now = lr;
+        lr = was.lr;
+        lsWords = only;
+        lsMet = met;
+        lsRet = was.ret;
+        rideOn = was.on;
+        fromHome = was.home;
+        fcStart = fc;
+        try {
+          start(weak);
+        }
+        finally {
+          lr = now;
+        }
+      });
     } else {
       void uiAlert("Nothing to review yet", "Turn on “Learn new words” in Settings to start learning.");
     }

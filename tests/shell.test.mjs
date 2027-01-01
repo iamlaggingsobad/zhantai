@@ -24,7 +24,7 @@ const back = async (page) => {
   await page.waitForTimeout(300);
 };
 
-test("someone new gets the first run: welcome, how much you know, a line, how long a day; back steps back", async () => {
+test("someone new gets the first run: welcome, learned before or not, a lesson, how long a day; back steps back", async () => {
   const { page, context, errors } = await openApp(app);
   await page.waitForTimeout(300);
   assert.equal(await scr(page), "ob");
@@ -34,36 +34,33 @@ test("someone new gets the first run: welcome, how much you know, a line, how lo
   await page.click("#obgo");
   assert.equal(await page.innerText("#obq2 .ob-top small"), "1 of 2");
   await page.click("#obknow .ob-o:nth-child(2)");
-  assert.equal(await page.innerText("#obq2 .ob-top small"), "1 of 4", "someone who knows a little also picks a line and a station");
+  assert.equal(await page.innerText("#obq2 .ob-top small"), "1 of 3", "someone who learned with these books also picks a lesson");
   await page.click("#obq2n");
-  assert.equal(await page.locator("#oblines .ob-o").count(), 6, "six lines");
-  assert.equal(await page.locator("#oblines input:checked").inputValue(), "0", "Book 1 picked");
-  assert.match(await page.innerText("#oblines .ob-o:nth-child(1)"), /淡水信義線 Book 1\s+New to Chinese\? Start here\s+淡水 → 廣慈\/奉天宮 · 29 stations/);
-  await page.click("#oblines .ob-o:nth-child(2)");
-  assert.equal(await page.innerText("#ob2n"), "Board 松山新店線");
-  await page.click("#ob2n");
-  /* where you get on: the first station, or a later one; the ones before are skipped */
-  assert.equal(await page.locator("#obonw input:checked").inputValue(), "0", "the first station");
-  assert.equal(await page.isVisible("#obons"), false);
-  await page.click("#obonw .ob-o:nth-child(2)");
-  assert.equal(await page.isVisible("#obons"), true);
-  await page.click("#obons .ob-o:nth-child(3)");
-  assert.match(await page.innerText("#obons .ob-o:nth-child(1)"), /Skipped/);
-  assert.match(await page.innerText("#obons .ob-o:nth-child(3)"), /Start here/);
-  assert.match(await page.innerText("#obonn"), /^Get on at \S+$/);
-  await page.click("#obonw .ob-o:nth-child(1)");
+  assert.equal(await page.locator("#obonl label").count(), 6, "six books");
+  assert.equal(await page.locator("#obonl input:checked").inputValue(), "0", "Book 1 picked");
+  assert.equal(await page.locator("#obons .ob-o").count(), 15, "its lessons");
+  await page.click("#obonl label:nth-child(2)");
+  assert.match(await page.innerText("#obons .ob-o:nth-child(1)"), /請問，到師大怎麼走？\s+Lesson 1 · 新店 Xindian\s+Start here/);
+  await page.click("#obons .ob-o:nth-child(5)");
+  assert.doesNotMatch(await page.innerText("#obons .ob-o:nth-child(1)"), /Start here/);
+  assert.match(await page.innerText("#obons .ob-o:nth-child(5)"), /Start here/);
+  assert.match(await page.innerText("#obonn2"), /Earlier lessons stay open\. Words from the 3 lessons before/);
+  assert.equal(await page.innerText("#obonn"), "Start at Lesson 5");
+  await page.click("#obons .ob-o:nth-child(1)");
+  assert.equal(await page.innerText("#obonn"), "Start at Lesson 1");
   await page.click("#obonn");
   assert.equal(await page.locator("#obplan input:checked").inputValue(), "1", "20 minutes picked");
-  assert.match(await page.textContent("#obtk .tka"), /單程票 Single.*下一站 Next.*Lesson 綠01.*up to 15.*20min/s, "the line page's ticket");
+  assert.match(await page.textContent("#obtk"), /新店.*20.*min a day.*Book 2, Lesson 1/s, "the ticket in use");
   assert.equal(await page.locator("#obtk [id], #obtk button").count(), 0, "a picture of it: no second Depart, no ids twice");
   await page.click("#obplan .ob-o:nth-child(3)");
-  assert.match(await page.textContent("#obtk"), /up to 30.*40min/s);
+  assert.match(await page.textContent("#obtk"), /40.*min a day/s);
   await back(page);
   assert.equal(await page.isVisible("#obon"), true, "back: the step before");
   await back(page);
-  assert.equal(await page.isVisible("#ob2"), true);
-  await page.click("#obown");
-  assert.equal(await scr(page), "trip", "skip: the list of books");
+  assert.equal(await page.isVisible("#obq2"), true);
+  await back(page);
+  await page.click("#obnone");
+  assert.equal(await scr(page), "home", "skip setup");
   await page.reload();
   await page.waitForTimeout(400);
   assert.equal(await scr(page), "home", "once is enough");
@@ -85,7 +82,6 @@ test("first run Depart: the book installs, the pace is kept and the first ride s
   await page.click("#obgo");
   await page.click("#obknow .ob-o:nth-child(2)");
   await page.click("#obq2n");
-  await page.click("#ob2n");
   await page.click("#obonn");
   await page.click("#obplan .ob-o:nth-child(1)");
   await page.click("#obdep");

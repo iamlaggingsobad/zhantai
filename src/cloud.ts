@@ -119,7 +119,7 @@ const ownOk = (l: LogDay) => l.mok != null ? l.mok : Math.max(0, l.ok - (l.xok |
      every device adds up all of them, so no tick is lost whatever the order. And a row for each character written by hand
      ("write|謝": "1" from memory, "0" with help; stroke-drill.ts): the latest wins. Older apps pass over those.
    - PICK_DECK: the card on Home, the stamp book's cover and signature, the line page's ticket, the accent and tone colours, the order
-     and pins of Your lines (line-order.ts), where you were in each lesson, the day's ride done. The latest choice wins. The photo
+     and pins of Your lines (line-order.ts), where you were in each lesson, the lesson a book is started at, the day's ride done. The latest choice wins. The photo
      on the card is not one of them: it never leaves the device. */
 const LSN_DECK = "zhantai:lessons";
 const PICK_DECK = "zhantai:picks";
@@ -137,12 +137,18 @@ const pickTimes = (): Record<string, number> => {
     return {};
   }
 };
-/** a place in a lesson is the pick "at:B1L01", kept in lsAt */
-const pickGet = (k: string) => k.startsWith("at:") ? String(lsMap("lsAt")[k.slice(3)] ?? "") : LS.get(k, "");
+/** a place in a lesson is the pick "at:B1L01", kept in lsAt; the lesson a book is started at "from:B1", in lsFrom (start-lesson.ts) */
+const pickGet = (k: string) => k.startsWith("at:") ? String(lsMap("lsAt")[k.slice(3)] ?? "") : k.startsWith("from:") ? String(lsMap("lsFrom")[k.slice(5)] ?? "") : LS.get(k, "");
 /** keeps a choice made now (or at t, one from another device or a backup) */
 function pickSet(k: string, v: string, t = 0) {
   if (k.startsWith("at:")) {
     LS.set("lsAt", JSON.stringify({ ...lsMap("lsAt"), [k.slice(3)]: +v }));
+  } else if (k.startsWith("from:")) {
+    LS.set("lsFrom", JSON.stringify({ ...lsMap("lsFrom"), [k.slice(5)]: +v }));
+    if (t) {
+      // started elsewhere: the stations this device had for the book give way
+      allDecks.filter(d => "from:" + startKey(d) === k).forEach(d => LS.set("lr_" + d.id, ""));
+    }
   } else {
     LS.set(k, v);
   }
@@ -187,14 +193,14 @@ function pickOk(k: string, v: unknown): v is string {
     case "idName": return v.length <= 24;
     case "idStamp": return /^(-|\w{0,8})$/.test(v);
     case "rideD": return /^\d{4}-\d{2}-\d{2}$/.test(v);
-    default: return /^at:B\d{1,2}L\d{2,3}$/.test(k) && /^\d{1,3}$/.test(v);
+    default: return /^at:B\d{1,2}L\d{2,3}$/.test(k) && /^\d{1,3}$/.test(v) || /^from:B\d{1,2}$/.test(k) && /^[1-9]\d?$/.test(v);
   }
 }
 /** every pick made here, with its time */
 function picksGot() {
   const t = pickTimes();
   const out: Record<string, [string, number]> = {};
-  for (const k of [...PICKS, ...Object.keys(lsMap("lsAt")).map(g => "at:" + g)]) {
+  for (const k of [...PICKS, ...Object.keys(lsMap("lsAt")).map(g => "at:" + g), ...Object.keys(lsMap("lsFrom")).map(b => "from:" + b)]) {
     const v = pickGet(k);
     if ((v || t[k]) && pickOk(k, v)) {
       out[k] = [v, int0(t[k]) || 1];

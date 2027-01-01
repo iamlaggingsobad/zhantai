@@ -1,6 +1,8 @@
 /* Builds data/deck-meta.json from the books in decks/: each word's part of speech (the deck's POS field, or "Name"
    for names that have none) and which words are people's names. The app adds these to books installed before
    v1.4.0, so nobody has to download a book again. Run with `npm run deck-meta` after a deck in decks/ changes.
+   Also data/check-words.json: a few plain words of every lesson, for the 12-word check in setting up (src/word-check.ts),
+   which runs before any book is here.
    Needs Node 22.13+ (node:sqlite). */
 import { readFile, readdir, writeFile, mkdtemp, rm } from "node:fs/promises";
 import { join, dirname } from "node:path";
@@ -223,6 +225,10 @@ const fixed = new Set();
 const odd = [];
 let numbers = 0;
 const reread = new Set();
+/* the check's words: two or three characters, no name, a short meaning in English alone, and new in their lesson */
+const CHECK_N = 5;
+const lessons = {};
+const met = new Set();
 for (const b of books) {
   for (const n of await notes(join(ROOT, "decks", b))) {
     if (!n.h) {
@@ -235,6 +241,15 @@ for (const b of books) {
       }
     }
     const f = FIX[n.h + "|" + n.p];
+    const [, bk, les] = /^B(\d)L(\d+)/.exec(n.id) || [];
+    if (bk) {
+      const at = ((lessons["B" + bk] ||= [])[les - 1] ||= []);
+      const e = f?.e || n.e;
+      if (!met.has(n.h) && /^\p{Script=Han}{2,3}$/u.test(n.h) && n.pos && !n.tags.includes("Name") && !n.tags.includes("Character") && /^[a-z][a-z ,;'’-]{2,25}$/.test(e)) {
+        at.push([n.h, e]);
+      }
+      met.add(n.h);
+    }
     const xp = FIX_XP.filter(([a]) => n.xp.includes(a));
     if (/[\d０-９]/.test(n.x)) {
       const was = xp.reduce((t, [a, b]) => t.replaceAll(a, b), n.xp);
@@ -298,6 +313,13 @@ const lost = Object.keys(READINGS).filter(id => !reread.has(id));
 if (lost.length) {
   throw new Error("Readings for cards the decks don't have: " + lost.join(", "));
 }
+const check = Object.fromEntries(Object.entries(lessons).map(([b, ls]) => [b, ls.map((ws, i) => {
+  if (ws.length < CHECK_N) {
+    throw new Error(`${b} lesson ${i + 1} has only ${ws.length} words for the check`);
+  }
+  return Array.from({ length: CHECK_N }, (_, k) => ws[Math.floor((k + .5) * ws.length / CHECK_N)]);
+})]));
+await writeFile(join(ROOT, "data", "check-words.json"), JSON.stringify(check) + "\n");
 const out = { v: VERSION, ps, nm: [...people].sort(), xq: [...asks].sort(), fix };
 await writeFile(join(ROOT, "data", "deck-meta.json"), JSON.stringify(out) + "\n");
 console.log(`data/deck-meta.json: ${Object.keys(ps).length} words with a part of speech (${split} split by meaning), ${people.size} people, ${asks.size} example questions, ${fixed.size} cards and ${Object.keys(fix).length} in all corrected (${numbers} with numbers, ${reread.size} with other readings), from ${books.length} books`);

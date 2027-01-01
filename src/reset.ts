@@ -24,11 +24,11 @@ const rsUntil = (t: number) => rsDay(addDays(t, RS_DAYS));
 const rsFresh = (t: number) => t > 0 && Date.now() - t < RS_DAYS * DAY;
 
 /* localStorage that is progress. Not here: stampsInit (stamps from before the stamp book were handed out once already) */
-const RS_KEYS = ["lsOk", "lsFin", "lsAt", "lsSp", "lsTry", "lsDay", "lsMl", "metJ", "day", "stAt", "stF", "stamps", "idStamp", "rideD", "toneConf", "mwMiss", "skOk", "xtSeen", "prD", "prW", "nwd", "nwx", ...LN_PICKS];
+const RS_KEYS = ["lsOk", "lsFin", "lsAt", "lsFrom", "lsSp", "lsTry", "lsDay", "lsMl", "metJ", "day", "stAt", "stF", "stamps", "idStamp", "rideD", "toneConf", "mwMiss", "skOk", "xtSeen", "prD", "prW", "nwd", "nwx", ...LN_PICKS];
 const rsKeys = () => [...RS_KEYS, ...lsOwnKeys().filter(k => k.startsWith("lr_"))];
 /** a pick (cloud.ts) that is progress, not a choice, or goes with it: the order and pins of Your lines start over too. The
     server has the same list (noteIsProgress in server/src/reset.ts) */
-const rsPick = (k: string) => k.startsWith("at:") || k === "rideD" || k === "idStamp" || LN_PICKS.includes(k);
+const rsPick = (k: string) => k.startsWith("at:") || k.startsWith("from:") || k === "rideD" || k === "idStamp" || LN_PICKS.includes(k);
 
 /* ---------- the copy ---------- */
 

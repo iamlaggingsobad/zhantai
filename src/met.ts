@@ -61,7 +61,8 @@ async function metPut(d: Deck, which: (p: Prog) => number[]) {
   return add.length;
 }
 
-/** words met but without a card: of the lessons finished before the app made cards, and of the lists walked through in the open
+/** words met but without a card: of the lessons finished before the app made cards, of the last ones skipped when starting further
+    along (startNear: known or not, a few are asked), and of the lists walked through in the open
     one. Five a day, the oldest lesson first, and only on a day with room (due: the reviews waiting; cap: what a day takes) */
 function metJoin(ds: Deck[], open: { did: string; g: string; words: string[] } | null, due: number, cap: number) {
   metQ = metQ.then(async () => {
@@ -73,9 +74,11 @@ function metJoin(ds: Deck[], open: { did: string; g: string; words: string[] } |
     const fin = lsMap("lsFin");
     for (const d of ds) {
       const gs = deckGroups(d).filter((g): g is string => !!g && /^B\d+L\d+$/.test(g) && rideHalves(g).every(h => fin[g + (h || "")]));
-      if (left > 0 && (gs.length || open?.did === d.id)) {
+      // the nearest skipped lesson first
+      const near = startNear(d).filter(g => !gs.includes(g)).reverse();
+      if (left > 0 && (gs.length || near.length || open?.did === d.id)) {
         left -= await metPut(d, p => [
-          ...gs.flatMap(g => metNew(d, p, g, namesLast(d.cards.filter(c => c.g === g).map(c => ({ c }))).map(x => x.c.h))),
+          ...[...gs, ...near].flatMap(g => metNew(d, p, g, namesLast(d.cards.filter(c => c.g === g).map(c => ({ c }))).map(x => x.c.h))),
           ...(open?.did === d.id ? metNew(d, p, open.g, open.words) : []),
         ].filter((x, i, a) => a.indexOf(x) === i).slice(0, left));
       }

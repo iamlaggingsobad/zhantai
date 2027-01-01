@@ -263,7 +263,7 @@ test("which lesson: the one stopped in, else the next one, also when its words w
 test("every lesson done: Depart opens words, and Home says why", async () => {
   const { page, errors } = await many(1, { 3: DUE }, { lsFin: JSON.stringify({ B1L01: 1 }) });
   assert.deepEqual(await says(page), ["Depart · 1 review", "複習 Reviews"]);
-  assert.equal(await why(page), "Every lesson of Book 1 is done, so Depart opens words. Get Book 2");
+  assert.equal(await why(page), "Every lesson of Book 1 is done. Get Book 2");
   assert.deepEqual(errors, []);
 });
 
@@ -521,4 +521,90 @@ test("the day's end offers the tone drill, whole or stopped early; between two s
   assert.equal(await page.evaluate(() => JSON.stringify(dayGet())), before);
   assert.deepEqual(errors, []);
   await context.close();
+});
+
+/* ---------- the lesson a book is started at (src/start-lesson.ts) ---------- */
+const FROM = (n) => ({ lsFrom: JSON.stringify({ B1: n }) });
+
+test("started at a later lesson: the ride, the line and the words go on from there; the lessons before stay open and unstamped", async () => {
+  const { page, errors } = await many(6, {}, FROM(3));
+  assert.match(await page.innerText("#tkln"), /Lesson 3/);
+  assert.equal(await page.evaluate(() => nextNew(allDecks[0], { id: "d1", c: {} })?.g), "B1L03", "new words too");
+  await page.evaluate(() => openDeck("d1"));
+  assert.equal(await page.innerText("#start"), "Start lesson 3");
+  assert.deepEqual(await page.evaluate(() => [lr, LS.get("lr_d1", ""), startPicked()]), [["B1L03", "B1L06"], "", false]);
+  assert.deepEqual(await page.evaluate(() => lessonStamps(deck, prog).filter((x) => x.ok).length), 0);
+  assert.deepEqual(errors, []);
+});
+
+test("the end of the book from a later start: the next book and the skipped lessons are offered, not Lesson 1 by itself", async () => {
+  const { page, errors } = await many(6, {}, { ...FROM(3), stampsInit: "1", stamps: JSON.stringify(Object.fromEntries(["S:R25", "S:R22"].map((x) => [x, 1]))), lsFin: JSON.stringify({ B1L03: 1, B1L04: 1, B1L05: 1, B1L061: 1, B1L062: 1, B1L06: 1 }) });
+  assert.equal(await why(page), "Every lesson from your start to the end of Book 1 is done. Get Book 2 Ride Lessons 1 to 2");
+  await page.click("#rdwhy .lnk:last-child");
+  await page.waitForFunction(() => /Lesson 1/.test($("tkln").textContent));
+  assert.deepEqual(await page.evaluate(() => [pickGet("from:B1"), startLate(allDecks[0])]), ["1", false]);
+  assert.deepEqual(errors, []);
+});
+
+test("a start kept the old way, as a range to the line's end, still counts; a range picked by hand is no start", async () => {
+  const { page, errors } = await many(6, {}, { lr_d1: "B1L03|B1L06" });
+  assert.match(await page.innerText("#tkln"), /Lesson 3/);
+  assert.equal(await page.evaluate(() => startOf(allDecks[0])), "B1L03");
+  await page.evaluate(() => LS.set("lr_d1", "B1L02|B1L04"));
+  assert.equal(await page.evaluate(() => startOf(allDecks[0])), "B1L01");
+  assert.deepEqual(errors, []);
+});
+
+test("Change ride: Starting lesson picks another one, and Depart still opens the lesson", async () => {
+  const { page, errors } = await many(6);
+  await page.evaluate(async () => {
+    await openDeck("d1");
+    $("dcr").click();
+  });
+  assert.match(await page.innerText("#rdsts"), /^Lesson 1, /);
+  await page.click("#rdst");
+  await page.click("#stshl .ob-o:nth-child(4)");
+  assert.match(await page.innerText("#stshn"), /Earlier lessons stay open\. Words from the 3 lessons/);
+  await page.click("#stshg");
+  await page.waitForFunction(() => $("stsh").classList.contains("hid"));
+  assert.match(await page.innerText("#rdsts"), /^Lesson 4, /);
+  assert.equal(await page.isVisible("#dk"), true, "Change ride is still there");
+  assert.deepEqual(await page.evaluate(() => [pickGet("from:B1"), startPicked(), lr]), ["4", false, ["B1L04", "B1L06"]]);
+  await page.click("#rdgo");
+  await page.waitForFunction(() => cur_() === "ls" && ls.l);
+  assert.equal(await page.evaluate(() => ls.l.n), 4);
+  assert.deepEqual(errors, []);
+});
+
+test("words of the three lessons before the start come up in the reviews, five a day, the nearest lesson first; older ones don't", async () => {
+  const { page, errors } = await many(6, {}, FROM(5));
+  await page.waitForFunction(async () => Object.keys((await dbGet("prog", "d1"))?.m?.h || {}).length >= 5);
+  const where = () => page.evaluate(async () => {
+    const d = await dbGet("decks", "d1");
+    return Object.keys((await dbGet("prog", "d1")).m.h).map((i) => d.cards[i].g);
+  });
+  assert.deepEqual(await where(), Array(5).fill("B1L04"));
+  for (let i = 1; i < 7; i++) {
+    await page.evaluate(async (i) => {
+      LS.set("metJ", `2020-01-0${i}|5`);
+      await home();
+      await metQ;
+    }, i);
+  }
+  assert.deepEqual([...new Set(await where())].sort(), ["B1L02", "B1L03", "B1L04"]);
+  assert.deepEqual(errors, []);
+});
+
+test("the day's limit on new words: ten more are offered, and the same ride starts with them", async () => {
+  const { page, errors } = await open({}, { nwcap: "5", nwd: JSON.stringify({ d: new Date().toLocaleDateString("sv"), n: 5 }) });
+  await page.evaluate(async () => {
+    await openDeck("d1");
+    start();
+  });
+  await page.waitForSelector("#dlg:not(.hid)");
+  assert.match(await page.innerText("#dlg"), /You’ve started 5 new words today/);
+  await page.click("#dlg button:has-text('10 more today')");
+  await page.waitForFunction(() => cur_() === "quiz" && cur);
+  assert.equal(await page.evaluate(() => LS.get("nwx", "").split("|")[1]), "10");
+  assert.deepEqual(errors, []);
 });

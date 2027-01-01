@@ -423,7 +423,7 @@ async function drawHome(to?: "trip") {
     if (s.due > 0) {
       dueList.push({ id: d.id, due: s.due });
     }
-    newN[d.id] = s.n;
+    newN[d.id] = nextNew(d, p) ? s.n : 0;
     /* a line on the board: its square, line name and book, its next stop, how far along (stamps) */
     const li = deckLines.get(d.id) ?? 0;
     // a book moved to another line's colour keeps only its lessons there
@@ -462,13 +462,14 @@ async function drawHome(to?: "trip") {
       const due = !o.g ? 0 : (o.plan?.half === 1 ? of.slice(0, words) : words ? of.slice(-words) : of).filter(k => dueAt.has(k)).length;
       const x: MapStop = { g: o.g, words, due, ok: stamped(o, gotS), sid: h[1], n, title: r || !n ? "" : METRO_BOOKS[li].titles[n - 1] || "", code: o.code, plan: o.plan };
       byLine.set(h[0], [...(byLine.get(h[0]) || []), x]);
-      if (d.id === lastId && x.g && !x.ok && nextLine < 0) {
+      if (d.id === lastId && x.g && !x.ok && nextLine < 0 && x.g >= startOf(d)) {
         nextLine = h[0];
       }
     });
     const rides: MapLine[] = [];
     byLine.forEach((les, k) => {
-      let at = les.findIndex(x => x.g && !x.ok);
+      const from = startStops(d, les, x => x.ok);
+      let at = les.indexOf(from.find(x => x.g && !x.ok)!);
       if (at < 0) {
         at = les.findIndex(x => x.plan?.k !== "side" && !x.ok);
       }
@@ -601,8 +602,7 @@ async function drawHome(to?: "trip") {
       await dayExtra(r.did);
       return;
     }
-    const [d, x] = LS.get("nwx", "").split("|");
-    LS.set("nwx", today() + "|" + ((d === today() ? +x || 0 : 0) + 5));
+    newMore(5);
     await home();
     await depart();
   })());
@@ -707,9 +707,7 @@ function renderDeck() {
 function nextNew(d: Deck, p: Prog): { g: string; moved: false } | { g: string; moved: true; a: string; b: string } | null {
   try {
     const m = rideMode(d);
-    const r = LS.get("lr_" + d.id, "").split("|");
-    const a = r[0] || "";
-    const b = r[1] || a;
+    const [a, b] = startRange(d);
     const inR = (g: string | undefined) => !a || !g || (g >= a && g <= b);
     const fresh = d.cards.map((c, i) => ({ c, i })).filter(x => usable(x.c, m, false) && wordOn(x.c, m, false, false) && !getRec(p, m, x.i));
     if (!fresh.length) {
@@ -720,7 +718,11 @@ function nextNew(d: Deck, p: Prog): { g: string; moved: false } | { g: string; m
       return { g: inside.c.g || "", moved: false };
     }
     const gs = fresh.map(x => x.c.g).filter(Boolean).sort() as string[];
-    const g = gs.find(x => x > b) || gs[0] || "";
+    const g = gs.find(x => x > b) || (startLate(d) ? "" : gs[0]) || "";
+    if (!g && gs.length) {
+      // the book is ridden to its end from where it was started: the lessons before that are only offered (drawRide)
+      return null;
+    }
     return { g, moved: true, a, b };
   }
   catch (e) {
@@ -733,9 +735,7 @@ function nextNew(d: Deck, p: Prog): { g: string; moved: false } | { g: string; m
    ticket counts the same way. */
 function newInRide(d: Deck, p: Prog) {
   const m = rideMode(d);
-  const r = LS.get("lr_" + d.id, "").split("|");
-  let a = r[0] || "";
-  let b = r[1] || a;
+  let [a, b] = startRange(d);
   const n = nextNew(d, p);
   if (n && n.moved && n.g) {
     a = n.a === n.b ? n.g : n.a;
@@ -802,41 +802,6 @@ function paintLineHead() {
     paintLineHead();
     lpPaint();
   }, lineChoices(deck));
-}
-
-/** the two-sided ticket setting up shows (obTicket, shell.ts): its band and its two sides, from pv to z */
-function tkFace(tk: HTMLElement, li: number, pv: MetroStop | null, z: MetroStop) {
-  const q = <E extends HTMLElement = HTMLElement>(c: string) => tk.querySelector<E>(c)!;
-  /* the band: the line's square and where it's headed */
-  const sg = q(".tk-t");
-  sg.innerHTML = '<span class="td-sq" role="img"></span><span class="tk-to2"></span>';
-  ziSet(sg.querySelector(".td-sq")!, li);
-  sg.querySelector(".td-sq")!.setAttribute("aria-label", OB_LINES[li].zh);
-  const to = sg.querySelector(".tk-to2")!;
-  to.innerHTML = '<span lang="zh-TW">往</span> ';
-  to.append(z.to.en.split("/")[0]);
-  q(".tk-kd").innerHTML = '<span lang="zh-TW">單程票</span> Single';
-  /* From: the station before */
-  const fr = q(".tk-from");
-  fr.textContent = "";
-  if (pv) {
-    fr.innerHTML = '<span class="tk-k"><span lang="zh-TW">起</span> From</span><b lang="zh-TW"></b><span class="tk-e">' + stopTag(pv) + "<span></span></span>";
-    const b = fr.querySelector("b")!;
-    b.textContent = pv.zh;
-    b.style.setProperty("--sz", stopSize(pv.zh));
-    b.style.setProperty("--n", nameW(pv.zh));
-    fr.querySelector(".tk-e>span:last-child")!.textContent = pv.en;
-  }
-  tk.classList.toggle("no-from", !pv);
-  q(".tk-to .tk-k").innerHTML = '<span lang="zh-TW">下一站</span> Next<span class="tk-kx"> station</span>';
-  const kt = q(".tk-tt");
-  kt.textContent = z.zh;
-  kt.lang = "zh-TW";
-  kt.style.setProperty("--sz", stopSize(z.zh));
-  kt.style.setProperty("--n", nameW(z.zh));
-  const en = q(".tk-to .tk-e");
-  en.innerHTML = stopTag(z, "") + "<span></span>";
-  en.lastElementChild!.textContent = z.en;
 }
 
 /* ⋯: line colour, rename, reset, delete, all settings */

@@ -139,10 +139,10 @@ async function prBook(d: Deck, p: Prog, every = true): Promise<PrBook> {
 
 /* ---------- the drills ---------- */
 /** which words the drills take: "met", "all" (the whole book) or a lesson. The one picked last for this book; without one, the words
-    met, and for someone new the first lesson's */
+    met, and for someone new those of the lesson they start at */
 function prScope(b: PrBook): string {
   const s = String(lsMap("prW")[b.d.id] || "");
-  return s === "all" || b.gs.includes(s) || s === "met" && b.met.length ? s : b.met.length ? "met" : b.gs[0] || "all";
+  return s === "all" || b.gs.includes(s) || s === "met" && b.met.length ? s : b.met.length ? "met" : startOf(b.d) || "all";
 }
 /** their places in the book */
 const prWordsOf = (b: PrBook, sc: string) => sc === "met" ? b.met : b.d.cards.flatMap((c, i) => sc === "all" || c.g === sc ? [i] : []);

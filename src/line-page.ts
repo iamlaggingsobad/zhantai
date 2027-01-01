@@ -67,7 +67,7 @@ function lpStops(d: Deck, p: Prog): LpStop[] {
 /** the next station: in the stations picked in Change ride while one of those is left, else the line's next. -1: every
     one is stamped (a side trip aside) */
 function lpNext(): number {
-  const s = (lr && nextStop(lpS.filter(x => x.g && x.g >= lr![0] && x.g <= lr![1]), x => x.ok)) || nextStop(lpS, x => x.ok);
+  const s = (startPicked() && lr && nextStop(lpS.filter(x => x.g && x.g >= lr![0] && x.g <= lr![1]), x => x.ok)) || nextStop(startStops(deck!, lpS, x => x.ok), x => x.ok);
   return s ? lpS.indexOf(s) : -1;
 }
 function lpAt(): number {
@@ -953,7 +953,7 @@ function sheetShut(s: HTMLElement, back?: HTMLElement | null) {
 }
 /** a phone's back button: shuts the one that is open */
 function lineSheetShut(): boolean {
-  for (const [id, shut] of [["lpls", closeStations], ["trk", closeTrickiest]] as const) {
+  for (const [id, shut] of [["stsh", closeStart], ["lpls", closeStations], ["trk", closeTrickiest]] as const) {
     if (!$(id).classList.contains("hid")) {
       shut();
       return true;

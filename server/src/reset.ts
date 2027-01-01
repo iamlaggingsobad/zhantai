@@ -27,11 +27,11 @@ export const RESET_DAYS = 30;
    later than now, reset_at still covers them; the app's own rows are stored after it (rowTimes). */
 const SLACK_MS = 2000;
 
-/* SQL, on a notes row: it is progress (lesson ticks, places in lessons, the day's ride, the stamp on the ID card), not a
+/* SQL, on a notes row: it is progress (lesson ticks, places in lessons, the lesson a book is started at, the day's ride, the stamp on the ID card), not a
    note or a choice. The two decks: LSN_DECK and PICK_DECK in the app's src/cloud.ts */
-export const NOTE_IS_PROGRESS = "(deck = 'zhantai:lessons' OR (deck = 'zhantai:picks' AND (card LIKE 'at:%' OR card IN ('rideD', 'idStamp', 'lnOrd', 'lnPins', 'lnAuto'))))";
+export const NOTE_IS_PROGRESS = "(deck = 'zhantai:lessons' OR (deck = 'zhantai:picks' AND (card LIKE 'at:%' OR card LIKE 'from:%' OR card IN ('rideD', 'idStamp', 'lnOrd', 'lnPins', 'lnAuto'))))";
 export const noteIsProgress = (deck: unknown, card: unknown): boolean =>
-  deck === "zhantai:lessons" || (deck === "zhantai:picks" && (String(card).startsWith("at:") || ["rideD", "idStamp", "lnOrd", "lnPins", "lnAuto"].includes(String(card))));
+  deck === "zhantai:lessons" || (deck === "zhantai:picks" && (String(card).startsWith("at:") || String(card).startsWith("from:") || ["rideD", "idStamp", "lnOrd", "lnPins", "lnAuto"].includes(String(card))));
 
 /* the tables a reset hides rows of: name, key within the account, and which rows (all but in notes) */
 const OLD = [["cards", "deck, mode, card", ""], ["reviews", "id", ""], ["days", "day, device", ""], ["stamps", "k", ""], ["marks", "id", ""], ["notes", "deck, card", " AND " + NOTE_IS_PROGRESS]];

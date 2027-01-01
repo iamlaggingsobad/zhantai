@@ -45,6 +45,8 @@ export const SRC = {
   "stop": ["stop"],
   "reset": ["reset"],
   "day": ["one-ride", "ride"],
+  "word-check": ["setup"],
+  "start-lesson": ["setup", "ride", "sync", "reset"],
   "met": ["one-ride", "ride", "sync"],
   "ride": ["ride", "study", "one-ride"],
   "all-stats": ["stats", "screens"],

@@ -1,4 +1,4 @@
-/* Setting up (src/setup.ts): how much you know, how long a day, a beginner's look at tones and a short drill, the 3-word first
+/* Setting up (src/setup.ts): learned Chinese before or not, how long a day, a beginner's look at tones and a short drill, the 3-word first
    ride where there is no lesson to open and its finish, then the tour; what each Skip leaves; Set up again and Cards ask for in Settings. The book's download is tested elsewhere (deck-list, preview smoke): here it arrives at once. */
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -151,9 +151,9 @@ test("people with progress never get the first run, and Set up again changes onl
   await page.click("#tbset");
   await page.click('#sp-main [data-go="plan"]');
   await page.click("#obagain");
-  assert.equal(await count(page, "obq2"), "1 of 4", "no welcome");
+  assert.equal(await count(page, "obq2"), "1 of 3", "no welcome");
   assert.equal(await page.locator("#obplan input:checked").count(), 0, "their own numbers stay until minutes are picked");
-  for (const b of ["#obq2n", "#ob2n", "#obonn", "#obdep"]) await page.click(b);
+  for (const b of ["#obq2n", "#obonn", "#obdep"]) await page.click(b);
   await scr(page, "quiz");
   assert.deepEqual(await ls(page, "mode", "mode@d1", "mins", "nwcap", "nn@d1", "pk"), ["p", "p", null, "15", "15", null]);
   await page.click("#quit");
@@ -161,7 +161,7 @@ test("people with progress never get the first run, and Set up again changes onl
   await page.click("#tbset");
   await page.click('#sp-main [data-go="plan"]');
   await page.click("#obagain");
-  for (const b of ["#obq2n", "#ob2n", "#obonn"]) await page.click(b);
+  for (const b of ["#obq2n", "#obonn"]) await page.click(b);
   await pick(page, "obplan", 3);
   await page.click("#obdep");
   await scr(page, "quiz");
@@ -199,6 +199,55 @@ test("computer: Enter goes on with the first run, Escape goes one step back", as
   assert.notEqual(next, "obq2", "on a choice too");
   assert.equal(await press("Escape"), "obq2");
   assert.equal(await press("Escape"), "ob1");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("learned with these books: the lesson picked is where the book starts", async () => {
+  const { page, context, errors } = await fresh();
+  await page.click("#obgo");
+  await pick(page, "obknow", 2);
+  await page.click("#obq2n");
+  await pick(page, "obons", 4);
+  await page.click("#obonn");
+  await page.click("#obdep");
+  await scr(page, "quiz");
+  assert.deepEqual(await page.evaluate(() => [LS.get("oblv", ""), pickGet("from:B1"), LS.get("lr_d1", ""), cur.c.g]), ["1", "4", "", "B1L04"]);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("learned another way: twelve words find a lesson, which can be changed; knowing none is Lesson 1 with the tones", async () => {
+  const { page, context, errors } = await fresh();
+  const run = (upTo) => page.evaluate((upTo) => {
+    for (let i = 0; i < 12; i++) {
+      const right = [...document.querySelectorAll("#obcko button")].find((b) => b.textContent === ckQ.w[1]);
+      (ckQ.k < upTo ? right : $("obckn")).click();
+    }
+  }, upTo);
+  await page.click("#obgo");
+  await pick(page, "obknow", 3);
+  await page.click("#obq2n");
+  await page.waitForSelector("#obcko button");
+  assert.equal(await count(page, "obck"), "Question 1 of 12");
+  assert.equal(await page.locator("#obcko button").count(), 4);
+  await run(0);
+  assert.match(await page.innerText("#obrsl"), /Book 1, Lesson 1$/);
+  await page.click("#obrsn");
+  assert.equal(await page.innerText("#obdep"), "Next", "the tones come next");
+  await page.click("#ob3b");
+  await page.click("#obrsb");
+  assert.equal(await count(page, "obck"), "Question 1 of 12", "back: the words again");
+  await run(20);
+  const [li, n] = await page.evaluate(() => [ckRes.li, ckRes.n]);
+  assert.ok(Math.abs((li * 15 + n) - 21) <= 2, `near Book 2, Lesson 6: ${li + 1}, ${n}`);
+  await page.click("#obrso");
+  assert.equal(await page.innerText("#obonn"), "Start at Lesson " + n, "the list opens at it");
+  await pick(page, "obons", 2);
+  await page.click("#obonn");
+  await page.click("#obdep");
+  await scr(page, "quiz");
+  assert.deepEqual(await page.evaluate((b) => [LS.get("oblv", ""), pickGet("from:B" + b)], li + 1), ["2", "2"]);
   assert.deepEqual(errors, []);
   await context.close();
 });
