@@ -699,6 +699,9 @@ test("a lesson closed while a recording loads keeps none of it in memory; two ta
     lsPlay([1, 0.5, 1.2], () => {});
     lsPlay([1, 0.5, 1.2], () => {});
     await go();
+    // the window outside is drawn first, so it can take a little longer; then time for a second address, if one came
+    for (let i = 0; i < 60 && !live.size; i++) await new Promise((ok) => setTimeout(ok, 50));
+    await go();
     const open = live.size;
     closeLesson();
     return { closed, open, end: live.size };
