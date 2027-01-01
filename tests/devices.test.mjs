@@ -15,11 +15,14 @@ after(async () => {
 });
 
 /* what sticks out past the right edge of the screen (makes the page wobble sideways on a phone); the train's scenery is
-   long on purpose and its window cuts it off, so only the window counts */
+   long on purpose and its window cuts it off, so only the window counts; the sign cuts off its words' second copy (.two) too */
 const tooWide = (page) => page.evaluate(() => {
   const w = document.documentElement.clientWidth;
+  if (document.documentElement.scrollWidth > w) {
+    return ["the page itself"];
+  }
   return [...document.querySelectorAll("body *")]
-    .filter((e) => e.offsetParent && !e.closest(".car-win *") && e.getBoundingClientRect().right > w + 1)
+    .filter((e) => e.offsetParent && !e.closest(".car-win *, .car-b .two") && e.getBoundingClientRect().right > w + 1)
     .map((e) => e.id || e.className || e.tagName)
     .slice(0, 5);
 });
