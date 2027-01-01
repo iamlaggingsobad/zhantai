@@ -2,16 +2,18 @@
 
 /* was: when an answer is changed afterwards ("Mark correct", a poor handwriting step), its review-log record, which is
    then updated instead of a second one being added. lm: the kind of question for the review log, when it isn't the
-   schedule's own (ask.ts). Returns the review-log record. */
-async function record(i: number, m: string, ok: boolean, fix: boolean, hint: boolean, easy?: boolean, was?: Rev | null | void, lm = m): Promise<Rev | null> {
+   schedule's own (ask.ts). know: not an answer but "I know this word" (knowWord), on this deck. Returns the review-log record. */
+async function record(i: number, m: string, ok: boolean, fix: boolean, hint: boolean, easy?: boolean, was?: Rev | null | void, lm = m, know?: { d: Deck; p: Prog }): Promise<Rev | null> {
   const now = Date.now();
   const g = ok ? (hint ? 2 : easy ? 4 : 3) : 1;
   LS.set("lastEdit", String(now));
-  const R = MP(prog!, m);
-  const leg = m.length === 1 && prog!.c && prog!.c[i];
+  const d = know?.d || deck!;
+  const p = know?.p || prog!;
+  const R = MP(p, m);
+  const leg = m.length === 1 && p.c && p.c[i];
   const isNew = !R[i] && !leg;
   const c = R[i] || (R[i] = leg ? { ...leg } : { b: 0, d: 0, s: 0, r: 0, w: 0 });
-  if (isNew && !fix) {
+  if (isNew && !fix && !know) {
     newCount(1);
   }
   const t0 = c.t || 0;
@@ -48,19 +50,28 @@ async function record(i: number, m: string, ok: boolean, fix: boolean, hint: boo
       c.d = addDays(sod(), 3);
     }
   }
-  await dbKeep("prog", prog!);
-  await logBump(today(), fix ? 0 : 1, ok && !hint ? 1 : 0);
-  return revLog(i, lm, g, c, now, t0, fs ? st0 : null, fs, fix, was);
+  await dbKeep("prog", p);
+  if (!know) {
+    await logBump(today(), fix ? 0 : 1, ok && !hint ? 1 : 0);
+  }
+  return revLog(d, p, i, lm, g, c, now, t0, fs ? st0 : null, fs, fix, was);
 }
+/** "I know this word", on a word shown as new: its schedule starts as after an easy answer, so it is checked once in about two weeks.
+    It is no answer: not one of the day's, nor one of its new words. Returns in how many days it comes back */
+async function knowWord(d: Deck, p: Prog, m: string, i: number): Promise<number> {
+  await record(i, m, true, true, false, true, null, m, { d, p });
+  return Math.max(1, dayDiff(sod(), getRec(p, m, i)!.d));
+}
+const knowSays = (w: string, days: number) => toast(`${w} comes back in ${plural(days, "day")}, to check`, 2600);
 
 /* the answer's record in the review log (db.js). A changed answer keeps its id and time, and counts one more edit. */
 
-async function revLog(i: number, m: string, g: number, c: Rec, now: number, t0: number, st0: FsrsState | null, fs: boolean, fix: boolean, was: Rev | null | void | undefined) {
-  const k = deck && deck.id === prog!.id && deck.cards[i];
+async function revLog(d: Deck, p: Prog, i: number, m: string, g: number, c: Rec, now: number, t0: number, st0: FsrsState | null, fs: boolean, fix: boolean, was: Rev | null | void | undefined) {
+  const k = d.id === p.id && d.cards[i];
   if (!k) {
     return null;
   }
-  const rv: Rev = { id: was ? was.id : newId(), deck: deckKey(deck!), card: kk(k), mode: m, t: was ? was.t : now, g, v: was ? (was.v || 0) + 1 : 0, el: was ? was.el : (t0 ? Math.max(0, now - t0) : 0), iv: Math.max(0, dayDiff(sod(), c.d)), q: 1 };
+  const rv: Rev = { id: was ? was.id : newId(), deck: deckKey(d), card: kk(k), mode: m, t: was ? was.t : now, g, v: was ? (was.v || 0) + 1 : 0, el: was ? was.el : (t0 ? Math.max(0, now - t0) : 0), iv: Math.max(0, dayDiff(sod(), c.d)), q: 1 };
   if (was && was.ms != null) {
     rv.ms = was.ms;
   } else if (!fix && cur && cur.i === i && shownAt) {

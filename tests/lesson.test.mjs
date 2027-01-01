@@ -143,7 +143,7 @@ test("a new lesson opens at its line of stops, words first; one tap starts, and 
   const stops = () => page.$$eval("#lsm .ls-line li", (e) => e.map((x) => [x.querySelector("b").textContent, x.querySelector("em").textContent, x.className]));
   assert.deepEqual(await stops(), [["生詞一", "2 words", "to next"], ["對話一", "2 lines", "to"], ["練習", "4 questions", "to"]]);
   assert.equal(await page.innerText("#lsnx"), "Start: Words 1");
-  assert.equal(await page.isVisible("#lsq"), false, "nothing to stop yet");
+  assert.equal(await page.innerText("#lsq"), "Skip it with a test", "nothing to stop yet");
   await page.click("#lsnx");
   // two words, then a check of each; a wrong pick comes back at the end
   assert.equal(await page.innerText("#lsnx"), "Next word");

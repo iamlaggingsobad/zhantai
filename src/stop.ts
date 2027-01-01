@@ -1,7 +1,8 @@
-/* ---------- Stop: a review, a side trip or the book review (plan/BOOKS.md §4) ----------
+/* ---------- Stop: a review, a side trip or the book review (plan/BOOKS.md §4), or testing out of a lesson ----------
    A test on the lesson screen, one question at a time. Everyone gets questions made from the deck's own words; whoever may
    read the books gets the official test of those lessons, or their grammar points where there is none (Lessons 1–3).
-   Only the first try counts, and 80% stamps the stop (S:R25). A test left half way goes on from there. */
+   Only the first try counts, and 80% stamps the stop (S:R25). A lesson's own station tests its words and grammar: 80% makes the
+   lesson done, and its words join the reviews a few a day (metJoin), so nothing is taken as known for good. A test left half way goes on from there. */
 /** a question, with what it goes with: what to do, a text to read, something to hear */
 interface StQ { /** the lesson it is about, when that is known */ n?: number; it: LsItem; ask?: string; read?: string[]; pic?: LsPic; hear?: string | string[] }
 interface StRun { code: string; words: Lesson["words"]; qs: StQ[]; at: number; miss: number[]; said: boolean; end: boolean }
@@ -92,11 +93,12 @@ function stHear(ws: Card[], n: number): StQ[] {
 }
 
 /** n questions of a lesson that stand without a picture: of its grammar, or its official test */
-async function stPick(book: number, no: number, n: number, words: Lesson["words"], part: RegExp): Promise<StQ[]> {
-  const l = await stBook(book, no);
-  if (!l) {
+async function stPick(book: number, no: number, n: number, words: Lesson["words"], part: RegExp, half?: 1 | 2): Promise<StQ[]> {
+  const all = await stBook(book, no);
+  if (!all) {
     return [];
   }
+  const l = lsFit(all, half);
   Object.assign(words, l.words);
   const plain = stSets({ ...l, parts: l.parts.filter(x => part.test(x.id)) }).filter(s => !s.pic && !s.read && s.items.every(i => i.k !== "free" && !i.pic && !i.op));
   return lsMix(plain.flatMap(stFrom)).slice(0, n).map(q => ({ ...q, n: no }));
@@ -128,6 +130,9 @@ async function stMake(d: Deck, li: number, code: string, p: StopPlan): Promise<S
   if (p.k === "x") {
     return run(await stCross(d, p, ws, words));
   }
+  if (p.k === "les") {
+    return run(await stOut(d, li, p, words));
+  }
   const qs: StQ[] = [];
   for (const n of p.k === "book" ? [p.b - 1] : Array.from({ length: p.b - p.a + 1 }, (_, i) => p.a + i)) {
     // an official test has the number of its first lesson: Book 2's review of Lessons 1–4 is two tests
@@ -148,6 +153,15 @@ async function stMake(d: Deck, li: number, code: string, p: StopPlan): Promise<S
   return run(p.k === "book" && qs.length < 25 ? stAsk(ws, 25) : qs);
 }
 
+/** the lesson of a station of its own: "B1L06", and which half */
+const stLesson = (book: number, p: StopPlan) => ({ g: `B${book}L${pad2(p.a)}`, half: p.half });
+/** testing out of a lesson: twelve of its words, and six questions of its grammar for whoever has the books */
+async function stOut(d: Deck, li: number, p: StopPlan, words: Lesson["words"]): Promise<StQ[]> {
+  const { g, half } = stLesson(li + 1, p);
+  const mine = new Set(stopCards(d, g, p).map(i => d.cards[i].h));
+  const ws = stWords(d, p.a, p.a).filter(c => mine.has(c.h));
+  return [...stAsk(ws, 12), ...await stPick(li + 1, p.a, 6, words, /\.g$/, half)];
+}
 /** a review with earlier books: ten of their words and five of this one's, then their grammar for whoever has the books */
 async function stCross(d: Deck, p: StopPlan, ws: Card[], words: Lesson["words"]): Promise<StQ[]> {
   const ds = await dbAll("decks");
@@ -339,21 +353,29 @@ function stDone() {
   const need = Math.ceil(all * ST_PASS);
   const pass = n >= need;
   const id = "S:" + code;
-  const had = !!stampsGot()[id];
+  const sp = stopAtCode(li, code)!;
+  const les = sp.plan!.k === "les" ? stLesson(li + 1, sp.plan!) : null;
+  const spot = les ? les.g + (les.half || "") : "";
+  const had = les ? !!lsMap("lsFin")[spot] : !!stampsGot()[id];
   st!.end = true;
   stKeep();
   lsHush();
   lsShut();
   lsBare();
-  if (pass && award(id)) {
+  if (pass && les && lsAdd("lsFin", [spot])) {
+    LS.set("lastEdit", String(Date.now()));
     stNew = true;
     sfx("newst", .2);
     void cloudSync(true);
   }
-  const sp = stopAtCode(li, code)!;
+  if (pass && !les && award(id)) {
+    stNew = true;
+    sfx("newst", .2);
+    void cloudSync(true);
+  }
   const fails = { ...lsMap("stF") } as unknown as DayFails;
   delete fails[code];
-  if (!pass && !had) {
+  if (!pass && !had && !les) {
     fails[code] = { d: today(), gs: stMissed(li, sp.plan!, qs, miss) };
   }
   LS.set("stF", JSON.stringify(fails));
@@ -368,7 +390,7 @@ function stDone() {
     box.append(s);
   }
   const book = pass && !had && sp.plan!.k === "book";
-  const h = lsEl("h2", "", book ? `Book ${li + 1} is done` : pass ? had ? "Still got it" : "Stamped" : "Not yet");
+  const h = lsEl("h2", "", book ? `Book ${li + 1} is done` : pass ? had ? "Still got it" : les ? stopSpan(sp.plan!) + " is done" : "Stamped" : "Not yet");
   if (book) {
     // the whole book: the teacher's big block, and what the book came to
     const d = [...ls.cards.values()].filter(c => !c.nm).length;
@@ -380,7 +402,10 @@ function stDone() {
       lsEl("div", "ls-facts", fact(METRO_BOOKS[li].stations.length, "lessons"), fact(d, "words"), ...(days > 1 ? [fact(days, "days")] : [])),
       lsEl("p", "ls-sub", "Its words stay in the same reviews."));
   } else {
-    box.append(h, lsEl("p", "", `${n} of ${all} right first try. ${pass ? "" : `${need} stamps it.`}`));
+    box.append(h, lsEl("p", "", `${n} of ${all} right first try. ${pass ? "" : `${need} ${les ? "is enough to skip it" : "stamps it"}.`}`));
+    if (pass && les && !had) {
+      box.append(lsEl("p", "ls-sub", `Its words get a quick check in your reviews, ${MET_JOIN} a day.`));
+    }
   }
   if (!pass && riding) {
     box.append(lsEl("p", "ls-sub", sp.plan!.k === "book" ? "For three days your ride goes over a lesson you missed. Then the test comes again." : "The ride goes on, and this station comes again in a few days."));
@@ -419,6 +444,9 @@ function stDone() {
   $("lsf").classList.toggle("ls-col", !!on);
   if (on) {
     lsBtnQuiet("Stop for today", lsStop);
+  }
+  if (les && !pass) {
+    lsBtnQuiet("Start the lesson", () => void openLesson(les.g, ls.did, les.half));
   }
   h.tabIndex = -1;
   h.focus({ preventScroll: true });

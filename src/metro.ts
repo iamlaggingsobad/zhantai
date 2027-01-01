@@ -354,8 +354,8 @@ function metroStopAt(li: number, n: number): MetroStop | null {
 }
 
 /** what a stop that isn't a lesson says it is, short (複習 Review 1–3) and which lessons it goes over */
-const stopKind = (p: StopPlan) => p.k === "rev" || p.k === "x" ? { zh: "複習", en: "Review" } : p.k === "side" ? { zh: "支線", en: "Side trip" } : { zh: "總複習", en: "Book review" };
-const stopSpan = (p: StopPlan) => p.k === "book" ? "The whole book" : p.k === "side" ? p.hear ? "Listening" : "Tones"
+const stopKind = (p: StopPlan) => p.k === "les" ? { zh: "測驗", en: "Test" } : p.k === "rev" || p.k === "x" ? { zh: "複習", en: "Review" } : p.k === "side" ? { zh: "支線", en: "Side trip" } : { zh: "總複習", en: "Book review" };
+const stopSpan = (p: StopPlan) => p.k === "les" ? `Lesson ${p.a}${p.half ? ", part " + p.half : ""}` : p.k === "book" ? "The whole book" : p.k === "side" ? p.hear ? "Listening" : "Tones"
   : (p.bk ? (p.bk.length > 1 ? "Books " : "Book ") + p.bk.join(" and ") : "") + (p.bk && p.b ? ", " : "") + (p.b ? "Lessons " + p.a + "–" + p.b : "");
 
 /* ---------- every station of a book's line, each with its official stamp (plan/BOOKS.md §4) ----------

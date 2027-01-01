@@ -247,6 +247,7 @@ html[data-py=b] .prompt .rb{line-height:1.2}
 .topt>.ls-sg{position:absolute;right:10px;top:50%;margin-top:-12px}
 :is(#quiz,#mw) :is(.prompt,.fb,.qex,.intro,.al,.topt,.info){font-family:var(--zh);font-size-adjust:none}
 #quiz .stage{gap:12px}
+#quiz .knw{align-self:center;min-height:44px;padding:0 12px}
 #quiz .slip{flex:1 0 auto;min-height:240px;gap:10px;background:var(--card);border:0;border-radius:16px;padding:16px 16px 22px;box-shadow:var(--sh)}
 #quiz .slip-h{min-height:0}
 #quiz .qh{flex-direction:row;align-items:baseline;justify-content:space-between;gap:12px}
@@ -337,6 +338,7 @@ html[data-py=b] .prompt .rb{line-height:1.2}
   #quiz .prompt{font-size:124px}
   #quiz .prompt.small{font-size:36px}
   #quiz #ansbox{order:3;grid-column:1}
+  #quiz .knw{order:4;grid-column:1/-1;justify-self:center}
   #quiz .dock{order:3;grid-column:2;align-self:end;position:static;padding:0;background:none}
   /* the 48px pills sit centred on the 56px answer box beside them */
   #quiz .dock{margin-bottom:4px}

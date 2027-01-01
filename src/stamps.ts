@@ -475,10 +475,15 @@ async function openBook(target?: string | null) {
       setLine(el, t.li);
     }
   };
+  /* a line's stops, from the lesson its book is started at; a line whose book isn't here has all of them */
+  const bkStops = (t: BkTab, done: (o: Stamp) => boolean) => {
+    const ls = t.items.filter(o => isStop(o) && (o.plan || o.id.startsWith("L:")));
+    return t.d ? startStops(t.d, ls, done) : ls;
+  };
   /* the next stop of a line; of the milestones the one you're closest to (with none started, the first still to earn) */
   const near = (o: Stamp) => o.prog && o.prog.n ? o.prog.l / o.prog.n : 0;
   const nextOf = (t: BkTab) => t.li == null ? t.items.filter(o => !own(o)).sort((a, b) => near(b) - near(a))[0]
-    : nextStop(startStops(t.items[0].dk!, t.items.filter(o => isStop(o) && (o.plan || o.id.startsWith("L:"))), own), own);
+    : nextStop(bkStops(t, own), own);
   const go = (key: string) => {
     pull();
     const at = place();

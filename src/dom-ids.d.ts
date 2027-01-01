@@ -707,6 +707,7 @@ interface DomIds {
   "ansbox": HTMLElementTagNameMap["div"];
   "qhelp": HTMLElementTagNameMap["div"];
   "qtip": HTMLElementTagNameMap["span"];
+  "knw": HTMLElementTagNameMap["button"];
   "hb": HTMLElementTagNameMap["div"];
   "kbtip": HTMLElementTagNameMap["div"];
   "kbpick": HTMLElementTagNameMap["button"];

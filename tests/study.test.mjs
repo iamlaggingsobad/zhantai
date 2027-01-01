@@ -334,3 +334,29 @@ test("B3: day maths stays on the right date across daylight saving (New York)", 
   assert.equal(f.late, 0, "23:00 the same day (an old due date) still counts as today in the forecast");
   assert.deepEqual(fall.errors, []);
 });
+
+test("I know this word, on a new word's card: it leaves the ride with a date two weeks on; not offered in free practice", async () => {
+  const { page, errors } = await fresh({ "mode@d1": "h", nn: "3", "nn@d1": "3", si: "1" });
+  await page.evaluate(async () => {
+    await openDeck("d1");
+    start();
+  });
+  await page.waitForFunction(() => cur_() === "quiz" && cur?.intro);
+  const h = await page.evaluate(() => cur.c.h);
+  await page.click("#knw");
+  await page.waitForFunction((h) => cur?.c.h !== h, h);
+  await page.waitForFunction(() => /comes back in/.test($("toast").textContent));
+  assert.equal(await page.evaluate((h) => queue.some((x) => x.c.h === h), h), false);
+  assert.deepEqual(await page.evaluate(async () => [Object.values(prog.m.h).map((r) => r.s), newCount(), total]), [[1], 0, 0]);
+  await page.click("#knw");
+  await page.click("#knw");
+  await page.waitForFunction(() => cur_() !== "quiz" || !cur?.intro);
+  await page.evaluate(async () => {
+    await openDeck("d1");
+    freeStart = true;
+    start();
+  });
+  await page.waitForFunction(() => cur_() === "quiz" && cur);
+  assert.equal(await page.evaluate(() => canKnow()), false);
+  assert.deepEqual(errors, []);
+});

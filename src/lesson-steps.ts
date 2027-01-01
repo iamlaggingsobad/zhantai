@@ -60,6 +60,8 @@ const lsw = {
   /** the line of the dialogue being read, and whether it repeats */
   ln: 0,
   rep: false,
+  /** "I know this word" was pressed: not checked now */
+  knew: new Set<string>(),
   /** milestones reached and not shown yet; and the end's stamp was pressed */
   mile: [] as InkMile[],
   pressed: false,
@@ -199,6 +201,12 @@ function lsToday(p: LsPart, day: DayStop): number {
     at = keys.slice(keys.indexOf(at)).find(k => lsw.steps.some(s => s.key === k)) || "";
   }
   return Math.max(0, lsw.steps.findIndex(s => s.key === at));
+}
+/** the lesson to go on with is this one, at part i; not for an older lesson's dialogue read once more on the ride */
+function lsAtSet(i: number) {
+  if (!rideIn()?.again) {
+    pickSet("at:" + lsSpot(), String(i));
+  }
 }
 function lsKeep() {
   if (ls.solo) {
@@ -396,6 +404,7 @@ function lsOpen(part?: number) {
   const g = lsSpot();
   const parts = ls.l!.parts;
   lsw.tried.clear();
+  lsw.knew.clear();
   lsw.redo = lsw.past = false;
   lsw.mile = [];
   lsw.due = [];
@@ -432,7 +441,7 @@ function lsGo(i: number, opt = false) {
   lsw.s = today ? lsToday(p, today) : lsFrom(p, lsw.steps);
   lsw.ln = 0;
   lsw.rep = false;
-  pickSet("at:" + lsSpot(), String(i));
+  lsAtSet(i);
   lsDraw();
 }
 /** an extra opened from the lesson's own stops */
@@ -482,7 +491,7 @@ function lsSolo() {
 function lsHub(i: number) {
   ls.at = i;
   lsw.v = "hub";
-  pickSet("at:" + lsSpot(), String(i));
+  lsAtSet(i);
   lsDraw();
 }
 /** to step s of the open part, or past its end */
@@ -492,8 +501,8 @@ function lsTo(s: number) {
     lsMile(mile, s);
     return;
   }
-  // "Can’t listen now" (ask.ts): no speaking either, today
-  while (askHush() && lsw.steps[s]?.k === "say") {
+  // "Can’t listen now" (ask.ts): no speaking either, today; and no check of a word known already
+  while ((askHush() && lsw.steps[s]?.k === "say") || (lsw.steps[s]?.k === "try" && lsw.knew.has(lsw.steps[s].w!))) {
     s++;
   }
   if (s < lsw.steps.length && !lsw.late.has(lsw.steps[s].key)) {
@@ -582,6 +591,16 @@ function lsPast(s = lsw.steps.length) {
   }
   if (today) {
     rideOk();
+  }
+  if (today?.again && rideThen()) {
+    // a dialogue of an older lesson, read once more: nothing of that lesson is done now
+    sfx("pick");
+    lsw.v = "hand";
+    lsw.hand = [];
+    lsw.stamp = -1;
+    lsDraw();
+    $("lsm").focus({ preventScroll: true });
+    return;
   }
   const all = lsAllDone();
   // the last one goes to the lesson's own stamp
@@ -720,6 +739,9 @@ function lsStart(box: HTMLElement) {
     lsBtnQuiet(all ? "Close" : "Stop for now", closeLesson);
   } else if (ls.l!.zy) {
     lsBtnQuiet("Not now", closeLesson);
+  } else if (!lsMap("lsFin")[lsSpot()] && ls.stop?.code) {
+    // known already: a test instead of the whole lesson (stop.ts)
+    lsBtnQuiet("Skip it with a test", () => void openStop(ls.stop!.code!, ls.did));
   }
 }
 
@@ -727,7 +749,7 @@ function lsStart(box: HTMLElement) {
 function lsHand(box: HTMLElement, p: LsPart) {
   const s = rideThen()!;
   const last = s.k !== "part";
-  const ws = lsw.hand;
+  const ws = lsw.hand.filter(w => !lsw.knew.has(w));
   const done = lsPartDone(p);
   const press = lsw.stamp === ls.at;
   // the day's line, where it shows, has the mark; else the heading does
@@ -907,10 +929,35 @@ function lsMeet(box: HTMLElement, p: LsPart, st: LsStep) {
     box.append(k);
   }
   lsSide(st.g!, w);
-  lsBtnMain(who ? st.n < st.of - 1 ? "Next person" : st.of > 1 ? "Who is who?" : "Who is this?" : st.n < st.of - 1 ? "Next word" : `Try the ${["", "word", "two", "three", "four", "five", "six", "seven"][st.of]}${st.of > 1 ? " words" : ""}`, () => lsTo(lsw.s + 1));
+  const left = st.g!.filter(x => !lsw.knew.has(x)).length;
+  if (!who && !ls.known.has(w)) {
+    lsBtnQuiet("I know this word", () => void lsKnow(w));
+  }
+  lsBtnMain(who ? st.n < st.of - 1 ? "Next person" : st.of > 1 ? "Who is who?" : "Who is this?" : st.n < st.of - 1 ? "Next word" : !left ? "Go on" : `Try the ${["", "word", "two", "three", "four", "five", "six", "seven"][left]}${left > 1 ? " words" : ""}`, () => lsTo(lsw.s + 1));
   if ($("ap").checked) {
     void lsSay(w);
   }
+}
+
+/** this word is known already: no check now, and its card comes back in about two weeks (knowWord) */
+async function lsKnow(w: string) {
+  lsw.knew.add(w);
+  ls.known.add(w);
+  const { did, g } = ls;
+  const c = ls.l!.words[w]?.[3] || w;
+  sfx("pick");
+  lsTo(lsw.s + 1);
+  metQ = metQ.then(async () => {
+    const d = await dbGet("decks", did);
+    const p: Prog = await progNow(did) || { id: did, c: {} };
+    const m = d ? rideMode(d) : "h";
+    const i = d ? metAt(d, g, c) : -1;
+    const was = d && i >= 0 ? getRec(p, m, i) : null;
+    if (d && i >= 0 && usable(d.cards[i], m, false) && (!was || isMet(was))) {
+      knowSays(w, await knowWord(d, p, m, i));
+    }
+  }).catch(saveFail);
+  await metQ;
 }
 
 /** these words are met: from tomorrow they come back as reviews (met.ts) */

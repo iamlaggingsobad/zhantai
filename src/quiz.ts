@@ -194,6 +194,7 @@ function next() {
   setGo("Check");
   setSkip(!!cur.intro);
   $("skip").classList.toggle("hid", !cur.intro);
+  $("knw").classList.toggle("hid", !canKnow());
   paintHelp();
   paintScore();
   paintUndo();
@@ -289,6 +290,21 @@ function finishIntro() {
   queue.splice(Math.min(3, queue.length), 0, { i: cur!.i, c: cur!.c });
   next();
 }
+
+/** the new word shown is known already: it leaves the ride */
+function knowIt() {
+  const { i, c } = cur!;
+  const m = sess.mk || sess.a;
+  void knowWord(deck!, prog!, m, i).then(n => knowSays(c.h, n)).catch(saveFail);
+  sfx("pick");
+  // the card before can't be taken back past it
+  lastRec = null;
+  checked = false;
+  next();
+}
+/** a word of free practice gets no card, so there is nothing to put off */
+const canKnow = () => !!cur?.intro && !curLoose();
+$("knw").onclick = knowIt;
 
 function introCheck() {
   const g = grade();

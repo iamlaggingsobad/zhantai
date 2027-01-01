@@ -202,10 +202,10 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   practise.ts       the Practise tab: one pick (Home offers it too once the day is done), the drills (on the words met, one lesson's or the whole book's), extra questions and short reads from the lessons, grammar, tones and characters to look up; extras are also at their station and after their part in the lesson
   mrt-trip.ts       the drawing of an extra card with a metro trip: the stretch of the two lines it needs, with every name
   zhuyin.ts         the zhuyin branch: bopomofo in ten optional stops on the lesson screen (symbols, what to watch for, typing on the Taiwanese keyboard)
-  stop.ts           Stop: a review, the side trip or the book review, as a test that stamps the station
+  stop.ts           Stop: a review, the side trip or the book review, as a test that stamps the station; also a test that skips a lesson
   ride.ts           Home's ride: what Depart does, stop by stop (today's pieces of the lesson, then the reviews due)
   day.ts            the day's plan: minutes in, a list of lesson pieces and a number of reviews out; kept for the day
-  met.ts            words met in a lesson become review cards, due the next day; five a day of lessons done before, and of the last ones skipped
+  met.ts            words met in a lesson become review cards, due the next day; five a day of lessons done before or skipped with a test, and of the last ones skipped
   start-lesson.ts   the lesson a book is started at: what comes next from there, and the list to pick it from (setting up, Change ride)
   book-pages.ts     Book pages: the textbooks and workbooks from cover to cover, for accounts the admin allowed or invited; a lesson's pages are kept offline once it is reached; two pages on a wide screen, fit width, go to page, magnifier
   book-audio.ts     Book audio: a play button at each recording's mark on a book page, a player (skip, a bar to drag, speed, repeat, lock screen) that goes on through page turns, and "Download this book" (every recording of a book, for offline)

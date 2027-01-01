@@ -351,7 +351,7 @@ function askDraw(slide = false) {
     withPos(m, c);
     const n = Math.min(3, queue.length);
     const ask3 = n ? `Asked in ${plural(n, "card")}, so look at it well.` : "Asked next, so look at it well.";
-    box.replaceChildren(askStrip(slide), lsEl("div", "wp-q", cap, askHero(c, true), askSnd(c, "ls-rd big"), m, lsEl("p", "wp-m", ask3)), lsEl("div", "wp-f", lsBtn("btn", "Got it", finishIntro)));
+    box.replaceChildren(askStrip(slide), lsEl("div", "wp-q", cap, askHero(c, true), askSnd(c, "ls-rd big"), m, lsEl("p", "wp-m", ask3)), lsEl("div", "wp-f", canKnow() ? lsBtn("ls-tx-b", "I know this word", knowIt) : "", lsBtn("btn", "Got it", finishIntro)));
     askFocus();
     return;
   }

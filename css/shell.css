@@ -157,6 +157,7 @@ html.preview .sp-bar i{box-shadow:inset 0 0 0 1px #24231f}
 .ob-bks input{position:absolute;opacity:0;pointer-events:none}
 .ob-bks label:has(input:checked){background:var(--ln-soft);color:var(--ink);font-weight:700}
 .ob-bks label:has(input:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
+#stshl{border:0;background:none}
 /* the twelve words */
 .ck-bar{height:6px;border-radius:3px;background:var(--rule);overflow:hidden}
 .ck-bar i{display:block;height:100%;background:var(--ac)}

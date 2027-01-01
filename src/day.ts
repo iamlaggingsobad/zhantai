@@ -190,7 +190,9 @@ async function dayMake(d: Deck, les: RideLesson | null, sta: DayStation | null, 
     return x;
   }
   const fresh = !done.length && !(await dbAll("log")).some(l => l.n > 0 && l.id < today());
-  const min = dayLesson(plan, due, fresh) - daySum(done);
+  // an old dialogue already on today's plan stays on it
+  const old = pause ? null : left.find(s => s.again && s.g !== les.g) || (done.length ? null : await dayWeek(d, les));
+  const min = Math.max(dayLesson(plan, due, fresh) - daySum(done) - (old?.min || 0), old ? plan.min * .4 : -Infinity);
   const words = Math.max(fresh ? 10 : 0, plan.words) - done.reduce((a, s) => a + (s.k === "w" ? s.n : 0), 0);
   const ps = min > 0 ? dayPick(les.pieces, { min, words, pause: pause || (words <= 0 && done.length > 0) }) : [];
   const stops = dayStops(les.l, les.g, les.half, les.parts, ps);
@@ -198,7 +200,7 @@ async function dayMake(d: Deck, les: RideLesson | null, sta: DayStation | null, 
     const again = await dayAgain(d, les);
     stops.push(...(again ? [again] : []));
   }
-  x = { ...x, b: plan.min, stops: [...done, ...stops], ...(pause ? { pause: 1 } : {}) };
+  x = { ...x, b: plan.min, stops: [...done, ...stops, ...(old ? [old] : [])], ...(pause ? { pause: 1 } : {}) };
   dayPut(x);
   return x;
 }
@@ -208,6 +210,26 @@ async function dayAgain(d: Deck, les: RideLesson): Promise<DayStop | null> {
   const gs = deckGroups(d);
   const g = gs[gs.indexOf(les.g) - 1];
   return here || !g || !lsHas(g) ? here : dayOld(g);
+}
+/** days between two old dialogues */
+const DAY_OLD = 7;
+/** once a week, a dialogue of a lesson finished before the last one: the one not read for longest. LS "lsRe": the day each was on a plan,
+    by lesson, on this device only */
+async function dayWeek(d: Deck, les: RideLesson): Promise<DayStop | null> {
+  const re = lsMap("lsRe");
+  const now = dayNo(today());
+  if (Object.values(re).some(x => now - x < DAY_OLD)) {
+    return null;
+  }
+  const gs = deckGroups(d) as string[];
+  const was = gs[gs.indexOf(les.g) - 1];
+  const fin = lsMap("lsFin");
+  const g = gs.filter(x => x !== les.g && x !== was && lsHas(x) && rideHalves(x).every(h => fin[x + (h || "")])).sort((a, b) => (re[a] || 0) - (re[b] || 0))[0];
+  const s = g ? await dayOld(g) : null;
+  if (s) {
+    LS.set("lsRe", JSON.stringify({ ...re, [g]: now }));
+  }
+  return s;
 }
 /** the last dialogue read of a lesson, once more */
 function dayKnown(l: Lesson, g: string, half: 1 | 2 | undefined, parts: LsPart[]): DayStop | null {

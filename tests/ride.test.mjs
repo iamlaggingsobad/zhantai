@@ -608,3 +608,94 @@ test("the day's limit on new words: ten more are offered, and the same ride star
   assert.equal(await page.evaluate(() => LS.get("nwx", "").split("|")[1]), "10");
   assert.deepEqual(errors, []);
 });
+
+/* ---------- words and lessons known already ---------- */
+test("I know this word, in a lesson: no check of it, and its card comes back in about two weeks, not as one of the day's new words", async () => {
+  const { page, errors } = await open({}, { rs: "fsrs" });
+  await page.click("#allbtn");
+  await page.waitForSelector("#lsm h2");
+  assert.equal(await page.innerText("#lsq"), "I know this word");
+  await page.click("#lsq");
+  await page.waitForFunction(() => /comes back in \d+ days/.test($("toast").textContent));
+  const r = await page.evaluate(async () => {
+    const p = await dbGet("prog", "d1");
+    return [Object.entries(p.m.h).map(([i, x]) => [i, x.s, dayDiff(sod(), x.d)]), newCount(), (await dbAll("log")).length, (await dbAll("revs")).map((x) => x.g)];
+  });
+  assert.deepEqual([r[0].length, r[0][0][0], r[0][0][1], r[1], r[2], r[3]], [1, "3", 1, 0, 0, [4]]);
+  assert.ok(r[0][0][2] >= 10 && r[0][0][2] <= 20, `in ${r[0][0][2]} days`);
+  assert.equal(await page.innerText("#lsnx"), "Try the word", "only the other one is checked");
+  await page.click("#lsnx");
+  assert.deepEqual(await page.evaluate(() => [lsw.steps[lsw.s].k, lsw.steps[lsw.s].w]), ["try", "來"]);
+  assert.deepEqual(errors, []);
+});
+
+test("once a week an old dialogue comes after the day's lesson, from a lesson finished before the last one", async () => {
+  const all = ["t1", "v1", "t2", "v2"];
+  const done = (n) => ({ ...parts(n, ...all), [`w${n}.1`]: 1 });
+  const local = { lsFin: JSON.stringify({ B1L01: 1, B1L02: 1 }), lsOk: JSON.stringify({ ...done(1), ...done(2) }), mins: "20" };
+  const { page, errors } = await many(3, {}, local);
+  const list = await stops(page);
+  assert.equal(list.at(-1), "對話二 Dialogue 2 again");
+  assert.deepEqual(await page.evaluate(() => [dayGet().stops.at(-1).g, lsMap("lsRe").B1L01 === dayNo(today())]), ["B1L01", true]);
+  await page.evaluate(() => home());
+  assert.deepEqual(await stops(page), list, "the day's list stays");
+  // it is read, and the lesson to go on with stays lesson 3
+  await page.evaluate((i) => depart(i), list.length - 1);
+  await page.waitForFunction(() => cur_() === "ls" && ls.l && ls.g === "B1L01" && lsw.v === "part");
+  await page.evaluate(() => lsPast());
+  assert.doesNotMatch(await page.innerText("#lsm"), /Lesson 1 is done/);
+  assert.equal(await page.evaluate(() => pickGet("at:B1L01")), "");
+  await page.evaluate(() => { ride = null; return home(); });
+  assert.match(await page.innerText("#tkln"), /Lesson 3/);
+  assert.equal((await stops(page)).filter((x) => /again/.test(x)).length, 1);
+  // the next day: none; a week on: the other lesson isn't old enough, so this one again
+  const again = (days) => page.evaluate((days) => {
+    LS.set("day", "");
+    LS.set("lsRe", JSON.stringify({ B1L01: dayNo(today()) - days }));
+    return home();
+  }, days);
+  await again(6);
+  assert.equal((await stops(page)).some((x) => /again/.test(x)), false);
+  await again(7);
+  assert.equal((await stops(page)).some((x) => /again/.test(x)), true);
+  assert.deepEqual(errors, []);
+});
+
+test("testing out of a lesson: 80% makes it done and stamped, and its words join the reviews five a day; less starts nothing", async () => {
+  const { page, errors } = await many(3);
+  const test = () => page.evaluate(() => openLesson("B1L01", "d1"));
+  await test();
+  await page.waitForSelector("#lsq:not(.hid)");
+  assert.equal(await page.innerText("#lsq"), "Skip it with a test");
+  const run = async (right) => {
+    await page.waitForFunction(() => st && !st.end && $("ls").dataset.v === "test" && document.querySelector("#lsm .ls-one"));
+    return page.evaluate((right) => {
+      const n = st.qs.length;
+      for (let i = 0; i < n; i++) {
+        if (right) {
+          stSaid(true);
+        }
+        stNext();
+      }
+      return n;
+    }, right);
+  };
+  await page.click("#lsq");
+  assert.ok(await run(false) >= 4);
+  assert.match(await page.innerText("#lsm"), /Not yet\s+0 of \d+ right first try\. \d+ is enough to skip it\./);
+  assert.deepEqual(await page.evaluate(() => [lsMap("lsFin"), LS.get("stF", "{}")]), [{}, "{}"]);
+  assert.equal(await page.innerText("#lsq"), "Start the lesson");
+  await page.click("#lsm .ls-q");
+  await run(true);
+  assert.match(await page.innerText("#lsm"), /Lesson 1 is done[\s\S]*Its words get a quick check in your reviews, 5 a day\./);
+  await page.click("#lsnx");
+  await page.evaluate(async () => { await home(); await metQ; });
+  assert.match(await page.innerText("#tkln"), /Lesson 2/);
+  const r = await page.evaluate(async () => {
+    const p = await dbGet("prog", "d1");
+    const d = await dbGet("decks", "d1");
+    return [Object.keys(p.m.h).length, lineStampsOf(d, p)[0].ok, Object.keys(lsMap("lsOk")).length];
+  });
+  assert.deepEqual(r, [5, true, 0]);
+  assert.deepEqual(errors, []);
+});
