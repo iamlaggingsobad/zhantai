@@ -174,7 +174,8 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   session-end.ts    the end of a ride, of one stop on it, of practice and of a drill
   answer-help.ts    answer breakdown, pick-the-hanzi, practice modes, note drawer
   session.ts        starting a session: lessons, pinyin over hanzi, theme, strokes, examples
-  train.ts          the train window: the LED board (下一站 …) and the view outside, by Taipei's clock and weather
+  train.ts          the train window: the LED board (下一站 …) and the view outside, and what happens there by chance
+  train-light.ts    its light: the sky, weather and colours by Taipei's clock and weather, or the scene picked in Settings
   tone-drill.ts     tone ear drill
   stroke-drill.ts   writing (stroke mode): watch, trace, then write learned words from memory; no review date moves
   measure-words.ts  measure word drill (一＿書 → 本), and which measure words go with which of the books' nouns
@@ -236,7 +237,7 @@ vendor/           third-party libraries, loaded only when needed; zhuyin/ holds 
   jszip.min.js, fzstd.js, sql-wasm.js, sql-wasm-binary.js   for importing Anki decks
   hanzi-writer.min.js                                        for stroke order
 fonts/            the web fonts, self-hosted (made by `npm run fonts`, don't edit): fonts.css, files/, OFL.txt
-train/            the views from the train window: v-*.json (32 views), s-*.json (a station's own part), made by
+train/            the views from the train window, one file a station (s-*.json), and what goes by (life.json), made by
                   scripts/train-art.mjs from drawings kept outside this repo, don't edit
 icons/            app and browser icons, made by `npm run icons` (scripts/icons.mjs) from one seal drawing
 data/             deck-meta.json: each book word's part of speech and the people's names, for books installed before

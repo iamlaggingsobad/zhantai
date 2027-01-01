@@ -101,6 +101,7 @@ export const SRC = {
   "stroke-drill": ["stroke-drill", "reset", "sync", "settings-and-backup"],
   "tone-drill": ["finish", "settings-and-backup", "setup"],
   "train": ["train", "practice", "lesson"],
+  "train-light": ["train", "settings-pages"],
   "tones": ["settings-and-backup", "practice"],
   "trip": ["trip", "station", "speed", "lang"],
   "whats-new": ["whats-new", "lang"],

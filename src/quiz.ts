@@ -242,7 +242,7 @@ function paintRide() {
   const { g, s, no } = sess.to;
   sess.to.all = Math.max(sess.to.all, left);
   carSet({
-    key: "q" + no, to: s?.id || "", from: s ? carFrom(s) : "", gone: sess.to.all - left, left,
+    key: "q" + no, to: s?.id || "", from: s ? carFrom(s) : "", line: s?.head, gone: sess.to.all - left, left,
     red: "下一站", big: s?.zh || "", small: s?.en || lessonName(g) || prettyDeck(deck.name), zh: s?.zh || "", en: s?.en || "",
   }, done && lastRec?.r === "ok");
 }

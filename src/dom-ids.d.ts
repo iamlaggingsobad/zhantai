@@ -176,6 +176,7 @@ interface DomIds {
   "thseg": HTMLElementTagNameMap["div"];
   "sum-acc": HTMLElementTagNameMap["small"];
   "sum-tone": HTMLElementTagNameMap["small"];
+  "sum-win": HTMLElementTagNameMap["small"];
   "sfx": HTMLElementTagNameMap["input"];
   "sum-snd": HTMLElementTagNameMap["small"];
   "idrow": HTMLElementTagNameMap["button"];
@@ -259,6 +260,13 @@ interface DomIds {
   "txw": HTMLElementTagNameMap["small"];
   "txa": HTMLElementTagNameMap["div"];
   "txb": HTMLElementTagNameMap["button"];
+  "sp-win": HTMLElementTagNameMap["div"];
+  "wnon": HTMLElementTagNameMap["input"];
+  "wnsh": HTMLElementTagNameMap["h3"];
+  "wnsc": HTMLElementTagNameMap["section"];
+  "wntseg": HTMLElementTagNameMap["div"];
+  "wnwseg": HTMLElementTagNameMap["div"];
+  "wnsn": HTMLElementTagNameMap["p"];
   "sp-snd": HTMLElementTagNameMap["div"];
   "volrow": HTMLElementTagNameMap["label"];
   "sfxv": HTMLElementTagNameMap["input"];

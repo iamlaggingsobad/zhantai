@@ -682,7 +682,7 @@ test("a lesson closed while a recording loads keeps none of it in memory; two ta
   const r = await page.evaluate(async () => {
     const live = new Set();
     const make = URL.createObjectURL, drop = URL.revokeObjectURL;
-    URL.createObjectURL = (b) => { const u = make.call(URL, b); live.add(u); return u; };
+    URL.createObjectURL = (b) => { const u = make.call(URL, b); if (b.type !== "image/svg+xml") live.add(u); return u; };
     URL.revokeObjectURL = (u) => { live.delete(u); drop.call(URL, u); };
     const page = lsPage;
     const slow = [];

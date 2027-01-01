@@ -21,7 +21,7 @@ let setCloseT = 0;
    openSettings("sync") opens straight at a page; "new" is the list of changes on About and updates.
    A phone shows one page at a time. A computer shows the first page as a list with the page picked beside it, so there is
    no first page on its own: it starts on Study plan, and only a page inside a page has a way back. */
-type SetPage = "main" | "plan" | "py" | "card" | "acc" | "tone" | "snd" | "sync" | "code" | "done" | "reset" | "add" | "new" | "help" | "fb" | "guide" | "g1" | "g2" | "g3" | "g4" | "g5" | "g6" | "g7" | "g8" | "req";
+type SetPage = "main" | "plan" | "py" | "card" | "acc" | "tone" | "win" | "snd" | "sync" | "code" | "done" | "reset" | "add" | "new" | "help" | "fb" | "guide" | "g1" | "g2" | "g3" | "g4" | "g5" | "g6" | "g7" | "g8" | "req";
 let setPg: SetPage = "main";
 const setWide = matchMedia("(min-width:1024px)");
 /** where a page's way back goes */
@@ -136,6 +136,7 @@ function paintSumm() {
   $("sum-card").textContent = (ask ? ask.nextElementSibling!.textContent : "Set for each book") + ($("pk").checked ? " · pick the hanzi" : $("sx").checked ? " · example sentence shown" : " · no example sentence");
   $("sum-acc").textContent = accentName();
   $("sum-tone").textContent = tcMode() === "off" ? "Off" : tonesName();
+  $("sum-win").textContent = !carOn() ? "Off" : (({ en }) => en[0].toUpperCase() + en.slice(1))(carPicked() || { en: "Taipei’s time and weather" });
   $("sum-snd").textContent = "Volume " + $("sfxv").value + "% · word audio " + ($("ap").checked ? "on" : "off");
   $("sum-id").innerHTML = escRuns(CARDS[cardNow()].zh + " " + CARDS[cardNow()].en);
   $("sum-cv").innerHTML = escRuns(COVERS[coverNow()].zh + " " + COVERS[coverNow()].en);
@@ -222,6 +223,7 @@ function paintSettings() {
   document.querySelectorAll<HTMLInputElement>('#thseg input').forEach(i => i.checked = i.value === t);
   const m = LS.get("motion", "") || "auto";
   document.querySelectorAll<HTMLInputElement>('#mtseg input').forEach(i => i.checked = i.value === m);
+  paintWindow();
   paintReading();
   paintAsks();
   paintSched();
@@ -292,6 +294,33 @@ document.querySelectorAll<HTMLInputElement>('#mtseg input').forEach(i => i.oncha
   }
   paintMotion();
 });
+
+/* Train window: on or off, and the hour and weather outside (train-light.ts); Auto is Taipei's own */
+function paintWindow() {
+  $("wnon").checked = carOn();
+  for (const e of [$("wnsh"), $("wnsc"), $("wnsn")]) {
+    e.classList.toggle("hid", !carOn());
+  }
+  for (const [seg, k] of [["wntseg", "winT"], ["wnwseg", "winW"]]) {
+    document.querySelectorAll<HTMLInputElement>("#" + seg + " input").forEach(i => {
+      i.checked = i.value === LS.get(k, "");
+      i.onchange = () => {
+        if (i.value) {
+          LS.set(k, i.value);
+        } else {
+          LS.del(k);
+        }
+        void carPaint();
+        paintSumm();
+      };
+    });
+  }
+}
+$("wnon").onchange = () => {
+  carWindow($("wnon").checked);
+  paintWindow();
+  paintSumm();
+};
 
 /* Pinyin and zhuyin: the spelling, with a live sample. What the tones colour is on Tone colours */
 

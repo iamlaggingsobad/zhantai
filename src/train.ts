@@ -4,27 +4,31 @@
    The train rides at every card, question or step of a lesson, about a second, and further when a part is finished. In
    between the place is quietly alive: clouds, stars and rain, birds or a plane now and then, and every ten seconds the
    view's own small movement. Folded, hidden or with less motion nothing of it runs. Half way the last station's view
-   changes to the next one's, and at the end the platform slides in. The art is train/*.json (scripts/train-art.mjs):
-   each layer is a still picture that slides. The sky follows Taipei's clock and weather. Window off (⋯): the board
-   alone, with the progress in it. */
+   changes to the next one's, and at the end the platform slides in. The art is train/*.json (scripts/train-art.mjs), one
+   file a station: each layer is a still picture that slides. Its light and the sky are in train-light.ts: Taipei's clock
+   and weather, or the ones picked in Settings. Window off (⋯): the board alone, with the progress in it. */
 
-/** a drawing with colour tokens: {far} a shared colour, {0} pal's day and night pair, {on} how lit the lamps are */
+/** svg: a drawing with colour tokens, which carInk fills in (train-light.ts) */
 interface CarMove { svg: string; size: [number, number]; how: string; layer: string; at: [number, number][]; sec: number; dx?: number; dy?: number; pivot?: string; live?: string }
-interface CarArt { pal: [string, string][]; far?: string; mid?: string; near?: string; own?: { svg: string; size: [number, number]; on: string; y: number }; moves: CarMove[] }
-/** life: what goes on there all the time: "street", "bike", "birds", "water:58:79" (from, to), "deck:44:brown" (a viaduct's
-    top and what rides on it); y in px from the window's top */
-type CarStation = Partial<CarArt> & { view: string; keep?: boolean; life?: string[] };
-interface CarThings { pal: [string, string][]; things: Record<string, CarThing> }
+/** own: the station's own thing; track: one span of its viaduct, repeated to the window's left and right edge */
+interface CarOwn { svg: string; size: [number, number]; on: CarLayer; y: number; track?: { l?: string; r?: string } }
+type CarLayer = "far" | "back" | "mid" | "near";
+/** one station's window. life: what goes on there all the time: "street", "bike", "birds", "hills" (臺灣藍鵲 live there),
+    "air" (under the planes landing at 松山), "water:58:79" (from, to), "deck:44:brown" (a viaduct's top and what rides on
+    it); y in px from the window's top. wet: the layer the water is in */
+type CarStation = Partial<Record<CarLayer, string>> & { own?: CarOwn; moves: CarMove[]; life?: string[]; wet?: CarLayer };
+interface CarThings { things: Record<string, CarThing> }
 /** parts: what moves by itself on it, over it: a wing, the legs on a bicycle */
 interface CarThing { svg: string; size: [number, number]; parts: [string, string][] }
 
-/** where the train is. key: another one starts afresh, without a ride; to, from: station ids; gone, left: stops behind
+/** where the train is. key: another one starts afresh, without a ride; to, from: station ids; line: the one it rides (R, BR); gone, left: stops behind
     and still ahead (0: at the platform); red, big, small: the board's words, until it has arrived; part: the lesson part
     they name, so another part's words slide in from its side (led.ts) */
-interface CarRide { key: string; part?: number; to: string; from: string; gone: number; left: number; red: string; big: string; small: string; zh: string; en: string }
+interface CarRide { key: string; part?: number; to: string; from: string; line?: string; gone: number; left: number; red: string; big: string; small: string; zh: string; en: string }
 interface CarScene { el: HTMLElement; slides: { el: HTMLElement; sp: number; own: number }[] }
 
-const CAR_SP: Record<string, number> = { far: 14, mid: 46, near: 130 };
+/** what is further away moves less */
+const CAR_SP: Record<CarLayer, number> = { far: 8, back: 24, mid: 46, near: 130 };
 /** a layer's width before it repeats */
 const CAR_W = 716;
 /** the longest ride in one go, in stops: a jump across a lesson starts nearer */
@@ -72,14 +76,15 @@ function carGet<T>(name: string): Promise<T> {
     // offline: asked again next time
     p.catch(() => carGot.delete(name));
     carGot.set(name, p);
+    // the last station, this one and the next: the others are in the browser's own cache
+    [...carGot.keys()].filter(k => k !== "life").slice(0, -3).forEach(k => carGot.delete(k));
   }
   return p as Promise<T>;
 }
-/** a station's art over its view's. Stations off the six lines have none: plain rooftops, which are no one place */
-async function carArt(id: string): Promise<{ v: CarArt; s: CarStation; t: CarThings }> {
-  const s: CarStation = Object.hasOwn(METRO_STATIONS, id) ? await carGet<CarStation>("s-" + id) : { view: "rooftops", life: ["street"] };
-  const [v, t] = await Promise.all([carGet<CarArt>("v-" + s.view), carGet<CarThings>("life")]);
-  return { v, s, t };
+/** a station's window and what goes by. Stations off the six lines have none: plain rooftops, which are no one place */
+async function carArt(id: string): Promise<{ s: CarStation; t: CarThings }> {
+  const [s, t] = await Promise.all([carGet<CarStation>("s-" + (Object.hasOwn(METRO_STATIONS, id) ? id : "rooftops")), carGet<CarThings>("life")]);
+  return { s, t };
 }
 /** the art of the ride to come, so its window is there offline too */
 function carAhead(s: MetroStop | null) {
@@ -92,53 +97,6 @@ function carFrom(s: MetroStop): string {
   const all = METRO_BOOKS[s.li] ? lineStops(s.li) : [];
   return all[all.findIndex(x => x.code === s.code) - 1]?.st || "";
 }
-
-/* ---------- colours by the hour, greyed by the weather ---------- */
-type CarPal = Record<string, string>;
-const CAR_PAL: Record<string, CarPal> = {
-  night: { a: "#0d1330", b: "#33406f", far: "#2b3560", mid: "#232c55", near: "#151c39", water: "#26325e", shine: "#8f86a0", brick: "#40365c" },
-  day: { a: "#8cc6e6", b: "#eaf4f2", far: "#a9c6d3", mid: "#7fa8b5", near: "#4f8068", water: "#8fc3d6", shine: "#e6f3f6", brick: "#c57a5e" },
-  set: { a: "#f08a5d", b: "#fbd9a5", far: "#c98a86", mid: "#97606f", near: "#4e4256", water: "#e8a27c", shine: "#ffe3a6", brick: "#a8574c" },
-  rise: { a: "#8fa6cf", b: "#fbdccb", far: "#b3a9bd", mid: "#85869f", near: "#4a5c62", water: "#c9b9c6", shine: "#fff0dc", brick: "#a86a5e" },
-  grey: { a: "#87949d", b: "#c6ced1", far: "#a3afb5", mid: "#7e8d94", near: "#566a69", water: "#98a7ad", shine: "#d5dde0", brick: "#94766d" },
-};
-const CAR_DAY: [number, string][] = [[0, "night"], [5.5, "night"], [6.7, "rise"], [8, "day"], [16, "day"], [17.2, "set"], [18.3, "night"], [24, "night"]];
-const CAR_GREY: Record<string, [number, number]> = { clear: [0, 0], cloudy: [.45, .12], rain: [.8, .25], storm: [.95, .35], fog: [.85, .4] };
-const CAR_WX: Record<string, [string, string]> = { clear: ["晴", "clear"], cloudy: ["多雲", "cloudy"], rain: ["下雨", "rain"], storm: ["雷雨", "thunderstorm"], fog: ["有霧", "fog"] };
-
-function carMix(a: string, b: string, k: number) {
-  const hex = (c: string) => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
-  const y = hex(b);
-  return "#" + hex(a).map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, "0")).join("");
-}
-const carDark = (h: number) => h < 6 || h >= 17.75;
-
-/** Taipei's hour, to the quarter, and its weather; the testing panel can set both */
-function carNow(): { h: number; w: string } {
-  const [sh, sw] = sbxOn() ? (sbxLs("sbxWin") || "|").split("|") : ["", ""];
-  const d = new Date(Date.now() + 8 * 36e5);
-  return { h: sh ? +sh : d.getUTCHours() + Math.floor(d.getUTCMinutes() / 15) / 4, w: sw || (Date.now() - car.wxAt < 3 * 36e5 ? car.wx : "clear") };
-}
-function carPal(h: number, w: string): CarPal {
-  const i = CAR_DAY.findLastIndex(([t]) => t <= h);
-  const [t0, a] = CAR_DAY[i];
-  const [t1, b] = CAR_DAY[i + 1];
-  const grey = (c: string) => carDark(h) ? carMix(c, "#10152b", .72) : w === "storm" ? carMix(c, "#2c3540", .4) : c;
-  return Object.fromEntries(Object.keys(CAR_PAL.day).map(k => [k, carMix(carMix(CAR_PAL[a][k], CAR_PAL[b][k], (h - t0) / (t1 - t0)), grey(CAR_PAL.grey[k]), CAR_GREY[w][0])]));
-}
-/** 0 by day, 1 at night, in between at dawn and dusk */
-const carNight = (h: number) => h < 5.5 || h >= 18.3 ? 1 : h < 8 ? (8 - h) / 2.5 : h > 16 ? (h - 16) / 2.3 : 0;
-/** a drawing in the colours of now, as a picture for CSS */
-function carInk(pal: [string, string][] = []) {
-  const { h, w } = carNow();
-  const night = carNight(h);
-  const c: Record<string, string | number> = { ...carPal(h, w), on: carDark(h) ? 1 : w === "rain" || w === "storm" ? .5 : 0 };
-  pal.forEach(([day, dark], i) => {
-    c[i] = carMix(carMix(day, dark, night), carDark(h) ? "#1a2038" : "#8d999f", CAR_GREY[w][1]);
-  });
-  return (svg: string) => carUrl(svg.replace(/\{(\w+)\}/g, (_, k: string) => String(c[k])));
-}
-const carUrl = (svg: string) => 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
 
 /* ---------- drawing ---------- */
 function carBox(cls: string, css: Partial<CSSStyleDeclaration> = {}) {
@@ -182,10 +140,14 @@ function carGoes(t: CarThing, ink: (svg: string) => string, foot: number, px: nu
   return e;
 }
 /** the station's own daily life. on: puts a thing right in front of a layer, water: the layer the water is in */
-function carLife(id: string, life: string[], { pal, things }: CarThings, water: HTMLElement, on: (l: string, e: HTMLElement) => void) {
-  const ink = carInk(pal);
+function carLife(id: string, life: string[], { things }: CarThings, water: HTMLElement, on: (l: CarLayer, e: HTMLElement) => void) {
+  const ink = carInk("scene");
+  const { h, w } = carNow();
   // which of them drive here: always the same at one station
   const n = [...id].reduce((a, c) => a + c.charCodeAt(0), 0);
+  if ((w === "rain" || w === "storm") && life.some(x => x === "street" || x === "bike")) {
+    on("near", carGoes(things.umbrella, ink, 91, 13, "umbrella", n % 2 > 0));
+  }
   life.forEach(x => {
     const [k, a, b] = x.split(":");
     if (k === "street") {
@@ -193,6 +155,9 @@ function carLife(id: string, life: string[], { pal, things }: CarThings, water: 
       const [p, q] = [["taxi", "bus"], ["scooter", "car"], ["car", "scooter"], ["bus", "taxi"], ["scooter", "taxi"]][n % 5];
       on("near", carGoes(things[q], ink, 88, 38, q, true));
       on("near", carGoes(things[p], ink, 91, 46, p));
+      if (carBins(h)) {
+        on("near", carGoes(things.truck, ink, 91, 26, "truck"));
+      }
     } else if (k === "bike") {
       on("near", carGoes(things.bike, ink, 90, 24, "bike"));
     } else if (k === "deck") {
@@ -200,91 +165,64 @@ function carLife(id: string, life: string[], { pal, things }: CarThings, water: 
       if (b === "cars") {
         on("mid", carGoes(things[b], ink, +a, 40, "cars2", n % 2 > 0));
       }
+    } else if (k === "hills") {
+      if (!carDark(h)) {
+        // one after the other, as they do
+        on("back", carGoes(things.magpie, ink, 34, 34, "magpie", n % 2 > 0, [[0, 0], [31, 5], [58, 1], [92, 7]]));
+      }
+    } else if (k === "air") {
+      if (h >= 6 && h < 23) {
+        on("far", carGoes(things.plane, ink, 24, 40, "plane", a === "left"));
+      }
     } else if (k === "birds" || k === "water") {
-      if (!carDark(carNow().h)) {
+      if (k === "water" && h >= 16.25 && h < 18.5) {
+        on("far", carGoes(things.heron, ink, 30, 17, "home", n % 2 > 0, [[0, 9], [17, 4], [34, 0], [50, 5], [67, 11], [85, 16]]));
+      }
+      if (!carDark(h)) {
         on("mid", k === "birds" ? carGoes(things.pigeon, ink, 30, 30, "birds", n % 2 > 0, [[0, 2], [13, 9], [20, 0], [31, 7], [41, 1]]) : carGoes(things.heron, ink, +a - 3, 26, "heron", n % 2 > 0));
       }
       if (k === "water") {
         // light on the water, in two halves that take turns
-        const h = +b - +a - 2;
-        [0, 1].forEach(i => water.append(carBox("car-gl" + (i ? " two" : ""), { top: +a + 1 + "px", height: h + "px", backgroundImage: carUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 179 ${h}" fill="${carPal(carNow().h, carNow().w).shine}">${[0, 1, 2, 3].map(m => `<rect x="${(m * 47 + i * 24 + n) % 160}" y="${((m * 7 + i * 4) % h).toFixed(1)}" width="${9 + m * 3 % 8}" height="1.200" rx=".6"/>`).join("")}</svg>`) })));
+        const deep = +b - +a - 2;
+        [0, 1].forEach(i => water.append(carBox("car-gl" + (i ? " two" : ""), { top: +a + 1 + "px", height: deep + "px", backgroundImage: carUrl("scene", `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 179 ${deep}" fill="#fff" fill-opacity="${carDark(h) ? .3 : .8}">${[0, 1, 2, 3].map(m => `<rect x="${(m * 47 + i * 24 + n) % 160}" y="${((m * 7 + i * 4) % deep).toFixed(1)}" width="${9 + m * 3 % 8}" height="1.200" rx=".6"/>`).join("")}</svg>`) })));
       }
     }
   });
 }
 async function carScene(id: string): Promise<CarScene> {
-  const { v, s, t } = await carArt(id);
-  const vi = carInk(v.pal);
-  const si = carInk(s.pal);
-  const moves = [...(s.keep === false ? [] : v.moves.map(m => ({ m, ink: vi }))), ...(s.moves || []).map(m => ({ m, ink: si }))]
-    // the street has its own traffic
-    .filter(x => !(x.m.how === "pass" && x.m.layer === "near" && s.life?.some(l => l === "street" || l === "bike")));
+  const { s, t } = await carArt(id);
+  const ink = carInk("scene");
   const el = carBox("car-s");
   const slides: CarScene["slides"] = [];
-  const layers: Record<string, HTMLElement> = {};
-  (["far", "mid", "near"] as const).forEach(l => {
-    const d = carBox("car-l", { backgroundImage: s[l] ? si(s[l]) : vi(v[l]!) });
-    const on = moves.filter(x => x.m.layer === l);
-    on.filter(x => x.m.how !== "pass").forEach(x => [0, CAR_W, ...$("carwin").clientWidth > CAR_W ? [2 * CAR_W] : []].forEach(x0 => carMove(x.m, x.ink, d, x0)));
+  const layers: Partial<Record<CarLayer, HTMLElement>> = {};
+  const wide = $("carwin").clientWidth;
+  (Object.keys(CAR_SP) as CarLayer[]).forEach(l => {
+    if (!s[l]) {
+      return;
+    }
+    const d = carBox("car-l", { backgroundImage: ink(s[l]) });
+    const on = s.moves.filter(m => m.layer === l);
+    on.filter(m => m.how !== "pass").forEach(m => [0, CAR_W, ...wide > CAR_W ? [2 * CAR_W] : []].forEach(x0 => carMove(m, ink, d, x0)));
     el.append(layers[l] = d);
     slides.push({ el: d, sp: CAR_SP[l], own: 0 });
-    on.filter(x => x.m.how === "pass").forEach(x => carMove(x.m, x.ink, el));
+    on.filter(m => m.how === "pass").forEach(m => carMove(m, ink, el));
     if (s.own?.on === l) {
       const [w, h] = s.own.size;
-      const o = carBox("car-o", { width: w + "px", height: h + "px", bottom: s.own.y + "px", backgroundImage: si(s.own.svg) });
-      moves.filter(x => x.m.layer === "own").forEach(x => carMove(x.m, x.ink, o));
+      const o = carBox("car-o", { width: w + "px", height: h + "px", bottom: s.own.y + "px" });
+      (["l", "r"] as const).forEach(k => {
+        if (s.own!.track?.[k]) {
+          o.append(carBox("car-tr " + k, { backgroundImage: ink(s.own!.track[k]), backgroundSize: "120px " + h + "px" }));
+        }
+      });
+      o.append(carBox("car-i", { backgroundImage: ink(s.own.svg) }));
+      s.moves.filter(m => m.layer === "own").forEach(m => carMove(m, ink, o));
       el.append(o);
       slides.push({ el: o, sp: CAR_SP[l], own: w });
     }
   });
-  const water = (s.near || v.near || "").includes("{water}") ? layers.near : layers.mid;
-  carLife(id, s.life || [], t, water, (l, e) => layers[l].after(e));
+  const at = (l: CarLayer) => (layers[l] || layers.mid || layers.far)!;
+  carLife(id, s.life || [], t, at(s.wet || "mid"), (l, e) => at(l).after(e));
   return { el, slides };
-}
-/** the sky behind and the weather in front */
-function carSky() {
-  const { h, w } = carNow();
-  const p = carPal(h, w);
-  const dark = carDark(h);
-  const sky = $("carsky");
-  sky.style.background = `linear-gradient(${p.a},${p.b} 75%)`;
-  sky.replaceChildren();
-  const pic = (svg: string) => carUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 358 92">${svg}</svg>`);
-  if (dark && w === "clear") {
-    // every third star twinkles
-    const stars = Array.from({ length: 24 }, (_, i) => `<circle cx="${(i * 137.5 + 9) % 358}" cy="${(i * 17.3 + 4) % 32}" r=".8" fill="#fff" opacity="${.35 + i % 4 * .18}"/>`);
-    sky.append(carBox("car-t", { backgroundImage: pic(stars.filter((_, i) => i % 3).join("")) }), carBox("car-t twinkle", { backgroundImage: pic(stars.filter((_, i) => !(i % 3)).join("")) }));
-  }
-  if (w === "clear" || w === "cloudy") {
-    // sun and moon cross the window from left to right
-    const k = dark ? (h + 6.25) % 24 / 12.25 : (h - 6) / 11.75;
-    sky.append(carBox("car-sun" + (dark ? " moon" : ""), { left: 4 + k * 86 + "%", top: (dark ? 34 : 42) - Math.sin(k * Math.PI) * (dark ? 24 : 38) + "px" }));
-  }
-  if (w === "clear" && !dark) {
-    sky.append(carBox("car-t drift", { backgroundImage: pic([[70, 15, 1], [235, 24, .7]].map(([x, y, s]) => `<g transform="translate(${x} ${y}) scale(${s})" fill="#fff" opacity=".6"><rect x="-16" y="-2" width="40" height="5" rx="2.500"/><rect x="-6" y="-6" width="22" height="6" rx="3"/></g>`).join("")) }));
-  }
-  if (w === "cloudy" || w === "rain" || w === "storm") {
-    const c = carMix(p.b, dark ? "#5a648c" : "#ffffff", w === "cloudy" ? .55 : .15);
-    sky.append(carBox("car-t drift", { backgroundImage: pic([[30, 18, 1.1], [120, 12, .9], [205, 22, 1.2], [300, 14, 1]].map(([x, y, s]) => `<g transform="translate(${x} ${y}) scale(${s})" fill="${c}" opacity=".9"><circle r="8"/><circle cx="12" cy="-5" r="11"/><circle cx="26" cy="-1" r="9"/><rect x="-8" y="-1" width="43" height="9" rx="4.500"/></g>`).join("")) }));
-  }
-  if (w === "clear" || w === "cloudy") {
-    // birds by day, a plane's light by night
-    const f = carBox("car-fly");
-    f.dataset.ev = "fly";
-    f.dataset.s = "25";
-    const bird = (c: string) => carUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 6" fill="none" stroke="${c}" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1.500q2.500-.5 4 2.500q1.500-3 4-2.500"/></svg>`);
-    if (dark) {
-      f.append(carBox("car-pl"));
-    } else {
-      [[0, 14], [12, 20], [23, 12]].forEach(([x, y], i) => f.append(carBox("car-bd", { left: x + "px", top: y + "px", animationDelay: -i * .7 + "s", backgroundImage: bird(carMix(p.near, p.a, .3)) })));
-    }
-    sky.append(f);
-  }
-  const wx = $("carwx");
-  wx.className = "car-x " + w;
-  const wet = w === "rain" || w === "storm";
-  wx.replaceChildren(...wet ? [carBox("car-rn", { backgroundImage: carUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 92" stroke="#fff" stroke-opacity=".32" stroke-linecap="round"><path d="M10 6l-4 11M27 24l-4 11M14 45l-4 11M31 66l-4 11"/></svg>') })] : []);
-  wx.style.setProperty("--fog", p.b);
 }
 
 /** draws both stations and the sky, when the ride, the quarter hour or the weather is another one */
@@ -299,6 +237,7 @@ async function carPaint() {
     return;
   }
   car.painted = key;
+  carNewPics("scene");
   carSky();
   const box = $("carout");
   if (!r.to) {
@@ -344,7 +283,7 @@ function carPlace() {
     s.slides.forEach(({ el, sp, own }) => {
       // own: the station's own thing, in the right half once you are there
       const at = own ? w * .75 - own / 2 - x * sp : -((x * sp % CAR_W + CAR_W) % CAR_W);
-      el.style.transform = `translate3d(${at.toFixed(1)}px,0,0)`;
+      el.style.transform = `translate3d(${at.toFixed(2)}px,0,0)`;
     });
   };
   put(car.a, car.at, k >= 1 ? 0 : 1);
@@ -352,7 +291,7 @@ function carPlace() {
   const far = (all - car.at) * (w + 140);
   const pf = $("carpf");
   pf.style.display = far > w + 60 ? "none" : "";
-  pf.style.transform = `translate3d(${far.toFixed(1)}px,0,0)`;
+  pf.style.transform = `translate3d(${far.toFixed(2)}px,0,0)`;
   // the gates open once the train stands still
   pf.classList.toggle("in", car.at === all);
   if (far <= w + 60) {
@@ -360,49 +299,6 @@ function carPlace() {
   }
   carFeel();
 }
-/** the platform for a window this wide, in the light of the hour: columns, people, floor, and the gates at its edge */
-function carDock(w: number) {
-  const { h, w: sky } = carNow();
-  const box = $("carpd");
-  const key = [w, h, sky].join();
-  if (box.dataset.key === key) {
-    return;
-  }
-  box.dataset.key = key;
-  const n = carNight(h);
-  const c = (day: string, dark: string) => carMix(day, dark, n);
-  const wide = w > 500;
-  const at = (l: number[]) => l.map(k => Math.round(k * w));
-  const rect = (x: number, y: number, a: number, b: number, fill: string, more = "") => `<rect x="${x}" y="${y}" width="${a}" height="${b}" fill="${fill}" ${more}/>`;
-  const doors = at(wide ? [.22, .93] : [.37]);
-  const roof = w / 2;
-  const columns = [-40, ...at(wide ? [.13, .31, .47] : [.25, .47])].map(x => rect(x - 5, 30, 10, 48, c("#c9cbc9", "#8a8d99")) + rect(x - 5, 30, 3, 48, c("#e4e5e2", "#a9abb4")) + rect(x + 3, 30, 2, 48, c("#a5a8a7", "#666a79")) + rect(x - 6.5, 74, 13, 4, c("#8f9391", "#5a5e6c")));
-  const shirts = [["#c5674f", "#8f4f4a"], ["#4f78a8", "#415f8c"], ["#e3b95c", "#a98a56"], ["#6b8f71", "#51705f"], ["#f0ede4", "#a9a8b0"], ["#8a6fa0", "#66567f"], ["#5a9aa0", "#46737f"]];
-  const people = at(wide ? [.04, .075, .212, .235, .37, .4, .925] : [.05, .13, .36]).map((x, i) => {
-    const [hair, skin, leg] = [c(i % 3 === 1 ? "#6a4a36" : "#2e2a2a", "#1f1d28"), c("#e8bd9a", "#b08d80"), c(i % 2 ? "#39424a" : "#5a6572", "#262c3a")];
-    const y = i % 3 === 1 ? 3 : 0;
-    return `<g transform="translate(${x} ${y})">${rect(-3.2, 65, 2.8, 14 - y, leg)}${rect(.4, 65, 2.8, 14 - y, leg)}${rect(-4.2, 54, 8.4, 13, c(shirts[i][0], shirts[i][1]), 'rx="2.5"')}<circle cy="49.5" r="3.5" fill="${skin}"/><path d="M-3.7 50a3.7 3.9 0 0 1 7.4 0l-1.2-1.4h-5z${i % 3 === 1 ? "M-3.7 49h1.6v5h-1.6zM2.1 49h1.6v5h-1.6z" : ""}" fill="${hair}"/>${i % 2 ? rect(-6, 57, 3, 7, c("#7a5a48", "#4f404a"), 'rx="1"') : ""}</g>`;
-  });
-  // one pane of a gate: rail, glass, foot
-  const [rail, glass, foot] = [c("#d3d6d6", "#9297a5"), c("#dff0f2", "#8fa3c4"), c("#b4b9ba", "#747a8a")];
-  const pane = (x: number, a: number) => rect(x, 63, a, 21, glass, 'fill-opacity=".22"') + rect(x, 61, a, 2.5, rail) + rect(x, 84, a, 6, foot) + rect(x, 61, 2, 29, rail) + rect(x + a - 2, 61, 2, 29, rail);
-  let gates = "";
-  let from = -60;
-  [...doors, w + 83].forEach(d => {
-    const long = d - 23 - from;
-    const k = Math.max(1, Math.round(long / 62));
-    for (let i = 0; i < k; i++) {
-      gates += pane(from + i * long / k, long / k);
-    }
-    from = d + 23;
-  });
-  const lamp = `<linearGradient id="g" x2="0" y2="1"><stop stop-color="#ffe9b8" stop-opacity="${(.3 * n).toFixed(2)}"/><stop offset="1" stop-color="#ffe9b8" stop-opacity="${(.06 * n).toFixed(2)}"/></linearGradient>`;
-  const floor = rect(-60, 76, w + 120, 16, c("#d8d3c7", "#8b8890")) + rect(-60, 76, w + 120, 1.5, c("#b5b0a4", "#6b6976")) + rect(-60, 82, w + 120, 2, c("#e8c65a", "#a8924f"));
-  box.style.backgroundImage = carUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-60 0 ${w + 120} 92">${lamp}${rect(-60, 0, roof + 62, 5, c("#8b908f", "#3d4152"))}${rect(-60, 32, roof + 62, 46, "url(#g)")}${columns.join("")}${floor}${people.join("")}${rect(-60, 32, roof + 62, 2, c("#f4f3ec", "#fff3cf"))}${gates}</svg>`);
-  const leaf = carUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 61 23 29">${pane(0, 23)}${rect(4, 66, 15, 3, c("#e8c65a", "#a8924f"))}</svg>`);
-  box.replaceChildren(...doors.flatMap(d => [["", d - 23], [" r", d]].map(([k, x]) => carBox("car-dl" + k, { left: +x + 60 + "px", backgroundImage: leaf }))));
-}
-
 /** what makes it a ride (filbert, 2026-12-31): two small dips a stop, a car's two wheel sets over a rail joint */
 function carFeel() {
   const v = Math.min(1, Math.abs(car.vel) / .8);
@@ -413,12 +309,15 @@ function carFeel() {
 
 /** the train pulls away and brakes like a spring: a quick second answer just carries on */
 function carTick(t: number) {
-  const dt = Math.min(.033, (t - car.last) / 1000);
+  let dt = Math.min(.05, (t - car.last) / 1000);
   car.last = t;
-  const w = 6.5;
-  // a little softer than a dead stop: it settles
-  car.vel += (w * w * (car.to - car.at) - 1.7 * w * car.vel) * dt;
-  car.at += car.vel * dt;
+  // it pulls away softly, rolls and brakes to a dead stop. In small steps: a slow phone's long frames ride the same way
+  const w = 4.4;
+  for (; dt > 0; dt -= .008) {
+    const d = Math.min(dt, .008);
+    car.vel += (w * w * (car.to - car.at) - 2 * w * car.vel) * d;
+    car.at += car.vel * d;
+  }
   if (Math.abs(car.to - car.at) < .002 && Math.abs(car.vel) < .01) {
     carStop();
   } else {
@@ -454,9 +353,17 @@ function carGo(e: HTMLElement) {
 }
 
 /* ---------- what happens outside: by chance, as in a game (filbert, 2026-12-31) ---------- */
-/** how often each comes, next to the others. Rare ones are 1; big ones never share the window */
-const CAR_EV: Record<string, number> = { still: 4, off: 4, taxi: 4, bus: 3, car: 4, scooter: 4, bike: 4, cars: 4, cars2: 4, birds: 3, heron: 2, fly: 2, deck: 2, by: 1 };
-const CAR_BIG = ["deck", "by"];
+/** how often each comes, next to the others. Rare ones are 1 or less; big ones never share the window. New on 2027-01-02:
+    臺灣藍鵲 by the hills, a garbage truck in the evening, a plane landing at 松山, egrets on their way home at sunset, a
+    rainbow or people under umbrellas in the rain */
+const CAR_EV: Record<string, number> = { still: 4, off: 4, taxi: 4, bus: 3, car: 4, scooter: 4, bike: 4, cars: 4, cars2: 4, birds: 3, heron: 2, fly: 2, deck: 2, by: 1, umbrella: 2, home: 1.5, truck: 1, magpie: 1, plane: 1, bow: .6 };
+const CAR_BIG = ["deck", "by", "truck", "plane", "bow"];
+/** no bird flies and nobody cycles in the rain */
+const CAR_DRY = /^(birds|heron|bike|magpie|home)$/;
+/** the garbage truck's hours. In Taipei it doesn't come on Wednesdays and Sundays */
+function carBins(h: number) {
+  return h >= 17 && h < 22.5 && ![0, 3].includes(new Date(Date.now() + 8 * 36e5).getUTCDay());
+}
 const CAR_OFF = ".car-m:is(.pass,.glide)";
 /** the same chance again and again, for tests */
 function carSeed(n: number) {
@@ -483,7 +390,7 @@ function carCan() {
   const el = carNear();
   const { w } = carNow();
   const wet = w === "rain" || w === "storm";
-  const goers = [...el?.querySelectorAll<HTMLElement>(".car-go") || [], ...document.querySelectorAll<HTMLElement>("#carsky .car-fly")];
+  const goers = [...el?.querySelectorAll<HTMLElement>(".car-go") || [], ...document.querySelectorAll<HTMLElement>("#carsky .car-fly, #carsky .car-bow")];
   const busy = (e: HTMLElement) => e.classList.contains("go");
   const big = busy($("carlt")) || goers.some(e => busy(e) && CAR_BIG.includes(e.dataset.ev!));
   const kinds = goers.filter(e => !busy(e)).map(e => e.dataset.ev!);
@@ -497,7 +404,7 @@ function carCan() {
   if (el && car.ride!.left && car.noBy > 6) {
     kinds.push("by");
   }
-  return { goers, kinds: kinds.filter(k => !(big && CAR_BIG.includes(k)) && !(wet && /^(birds|heron|bike)$/.test(k))) };
+  return { goers, kinds: kinds.filter(k => !(big && CAR_BIG.includes(k)) && !(wet && CAR_DRY.test(k))) };
 }
 /** something happens, or nothing does. more: other chances than usual */
 function carEvent(more?: Record<string, number>) {
@@ -514,9 +421,12 @@ function carEvent(more?: Record<string, number>) {
     carPlay(k);
   } else if (k) {
     const e = goers.find(x => x.dataset.ev === k)!;
+    if (k === "plane") {
+      e.style.marginTop = Math.round(car.rnd() * 6 - 3) + "px";
+    }
     // never twice the same: a bit faster or slower, and birds higher or lower, this way or that
     e.style.animationDuration = (+e.dataset.s! * (.85 + car.rnd() * .4)).toFixed(1) + "s";
-    if (k === "birds" || k === "heron" || k === "fly") {
+    if (/^(birds|heron|fly|magpie|home)$/.test(k)) {
       e.style.marginTop = Math.round(car.rnd() * 10 - 5) + "px";
       e.classList.toggle("back", car.rnd() < .5);
     }
@@ -535,7 +445,7 @@ function carSoon(ms = car.rnd() < .15 ? 1e4 + car.rnd() * 6e3 : 2e3 + car.rnd() 
 // what went by is gone until its turn comes again
 $("carwin").addEventListener("animationend", e => {
   const t = e.target as HTMLElement;
-  if (t.matches(".car-go,.car-fly,.car-lt")) {
+  if (t.matches(".car-go,.car-fly,.car-lt,.car-bow")) {
     t.classList.remove("go");
   }
 });
@@ -642,12 +552,31 @@ function carSet(r: CarRide, right = false) {
   }
 }
 
+/** what comes by on the next track, by line. The Wenhu line has two kinds, two of the newer for each older one; the
+    Circular line its own; red, green, orange and blue the same silver ones, and so has any other ride. Of a station with
+    two lines it is the line you ride */
+const CAR_BY: Record<string, string[]> = { BR: ["wenhu", "wenhu", "val"], Y: ["circle"] };
+
 /** another train on the next track, in the light of the hour */
 async function carBy() {
-  const { pal, things } = await carGet<CarThings>("life");
-  $("carlt").style.backgroundImage = carInk(pal)(things.metro.svg);
-  // the same speed in every window: its own length and the window's
-  $("carlt").style.animationDuration = (900 + $("carwin").clientWidth) / 600 + "s";
+  const own = CAR_BY[car.ride?.line || ""];
+  const kind = own ? own[Math.floor(car.rnd() * own.length)] : "metro";
+  const { things } = await carGet<CarThings>("life");
+  const { svg, size: [w, h] } = things[kind];
+  // painted once for each light: a new picture on every pass makes a slow phone stumble
+  const now = carNow();
+  const key = [kind, now.h, now.w].join();
+  if ($("carlt").dataset.key !== key) {
+    $("carlt").dataset.key = key;
+    carNewPics("by");
+    $("carlt").style.backgroundImage = carInk("by")(svg);
+  }
+  Object.assign($("carlt").style, {
+    width: w + "px",
+    height: h + "px",
+    // the same speed in every window, its own length and the window's; the short trains a little slower, to be seen
+    animationDuration: (w + $("carwin").clientWidth) / (own ? 480 : 600) + "s",
+  });
   carGo($("carlt"));
 }
 
@@ -770,13 +699,14 @@ function carMenu(b: HTMLElement, more: (Node | null)[]) {
   m.append(...more.filter(x => !!x), sw);
   if (carOn()) {
     const { h, w } = carNow();
+    const own = carPicked();
     const p = document.createElement("p");
     p.className = "car-wn";
     const t = pad2(Math.floor(h)) + ":" + pad2(h % 1 * 60);
     p.innerHTML = '<span lang="zh-TW"></span><small></small>';
-    p.firstElementChild!.textContent = "台北 " + t + " · " + CAR_WX[w][0];
-    p.lastElementChild!.textContent = "Taipei now: " + CAR_WX[w][1];
-    if (car.wxAt) {
+    p.firstElementChild!.textContent = own ? "車窗 " + own.zh : "台北 " + t + " · " + CAR_WX[w][0];
+    p.lastElementChild!.textContent = own ? "Your scene: " + own.en : "Taipei now: " + CAR_WX[w][1];
+    if (car.wxAt && !LS.get("winW", "")) {
       const a = document.createElement("a");
       a.href = "https://open-meteo.com/";
       a.target = "_blank";

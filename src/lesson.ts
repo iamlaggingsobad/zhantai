@@ -757,7 +757,7 @@ function lsRide(zh: string, en: string, at: number, n: number, done = false, way
   $("lsct").textContent = n ? `${Math.min(at + 1, n)} / ${n}` : "";
   carIn("lscar");
   carSet({
-    key: `l${ls.run}.${n}`, part: at, to: n && s ? s.id : "", from: n && s ? carFrom(s) : "", gone: way.gone, left: way.all - way.gone,
+    key: `l${ls.run}.${n}`, part: at, to: n && s ? s.id : "", from: n && s ? carFrom(s) : "", line: n && s ? s.head : "", gone: way.gone, left: way.all - way.gone,
     red: ls.l?.zy ? "注音" : s?.zh || "", big: zh, small: en, zh: s?.zh || "", en: s?.en || "",
   }, done);
 }

@@ -105,6 +105,7 @@
       <div class="sg-r"><span>Look</span><div class="seg seg-s" id="thseg"><label><input type="radio" name="th" value="system"><small>Auto</small></label><label><input type="radio" name="th" value="light"><small>Light</small></label><label><input type="radio" name="th" value="dark"><small>Dark</small></label></div></div>
       <button class="snr" type="button" data-go="acc"><span class="zi" lang="zh-TW" aria-hidden="true">色</span><span class="snr-t"><b>Accent colour</b><small id="sum-acc"></small></span><span class="acc-dot" aria-hidden="true"></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <button class="snr" type="button" data-go="tone"><span class="zi" lang="zh-TW" aria-hidden="true">調</span><span class="snr-t"><b>Tone colours</b><small id="sum-tone"></small></span><span class="tone-dot" aria-hidden="true"></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <button class="snr" type="button" data-go="win"><span class="zi" lang="zh-TW" aria-hidden="true">窗</span><span class="snr-t"><b>Train window</b><small id="sum-win"></small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <label class="sw"><span>Sounds<small>Answers, stamps and the ride</small></span><input type="checkbox" id="sfx" checked></label>
       <button class="snr" type="button" data-go="snd"><span class="zi" lang="zh-TW" aria-hidden="true">音</span><span class="snr-t"><b>Sound and motion</b><small id="sum-snd"></small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button></section>
     <h3 class="sp-gh">Your things</h3>
@@ -200,6 +201,16 @@
         <div class="tx-a" id="txa" aria-live="polite"></div>
         <button class="lnk" type="button" id="txb">Back to Ink pens</button></div></section>
     <p class="sh-n">Your lines, stamps, right and wrong keep their own colours.</p>
+    </div>
+    <!-- the view over lessons and practice (src/train.ts): on or off, and its hour and weather; kept on this device -->
+    <div class="spg hid" id="sp-win" data-t="Train window">
+    <section class="sg">
+      <label class="sw"><span>Show the window<small>The view over lessons and practice</small></span><input type="checkbox" id="wnon" checked></label></section>
+    <h3 class="sp-gh" id="wnsh">Scene</h3>
+    <section class="sg" id="wnsc">
+      <div class="sg-r wr"><span>Time</span><div class="seg seg-s" id="wntseg" role="radiogroup" aria-label="Time of day"><label><input type="radio" name="wnt" value=""><small>Auto</small></label><label><input type="radio" name="wnt" value="day"><small>Day</small></label><label><input type="radio" name="wnt" value="set"><small>Sunset</small></label><label><input type="radio" name="wnt" value="night"><small>Night</small></label></div></div>
+      <div class="sg-r wr"><span>Weather</span><div class="seg seg-s" id="wnwseg" role="radiogroup" aria-label="Weather"><label><input type="radio" name="wnw" value=""><small>Auto</small></label><label><input type="radio" name="wnw" value="clear"><small>Clear</small></label><label><input type="radio" name="wnw" value="rain"><small>Rain</small></label><label><input type="radio" name="wnw" value="mist"><small>Mist</small></label></div></div></section>
+    <p class="sh-n" id="wnsn">Auto follows the clock and the weather in Taipei.</p>
     </div>
     <div class="spg hid" id="sp-snd" data-t="Sound and motion">
     <h3 class="sp-gh">Sound</h3>
@@ -739,6 +750,7 @@
 <script src="js/session-end.js"></script>
 <script src="js/answer-help.js"></script>
 <script src="js/session.js"></script>
+<script src="js/train-light.js"></script>
 <script src="js/train.js"></script>
 <script src="js/tone-drill.js"></script>
 <script src="js/stroke-drill.js"></script>

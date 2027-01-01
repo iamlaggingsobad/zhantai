@@ -4,6 +4,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
+import { gzipSync } from "node:zlib";
 import { serveApp, openApp, closeBrowser, fixture, seed, startSession, ROOT } from "./helpers/app.mjs";
 
 let app, cards;
@@ -106,30 +107,62 @@ test("the window folds away while the phone's keyboard is open", async () => {
   await context.close();
 });
 
-test("every station has its art, in colours the app knows", async () => {
+test("every station has its art in one file, in colours the app knows, and no file is too heavy for a ride", async () => {
   const { page, context } = await openApp(app);
-  const { ids, pal } = await page.evaluate(() => ({ ids: Object.keys(METRO_STATIONS), pal: [...Object.keys(CAR_PAL.day), "on"] }));
-  await context.close();
+  const ids = await page.evaluate(() => Object.keys(METRO_STATIONS));
   const files = new Set(await readdir(join(ROOT, "train")));
-  const art = async (f) => JSON.parse(await readFile(join(ROOT, "train", f), "utf8"));
-  assert.equal(files.has("v-rooftops.json"), true);
-  const { things } = await art("life.json");
+  const raw = (f) => readFile(join(ROOT, "train", f), "utf8");
+  assert.deepEqual([...files].sort(), ["life.json", "s-rooftops.json", ...ids.map((id) => `s-${id}.json`)].sort());
+  const { things } = JSON.parse(await raw("life.json"));
   for (const id of ids) {
-    assert.ok(files.has(`s-${id}.json`), id);
-    assert.ok(files.has(`v-${(await art(`s-${id}.json`)).view}.json`), id + "'s view");
+    const { life, ...s } = JSON.parse(await raw(`s-${id}.json`));
+    assert.ok(s.mid || s.near || s.far, id + " has a view");
     // its daily life: at least one thing, all of it drawn
-    const { life } = await art(`s-${id}.json`);
     assert.ok(life.length || id === "ntip", id + " has its life (ntip: its two trains)");
     for (const l of life) {
-      assert.match(l, /^(street|bike|birds|water:\d+:\d+|deck:\d+:\w+)$/, id);
+      assert.match(l, /^(street|bike|birds|hills|air|water:\d+:\d+|deck:\d+:\w+)$/, id);
       assert.ok(!l.startsWith("deck") || things[l.split(":")[2]], id + ": " + l);
     }
   }
-  for (const f of files) {
-    const a = await art(f);
-    const used = [...JSON.stringify(a).matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
-    assert.deepEqual(used.filter((k) => !pal.includes(k) && !a.pal?.[k]), [], f);
+  const art = Object.fromEntries(await Promise.all([...files].map(async (f) => [f, await raw(f)])));
+  for (const [f, t] of Object.entries(art)) {
+    // a colour, which way it faces and how far away it is; or the lamps
+    const odd = [...t.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).filter((k) => !/^([0-9a-f]{6}[lnstwe]\d|on3?)$/.test(k));
+    assert.deepEqual(odd, [], f);
+    // about 50 KB at most on its way to a phone (filbert, 2027-01-02)
+    const kb = gzipSync(t).length / 1024;
+    assert.ok(kb < 62, `${f}: ${kb.toFixed(1)} KB`);
   }
+  // painted, every drawing is a picture the browser can read
+  const bad = await page.evaluate(async (some) => {
+    const out = [];
+    const got = [];
+    const real = URL.createObjectURL;
+    URL.createObjectURL = (b) => { got.push(b); return "blob:x"; };
+    for (const [f, s] of some) {
+      const ink = carInk("test", carLight(17, "rain"));
+      [s.far, s.back, s.mid, s.near, s.own?.svg, ...s.moves.map((m) => m.svg)].filter(Boolean).forEach(ink);
+      for (const t of await Promise.all(got.splice(0).map((b) => b.text()))) {
+        if (t.includes("{") || new DOMParser().parseFromString(t, "image/svg+xml").querySelector("parsererror")) out.push(f);
+      }
+    }
+    URL.createObjectURL = real;
+    return out;
+  }, Object.entries(art).filter(([f]) => f !== "life.json").map(([f, t]) => [f, JSON.parse(t)]));
+  assert.deepEqual(bad, []);
+  await context.close();
+});
+
+test("a ride loads the last station's scene and the next one's, and no other", async () => {
+  const o = await openApp(app);
+  const asked = [];
+  o.page.on("request", (r) => { const m = /train\/(s-\w+)\.json/.exec(r.url()); if (m) asked.push(m[1]); });
+  await seed(o.page, { cards: cards.slice(0, 3), local: { si: "0", aa: "0", ob: "1", ap: "0" } });
+  await startSession(o.page, "p");
+  await o.page.waitForSelector("#carout .car-s", { state: "attached" });
+  const want = await o.page.evaluate(() => [car.ride.to, car.ride.from].filter(Boolean).map((id) => "s-" + id));
+  assert.deepEqual([...new Set(asked)].filter((f) => !want.includes(f)), []);
+  await o.context.close();
 });
 
 test("the header's button hides the window and brings it back; the progress keeps its own room under the words", async () => {
@@ -171,7 +204,8 @@ test("between answers the place outside stays alive, and nothing runs when it is
   }, [h, w]);
   assert.deepEqual(await sky(12, "clear"), ["drift"], "day");
   assert.deepEqual(await sky(22, "clear"), ["twinkle"], "night");
-  assert.deepEqual(await sky(12, "rain"), ["car-rn", "drift"], "rain");
+  assert.deepEqual(await sky(12, "rain"), ["car-rn", "drift", "far"], "rain");
+  assert.deepEqual(await sky(12, "fog"), ["car-ms", "two"], "mist");
   assert.ok(await page.$$eval("#carout .car-gl", (e) => e.length && e.every((x) => x.getAnimations()[0].playState === "running")), "light on the water");
   const moving = () => page.$$eval("#carout .car-m", (e) => e.filter((x) => x.getAnimations().some((a) => a.playState === "running")).length);
   assert.equal(await moving(), 0);
@@ -218,23 +252,65 @@ test("a ride bumps the scenery a little, twice, and at rest not at all; another 
   await context.close();
 });
 
+test("the other train is one of the line you ride, also where two lines meet", async () => {
+  const { page, context, errors } = await ride();
+  await page.waitForSelector("#carout .car-s", { state: "attached" });
+  const seen = await page.evaluate(async () => {
+    const { things } = await carGet("life");
+    const out = {};
+    for (const [line, to] of [["R", "daan"], ["BR", "daan"], ["BL", "banqiao"], ["Y", "banqiao"], ["G", "ximen"], ["O", "guting"], [undefined, ""]]) {
+      car.ride = { ...car.ride, to, line };
+      const kinds = new Set();
+      for (let i = 0; i < 24; i++) {
+        car.rnd = () => i / 24;
+        $("carlt").dataset.key = "";
+        const ink = carInk;
+        carInk = (bag) => (svg) => (kinds.add(Object.keys(things).find((k) => things[k].svg === svg)), ink(bag)(svg));
+        await carBy();
+        carInk = ink;
+      }
+      const e = $("carlt");
+      const a = e.getAnimations()[0];
+      a.finish();
+      out[line || "none"] = [[...kinds].sort().join(), e.offsetWidth < 500, e.getBoundingClientRect().right <= $("carwin").getBoundingClientRect().left + 1];
+    }
+    return out;
+  });
+  const same = await page.evaluate(async () => {
+    const pic = () => $("carlt").style.backgroundImage;
+    carNow = () => ({ h: 12, w: "clear" });
+    await carBy();
+    const first = pic();
+    await carBy();
+    const again = pic();
+    carNow = () => ({ h: 21, w: "clear" });
+    await carBy();
+    return [first === again, first === pic()];
+  });
+  assert.deepEqual(same, [true, false], "painted once for each light");
+  const silver = ["metro", false, true];
+  assert.deepEqual(seen, { R: silver, BR: ["val,wenhu", true, true], BL: silver, Y: ["circle", true, true], G: silver, O: silver, none: silver });
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("birds beat their wings, a rider pedals, and what drives left faces left; none of it with less motion", async () => {
   const look = (page) => page.evaluate(async () => {
-    const { pal, things } = await carGet("life");
+    const { things } = await carGet("life");
     const box = $("carout");
     const parts = (n, flock) => {
-      const e = carGoes(things[n], carInk(pal), 20, 30, 0, false, flock);
+      const e = carGoes(things[n], carInk("scene"), 20, 30, n, false, flock);
       e.classList.add("go");
       box.append(e);
       return [...e.querySelectorAll(".car-i")].map((p) => p.className + " " + p.getAnimations().length);
     };
     const bus = (await carGet("s-cityhall")).moves.find((m) => m.how === "glide");
-    carMove(bus, carInk(pal), box);
-    return { heron: parts("heron"), pigeons: parts("pigeon", [[0, 0], [9, 0]]), bike: parts("bike"), bus: bus.dx < 0 && getComputedStyle(box.querySelector(":scope > .car-m .flip")).transform };
+    carMove(bus, carInk("scene"), box);
+    return { heron: parts("heron"), pigeons: parts("pigeon", [[0, 0], [9, 0]]), bike: parts("bike"), magpies: parts("magpie", [[0, 0], [31, 5]]), umbrellas: parts("umbrella"), bus: bus.dx < 0 && getComputedStyle(box.querySelector(":scope > .car-m .flip")).transform };
   });
   const { page, context, errors } = await ride();
   await page.waitForSelector("#carout .car-s", { state: "attached" });
-  assert.deepEqual(await look(page), { heron: ["car-i wing 1"], pigeons: ["car-i wing 1", "car-i wing 1"], bike: ["car-i a 1", "car-i b 1"], bus: "matrix(-1, 0, 0, 1, 0, 0)" });
+  assert.deepEqual(await look(page), { heron: ["car-i wing 1"], pigeons: ["car-i wing 1", "car-i wing 1"], bike: ["car-i a 1", "car-i b 1"], magpies: ["car-i wing 1", "car-i wing 1"], umbrellas: ["car-i a 1", "car-i b 1"], bus: "matrix(-1, 0, 0, 1, 0, 0)" });
   assert.deepEqual(errors, []);
   await context.close();
   const calm = await ride(2, { reducedMotion: "reduce" });
@@ -276,8 +352,59 @@ test("what happens outside comes by chance: never the same twice in a row, one b
   const part = await run(12, "clear", 5, { by: 8 });
   assert.ok(n(part.seen, "by") > n(day.seen, "by"), "after a part it is likelier");
   assert.equal(n((await run(12, "clear", 0)).seen, "by"), 0, "never in front of the platform");
-  assert.equal((await run(12, "rain", 5)).seen.some((k) => /birds|heron|fly|bike/.test(k)), false, "no birds in the rain");
+  assert.equal((await run(12, "rain", 5)).seen.some((k) => /birds|heron|home|magpie|fly|bike/.test(k)), false, "no birds in the rain");
   assert.equal((await run(22, "clear", 5)).seen.some((k) => /birds|heron/.test(k)), false, "nor at night");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("the rare ones come where and when they belong: each at its own stations, in its own hours and weather", async () => {
+  const { page, context, errors } = await ride();
+  await page.waitForSelector("#carout .car-s", { state: "attached" });
+  const kinds = (id, h, w, bins = true) => page.evaluate(async ([id, h, w, bins]) => {
+    carNow = () => ({ h, w });
+    window.carBins0 ??= carBins;
+    carBins = () => bins;
+    car.ride = { ...car.ride, to: id, from: "", left: 3 };
+    car.at = car.to = car.ride.gone;
+    await carPaint();
+    return carCan().kinds.filter((k) => /^(truck|umbrella|magpie|plane|home|bow)$/.test(k)).sort();
+  }, [id, h, w, bins]);
+  assert.deepEqual(await kinds("jiantan", 12, "clear", false), ["magpie"], "臺灣藍鵲 by the hills, by day");
+  assert.deepEqual(await kinds("jiantan", 20, "clear"), ["truck"], "the garbage truck in the evening");
+  assert.deepEqual(await kinds("jiantan", 12, "rain", false), ["bow", "umbrella"], "umbrellas, and a rainbow");
+  assert.deepEqual(await kinds("jiantan", 20, "rain", false), ["umbrella"], "no rainbow after dark");
+  assert.deepEqual(await kinds("zhongshanjh", 12, "clear", false), ["plane"], "a plane lands at 松山");
+  assert.deepEqual(await kinds("zhongshanjh", 2, "clear", false), [], "not at two in the morning");
+  assert.deepEqual(await kinds("dazhi", 17.25, "clear", false), ["home", "plane"], "the egrets fly home at sunset");
+  // the truck's own hours: the evening, not on Wednesdays and Sundays in Taipei
+  const bins = await page.evaluate(() => [20, 10].map((h) => { const real = Date.now; const out = []; for (let d = 3; d < 10; d++) { Date.now = () => Date.UTC(2027, 0, d, 4); out.push(carBins0(h)); } Date.now = real; return out; }));
+  assert.deepEqual(bins, [[false, true, true, false, true, true, true], Array(7).fill(false)]);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("Settings, Train window: the hour and the weather picked there, Auto at first, kept on the device", async () => {
+  const { page, context, errors } = await openApp(app);
+  await seed(page, { cards: cards.slice(0, 2), local: { si: "0", aa: "0", ob: "1", ap: "0" } });
+  await page.evaluate(() => openSettings("win"));
+  const on = () => page.evaluate(() => ["wnt", "wnw"].map((n) => document.querySelector(`input[name=${n}]:checked`).value));
+  assert.deepEqual(await on(), ["", ""], "Auto");
+  assert.equal(await page.evaluate(() => { car.wx = "rain"; car.wxAt = Date.now(); return carNow().w; }), "rain", "Taipei's own");
+  await page.click("#wntseg label:has([value=set])");
+  await page.click("#wnwseg label:has([value=mist])");
+  assert.deepEqual(await page.evaluate(() => [carNow(), LS.get("winT", ""), LS.get("winW", "")]), [{ h: 17.2, w: "fog" }, "set", "mist"]);
+  assert.match(await page.evaluate(() => $("sum-win").textContent), /^Sunset, mist$/);
+  // a picked sunset paints the same drawings in other colours
+  const [day, set] = await page.evaluate(() => ["day", "set"].map((t) => { LS.set("winT", t); return carLight(carNow().h, "clear").sky[1]; }));
+  assert.notEqual(day, set);
+  await page.click("#wntseg label:has([value=''])");
+  await page.click("#wnwseg label:has([value=''])");
+  assert.deepEqual(await page.evaluate(() => [LS.get("winT", null), LS.get("winW", null)]), [null, null], "Auto again");
+  // the window off: no scene to pick
+  await page.click("label.sw:has(#wnon)");
+  assert.equal(await page.isVisible("#wnsc"), false);
+  assert.equal(await page.evaluate(() => LS.get("window", "1")), "0");
   assert.deepEqual(errors, []);
   await context.close();
 });

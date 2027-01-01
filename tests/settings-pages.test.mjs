@@ -23,6 +23,7 @@ const PAGES = {
   py: ["pyseg", "rb"],
   acc: ["cxauto", "cxg"],
   tone: ["tcseg", "txg"],
+  win: ["wnon", "wntseg", "wnwseg"],
   snd: ["sfxv", "sfxt", "ap", "mtseg"],
   guide: ["gdl", "gdtour", "gdtips"],
   help: ["setv", "setupd", "wnl"],
