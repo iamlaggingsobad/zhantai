@@ -26,7 +26,7 @@ const OLDLOG = [{ id: dayId(1), n: 10, ok: 8 }, { id: dayId(2), n: 7, ok: 7 }];
 const OLDLS = {
   stamps: JSON.stringify({ first: dayId(2), "S:R28": dayId(2), "card:sunrise": dayId(1) }), stampsInit: "1", ob: "1", tipx: "1",
   lsOk: '{"b1.l01.t1":1}', lsFin: '{"B1L01":1}', lsAt: '{"B1L01":3}', idStamp: "R28", rideD: dayId(1), lnOrd: '["ACICC_Book2"]', lnPins: '["ACICC_Book1"]', lnAuto: "0", idName: "Mei", goal: "35", theme: "dark",
-  toneConf: '{"12":3}', pickT: JSON.stringify({ "at:B1L01": T0, idName: T0, idStamp: T0, rideD: T0 }),
+  toneConf: '{"12":3}', skOk: '{"一":1790000000000}', pickT: JSON.stringify({ "at:B1L01": T0, idName: T0, idStamp: T0, rideD: T0 }),
 };
 
 /** a device: signed in as sub (null: signed out), with old progress on it, or none */

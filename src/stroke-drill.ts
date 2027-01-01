@@ -41,16 +41,30 @@ const skEl = (id: "skpad" | "skst" | "skc" | "skm" | "skh") => document.getEleme
 /** the drill's number, so that the train knows a new one */
 let skRide = 0;
 
-/** the characters written from memory without help: when last, in days; on this device only */
-const skKnown = (): Record<string, number> => lsMap("skOk") as Record<string, number>;
+/** every character written here or on another device of the account: when last, in ms. Below 0: it needed help then, so it is
+    traced again. Synced a row a character, the latest wins (cloud.ts) */
+function skGot(): Record<string, number> {
+  const o = lsMap("skOk") as Record<string, number>;
+  // the first day of this drill (2027-01-01) kept whole days
+  return Object.fromEntries(Object.entries(o).map(([ch, t]) => [ch, t > 0 && t < 1e6 ? t * DAY : t]));
+}
+/** the characters to ask from memory only */
+const skKnown = (): Record<string, number> => Object.fromEntries(Object.entries(skGot()).filter(x => x[1] > 0));
 function skKeep(ch: string, good: boolean) {
-  const o = skKnown();
-  if (good) {
-    o[ch] = Math.floor(sod() / DAY);
-  } else {
-    delete o[ch];
+  const t = Date.now();
+  skTake(ch, good, t);
+  LS.set("lastEdit", String(t));
+}
+/** how a character was written at t, here, on another device or in a backup file; says whether that is news */
+function skTake(ch: string, good: boolean, t: number): boolean {
+  const o = skGot();
+  if ([...ch].length !== 1 || !CJK.test(ch) || !(t > 0) || t < Math.abs(o[ch] || 0)) {
+    return false;
   }
+  const was = o[ch];
+  o[ch] = good ? t : -t;
   LS.set("skOk", JSON.stringify(o));
+  return was !== o[ch];
 }
 
 /** the words learned so far (met in a lesson, or answered in any kind of question but sentences), each once; people's names are left out */

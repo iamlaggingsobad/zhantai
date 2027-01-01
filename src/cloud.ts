@@ -116,12 +116,16 @@ const ownOk = (l: LogDay) => l.mok != null ? l.mok : Math.max(0, l.ok - (l.xok |
    Older apps skip notes of a deck they don't have, and the server already merges, exports and deletes notes, so this
    needs nothing new from either.
    - LSN_DECK: what is done in the lessons. Each device writes only its own rows ("<device>|b1.l01": "t1 v1 g1.1"), and
-     every device adds up all of them, so no tick is lost whatever the order.
+     every device adds up all of them, so no tick is lost whatever the order. And a row for each character written by hand
+     ("write|謝": "1" from memory, "0" with help; stroke-drill.ts): the latest wins. Older apps pass over those.
    - PICK_DECK: the card on Home, the stamp book's cover and signature, the line page's ticket, the accent and tone colours, the order
      and pins of Your lines (line-order.ts), where you were in each lesson, the day's ride done. The latest choice wins. The photo
      on the card is not one of them: it never leaves the device. */
 const LSN_DECK = "zhantai:lessons";
 const PICK_DECK = "zhantai:picks";
+/** the start of a written character's key among the lesson rows */
+const WRITE = "write|";
+const isWrite = (n: { deck: string; card: string }) => n.deck === LSN_DECK && n.card.startsWith(WRITE);
 const PICKS = ["idCard", "idPic", "idName", "idStamp", "bookCv", "bookSig", "lineTk", "rideD", "accent", "tones", ...LN_PICKS];
 
 /** pick → when it was chosen; one from before picks had times has none, and counts as 1 */
@@ -226,6 +230,10 @@ function lsRows() {
 /** a pulled note that is really lesson progress or a pick; says whether it changed anything here */
 function clTakeOwn(n: SyncNote, sent: Record<string, string>) {
   const k = fp("notes\u0001" + n.deck + "|" + n.card);
+  if (isWrite(n)) {
+    sent[k] = clPrint({ deck: n.deck, card: n.card, text: n.text, t: num(n.t) });
+    return /^[01]$/.test(n.text) && skTake(n.card.slice(WRITE.length), n.text === "1", num(n.t));
+  }
   if (n.deck === LSN_DECK) {
     const [dev, row] = n.card.split("|");
     if (dev === devId()) {
@@ -244,7 +252,7 @@ function clTakeOwn(n: SyncNote, sent: Record<string, string>) {
   return was !== n.text;
 }
 /** the fingerprint of what an item holds. Lesson rows only grow: their time isn't part of it */
-const clPrint = (item: ClChange["item"]) => fp(JSON.stringify("deck" in item && item.deck === LSN_DECK ? { card: item.card, text: (item as SyncNote).text } : { ...item, history: undefined }));
+const clPrint = (item: ClChange["item"]) => fp(JSON.stringify("deck" in item && item.deck === LSN_DECK && !isWrite(item) ? { card: item.card, text: (item as SyncNote).text } : { ...item, history: undefined }));
 
 /** something to push: k the fingerprint of what it is, v of what it holds now */
 type ClChange = { k: string; v: string } & ({ kind: "cards"; item: SyncCard } | { kind: "notes"; item: SyncNote } | { kind: "days"; item: SyncDay } | { kind: "stamps"; item: SyncStamp });
@@ -322,6 +330,10 @@ async function clChanges() {
     const c = devId() + "|" + k;
     add("notes", LSN_DECK + "|" + c, { deck: LSN_DECK, card: c, text: rows[k].join(" ").slice(0, 4000), t: Date.now() });
   }
+  const wrote = skGot();
+  for (const ch in wrote) {
+    add("notes", LSN_DECK + "|" + WRITE + ch, { deck: LSN_DECK, card: WRITE + ch, text: wrote[ch] > 0 ? "1" : "0", t: Math.abs(wrote[ch]) });
+  }
   const picks = picksGot();
   for (const k in picks) {
     add("notes", PICK_DECK + "|" + k, { deck: PICK_DECK, card: k, text: picks[k][0], t: picks[k][1] });
@@ -362,6 +374,18 @@ async function clFixTimes(part: ClChange[], r: PushResult) {
   const byKey = await decksByKey();
   const byDeck: Record<string, { d: Deck; items: ClTimed[] }> = {};
   for (const c of need) {
+    if (c.kind === "notes" && isWrite(c.item)) {
+      /* only if it wasn't written again while the push was on its way */
+      const ch = c.item.card.slice(WRITE.length);
+      const o = skGot();
+      if (Math.abs(o[ch]) === c.item.t) {
+        const t = fixTime(c.item.t, skew, now);
+        o[ch] = Math.sign(o[ch]) * t;
+        LS.set("skOk", JSON.stringify(o));
+        fixed.set(c.k, clPrint({ ...c.item, t }));
+      }
+      continue;
+    }
     if (c.kind === "notes" && c.item.deck === PICK_DECK) {
       /* only if it wasn't chosen again while the push was on its way */
       const { card: k, text, t } = c.item;

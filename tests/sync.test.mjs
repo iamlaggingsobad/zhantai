@@ -567,6 +567,41 @@ test("lessons: two devices' done marks add up, also those made offline, and what
   assert.deepEqual([...A.errors, ...B.errors], []);
 });
 
+test("characters written by hand: the latest writing wins on every device, also one that needed help or was made offline", async () => {
+  const t = 1_790_000_000_000;
+  const A = await signedIn("writing", {}, [], { skOk: J({ 一: 20000, 人: t, 大: -t }) });
+  const B = await signedIn("writing", {}, [], { skOk: J({ 人: -(t - 5), 大: t + 5 }) });
+  await sync(A.page);
+  const wrote = (page) => page.evaluate(() => skGot());
+  const both = { 一: 20000 * 864e5, 人: t, 大: t + 5 };
+  assert.deepEqual([await wrote(A.page), await wrote(B.page)], [both, both], "whole days from the first version count too");
+  assert.deepEqual([await sync(A.page), await sync(B.page)], [{ pushed: 0, pulled: 0 }, { pushed: 0, pulled: 0 }]);
+  /* B needs help with one while offline, then A writes another */
+  await B.context.setOffline(true);
+  await B.page.evaluate(() => skKeep("人", false));
+  await sync(B.page);
+  assert.equal(await B.page.evaluate(() => clDirty()), true, "waits to be sent");
+  await A.page.evaluate(() => skKeep("丁", true));
+  await sync(A.page);
+  await B.context.setOffline(false);
+  await sync(B.page);
+  await sync(A.page);
+  const known = (page) => page.evaluate(() => Object.keys(skKnown()).sort().join(""));
+  assert.deepEqual([await known(A.page), await known(B.page)], ["一丁大", "一丁大"], "人 is traced again on both");
+  assert.deepEqual([await sync(A.page), await sync(B.page)], [{ pushed: 0, pulled: 0 }, { pushed: 0, pulled: 0 }], "nothing is sent twice");
+  /* a clock far ahead doesn't win for ever: the time is brought back to the server's */
+  await A.page.evaluate(() => skTake("丁", false, Date.now() + 9e8));
+  await A.page.evaluate(() => LS.set("lastEdit", String(Date.now())));
+  await sync(A.page);
+  assert.ok(await A.page.evaluate(() => Math.abs(skGot()["丁"]) <= Date.now() + 1000));
+  await new Promise((ok) => setTimeout(ok, 1100));
+  await B.page.evaluate(() => skKeep("丁", true));
+  await sync(B.page);
+  await sync(A.page);
+  assert.equal(await known(A.page), "一丁大");
+  assert.deepEqual([...A.errors, ...B.errors], []);
+});
+
 test("a sync asked for while one is running isn't dropped: what changed meanwhile is sent right after", async () => {
   const A = await signedIn("busy", {}, [], {});
   const B = await signedIn("busy", {}, [], {});

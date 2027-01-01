@@ -27,8 +27,8 @@ interface BackupFile {
   log?: LogDay[];
   names?: unknown;
   revs?: unknown;
-  /** lesson parts and exercises done (ok), and whole lessons (fin) */
-  lessons?: { ok?: unknown; fin?: unknown };
+  /** lesson parts and exercises done (ok), whole lessons (fin), and characters written by hand (skGot) */
+  lessons?: { ok?: unknown; fin?: unknown; wrote?: Record<string, unknown> };
   /** the card on Home and the place in each lesson, with when each was chosen (picksGot); never the photo */
   picks?: Record<string, unknown>;
   /** marks and notes on the book pages (marks.ts) */
@@ -37,7 +37,7 @@ interface BackupFile {
 
 async function buildExport() {
   const ds = await dbAll("decks");
-  const out: BackupFile = { v: 3, t: Date.now(), stamps: stampsGot(), mode: LS.get("mode", "h"), modeT: +LS.get("modeT", "0"), ret: retPct(LS.get("ret", String(RET_DEF))), retT: +LS.get("retT", "0") || 0, decks: [], log: await dbAll("log"), names: nameMap(), revs: (await dbAll("revs")).map(revFile), lessons: { ok: Object.keys(lsMap("lsOk")), fin: Object.keys(lsMap("lsFin")) }, picks: picksGot(), marks: await mkExport() };
+  const out: BackupFile = { v: 3, t: Date.now(), stamps: stampsGot(), mode: LS.get("mode", "h"), modeT: +LS.get("modeT", "0"), ret: retPct(LS.get("ret", String(RET_DEF))), retT: +LS.get("retT", "0") || 0, decks: [], log: await dbAll("log"), names: nameMap(), revs: (await dbAll("revs")).map(revFile), lessons: { ok: Object.keys(lsMap("lsOk")), fin: Object.keys(lsMap("lsFin")), wrote: skGot() }, picks: picksGot(), marks: await mkExport() };
   for (const d of ds) {
     const p = (await dbGet("prog", d.id)) || { c: {} } as Partial<Prog>;
     const c: Record<string, Rec> = {};
@@ -280,6 +280,12 @@ async function importProgress(o: BackupFile) {
   const strs = (v: unknown) => Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
   lsAdd("lsOk", strs(o.lessons?.ok));
   lsAdd("lsFin", strs(o.lessons?.fin));
+  /* characters written by hand: the later time wins, and one in the future can't be compared */
+  for (const [ch, t] of Object.entries(o.lessons?.wrote || {})) {
+    if (typeof t === "number" && Math.abs(t) <= Date.now()) {
+      skTake(ch, t > 0, Math.round(Math.abs(t)));
+    }
+  }
   for (const [k, x] of Object.entries(o.picks || {})) {
     const [v, at] = Array.isArray(x) ? x as unknown[] : [];
     const has = pickTimes()[k] || (pickGet(k) ? 1 : 0);

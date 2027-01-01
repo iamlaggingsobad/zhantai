@@ -50,7 +50,7 @@ async function draw(page, low = false) {
   }
   await page.mouse.up();
 }
-const known = (page) => page.evaluate(() => Object.keys(JSON.parse(LS.get("skOk", "{}"))));
+const known = (page) => page.evaluate(() => Object.keys(skKnown()));
 const ended = (page) => page.waitForFunction(() => /Writing done/.test($("lsm").textContent));
 const kept = (page) => page.evaluate(async () => JSON.stringify([(await dbGet("prog", "d1")).m, await dbAll("revs")]));
 
@@ -173,5 +173,18 @@ test("everything is on the screen at once and nothing overlaps, on phones and a 
     });
     assert.deepEqual({ ...r, over: r.over <= 1 }, { over: true, order: true, end: true, tall: true, pad: true }, `${width} x ${height}: ${JSON.stringify(r)}`);
   }
+  assert.deepEqual(errors, []);
+});
+
+test("a backup file keeps what was written by hand; the later writing wins, and nonsense is left out", async () => {
+  const { page, errors } = await writing({ start: false, local: { skOk: '{"一":1790000000000,"人":-1790000000000}' } });
+  const r = await page.evaluate(async () => {
+    const file = JSON.parse(JSON.stringify(await buildExport()));
+    LS.set("skOk", JSON.stringify({ 人: 1790000000009 }));
+    file.lessons.wrote = { ...file.lessons.wrote, abc: 5, "<": 7, 大: "x", 丁: Date.now() + 1e9 };
+    await importProgress(file);
+    return skGot();
+  });
+  assert.deepEqual(r, { 人: 1790000000009, 一: 1790000000000 });
   assert.deepEqual(errors, []);
 });

@@ -97,7 +97,7 @@ export const SRC = {
   "sw": ["pwa", "release"],
   "zhuyin": ["zhuyin", "lesson", "line", "settings-pages"],
   "tone-colours": ["tones", "settings-pages", "sync"],
-  "stroke-drill": ["stroke-drill", "reset"],
+  "stroke-drill": ["stroke-drill", "reset", "sync", "settings-and-backup"],
   "tone-drill": ["finish", "settings-and-backup", "setup"],
   "train": ["train", "practice", "lesson"],
   "tones": ["settings-and-backup", "practice"],
