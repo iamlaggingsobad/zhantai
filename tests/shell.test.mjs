@@ -40,7 +40,7 @@ test("someone new gets the first run: welcome, learned before or not, a lesson, 
   assert.equal(await page.locator("#obonl input:checked").inputValue(), "0", "Book 1 picked");
   assert.equal(await page.locator("#obons .ob-o").count(), 15, "its lessons");
   await page.click("#obonl label:nth-child(2)");
-  assert.match(await page.innerText("#obons .ob-o:nth-child(1)"), /請問，到師大怎麼走？\s+Lesson 1 · 新店 Xindian\s+Start here/);
+  assert.match(await page.innerText("#obons .ob-o:nth-child(1)"), /請問，到師大怎麼走？\s+Asking the way to the university\s+Lesson 1 · 新店 Xindian\s+Start here/);
   await page.click("#obons .ob-o:nth-child(5)");
   assert.doesNotMatch(await page.innerText("#obons .ob-o:nth-child(1)"), /Start here/);
   assert.match(await page.innerText("#obons .ob-o:nth-child(5)"), /Start here/);
