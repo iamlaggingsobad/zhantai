@@ -21,11 +21,11 @@ Free · no account needed · works offline · installs on iPhone, Android and PC
 
 <br>
 
-<img src="docs/readme/today-phone-light.png" alt="Today on a phone, light theme: the ticket for 淡水 R28 on the red line, and the next stations" width="250">&nbsp;
+<img src="docs/readme/today-phone-light.png" alt="Home on a phone, light theme: your card, today's ride at 淡水 R28 and the Depart button" width="250">&nbsp;
 <img src="docs/readme/trip-phone-light.png" alt="Trip on a phone: the Taipei Metro map with the red line you ride" width="250">&nbsp;
-<img src="docs/readme/today-phone-dark.png" alt="Today on a phone, dark theme" width="250">
+<img src="docs/readme/today-phone-dark.png" alt="Home on a phone, dark theme" width="250">
 
-<img src="docs/readme/today-pc.png" alt="Today on a computer, dark theme: the ticket, the next stations, the map round where you are and this week's answers" width="780">
+<img src="docs/readme/today-pc.png" alt="Home on a computer, dark theme: your card, today's ride, the word of the day, the timetable and the map round where you are" width="780">
 
 </div>
 
@@ -46,10 +46,16 @@ The free lines, with their own city maps, are for decks of your own. Importing t
 
 ## Features
 
-- **One ride a day:** Depart on Home takes you through your lesson first, then the reviews due. A train window above
-  follows along.
+- **One ride a day:** pick 10, 20 or 40 minutes. Depart on Home takes you through your lesson first, then the reviews
+  due.
+- **Start where you are:** setting up asks whether you have learned Chinese before; pick your lesson from a list or find
+  it with twelve words. "I know this word" and a test that skips a lesson move you on.
+- **A view from the train:** your ride passes Taipei scenes by the city's time and weather and arrives at a platform.
+  It can be turned off.
 - **Book lessons and pages**, for accounts the owner lets in (the books are not in this repo): dialogues, words, grammar
-  (with the mistakes the book warns about) and checked practice with the recordings, and the pages themselves with a marker, pen, text boxes and notes.
+  (with the mistakes the book warns about), tones, how characters are built, extras such as culture and maps, speaking
+  practice and checked exercises with the recordings, and the pages themselves with a marker, pen, text boxes and notes.
+- **Practise:** a tab with the drills, the lessons' extras and things to look up, open on any words from the start.
 - **Zhuyin:** bopomofo in ten short, optional stops, with the sound of each symbol.
 - **The app picks the question:** in the six books a review starts with a word's meaning, then asks it by ear, by its pinyin and
   by its characters, as it is known better. Missed, it comes back a little later with an easier question.
@@ -57,9 +63,11 @@ The free lines, with their own city maps, are for decks of your own. Importing t
 - **Forgiving grading:** synonyms, small typos, pinyin syllable by syllable, zhuyin.
 - **Spaced repetition:** FSRS-5 or a simple step ladder, a daily limit, undo, lessons by tag, leech handling.
 - **Help when stuck:** hints, tone colours, pinyin over hanzi, stroke order, example sentences with pinyin and meaning.
-- **Drills:** a tone ear drill, a measure word drill (一＿書 → 本), listening, writing new words by hand.
+- **Drills:** a tone ear drill, a measure word drill (一＿書 → 本), listening, and Writing: watch a word's strokes, trace
+  them, then write it from memory.
 - **Offline first:** everything runs and saves on the device; the six books install from the site.
 - **Optional sync:** sign in with Google, or use a sync code (no account anywhere else needed), to keep progress on all your devices, or move it with a backup file.
+  More than one account fits on a device, and progress can be reset (with 30 days to put it back).
 - **Trip and Stamps:** each book is a real Taipei Metro line and each lesson a real station, on a map you can pan and zoom; a stamp book with each finished station's stamp (and a 滿分 seal on a perfect ride), milestone and whole-book stamps.
 - **Yours:** an ID card to earn and change, train tickets, stamp book covers, your own order and pins for your lines,
   accent and tone colours, a streak, a timetable, light and dark themes.
@@ -325,13 +333,13 @@ On `main`, once lint, types and the server's tests pass, CI uploads the site as 
 and smoke-tests it on phones (`tests/preview.smoke.mjs`); when every test has passed, it deploys the admin panel and the Next API. A new
 `app-version` also releases (`release.yml`): after the owner's Approve the API and that same site version go live,
 then it is tagged `vX.Y.Z`. See the comments at the top of the workflows.
-If CI is red on `main`, `.github/workflows/ci-autofix.yml` re-runs the failed jobs once; still red, Claude fixes it
-from a trimmed page of the errors (`scripts/ci-failure-summary.mjs`) as one commit on `main`, or opens an issue
-(needs the `CLAUDE_CODE_OAUTH_TOKEN` secret; at most two tries per red push). Cheaper ways first: a failure already
+If CI is red on `main`, `.github/workflows/ci-autofix.yml` re-runs the failed jobs once; still red, an automatic fixer works
+from a trimmed page of the errors (`scripts/ci-failure-summary.mjs`) and pushes one commit to `main`, or opens an issue
+(needs its token secret, see the workflow; at most two tries per red push). Cheaper ways first: a failure already
 in an open issue gets a comment, a runner or network failure only re-runs, a lint-only failure gets `eslint --fix`, a screenshot-only failure goes straight to an issue (baselines are never
 changed automatically);
 a fix that turns CI green is remembered by its failure's signature (`.github/autofix-known.tsv`, newest 50) and
-shown to Claude as a hint if that failure comes back.
+shown to the fixer as a hint if that failure comes back.
 Other workflows: CodeQL code scanning (`codeql.yml`, each release push and weekly), Dependabot (`.github/dependabot.yml`, one
 grouped PR a week per ecosystem), Lighthouse on the Next preview (`lighthouse.yml`, weekly and after a release),
 and the D1 backup and its monthly restore test
