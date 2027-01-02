@@ -71,7 +71,7 @@ function startList(box: HTMLElement, name: string, li: number, sel: number, on: 
   });
   obOpts(box, name, METRO_BOOKS[li].stations.map((_, k) => {
     const sp = metroStopAt(li, k + 1)!;
-    return { t: sp.title || sp.zh, lang: true, st: sp, s: `Lesson ${k + 1} · ${sp.zh} ${sp.en}` };
+    return { t: sp.title || sp.zh, lang: true, st: sp, e: METRO_BOOKS[li].en[k], s: `Lesson ${k + 1} · ${sp.zh} ${sp.en}` };
   }), sel - 1, i => {
     mark(i + 1);
     on(i + 1);

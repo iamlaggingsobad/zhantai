@@ -424,7 +424,7 @@ function obBack(): boolean {
 }
 /* a list of choices as radio buttons: a whole row is the target, the radio dot shows the choice (canvas MT9 first run A);
    a station row has the line running down behind its tag instead (MT9 first run, start) */
-function obOpts(box: HTMLElement, name: string, items: { t: string; tb?: string; s: string; hi?: boolean; x?: string; lang?: boolean; st?: MetroStop; bd?: { zi: string; c: string; on: string } }[], sel: number, on: (i: number) => void) {
+function obOpts(box: HTMLElement, name: string, items: { t: string; tb?: string; e?: string; s: string; hi?: boolean; x?: string; lang?: boolean; st?: MetroStop; bd?: { zi: string; c: string; on: string } }[], sel: number, on: (i: number) => void) {
   box.textContent = "";
   items.forEach((o, i) => {
     const l = document.createElement("label");
@@ -450,6 +450,9 @@ function obOpts(box: HTMLElement, name: string, items: { t: string; tb?: string;
       t.lang = "zh-TW";
     }
     l.querySelector(".ob-ot small")!.append(...zhRuns(o.s));
+    if (o.e) {
+      t.after(lsEl("span", "ob-e", o.e));
+    }
     if (o.hi) {
       l.querySelector(".ob-ot small")!.className = "ob-hi";
     }

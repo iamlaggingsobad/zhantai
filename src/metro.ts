@@ -47,6 +47,8 @@ interface MetroBook {
   stops?: Record<string, StopPlan>;
   /** the book's lesson titles, one per lesson */
   titles: string[];
+  /** what each lesson is about, in our own words (the book's own English titles stay with its lesson files) */
+  en: string[];
 }
 
 /** what a stop is for. les: lesson a, or its half (1: its first dialogue and words, w of them; 2: the rest); rev: a review
@@ -237,6 +239,7 @@ const METRO_BOOKS: MetroBook[] = [
       R05: lesStop(14, 1, 18), R04: lesStop(14, 2), R03: lesStop(15, 1, 21), R02: lesStop(15, 2), R01: { k: "book", a: 1, b: 15 },
     },
     titles: ["歡迎你來臺灣！", "我的家人", "週末做什麼？", "請問一共多少錢？", "牛肉麵真好吃", "他們學校在山上", "早上九點去KTV", "坐火車去臺南", "放假去哪裡玩？", "臺灣的水果很好吃", "我要租房子", "你在臺灣學多久的中文？", "生日快樂", "天氣這麼冷！", "我很不舒服"],
+    en: ["Nice to have you in Taiwan", "About my family", "Plans for the weekend", "How much is it altogether?", "Beef noodles taste great", "Their school is on a mountain", "Off to karaoke at nine", "By train to Tainan", "Where to go on vacation", "Taiwan’s fruit is tasty", "Looking for a room to rent", "How long are you learning Chinese here?", "Celebrating a birthday", "Why is it this cold?", "Feeling sick"],
   },
   {
     line: "G",
@@ -247,6 +250,7 @@ const METRO_BOOKS: MetroBook[] = [
       G19: { k: "book", a: 1, b: 15 },
     },
     titles: ["請問，到師大怎麼走？", "還是坐捷運吧！", "你的中文進步了！", "我打工，我教法文", "吃喜酒", "我打算搬到學校附近", "垃圾車來了！", "學功夫", "那個城市好漂亮", "歡迎到我家來包餃子", "台灣好玩的地方真多", "怎麼吃才健康？", "我的手機掉了", "我要開始找工作了", "過春節"],
+    en: ["Asking the way to the university", "The metro is the better choice", "Your Chinese is getting better", "My part-time job teaching French", "Going to a wedding dinner", "Moving somewhere near school", "Here comes the garbage truck", "Taking up kung fu", "What a pretty city", "Making dumplings at my home", "So many fun places in Taiwan", "Eating in a healthy way", "My phone is gone", "Time to look for work", "Celebrating the New Year"],
   },
   {
     line: "BL",
@@ -257,6 +261,7 @@ const METRO_BOOKS: MetroBook[] = [
       BL07: lesStop(10, 2), BL06: lesStop(11, 1, 42), BL05: lesStop(11, 2), BL04: revStop(10, 11), BL03: lesStop(12, 1, 42), BL02: lesStop(12, 2), BL01: { k: "book", a: 1, b: 12 },
     },
     titles: ["開學了", "八折起", "外套帶了沒有？", "我愛台灣的人情味", "現在流行什麼？", "到鄉下住一晚！", "我最親的家「人」", "我想做自己", "網購時代", "我住院了", "台灣故事", "我要去投票"],
+    en: ["The new term begins", "Sales, from 20% off", "Have you got your jacket?", "How warm people in Taiwan are", "What is in fashion now?", "A night in the country", "The people who feel like family", "Being who I am", "Shopping online", "In the hospital", "Stories from Taiwan’s past", "Off to vote"],
   },
   {
     line: "O",
@@ -268,6 +273,7 @@ const METRO_BOOKS: MetroBook[] = [
       O03: lesStop(12, 1, 42), O02: lesStop(12, 2), O01: { k: "book", a: 1, b: 12 },
     },
     titles: ["十七歲還是二十五歲？", "眼睛、耳朵的饗宴", "雲端科技", "床該擺哪裡？", "有夢最美", "天搖地動", "大學生的事", "他們的選擇", "再談台灣故事", "應徵", "文化、種族的大熔爐", "期待美好的未來"],
+    en: ["Seventeen, or twenty-five?", "Shows to watch and hear", "Life with the cloud", "Where to put the bed", "It is good to have a dream", "When an earthquake hits", "Life at university", "The paths they chose", "More stories from Taiwan’s past", "Going for a job interview", "Many cultures, one place", "Hopes for the future"],
   },
   {
     line: "Y",
@@ -277,6 +283,7 @@ const METRO_BOOKS: MetroBook[] = [
       Y17: lesStop(8), Y18: lesStop(9), Y19: lesStop(10), Y20: { k: "book", a: 1, b: 10 },
     },
     titles: ["言論自由的界線", "關於基改食品", "整型好不好", "傳統與現代", "代理孕母", "死刑的存廢", "增富人稅", "難民問題", "有核到底可不可？", "同性婚姻合法化"],
+    en: ["How far can free speech go?", "About genetically modified food", "For and against cosmetic surgery", "Old ways and new ways", "Carrying a baby for someone else", "Keep or end the death penalty?", "Higher taxes for the rich", "What to do about refugees", "For and against nuclear power", "Making same-sex marriage legal"],
   },
   {
     line: "BR",
@@ -287,6 +294,7 @@ const METRO_BOOKS: MetroBook[] = [
       BR06: lesStop(9, 1, 60), BR05: lesStop(9, 2), BR04: lesStop(10, 1, 46), BR03: lesStop(10, 2), BR02: revStop(7, 10), BR01: { k: "book", a: 1, b: 10 },
     },
     titles: ["職校教育", "科技與生活", "舞蹈藝術", "做人心法", "國際語言", "貓熊角色", "感情世界", "奧運黑洞", "鄉關何處", "智慧與能力"],
+    en: ["Schools that teach a trade", "How technology changes daily life", "Dance as an art", "Getting along with others", "Languages the world shares", "What pandas stand for", "Love and relationships", "The hidden cost of the Olympics", "Where do I belong?", "Being wise and being able"],
   },
 ];
 

@@ -62,6 +62,7 @@ test("each book has one station per lesson, in line order, with a title for ever
     assert.equal(b.stations.length, LESSONS[i], "Book " + (i + 1) + " stations");
     assert.equal(b.titles.length, LESSONS[i], "Book " + (i + 1) + " titles");
     assert.ok(b.titles.every(t => /\p{Script=Han}/u.test(t)), "Book " + (i + 1) + " titles are Chinese");
+    assert.equal(b.en.length, LESSONS[i], "Book " + (i + 1) + " has an English line for each lesson");
     assert.equal(new Set(b.stations).size, b.stations.length, "Book " + (i + 1) + " has no station twice");
     const main = M.METRO_ROUTES[b.line][0].filter(p => !isBend(p));
     const at = b.stations.map(s => main.indexOf(s));
